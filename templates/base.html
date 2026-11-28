@@ -11,12 +11,13 @@
 <div class="app-shell">
 <header class="topbar">
   <a class="brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
-  <div class="desktop-brand-title">HDVIA – Bạn Đồng Hành Du Lịch Việt Nam · Trợ lý thông minh <span>Beta</span></div>
+  <div class="desktop-brand-title">HDVIA – Bạn Đồng Hành Du Lịch Việt Nam · Trợ lý thông minh <span>Beta 1.30.2</span></div>
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <nav class="topnav" aria-label="Điều hướng chính">
     <a class="{% if request.path == '/' %}active{% endif %}" href="/">⌂ <span>Trang chủ</span></a>
     <a class="{% if request.path.startswith('/journey') %}active{% endif %}" href="/journey">✦ <span>Hành Trình AI</span></a>
     <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem">📚 <span>Kho kinh nghiệm HDV</span></a>
+    {% if user %}<a class="{% if request.path.startswith('/cong-dong') %}active{% endif %}" href="/cong-dong">🤝 <span>Cộng đồng / Đối tác</span></a>{% endif %}
     <a class="{% if request.path.startswith('/profile') or request.path.startswith('/guide/apply') or request.path.startswith('/account') %}active{% endif %}" href="/profile">👤 <span>Tài khoản & xác minh</span></a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin">🛡️ <span>Quản trị</span></a>{% endif %}
   </nav>
@@ -32,6 +33,7 @@
       <a href="/">⌂ Trang chủ</a>
       <a href="/journey">✦ Hành Trình AI</a>
       <a href="/kinh-nghiem">📚 Kho kinh nghiệm HDV</a>
+      {% if user %}<a href="/cong-dong">🤝 Cộng đồng / Đối tác</a>{% endif %}
       <a href="/profile">👤 Tài khoản & xác minh</a>
       {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">🛡️ Quản trị</a>{% endif %}
       {% if user %}<a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
@@ -58,7 +60,7 @@
     <a class="{% if request.path.startswith('/guide/apply') %}active{% endif %}" href="/guide/apply">🪪 <b>Xác minh HDV</b></a>
   </div>
   {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}
-  <div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên & quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/kinh-nghiem">📝 <b>Duyệt nội dung</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>
+  <div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>
   {% endif %}
   <div class="side-footer">HDVIA © 2026<br><small>Bản thử nghiệm {{version}}</small></div>
 </aside>

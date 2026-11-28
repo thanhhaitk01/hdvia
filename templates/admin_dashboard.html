@@ -1,13 +1,6 @@
-{% extends 'base.html' %}
-{% block title %}Quản trị hệ thống – HDVIA{% endblock %}
-{% block content %}
-<div class="page-head"><div><span class="eyebrow">SUPER ADMIN</span><h1>Quản trị hệ thống</h1><p>Điều hành thành viên, kiểm duyệt HDV, nội dung và Kho dữ liệu HDVIA.</p></div></div>
-<div class="warehouse-grid">
-  <div class="card"><span class="eyebrow">THÀNH VIÊN</span><h2>{{stats.users}}</h2><p>Tài khoản trong hệ thống</p><a class="btn primary" href="/admin/users">Quản lý thành viên</a></div>
-  <div class="card"><span class="eyebrow">HDV CHỜ DUYỆT</span><h2>{{stats.pending_guides}}</h2><p>Hồ sơ cần kiểm tra</p><a class="btn" href="/admin/guides">Duyệt HDV</a></div>
-  <div class="card"><span class="eyebrow">NỘI DUNG</span><h2>{{stats.pending_knowledge}}</h2><p>Bài viết chờ duyệt</p><a class="btn" href="/admin/kinh-nghiem">Duyệt nội dung</a></div>
-  <div class="card"><span class="eyebrow">KHO DỮ LIỆU</span><h2>{{stats.warehouse}}</h2><p>Bản ghi dữ liệu</p><a class="btn" href="/admin/kho-du-lieu">Mở Kho dữ liệu</a></div>
-  <div class="card"><span class="eyebrow">ĐÃ CÔNG BỐ</span><h2>{{stats.published_knowledge}}</h2><p>Nội dung đã được duyệt</p><a class="btn" href="/admin/kinh-nghiem">Xem nội dung</a></div>
-  <div class="card"><span class="eyebrow">KIỂM SOÁT</span><h2>Audit</h2><p>Theo dõi mọi thao tác quản trị.</p><a class="btn" href="/admin/audit">Mở nhật ký</a></div>
-</div>
+{% extends 'base.html' %}{% block title %}Quản trị hệ thống – HDVIA{% endblock %}{% block content %}
+<div class="admin-hero"><div><span class="eyebrow">SUPER ADMIN · HDVIA CONTROL CENTER</span><h1>Quản trị hệ sinh thái</h1><p>Quản lý người dùng, xác minh vai trò, phân quyền, nội dung và kho dữ liệu trong cùng một trung tâm.</p></div></div>
+<div class="admin-stat-grid">{% for label,value,href,cls in [('Thành viên',stats.users,'/admin/users','cyan'),('HDV chờ duyệt',stats.pending_guides,'/admin/guides','gold'),('Nội dung chờ duyệt',stats.pending_knowledge,'/admin/kinh-nghiem','pink'),('Kho dữ liệu',stats.warehouse,'/admin/kho-du-lieu','blue'),('Đã công bố',stats.published_knowledge,'/admin/kinh-nghiem','green'),('Nhật ký','Audit','/admin/audit','purple')] %}<a class="admin-stat {{cls}}" href="{{href}}"><span>{{label}}</span><strong>{{value}}</strong><small>Mở quản lý →</small></a>{% endfor %}</div>
+<div class="admin-control-grid"><a class="control-card" href="/admin/xac-minh"><b>✓ Xác minh & nhóm người dùng</b><span>Quyết định tài khoản là HDV, lữ hành, vận chuyển, khách sạn, nhà hàng, mua sắm hay khách du lịch.</span></a><a class="control-card" href="/admin/phan-quyen"><b>🔐 Ma trận phân quyền</b><span>Quyết định ai được xem, đánh giá, đăng, duyệt và quản trị.</span></a><a class="control-card" href="/admin/kinh-nghiem"><b>📝 Quản lý nội dung</b><span>Duyệt bài, đặt phạm vi hiển thị và quyết định bài nào được dùng làm nguồn tri thức AI.</span></a><a class="control-card" href="/admin/kho-du-lieu"><b>🗄️ Kho dữ liệu HDVIA</b><span>Quản lý dữ liệu, trạng thái, nguồn và lineage của hệ sinh thái.</span></a></div>
+<div class="admin-principle"><b>Nguyên tắc:</b> thay đổi giao diện không thay đổi luồng dữ liệu, session, Journey AI hay kho dữ liệu hiện hữu.</div>
 {% endblock %}

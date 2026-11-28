@@ -1,32 +1,46 @@
 {% extends 'base.html' %}
 {% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}
 {% block content %}
-<nav class="home-route-index" aria-label="Các module chính">
-<a href="/journey">Lập & phân tích hành trình</a><a href="/kinh-nghiem">Kho kinh nghiệm HDV</a><a href="/profile">Tài khoản & xác minh</a><span>Cảnh báo</span>
-</nav>
-<section class="mobile-home-hero location-hero">
-  <div class="mobile-hero-inner">
-    <span class="beta-pill">HDVIA Beta 1.9 · <span data-location-label>Việt Nam</span></span>
+<section class="hdvia-home-hero location-hero">
+  <div class="hero-copy">
+    <span class="beta-pill">HDVIA Beta 1.30.2 · <span data-location-label>Việt Nam</span></span>
     <h1>HDVIA – Trợ lý thông minh cho <em>Hướng dẫn viên Việt Nam</em></h1>
-    <p>Lập kế hoạch · Tra cứu điểm đến · Kinh nghiệm thực tế · Thông tin đa chiều · Hỗ trợ hành trình an toàn, hiệu quả.</p>
+    <p>Làm việc với chuyến đi ngay từ một nơi: lập hành trình, kiểm tra thời tiết, tra cứu điểm đến và khai thác kinh nghiệm thực tế.</p>
+    <div class="hero-actions hero-actions-single">
+      <a class="role-cta primary" href="/journey">✦ Bắt đầu với Hành Trình AI</a>
+      <a class="role-cta" href="/kinh-nghiem">📚 Xem Kho kinh nghiệm</a>
+    </div>
   </div>
 </section>
-<section class="journey-cta card-glow">
-  <div class="journey-icon">🗺️</div>
-  <div class="journey-copy"><h2>Phân tích hành trình</h2><p>Nhập điểm đến hoặc lịch trình để nhận phân tích chi tiết, thời tiết, cảnh báo và phương án dự phòng.</p></div>
-  <a class="round-arrow" href="/journey">→</a>
-</section>
-<section class="home-panel weather-home">
-  <div class="section-head"><h2>🌤️ Thời tiết hôm nay</h2><a href="/journey">Xem dự báo 7 ngày →</a></div>
-  <div class="weather-cards">
-    <div class="weather-card"><b>📍 Đà Nẵng</b><strong>28°C</strong><span>☀️ Có nắng</span></div>
-    <div class="weather-card"><b>📍 Hội An</b><strong>29°C</strong><span>🌤️ Ít mây</span></div>
-    <div class="weather-card"><b>📍 Huế</b><strong>26°C</strong><span>🌧️ Có mưa nhẹ</span></div>
+
+<section class="quick-start">
+  <div class="section-head"><div><span class="eyebrow">LỐI TẮT</span><h2>Bạn muốn làm gì hôm nay?</h2></div><a href="/journey" class="text-link">Mở Hành Trình AI →</a></div>
+  <div class="quick-grid">
+    <a class="quick-card" href="/journey"><span>🧭</span><div><b>Lập hành trình</b><small>Tạo và phân tích chuyến đi</small></div></a>
+    <a class="quick-card" href="/journey#weather"><span>🌤️</span><div><b>Kiểm tra thời tiết</b><small>Xem cảnh báo và phương án dự phòng</small></div></a>
+    <a class="quick-card" href="/destinations"><span>📍</span><div><b>Tìm hiểu điểm đến</b><small>Tra cứu địa danh, văn hóa, lịch sử</small></div></a>
+    <a class="quick-card" href="/tro-ly-ai"><span>✦</span><div><b>Hỏi AI</b><small>Đặt câu hỏi trực tiếp cho HDVIA</small></div></a>
   </div>
 </section>
-<section class="home-panel warning-home">
-  <div class="section-head"><h2>⚠️ Cảnh báo & gợi ý</h2><a href="/journey">Xem chi tiết →</a></div>
-  <div class="warning-row"><span class="warning-icon">🌧️</span><div><b>Mưa nhẹ tại Huế</b><p>Có thể xuất hiện mưa rào chiều nay.</p></div><span>›</span></div>
-  <div class="warning-row"><span class="warning-icon green">🌿</span><div><b>Gợi ý điều hành</b><p>Chuẩn bị áo mưa, điều chỉnh lịch tham quan ngoài trời.</p></div><span>›</span></div>
+
+<section class="service-grid service-grid-compact">
+{% if not user or user.role in ['USER','GUIDE'] %}
+<a class="service-card" href="/journey"><span class="service-icon">🧭</span><b>Hành Trình AI</b><small>Lập & phân tích hành trình</small></a>
+<a class="service-card" href="/destinations"><span class="service-icon">📍</span><b>Điểm đến & Thông tin</b><small>Tra cứu địa danh và tri thức</small></a>
+<a class="service-card" href="/kinh-nghiem"><span class="service-icon">📚</span><b>Kho kinh nghiệm</b><small>Kinh nghiệm thực tế từ cộng đồng</small></a>
+{% endif %}
+{% if not user or user.role in ['PARTNER','ADMIN','SUPER_ADMIN'] %}
+<a class="service-card" href="/cong-dong"><span class="service-icon">🤝</span><b>Cộng đồng / Đối tác</b><small>Kết nối hệ sinh thái du lịch</small></a>
+{% endif %}
+<a class="service-card" href="/profile"><span class="service-icon">👤</span><b>Tài khoản & xác minh</b><small>Hồ sơ và quyền truy cập</small></a>
+{% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}
+<a class="service-card" href="/admin"><span class="service-icon">🛡️</span><b>Quản trị</b><small>Thành viên, dữ liệu và phân quyền</small></a>
+{% endif %}
+</section>
+
+<section class="home-feature-grid">
+  <div class="feature-card"><span class="eyebrow">THỜI TIẾT & AN TOÀN</span><h2>7 ngày · Cảnh báo · Plan B</h2><p>Hành Trình AI kết hợp thời tiết, điểm đến và phương án dự phòng trong cùng luồng.</p></div>
+  <div class="feature-card"><span class="eyebrow">KHO TRI THỨC</span><h2>Kinh nghiệm có kiểm duyệt</h2><p>Bài viết được quản lý theo trạng thái, phạm vi xem và quyền sử dụng cho AI.</p></div>
+  <div class="feature-card"><span class="eyebrow">XÁC MINH</span><h2>Đúng người · Đúng vai trò</h2><p>HDV, đối tác và khách du lịch được phân nhóm để hiển thị đúng chức năng cần dùng.</p></div>
 </section>
 {% endblock %}

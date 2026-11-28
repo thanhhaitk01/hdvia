@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Ma trận phân quyền – HDVIA{% endblock %}{% block content %}
+<div class="page-head"><div><span class="eyebrow">QUẢN TRỊ · PHÂN QUYỀN</span><h1>Ma trận quyền xem & thao tác</h1><p>Quyền được tổ chức theo vai trò hệ thống. Nhóm nghiệp vụ được xác minh ở màn hình riêng.</p></div></div>
+<div class="permission-matrix"><table><thead><tr><th>Vai trò</th><th>Quyền / phạm vi</th><th>Xem</th><th>Đánh giá</th><th>Đăng</th><th>Duyệt</th></tr></thead><tbody>{% for r in rows %}<tr><td><b>{{r.role}}</b></td><td>{{r.permission}}</td><td>{{'✓' if r.can_view else '—'}}</td><td>{{'✓' if r.can_rate else '—'}}</td><td>{{'✓' if r.can_publish else '—'}}</td><td>{{'✓' if r.can_approve else '—'}}</td></tr>{% endfor %}</tbody></table></div>
+<div class="permission-note"><b>Quy tắc an toàn:</b> quyền quản trị và duyệt chỉ thuộc ADMIN/SUPER_ADMIN. Không dùng giao diện để bypass kiểm tra quyền ở server.</div>
+{% endblock %}
