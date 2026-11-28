@@ -21,11 +21,23 @@ def assess_and_act(object_type: str, weather: Dict[str, Any] | None = None,
         plan_b.append("Đổi khung giờ hoặc thứ tự điểm tham quan để giảm thời gian chờ.")
     if g.get("elderly") or g.get("children") or g.get("mobility_limit"):
         risks.append("nhóm có nhu cầu hỗ trợ"); actions.append("Ưu tiên quãng đi bộ hợp lý, chỗ nghỉ và điểm tiếp cận thuận tiện.")
+    if g.get("international"):
+        actions.append("Ưu tiên thông tin dễ hiểu, tên riêng/khái niệm lịch sử rõ ràng và kiểm tra những chi tiết có thể gây hiểu nhầm văn hóa.")
     if o.get("ticket_required"):
         actions.append("Kiểm tra vé/quy định vào cửa trước khi đoàn di chuyển.")
+    if o.get("opening_hours"):
+        actions.append("Đối chiếu giờ mở cửa thực tế trước khi chốt thứ tự tham quan.")
+    if o.get("current_status") in {"CLOSED", "RESTRICTED", "UNKNOWN"}:
+        risks.append("trạng thái điểm chưa bảo đảm")
+        if o.get("current_status") != "UNKNOWN":
+            plan_b.append("Không mặc định điểm mở cửa; chuyển sang phương án thay thế nếu trạng thái hạn chế/đóng cửa được xác nhận.")
+    if isinstance(o.get("time_remaining_minutes"), (int,float)) and o.get("time_remaining_minutes") < 60:
+        risks.append("thiếu thời gian")
+        actions.append("Ưu tiên một trải nghiệm cốt lõi thay vì cố hoàn thành mọi hạng mục.")
+        plan_b.append("Rút ngắn điểm phụ và giữ buffer cho quay lại xe/nhà hàng.")
     if not actions:
         actions.append("Kiểm tra điều kiện thực tế trước khi đưa đoàn vào điểm.")
-    return {"status": "ACTIONABLE", "assessment": {"object_type": object_type, "risks": risks, "signals": w},
+    return {"status": "ACTIONABLE" if actions else "NEEDS_MORE_CONTEXT", "assessment": {"object_type": object_type, "risks": risks, "signals": w, "decision_inputs": {"crowd": crowd, "guest_profile": g, "operational": o}},
             "actions": list(dict.fromkeys(actions)), "plan_b": list(dict.fromkeys(plan_b)),
             "decision": "Ưu tiên an toàn và trải nghiệm khách; nếu điều kiện thay đổi, chuyển sang phương án B đã chuẩn bị.",
             "guest_profile": g}

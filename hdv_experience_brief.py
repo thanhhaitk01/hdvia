@@ -26,11 +26,18 @@ def build_hdv_brief(name: str, object_info: Dict[str, Any], profile: Dict[str, A
     guest_questions = [
         {"question": "Điểm này có gì đáng xem?", "answer": "Chọn 2–3 giá trị nổi bật nhất đã được kiểm chứng."},
         {"question": "Điều gì đặc biệt ở nơi này?", "answer": "Trả lời bằng câu chuyện, chi tiết quan sát được và bối cảnh địa phương."},
+        {"question": "Vì sao nơi này quan trọng?", "answer": "Nối giá trị của địa điểm với nhân vật, sự kiện, cộng đồng hoặc di sản có nguồn; nếu chưa đủ bằng chứng thì nói rõ giới hạn."},
     ]
+    narrative_variants = {
+        "3_minutes": "Một ý chính + một câu chuyện + một chi tiết khách có thể nhìn thấy.",
+        "7_minutes": "Bối cảnh → nhân vật/sự kiện → giá trị hiện tại → chi tiết quan sát được.",
+        "15_minutes": "Mở bối cảnh → mạch lịch sử/văn hóa → liên kết không gian → ý nghĩa hiện nay → câu hỏi tương tác với khách.",
+    }
     return {
         "object_name": name, "object_types": types, "why_guests_care": highlights[:3] or ["Giá trị cần xác định từ nguồn đáng tin cậy."],
         "highlights": highlights, "story_to_tell": tell, "do_not_say_without_verification": avoid,
         "suggested_explanation_minutes": 5 if primary in {"FOOD", "ATTRACTION", "EVENT"} else 8,
+        "narrative_variants": narrative_variants,
         "likely_guest_questions": guest_questions, "sources": sources, "verified_facts": verified,
         "knowledge_gaps": gaps, "experience_level": "HDV_GIAU_KINH_NGHIEM",
     }

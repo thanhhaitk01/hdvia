@@ -12,5 +12,8 @@ def detect_conflicts(evidence:Iterable[Dict[str,Any]]|None)->Dict[str,Any]:
     for subject,items in groups.items():
         vals={str(i.get("fact") or i.get("text") or "").strip().lower() for i in items}
         if len(vals)>1:
-            conflicts.append({"subject":subject,"claims":[{"source":i.get("source") or "UNKNOWN","fact":i.get("fact") or i.get("text") or "","updated_at":i.get("updated_at"),"confidence":i.get("confidence","UNKNOWN")} for i in items]})
-    return {"has_conflict":bool(conflicts),"conflicts":conflicts,"policy":"Không tự ý chọn một tuyên bố chỉ vì nguồn được xếp hạng cao; nếu mâu thuẫn ảnh hưởng quyết định, yêu cầu kiểm chứng nguồn chính thức mới nhất."}
+            claims=[]
+            for i in items:
+                claims.append({"source":i.get("source") or "UNKNOWN","fact":i.get("fact") or i.get("text") or "","updated_at":i.get("updated_at"),"valid_from":i.get("valid_from"),"valid_to":i.get("valid_to"),"confidence":i.get("confidence","UNKNOWN")})
+            conflicts.append({"subject":subject,"severity":"HIGH" if any(i.get("impact") in {"SAFETY","CURRENT_OPERATION","DATE"} for i in items) else "MEDIUM","claims":claims,"resolution":"UNRESOLVED","action":"Đối chiếu nguồn chính thức hoặc nguồn cập nhật mới nhất trước khi dùng cho quyết định."})
+    return {"has_conflict":bool(conflicts),"conflicts":conflicts,"policy":"Không tự ý chọn một tuyên bố chỉ vì nguồn được xếp hạng cao; mâu thuẫn phải được giữ nguyên trạng thái cho tới khi có bằng chứng đủ mạnh để giải quyết."}

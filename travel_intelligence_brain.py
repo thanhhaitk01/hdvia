@@ -127,10 +127,47 @@ def _weather_signals(weather: Any) -> Dict[str, Any]:
     }
 
 
+def _infer_guide_context(query: str, profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract only explicit operational facts from the HDV query/profile.
+
+    This is deliberately conservative: nationality is not converted into food,
+    religion or behaviour assumptions. Only directly stated group/context signals
+    are promoted into decision inputs.
+    """
+    q = _norm(query)
+    gp = dict(profile.get("guest_profile") or {})
+    if re.search(r"khách quốc tế|đoàn quốc tế", q):
+        gp["international"] = True
+    if re.search(r"khách (?:quốc tế )?lớn tuổi|đoàn khách lớn tuổi|người cao tuổi|người già|lớn tuổi", q):
+        gp["elderly"] = True
+    if re.search(r"trẻ em|có trẻ nhỏ|đoàn có trẻ", q):
+        gp["children"] = True
+    if re.search(r"xe lăn|khó đi|hạn chế vận động|đi lại khó", q):
+        gp["mobility_limit"] = True
+    op = dict(profile.get("operational") or {})
+    if "crowd_level" not in op:
+        if re.search(r"rất đông|quá đông|siêu đông", q): op["crowd_level"] = "VERY_HIGH"
+        elif re.search(r"đông khách|đông người", q): op["crowd_level"] = "HIGH"
+    objective = []
+    for key, terms in {
+        "explain": ("thuyết minh", "giải thích", "kể cho khách", "nói với khách"),
+        "optimize": ("tối ưu", "đổi thứ tự", "phân tích hành trình", "đánh giá hành trình"),
+        "safety": ("an toàn", "rủi ro", "cảnh báo", "nguy hiểm"),
+        "backup": ("plan b", "phương án dự phòng", "phương án thay thế", "nếu mưa"),
+        "verification": ("kiểm chứng", "xác minh", "nguồn chính thức", "mâu thuẫn nguồn"),
+    }.items():
+        if any(t in q for t in terms): objective.append(key)
+    return {"guest_profile": gp, "operational": op, "guide_objectives": objective}
+
+
 def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | None = None,
                        weather: Any = None, admin: Dict[str, Any] | None = None) -> Dict[str, Any]:
-    profile = profile or {}
+    profile = dict(profile or {})
     admin = admin or {}
+    inferred = _infer_guide_context(query, profile)
+    profile["guest_profile"] = inferred["guest_profile"]
+    profile["operational"] = inferred["operational"]
+    profile["guide_objectives"] = inferred["guide_objectives"]
     obj = classify_object(name, query, profile)
     ontology = classify_multilabel(name, query, profile)
     # Preserve the 1.30 single-label contract while adding richer multi-label intelligence.
@@ -179,13 +216,25 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
 
     story_graph = build_story_graph(name, profile, query=query)
     hdv_brief = build_hdv_brief(name, ontology, {**profile, "knowledge_gaps": [g["message"] for g in gaps]}, story_graph)
-    decision = assess_and_act(ontology["primary_type"], weather_signal, profile.get("crowd_level"), profile.get("guest_profile"), profile.get("operational"))
-    evidence_rows = profile.get("evidence") or []
+    decision = assess_and_act(ontology["primary_type"], weather_signal, inferred["operational"].get("crowd_level"), inferred["guest_profile"], inferred["operational"])
+    evidence_rows = profile.get("evidence") or profile.get("knowledge_evidence") or []
     freshness = assess_freshness(evidence_rows)
     conflict = detect_conflicts(evidence_rows)
-    route_decision = evaluate_route_time(ontology["primary_type"], profile.get("operational"), weather_signal, profile.get("guest_profile"))
-    experience_memory = build_experience_memory(ontology["primary_type"], weather_signal, profile.get("guest_profile"), profile.get("operational"), profile.get("experience_lessons"))
+    route_decision = evaluate_route_time(ontology["primary_type"], inferred["operational"], weather_signal, inferred["guest_profile"])
+    experience_memory = build_experience_memory(ontology["primary_type"], weather_signal, inferred["guest_profile"], inferred["operational"], profile.get("experience_lessons"))
 
+    # A reasoning health layer makes the brain aware of what it can and cannot
+    # safely conclude. It is a decision boundary, not a cosmetic score.
+    critical_gaps = [g for g in gaps if g.get("severity") == "HIGH"]
+    reasoning_status = "READY"
+    if conflict.get("has_conflict"):
+        reasoning_status = "CONFLICT_REQUIRES_VERIFICATION"
+    elif critical_gaps:
+        reasoning_status = "PARTIAL_DATA"
+    elif not evidence_rows and not sources:
+        reasoning_status = "KNOWLEDGE_BOUNDARY"
+
+    requested = list(dict.fromkeys(inferred["guide_objectives"] + [str(x) for x in profile.get("requested_dimensions") or []]))
     return {
         "version": VERSION,
         "object": obj,
@@ -207,4 +256,13 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
         "route_time_decision": route_decision,
         "experience_memory": experience_memory,
         "experience_mode": "HDV_GIAU_KINH_NGHIEM",
+        "guide_context": inferred,
+        "reasoning": {
+            "status": reasoning_status,
+            "requested_objectives": requested,
+            "critical_gaps": critical_gaps,
+            "conflict_count": len(conflict.get("conflicts") or []),
+            "temporal_warning_count": sum(1 for x in freshness.get("items", []) if x.get("temporal_status") in ("EXPIRED_OR_HISTORICAL", "PLANNED")),
+            "next_action": ("Kiểm chứng các điểm mâu thuẫn trước khi dùng để quyết định/thuyết minh." if conflict.get("has_conflict") else "Có thể tiếp tục phân tích theo dữ liệu hiện có; mọi trường chưa xác minh phải được giữ nhãn."),
+        },
     }

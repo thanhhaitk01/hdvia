@@ -118,6 +118,9 @@ def init_db():
     CREATE TABLE IF NOT EXISTS journey_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,journey_id INTEGER,score INTEGER NOT NULL,comment TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(journey_id) REFERENCES journeys(id));
     CREATE TABLE IF NOT EXISTS knowledge_posts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,place TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS warehouse_records(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'DRAFT',created_by INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(created_by) REFERENCES users(id));
+    CREATE TABLE IF NOT EXISTS user_identity_profiles(user_id INTEGER PRIMARY KEY,account_type TEXT NOT NULL DEFAULT 'TRAVELER',verification_status TEXT NOT NULL DEFAULT 'UNVERIFIED',verified_at TEXT,verified_by INTEGER,note TEXT NOT NULL DEFAULT '',FOREIGN KEY(user_id) REFERENCES users(id));
+    CREATE TABLE IF NOT EXISTS role_permissions(role TEXT NOT NULL,permission TEXT NOT NULL,can_view INTEGER NOT NULL DEFAULT 0,can_rate INTEGER NOT NULL DEFAULT 0,can_publish INTEGER NOT NULL DEFAULT 0,can_approve INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(role,permission));
+    CREATE TABLE IF NOT EXISTS knowledge_policies(post_id INTEGER PRIMARY KEY,visibility TEXT NOT NULL DEFAULT 'PUBLIC',allow_ai INTEGER NOT NULL DEFAULT 0,allow_community INTEGER NOT NULL DEFAULT 1,moderation_note TEXT NOT NULL DEFAULT '',updated_by INTEGER,updated_at TEXT,FOREIGN KEY(post_id) REFERENCES knowledge_posts(id));
     CREATE TABLE IF NOT EXISTS knowledge_update_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,place TEXT,domain TEXT,status TEXT NOT NULL DEFAULT 'PENDING',attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_watch_points(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,admin_json TEXT NOT NULL DEFAULT '{}',latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(name,lat,lon));
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
@@ -150,15 +153,35 @@ def init_db():
     # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
     # Seed is inserted per kind only when that core kind is still empty, so upgrades
     # never duplicate or overwrite curated/admin-entered data.
-    admin_id = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone()[0]
-    core_seed_data = core_seed()
-    for kind in CORE_COLLECTIONS:
-        if c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?", (kind,)).fetchone()[0] == 0:
-            for payload in core_seed_data.get(kind, []):
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
-                )
+    admin_row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone() if admin_email else None
+    admin_id = admin_row[0] if admin_row else None
+    if admin_id:
+        core_seed_data = core_seed()
+        for kind in CORE_COLLECTIONS:
+            if c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?", (kind,)).fetchone()[0] == 0:
+                for payload in core_seed_data.get(kind, []):
+                    c.execute(
+                        "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                        (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
+                    )
+    # Additive identity/permission defaults. Existing users and content are preserved.
+    default_roles = {
+        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
+        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
+    }
+    for uid, role in c.execute("SELECT id,role FROM users").fetchall():
+        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
+        c.execute("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", (uid, at, vs))
+    matrix = {
+        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
+    }
+    for role, items in matrix.items():
+        for perm, view, rate, publish, approve in items:
+            c.execute("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)", (role,perm,view,rate,publish,approve))
+
     c.commit(); c.close()
 
 def log(actor,action,target_type=None,target_id=None,detail=""):
@@ -377,6 +400,23 @@ def destination_detail_api(slug):
     d=BY_SLUG.get(slug)
     if not d: return jsonify({"error":"Không tìm thấy điểm đến"}),404
     return jsonify(d)
+
+@app.get("/cong-dong")
+@login_required
+def community():
+    q=request.args.get("q","").strip()[:80]
+    typ=request.args.get("type","").strip().upper()
+    c=db()
+    sql="SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status='ACTIVE'"
+    args=[]
+    if q:
+        sql += " AND (u.name LIKE ? OR u.email LIKE ?)"; args += [f"%{q}%",f"%{q}%"]
+    if typ:
+        sql += " AND p.account_type=?"; args.append(typ)
+    sql += " ORDER BY u.id DESC LIMIT 120"
+    rows=c.execute(sql,args).fetchall(); c.close()
+    return render_template("community.html",rows=rows,q=q,typ=typ)
+
 
 @app.route("/register",methods=["GET","POST"])
 def register():
@@ -702,7 +742,7 @@ def _merge_conversation_result(journey_result, conversation_result):
     merged = dict(journey_result or {})
     conv = dict(conversation_result or {})
     for key in ("ok", "engine", "query", "intent", "intents", "answer",
-                "confidence", "sources", "predicted_questions"):
+                "confidence", "sources", "knowledge_evidence", "predicted_questions"):
         if key in conv and conv[key] not in (None, ""):
             merged[key] = conv[key]
     intent_labels={
@@ -871,7 +911,22 @@ def _ai_query_analyze(query):
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
     result["destination_context"] = _destination_context_for_places(result.get("places") or [])
-    result["travel_brain"] = build_travel_brain(q, query=q, profile={"sources": result.get("sources",[]), "confidence": result.get("confidence","UNKNOWN"), "status": result.get("data_status","UNKNOWN")}, weather=result.get("weather",{}))
+    brain_places = result.get("places") or places
+    brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
+    brain_profile = {
+        "sources": result.get("sources", []),
+        "confidence": result.get("confidence", "UNKNOWN"),
+        "status": result.get("data_status", "UNKNOWN"),
+        "evidence": result.get("knowledge_evidence", []),
+        "knowledge_evidence": result.get("knowledge_evidence", []),
+        "requested_dimensions": (result.get("query_contract") or {}).get("requested_dimensions", []),
+        "guest_profile": result.get("guest_profile", {}),
+        "operational": result.get("operational", {}),
+        "related_entities": result.get("related_entities", []),
+        "highlights": result.get("highlights", []),
+        "verified_facts": result.get("verified_facts", []),
+    }
+    result["travel_brain"] = build_travel_brain(brain_name, query=q, profile=brain_profile, weather=result.get("weather",{}))
     result["confidence"] = result.get("confidence", "LOW")
     return result, None
 
@@ -1293,11 +1348,11 @@ def self_update_run():
     return jsonify({"ok":True,"processed":processed,"count":len(processed)})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"1.30.1-hdv-giau-kinh-nghiem","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","knowledge_hub","admin_full_control"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"1.30.2-unified-ui-permissions","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","knowledge_hub","admin_full_control"],"time":now()})
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":"1.30.1-hdv-giau-kinh-nghiem","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    return jsonify({"service":"HDVIA","version":"1.30.2-unified-ui-permissions","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -1319,6 +1374,39 @@ def journey_feedback_api():
     log(current_user()["id"],"JOURNEY_FEEDBACK","JOURNEY",journey_id,f"score={score}")
     return jsonify({"ok":True,"feedback_id":fid})
 
+@app.get("/admin/phan-quyen")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_permissions():
+    c=db(); roles=["USER","GUIDE","PARTNER","ADMIN","SUPER_ADMIN"]
+    rows=c.execute("SELECT role,permission,can_view,can_rate,can_publish,can_approve FROM role_permissions ORDER BY role,permission").fetchall(); c.close()
+    return render_template("admin_permissions.html",roles=roles,rows=rows)
+
+@app.get("/admin/xac-minh")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_verification():
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
+    return render_template("admin_verification.html",rows=rows)
+
+@app.post("/admin/users/<int:user_id>/identity")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_user_identity(user_id):
+    if not require_csrf(): return "Yêu cầu không hợp lệ",400
+    account_type=request.form.get("account_type","TRAVELER").upper()
+    verification=request.form.get("verification_status","UNVERIFIED").upper()
+    note=request.form.get("note","").strip()[:500]
+    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING","ADMIN","SUPER_ADMIN"}
+    statuses={"UNVERIFIED","PENDING","VERIFIED","REJECTED","SUSPENDED"}
+    if account_type not in allowed or verification not in statuses: return "Dữ liệu xác minh không hợp lệ",400
+    c=db(); c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(user_id,account_type,verification,now() if verification=="VERIFIED" else None,current_user()["id"],note)); c.commit(); c.close(); log(current_user()["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}"); flash("Đã cập nhật nhóm và trạng thái xác minh."); return redirect(url_for("admin_verification"))
+
+@app.post("/admin/kinh-nghiem/<int:post_id>/policy")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_knowledge_policy(post_id):
+    if not require_csrf(): return "Yêu cầu không hợp lệ",400
+    visibility=request.form.get("visibility","PUBLIC").upper(); allow_ai=1 if request.form.get("allow_ai")=="1" else 0; allow_community=1 if request.form.get("allow_community")=="1" else 0
+    if visibility not in {"PUBLIC","GUIDE_ONLY","PARTNER_ONLY","PRIVATE"}: return "Phạm vi hiển thị không hợp lệ",400
+    c=db(); c.execute("INSERT INTO knowledge_policies(post_id,visibility,allow_ai,allow_community,moderation_note,updated_by,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(post_id) DO UPDATE SET visibility=excluded.visibility,allow_ai=excluded.allow_ai,allow_community=excluded.allow_community,updated_by=excluded.updated_by,updated_at=excluded.updated_at",(post_id,visibility,allow_ai,allow_community,request.form.get("moderation_note","").strip()[:500],current_user()["id"],now())); c.commit(); c.close(); log(current_user()["id"],"KNOWLEDGE_POLICY_UPDATED","KNOWLEDGE",post_id,visibility); flash("Đã cập nhật phạm vi và quyền sử dụng bài viết."); return redirect(url_for("admin_knowledge"))
+
 @app.get("/admin")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_dashboard():
@@ -1336,7 +1424,7 @@ def admin_dashboard():
 @app.get("/admin/users")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_users():
-    c=db(); rows=c.execute("SELECT id,name,email,role,trust_level,status,created_at FROM users ORDER BY id DESC LIMIT 500").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_users.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/update")
@@ -1483,7 +1571,7 @@ def guide_image(appid):
 @app.get("/admin/kinh-nghiem")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_knowledge():
-    c=db(); rows=c.execute("SELECT k.*,u.name,u.email FROM knowledge_posts k JOIN users u ON u.id=k.user_id ORDER BY k.id DESC LIMIT 300").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT k.*,u.name,u.email,p.visibility,p.allow_ai,p.allow_community,p.moderation_note FROM knowledge_posts k JOIN users u ON u.id=k.user_id LEFT JOIN knowledge_policies p ON p.post_id=k.id ORDER BY k.id DESC LIMIT 300").fetchall(); c.close()
     return render_template("admin_knowledge.html",rows=rows)
 
 @app.post("/admin/kinh-nghiem/<int:post_id>/<action>")

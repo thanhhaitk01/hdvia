@@ -97,3 +97,9 @@ HDVIA now has a bounded Smart Knowledge Acquisition path for sparse/unknown dest
 - First-seen points receive a full reference profile; repeated requests reuse the deep cache.
 - External evidence remains REFERENCE/CANDIDATE and is never silently promoted to VERIFIED.
 - No UI/module layout changes.
+
+
+## Beta 1.30.2 – Unified UI
+- Unified PC + Mobile visual layer; existing routes and data modules retained.
+- Added additive user identity verification groups, role permission matrix, and knowledge visibility/AI-use policy controls.
+- Fixed background asset: `static/backgrounds/hdvia-fixed-background.jpg`.

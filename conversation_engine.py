@@ -567,6 +567,24 @@ class ConversationIntelligenceEngine:
             except Exception:
                 enrichment = None
 
+        knowledge_evidence = []
+        for item in hits:
+            if not isinstance(item, dict):
+                continue
+            catalog = item.get("catalog") or {}
+            fact = catalog.get(primary.lower()) or item.get("summary") or item.get("content") or ""
+            if fact:
+                knowledge_evidence.append({
+                    "subject": (item.get("destination") or (places[0].get("name") if places else "")),
+                    "claim_key": primary,
+                    "source": item.get("source") or item.get("title") or "UNKNOWN",
+                    "fact": str(fact)[:1200],
+                    "updated_at": item.get("updated_at"),
+                    "published_at": item.get("published_at"),
+                    "valid_from": item.get("valid_from"),
+                    "valid_to": item.get("valid_to"),
+                    "confidence": "HIGH" if self._source_class(item) == "CURATED_CATALOG" else "MEDIUM",
+                })
         return {
             "ok": True,
             "engine": self.VERSION,
@@ -579,6 +597,7 @@ class ConversationIntelligenceEngine:
             "confidence": confidence,
             "data_status": data_status,
             "sources": list(dict.fromkeys(sources))[:6],
+            "knowledge_evidence": knowledge_evidence[:8],
             "predicted_questions": self.predict_questions(q, intents, places),
             "routing": scope,
             "knowledge_enrichment": enrichment,

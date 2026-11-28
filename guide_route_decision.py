@@ -19,4 +19,13 @@ def evaluate_route_time(object_type:str, operational:Dict[str,Any]|None=None, we
     if (w.get("max_rain_probability") or 0)>=70:
         actions.append("Tính thời gian trú mưa vào kế hoạch thay vì chỉ tính thời gian tham quan.")
         plan_b.append("Đổi thứ tự sang điểm trong nhà/ít phụ thuộc thời tiết nếu có dữ liệu phù hợp.")
-    return {"status":"ROUTE_DECISION_READY","object_type":object_type,"assessment":{"reasons":reasons,"estimated_total_minutes":(travel+visit+buffer if all(isinstance(x,(int,float)) for x in (travel,visit)) else None)},"actions":list(dict.fromkeys(actions)),"plan_b":list(dict.fromkeys(plan_b))}
+    if o.get("crowd_level") in {"HIGH", "VERY_HIGH"} and isinstance(remaining,(int,float)) and isinstance(travel,(int,float)):
+        actions.append("Tính thêm thời gian xếp hàng, tập kết và quay lại xe; không dùng thời gian tham quan danh nghĩa làm thời gian thực tế.")
+    if o.get("current_status") in {"CLOSED", "RESTRICTED"}:
+        reasons.append("Điểm có trạng thái đóng cửa/hạn chế theo dữ liệu vận hành.")
+        plan_b.append("Không đưa điểm vào phương án chính cho đến khi trạng thái được xác minh lại.")
+    if g.get("elderly") or g.get("mobility_limit"):
+        if isinstance(travel,(int,float)) and travel >= 30:
+            actions.append("Đánh giá lại quãng đi bộ thực tế và bố trí điểm nghỉ/điểm đón phù hợp.")
+    status = "ROUTE_DECISION_READY" if reasons or actions else "ROUTE_NEEDS_CONTEXT"
+    return {"status":status,"object_type":object_type,"assessment":{"reasons":reasons,"estimated_total_minutes":(travel+visit+buffer if all(isinstance(x,(int,float)) for x in (travel,visit)) else None)},"actions":list(dict.fromkeys(actions)),"plan_b":list(dict.fromkeys(plan_b))}
