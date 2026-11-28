@@ -1,1 +1,30 @@
-{% extends 'base.html' %}{% block title %}Đăng ký – HDVIA{% endblock %}{% block content %}<div class="auth"><div class="card"><h1>Đăng ký HDVIA</h1><p>Trong bản Beta 1.8, tài khoản mới được tạo thông qua Google, Facebook hoặc Zalo.</p><a class="btn primary" href="/login">Đi đến đăng nhập</a></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Đăng ký – HDVIA{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="card" style="max-width:620px;margin:60px auto;">
+    <div class="login-badge">HDVIA BETA 1.30</div>
+    <h1>Đăng ký tài khoản HDVIA</h1>
+    <p>Trước khi tạo tài khoản, vui lòng đọc và xác nhận các chính sách của HDVIA.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:24px 0;line-height:1.6;cursor:pointer;">
+        <input type="checkbox" name="accept_policies" value="1" required style="margin-top:6px;">
+        <span>
+          Tôi đã đọc và đồng ý với
+          <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản sử dụng</a>,
+          <a href="/chinh-sach" target="_blank" rel="noopener">Chính sách quyền riêng tư</a>
+          và
+          <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>
+          của HDVIA.
+        </span>
+      </label>
+      <button class="btn primary" type="submit">Xác nhận và tiếp tục đăng ký</button>
+    </form>
+    <p style="margin-top:18px;font-size:13px;opacity:.8;">
+      Việc xác nhận sẽ được hệ thống ghi nhận cùng phiên bản chính sách HDVIA BETA 1.30.
+    </p>
+  </div>
+</section>
+{% endblock %}

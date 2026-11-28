@@ -5,7 +5,7 @@
 <section class="login-screen">
   <div class="login-bg-scene" aria-hidden="true"></div>
   <div class="login-shell">
-    <div class="login-badge">HDVIA Beta 1.9 - Việt Nam</div>
+    <div class="login-badge">HDVIA BETA 1.30 - Việt Nam</div>
     <h1>Đăng nhập / <span>Đăng ký</span></h1>
     <p class="login-intro">Truy cập HDVIA để lập hành trình, tra cứu điểm đến, khai thác kho kinh nghiệm<br class="desktop-only"> và quản lý tài khoản HDV.</p>
 
@@ -33,6 +33,13 @@
           <button class="login-submit" type="submit">↪ <span>Đăng nhập</span></button>
         </form>
 
+        <div class="policy-consent" style="margin:16px 0;">
+          <label style="display:flex;gap:9px;align-items:flex-start;line-height:1.45;font-size:13px;cursor:pointer;">
+            <input id="policy-consent" type="checkbox" {% if session.get('policies_accepted') %}checked{% endif %} style="margin-top:3px;">
+            <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản</a>, <a href="/chinh-sach" target="_blank" rel="noopener">Quyền riêng tư</a> và <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>.</span>
+          </label>
+        </div>
+
         <div class="login-divider"><span>Hoặc đăng nhập nhanh với</span></div>
         <div class="social-login">
           <a class="social-google" href="{{ url_for('oauth_start', provider='google', next=next or '') }}"><span class="google-g">G</span><b>Tiếp tục với Google</b></a>
@@ -50,6 +57,15 @@
   const btn=document.querySelector('.password-toggle');
   const input=document.querySelector('#password');
   if(btn&&input){btn.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'◉':'◌';});}
+  const policy=document.querySelector('#policy-consent');
+  document.querySelectorAll('.social-login a').forEach(a=>{
+    a.addEventListener('click',function(e){
+      if(policy && !policy.checked){
+        e.preventDefault();
+        window.location.href='/register';
+      }
+    });
+  });
 })();
 </script>
 {% endblock %}
