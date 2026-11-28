@@ -125,6 +125,13 @@ def init_db():
     CREATE TABLE IF NOT EXISTS weather_watch_points(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,admin_json TEXT NOT NULL DEFAULT '{}',latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(name,lat,lon));
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     """)
+    # Legal consent migration for existing installations.
+    cols = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
+    if "terms_accepted_at" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
+    if "terms_version" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
+
     admin_email=os.environ.get("HDVIA_ADMIN_EMAIL","").strip().lower()
     admin_password=os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD","").strip()
     admin_id=None
@@ -338,7 +345,15 @@ def social_login(provider, profile):
             c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(name,"",local_email,"","USER","L1","ACTIVE",now())); uid=c.execute("SELECT last_insert_rowid()").fetchone()[0]
             c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",(uid,"USER_REGISTERED_SOCIAL","USER",uid,provider,request.remote_addr if request else "",now()))
         c.execute("INSERT OR IGNORE INTO social_accounts(user_id,provider,provider_user_id,provider_email,created_at,last_login_at) VALUES(?,?,?,?,?,?)",(uid,provider,pid,email,now(),now()))
-    c.execute("UPDATE social_accounts SET provider_email=?,last_login_at=? WHERE provider=? AND provider_user_id=?",(email,now(),provider,pid)); c.commit(); c.close(); return uid
+    c.execute("UPDATE social_accounts SET provider_email=?,last_login_at=? WHERE provider=? AND provider_user_id=?",(email,now(),provider,pid))
+    if session.get("policies_accepted"):
+        c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
+                  (session.get("policies_accepted_at", now()), session.get("policies_version", "HDVIA BETA 1.30"), uid))
+        log(uid, "POLICIES_ACCEPTED", "USER", uid, session.get("policies_version", "HDVIA BETA 1.30"))
+        session.pop("policies_accepted", None)
+        session.pop("policies_accepted_at", None)
+        session.pop("policies_version", None)
+    c.commit(); c.close(); return uid
 
 def csrf_token():
     token=session.get("csrf_token")
@@ -353,7 +368,7 @@ def require_csrf():
     return bool(expected and supplied and supplied==expected)
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":TRAVEL_BRAIN_VERSION,"csrf_token":csrf_token()}
+def inject(): return {"user":current_user(),"version":"HDVIA BETA 1.30","csrf_token":csrf_token()}
 
 @app.get("/")
 def home(): return render_template("home.html")
@@ -420,11 +435,25 @@ def community():
 
 @app.route("/register",methods=["GET","POST"])
 def register():
-    # Beta: close manual member registration. Users register/sign in through social identity providers.
-    return redirect(url_for("login"))
+    # Public registration is social-only, but legal consent must be explicitly confirmed first.
+    if request.method == "POST":
+        if not require_csrf():
+            return "Yêu cầu không hợp lệ", 400
+        if request.form.get("accept_policies") != "1":
+            flash("Vui lòng tích ô đồng ý Điều khoản, Quyền riêng tư và Chính sách khai thác dữ liệu.")
+            return redirect(url_for("register"))
+        session["policies_accepted"] = True
+        session["policies_accepted_at"] = now()
+        session["policies_version"] = "HDVIA BETA 1.30"
+        return redirect(url_for("login"))
+    return render_template("register.html")
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
+    if not session.get("policies_accepted"):
+        session["oauth_next_after_consent"] = request.args.get("next","")
+        flash("Vui lòng xác nhận đồng ý các chính sách trước khi đăng ký/đăng nhập bằng tài khoản mạng xã hội.")
+        return redirect(url_for("register"))
     if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
         flash(f"Đăng nhập bằng {provider.title()} chưa được cấu hình.")
         return redirect(url_for("login"))
@@ -1348,11 +1377,11 @@ def self_update_run():
     return jsonify({"ok":True,"processed":processed,"count":len(processed)})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"1.30.1-hdv-giau-kinh-nghiem","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","knowledge_hub","admin_full_control"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.30","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","knowledge_hub","admin_full_control"],"time":now()})
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":"1.30.1-hdv-giau-kinh-nghiem","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    return jsonify({"service":"HDVIA","version":"HDVIA BETA 1.30","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -1394,7 +1423,7 @@ def admin_user_identity(user_id):
     account_type=request.form.get("account_type","TRAVELER").upper()
     verification=request.form.get("verification_status","UNVERIFIED").upper()
     note=request.form.get("note","").strip()[:500]
-    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}
+    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING","ADMIN","SUPER_ADMIN"}
     statuses={"UNVERIFIED","PENDING","VERIFIED","REJECTED","SUSPENDED"}
     if account_type not in allowed or verification not in statuses: return "Dữ liệu xác minh không hợp lệ",400
     # Quy tắc quyền: chỉ quản trị viên mới được cấp nhóm nghiệp vụ.
@@ -1443,7 +1472,7 @@ def admin_user_update(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
     role=request.form.get("role","USER").strip().upper()
     status=request.form.get("status","ACTIVE").strip().upper()
-    if role not in ("USER","GUIDE","PARTNER") or status not in ("ACTIVE","SUSPENDED","PENDING"):
+    if role not in ("USER","GUIDE","PARTNER","ADMIN","SUPER_ADMIN") or status not in ("ACTIVE","SUSPENDED","PENDING"):
         return "Dữ liệu quyền không hợp lệ",400
     if user_id==current_user()["id"] and role != "SUPER_ADMIN":
         return "Không thể tự hạ quyền tài khoản quản trị hiện tại.",400
@@ -1600,6 +1629,9 @@ def terms(): return render_template("terms.html")
 
 @app.get("/chinh-sach")
 def privacy(): return render_template("privacy.html")
+
+@app.get("/chinh-sach-du-lieu")
+def data_policy(): return render_template("data_policy.html")
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
