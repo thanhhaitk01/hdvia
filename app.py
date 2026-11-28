@@ -1394,10 +1394,20 @@ def admin_user_identity(user_id):
     account_type=request.form.get("account_type","TRAVELER").upper()
     verification=request.form.get("verification_status","UNVERIFIED").upper()
     note=request.form.get("note","").strip()[:500]
-    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING","ADMIN","SUPER_ADMIN"}
+    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}
     statuses={"UNVERIFIED","PENDING","VERIFIED","REJECTED","SUSPENDED"}
     if account_type not in allowed or verification not in statuses: return "Dữ liệu xác minh không hợp lệ",400
-    c=db(); c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(user_id,account_type,verification,now() if verification=="VERIFIED" else None,current_user()["id"],note)); c.commit(); c.close(); log(current_user()["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}"); flash("Đã cập nhật nhóm và trạng thái xác minh."); return redirect(url_for("admin_verification"))
+    # Quy tắc quyền: chỉ quản trị viên mới được cấp nhóm nghiệp vụ.
+    # GUIDE/PARTNER chỉ được kích hoạt sau khi quản trị viên xác minh VERIFIED.
+    role_for_verified = {"GUIDE":"GUIDE", "TOUR_OPERATOR":"PARTNER", "TRANSPORT":"PARTNER", "HOTEL":"PARTNER", "RESTAURANT":"PARTNER", "SHOPPING":"PARTNER"}
+    target_role = role_for_verified.get(account_type, "USER") if verification == "VERIFIED" else "USER"
+    c=db()
+    c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(user_id,account_type,verification,now() if verification=="VERIFIED" else None,current_user()["id"],note))
+    c.execute("UPDATE users SET role=? WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(target_role,user_id))
+    c.commit(); c.close()
+    log(current_user()["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}; role={target_role}")
+    flash("Đã cập nhật nhóm và trạng thái xác minh. Chỉ tài khoản được quản trị viên VERIFIED mới được cấp quyền HDV/Đối tác.")
+    return redirect(url_for("admin_verification"))
 
 @app.post("/admin/kinh-nghiem/<int:post_id>/policy")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -1433,7 +1443,7 @@ def admin_user_update(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
     role=request.form.get("role","USER").strip().upper()
     status=request.form.get("status","ACTIVE").strip().upper()
-    if role not in ("USER","GUIDE","PARTNER","ADMIN","SUPER_ADMIN") or status not in ("ACTIVE","SUSPENDED","PENDING"):
+    if role not in ("USER","GUIDE","PARTNER") or status not in ("ACTIVE","SUSPENDED","PENDING"):
         return "Dữ liệu quyền không hợp lệ",400
     if user_id==current_user()["id"] and role != "SUPER_ADMIN":
         return "Không thể tự hạ quyền tài khoản quản trị hiện tại.",400
