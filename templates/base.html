@@ -51,7 +51,7 @@
 <div class="workspace">
 <aside class="sidebar">
   {% if user %}
-  <div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else 'HDV Việt Nam' }}</small></div></div>
+  <div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
   {% else %}
   <div class="user-card guest"><div class="avatar">H</div><div><b>Chào mừng đến HDVIA</b><small>Đăng nhập để dùng đầy đủ chức năng</small></div></div>
   {% endif %}
