@@ -333,8 +333,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 @media(max-width:760px){.topbar{padding:8px 12px}.brand{min-width:auto}.brand img{width:125px;height:46px}.topbar nav{display:none}.top-login{font-size:11px;padding:7px}.page{padding:16px}.hdvia-home-hero{min-height:560px;padding:28px 18px;border-radius:20px;background-position:center}.hero-copy h1{font-size:34px}.hero-copy p{font-size:13px}.hero-actions{grid-template-columns:1fr;border-radius:16px}.role-cta{padding:14px;font-size:13px}.service-grid{grid-template-columns:repeat(2,1fr);gap:9px}.service-card{min-height:135px;padding:13px 8px;border-radius:17px}.service-icon{font-size:30px}.service-card b{font-size:13px}.service-card small{font-size:9px}.home-feature-grid{grid-template-columns:1fr}.admin-hero{padding:20px}.admin-hero h1,.community-hero h1{font-size:28px}.admin-stat-grid{grid-template-columns:repeat(2,1fr)}.admin-control-grid{grid-template-columns:1fr}.verification-grid,.community-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.community-filter{grid-template-columns:1fr}.content-admin-card{padding:14px}.content-controls{padding-top:14px}}
 @media(max-width:480px){.admin-stat strong{font-size:27px}.service-grid{grid-template-columns:repeat(2,1fr)}.hdvia-home-hero{min-height:500px}.hero-copy h1{font-size:29px}.page-head h1{font-size:27px}}
 
-/* Beta 1.30.2 UX optimization: task-first home, same fixed HDVIA background. */
-.quick-start{margin:0 0 24px;padding:22px;border:1px solid var(--hdv-border);border-radius:22px;background:rgba(3,32,55,.68)}
-.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:14px}.section-head h2{margin:4px 0 0;font-size:26px}.text-link{color:#65ddff;font-weight:800;font-size:12px}.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.quick-card{min-height:92px;padding:15px;border:1px solid rgba(0,224,255,.2);border-radius:16px;background:rgba(4,23,39,.72);display:flex;align-items:center;gap:12px;transition:.18s}.quick-card:hover{transform:translateY(-2px);border-color:#2ff2ff;background:rgba(7,40,62,.9)}.quick-card>span{font-size:29px}.quick-card b{display:block;font-size:14px}.quick-card small{display:block;color:#9eb8c9;font-size:10px;margin-top:3px}.service-grid-compact{margin-top:0}.service-grid-compact .service-card{min-height:135px}.hero-actions-single{grid-template-columns:minmax(260px,1fr) minmax(200px,.7fr)}
-@media(max-width:900px){.quick-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.quick-start{padding:15px;border-radius:18px}.section-head{align-items:start}.section-head h2{font-size:21px}.quick-grid{grid-template-columns:1fr 1fr;gap:8px}.quick-card{min-height:86px;padding:11px}.quick-card>span{font-size:24px}.quick-card b{font-size:12px}.quick-card small{font-size:9px}.hero-actions-single{grid-template-columns:1fr}.service-grid-compact .service-card{min-height:122px}}
+/* HDVIA unified icon system */
+.ui-icon{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:currentColor;flex:0 0 auto;}
+.topbar .ui-icon,.mobile-module-nav .ui-icon{width:16px;height:16px;vertical-align:-3px;}
+.sidebar .ui-icon{width:17px;height:17px;vertical-align:-3px;}
+.btn .ui-icon{width:17px;height:17px;}
+.service-icon .ui-icon{width:42px;height:42px;}
+.module .ui-icon{width:28px;height:28px;}
+.eyebrow .ui-icon{width:14px;height:14px;}
+.login-visual-map .ui-icon{width:58px;height:58px;}
