@@ -27,7 +27,7 @@
         "title": "Chùa Cầu - Hội An"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:45:55Z",
+      "retrieved_at": "2026-11-29T10:19:01Z",
       "status": "VERIFIED"
     },
     {
@@ -56,7 +56,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:45:57Z",
+      "retrieved_at": "2026-11-29T10:19:02Z",
       "status": "VERIFIED"
     },
     {
@@ -85,7 +85,7 @@
         "title": "My Son Sanctuary"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:45:58Z",
+      "retrieved_at": "2026-11-29T10:19:03Z",
       "status": "VERIFIED"
     },
     {
@@ -260,7 +260,7 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:46:18Z",
+      "retrieved_at": "2026-11-29T10:19:20Z",
       "status": "VERIFIED"
     },
     {
@@ -289,7 +289,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T08:58:04Z",
+      "retrieved_at": "2026-11-29T10:19:04Z",
       "status": "VERIFIED"
     },
     {
@@ -318,7 +318,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:45:59Z",
+      "retrieved_at": "2026-11-29T10:19:05Z",
       "status": "VERIFIED"
     },
     {
@@ -378,7 +378,7 @@
         "title": "File:Da Nang City Square.JPG"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T09:46:01Z",
+      "retrieved_at": "2026-11-29T10:19:06Z",
       "status": "VERIFIED"
     },
     {
@@ -439,8 +439,68 @@
       "verified": true,
       "retrieved_at": "2026-11-29T09:46:17Z",
       "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-7ab044b34cc30aac46c1",
+      "entity_id": "",
+      "entity_name": "Huế",
+      "media_type": "image",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg/1280px-Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "source": "commons_search",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg",
+      "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg",
+      "description": "",
+      "license": "CC BY-SA 3.0",
+      "artist": "",
+      "score": 92.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": 2.126,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_commons_search",
+          "license_metadata_present",
+          "geo_le_3km"
+        ],
+        "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T10:19:06Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-cb39168a74eb22d4a1f3",
+      "entity_id": "",
+      "entity_name": "Hạ Long",
+      "media_type": "image",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Bai_Chay_beach%2C_Ha_Long%2C_Vietnam%2C_20240129_0915_3958.jpg/1280px-Bai_Chay_beach%2C_Ha_Long%2C_Vietnam%2C_20240129_0915_3958.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "source": "commons_search",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Bai_Chay_beach,_Ha_Long,_Vietnam,_20240129_0915_3958.jpg",
+      "title": "File:Bai Chay beach, Ha Long, Vietnam, 20240129 0915 3958.jpg",
+      "description": "",
+      "license": "CC BY 4.0",
+      "artist": "",
+      "score": 92.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": 2.218,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_commons_search",
+          "license_metadata_present",
+          "geo_le_3km"
+        ],
+        "title": "File:Bai Chay beach, Ha Long, Vietnam, 20240129 0915 3958.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T10:19:19Z",
+      "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-11-29T09:46:18Z",
+  "updated_at": "2026-11-29T10:19:20Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }

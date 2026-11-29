@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T09:46:45Z",
+  "updated_at": "2026-11-29T10:19:36Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
@@ -9,7 +9,7 @@
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 21894,
+      "bytes": 22438,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -20,6 +20,11 @@
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
       "bytes": 251,
+      "record_count": 0
+    },
+    "data/acquisition/knowledge_change_state.json": {
+      "exists": true,
+      "bytes": 14677,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -84,7 +89,7 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 392944,
+      "bytes": 398699,
       "record_count": 0
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
@@ -94,8 +99,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 14864,
-      "record_count": 15
+      "bytes": 17387,
+      "record_count": 17
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -119,8 +124,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 525,
-      "record_count": 0
+      "bytes": 14519,
+      "record_count": 5
     }
   }
 }
