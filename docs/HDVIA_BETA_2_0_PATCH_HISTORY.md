@@ -40,3 +40,9 @@ Runtime geocoding can supply coordinates for an unlisted place during a Journey 
 - Preserved distinct POIs instead of using broad coordinate proximity as an unsafe merge rule.
 - Added canonical handling for Bà Nà Hills, Hội An, Chùa Cầu Hội An, Phong Nha - Kẻ Bàng, Mỹ Sơn, Đà Nẵng, Huế and related aliases.
 - Existing UI/module contract unchanged.
+
+## 2026-11-29 — Vercel runtime filesystem hardening
+- Fixed `hdvia2_intelligence.py` so runtime provenance and entity-registry writes use a writable runtime root (`/tmp/hdvia` on Vercel) instead of `/var/task/data/...`.
+- Repository warehouse data remains the source of truth for initial entity loading.
+- Hardened the continuous knowledge/media workflow so `data/lineage` is added only when the directory exists.
+- Regression suite: 15 tests passed.
