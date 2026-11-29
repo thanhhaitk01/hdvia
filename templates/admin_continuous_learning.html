@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Học hỏi & cập nhật 24/7 – HDVIA{% endblock %}
+{% block content %}
+<div class="admin-hero">
+  <div class="eyebrow">HDVIA CONTINUOUS LEARNING</div>
+  <h1>Trung tâm học hỏi & cập nhật 24/7</h1>
+  <p>Giám sát trực tiếp chuỗi thu thập → lọc → kiểm chứng → ghi nhớ → cập nhật kiến thức và hình ảnh của HDVIA.</p>
+  <div class="actions">
+    <span class="status-pill">{{ status }}</span>
+    <a class="btn" href="/admin/hoc-hoi-cap-nhat">↻ Làm mới</a>
+    <a class="btn" href="/api/v1/admin/continuous-learning/status">Xem trạng thái JSON</a>
+  </div>
+</div>
+
+<div class="admin-stat-grid">
+  <div class="admin-stat"><span>Quét mục tiêu</span><strong>{{ stats.targets }}</strong><small>lần chạy gần nhất</small></div>
+  <div class="admin-stat"><span>Dữ liệu mới</span><strong>{{ stats.new }}</strong><small>phát hiện</small></div>
+  <div class="admin-stat"><span>Được chọn làm kiến thức</span><strong>{{ stats.selected }}</strong><small>nguồn tham chiếu</small></div>
+  <div class="admin-stat"><span>Kiến thức thay đổi</span><strong>{{ stats.knowledge_changed }}</strong><small>đã đồng bộ</small></div>
+  <div class="admin-stat"><span>Hình ảnh thay đổi</span><strong>{{ stats.media_changed }}</strong><small>đã đồng bộ</small></div>
+  <div class="admin-stat"><span>Thay đổi vật chất</span><strong>{{ stats.material_changes }}</strong><small>được phát hiện</small></div>
+</div>
+
+<div class="summary-grid">
+  <div class="metric"><b>{{ stats.knowledge_total }}</b><span>Kiến thức đang có trong auto warehouse</span></div>
+  <div class="metric"><b>{{ stats.media_total }}</b><span>Media đang có trong media index</span></div>
+  <div class="metric"><b>{{ stats.learning_tasks }}</b><span>Tác vụ học ưu tiên</span></div>
+  <div class="metric"><b>{{ stats.candidate_backlog }}</b><span>Ứng viên đang chờ xử lý</span></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <span class="eyebrow">CHU KỲ GẦN NHẤT</span>
+    <h2>Trạng thái các động cơ</h2>
+    <div class="admin-principle">
+      <b>Thu thập</b>: {{ stats.targets }} mục tiêu · <b>Mới</b>: {{ stats.new }} · <b>Trùng</b>: {{ stats.duplicates }} · <b>Lỗi</b>: {{ stats.errors }}
+    </div>
+    <div class="admin-principle">
+      <b>Knowledge</b>: {{ stats.knowledge_changed }} thay đổi · <b>Core</b>: {{ stats.core_changed }} · <b>Lineage</b>: {{ stats.lineage_changed }}
+    </div>
+    <div class="admin-principle">
+      <b>Media</b>: {{ stats.media_changed }} thay đổi · <b>Ứng viên thay đổi</b>: {{ stats.changed_candidates }}
+    </div>
+    <p>Engine state cập nhật: {{ engine.updated_at or acquisition.last_run or 'Chưa có dữ liệu' }}</p>
+    <p>Learning worker cập nhật: {{ learning.updated_at or 'Chưa có dữ liệu' }}</p>
+  </div>
+  <div class="card">
+    <span class="eyebrow">CHÍNH SÁCH AN TOÀN</span>
+    <h2>AI đang “học” theo cách nào?</h2>
+    <ul>
+      <li>Phát hiện dữ liệu mới từ các nguồn được phép.</li>
+      <li>Đối chiếu, chấm độ tin cậy và lưu nguồn/provenance.</li>
+      <li>Phát hiện thay đổi bằng fingerprint để cập nhật phần thay đổi.</li>
+      <li>Hình ảnh được kiểm tra entity/source trước khi đưa vào kho tham chiếu.</li>
+      <li>Không biến dữ liệu web chưa xác minh thành “sự thật đã được chứng nhận”.</li>
+      <li>Không tự huấn luyện lại mô hình AI nền; hệ thống đang học ở <b>lớp tri thức</b>.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <span class="eyebrow">NGUỒN DỮ LIỆU</span>
+  <h2>Tình trạng nguồn đã ghi nhận</h2>
+  {% if sources %}
+  <div class="neon-table"><table><thead><tr><th>Nguồn</th><th>Trạng thái</th><th>Lần cập nhật</th></tr></thead><tbody>
+  {% for source in sources %}<tr><td>{{ source.name }}</td><td><span class="status-pill">{{ source.status }}</span></td><td>{{ source.last_run or '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p>Chưa có trạng thái nguồn được ghi trong state file.</p>{% endif %}
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <span class="eyebrow">KIẾN THỨC MỚI / THAY ĐỔI</span>
+    <h2>12 bản ghi gần nhất</h2>
+    {% if latest_knowledge %}
+    <div class="neon-table"><table><thead><tr><th>Tiêu đề</th><th>Địa điểm</th><th>Độ tin cậy</th><th>Cập nhật</th></tr></thead><tbody>
+    {% for item in latest_knowledge %}<tr><td>{{ item.title or item.knowledge_id }}</td><td>{{ item.place or '—' }}</td><td>{{ item.confidence if item.confidence is not none else '—' }}</td><td>{{ item.updated_at or item.collected_at or '—' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p>Chưa có bản ghi knowledge tự động trong auto warehouse.</p>{% endif %}
+  </div>
+  <div class="card">
+    <span class="eyebrow">HÌNH ẢNH</span>
+    <h2>12 media gần nhất</h2>
+    {% if latest_media %}
+    <div class="neon-table"><table><thead><tr><th>Điểm</th><th>Nguồn</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
+    {% for item in latest_media %}<tr><td>{{ item.title or item.entity_name or item.media_id }}</td><td>{{ item.source or item.source_url or '—' }}</td><td>{{ item.status or ('Đã xác minh' if item.verified else 'Tham chiếu') }}</td><td>{{ item.retrieved_at or item.updated_at or '—' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p>Chưa có media được ghi vào media index.</p>{% endif %}
+  </div>
+</div>
+
+{% if errors %}
+<div class="card">
+  <span class="eyebrow">CẢNH BÁO / LỖI GẦN NHẤT</span>
+  <h2>Không che giấu lỗi thu thập</h2>
+  <div class="neon-table"><table><thead><tr><th>Nguồn</th><th>Mục tiêu</th><th>Lỗi</th></tr></thead><tbody>
+  {% for e in errors %}<tr><td>{{ e.source or '—' }}</td><td>{{ e.target or '—' }}</td><td>{{ e.error or e.message or '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}
