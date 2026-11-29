@@ -1,6 +1,6 @@
 {
   "version": "2.0-coordinate-engine",
-  "updated_at": "2026-11-29T16:32:18Z",
+  "updated_at": "2026-11-29T16:52:16Z",
   "policy": {
     "overwrite_curated": false,
     "validation": "open-meteo + osm when both available",
@@ -1564,14 +1564,258 @@
       ],
       "updated_at": "2026-11-29T16:32:18Z",
       "source_query": "Gia Lai"
+    },
+    "cao bằng": {
+      "name": "Cao Bằng",
+      "lat": 22.704187,
+      "lon": 106.181976,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 17.77,
+      "provider_labels": [
+        "Thành Phố Cao Bằng",
+        "Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:44Z",
+      "source_query": "Cao Bằng"
+    },
+    "tuyên quang": {
+      "name": "Tuyên Quang",
+      "lat": 22.3382057,
+      "lon": 105.0715846,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 59.08,
+      "provider_labels": [
+        "Tuyên Quang",
+        "Tỉnh Tuyên Quang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:45Z",
+      "source_query": "Tuyên Quang"
+    },
+    "điện biên": {
+      "name": "Điện Biên",
+      "lat": 21.6546566,
+      "lon": 103.2168632,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 35.98,
+      "provider_labels": [
+        "Điện Biên Phủ",
+        "Tỉnh Điện Biên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:46Z",
+      "source_query": "Điện Biên"
+    },
+    "lai châu": {
+      "name": "Lai Châu",
+      "lat": 22.2921668,
+      "lon": 103.1798662,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 30.89,
+      "provider_labels": [
+        "Lai Châu",
+        "Tỉnh Lai Châu, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:47Z",
+      "source_query": "Lai Châu"
+    },
+    "sơn la": {
+      "name": "Sơn La",
+      "lat": 21.2276769,
+      "lon": 104.1575944,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Sơn La, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:56Z",
+      "source_query": "Sơn La"
+    },
+    "lào cai": {
+      "name": "Lào Cai",
+      "lat": 22.3069302,
+      "lon": 104.1829592,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 29.51,
+      "provider_labels": [
+        "Lào Cai",
+        "Tỉnh Lào Cai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:56Z",
+      "source_query": "Lào Cai"
+    },
+    "thái nguyên": {
+      "name": "Thái Nguyên",
+      "lat": 21.9610968,
+      "lon": 105.8440789,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 40.8,
+      "provider_labels": [
+        "Thành Phố Thái Nguyên",
+        "Tỉnh Thái Nguyên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:57Z",
+      "source_query": "Thái Nguyên"
+    },
+    "khánh hòa": {
+      "name": "Khánh Hòa",
+      "lat": 12.2980751,
+      "lon": 108.9950386,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 454.15,
+      "provider_labels": [
+        "Khánh Hòa",
+        "Tỉnh Khánh Hòa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:59Z",
+      "source_query": "Khánh Hòa"
+    },
+    "đắk lắk": {
+      "name": "Đắk Lắk",
+      "lat": 12.8741856,
+      "lon": 108.7979302,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Đắk Lắk, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:51:59Z",
+      "source_query": "Đắk Lắk"
+    },
+    "lâm đồng": {
+      "name": "Lâm Đồng",
+      "lat": 11.6614957,
+      "lon": 108.1335279,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 1039.65,
+      "provider_labels": [
+        "Lâm Đông",
+        "Tỉnh Lâm Đồng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:00Z",
+      "source_query": "Lâm Đồng"
+    },
+    "đồng nai": {
+      "name": "Đồng Nai",
+      "lat": 11.4388129,
+      "lon": 107.1117896,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 31.75,
+      "provider_labels": [
+        "Đồng Nai",
+        "Thành phố Đồng Nai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:01Z",
+      "source_query": "Đồng Nai"
+    },
+    "tây ninh": {
+      "name": "Tây Ninh",
+      "lat": 11.0800527,
+      "lon": 106.2610531,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 31.13,
+      "provider_labels": [
+        "Tây Ninh",
+        "Tỉnh Tây Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:02Z",
+      "source_query": "Tây Ninh"
+    },
+    "đồng tháp": {
+      "name": "Đồng Tháp",
+      "lat": 10.425183,
+      "lon": 105.9271362,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Đồng Tháp, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:10Z",
+      "source_query": "Đồng Tháp"
+    },
+    "vĩnh long": {
+      "name": "Vĩnh Long",
+      "lat": 10.046765,
+      "lon": 106.2947443,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 42.14,
+      "provider_labels": [
+        "Vĩnh Long",
+        "Tỉnh Vĩnh Long, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:11Z",
+      "source_query": "Vĩnh Long"
+    },
+    "an giang": {
+      "name": "An Giang",
+      "lat": 10.3188672,
+      "lon": 105.0432488,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 627.7,
+      "provider_labels": [
+        "An Giang",
+        "Tỉnh An Giang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:12Z",
+      "source_query": "An Giang"
+    },
+    "cà mau": {
+      "name": "Cà Mau",
+      "lat": 9.097419,
+      "lon": 105.119696,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 19.06,
+      "provider_labels": [
+        "Cà Mau",
+        "Tỉnh Cà Mau, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:13Z",
+      "source_query": "Cà Mau"
+    },
+    "sơn trà": {
+      "name": "Sơn Trà",
+      "lat": 16.081427,
+      "lon": 108.240571,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 4.92,
+      "provider_labels": [
+        "Sơn Trà",
+        "Phường Sơn Trà, Thành phố Đà Nẵng, 50414, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:14Z",
+      "source_query": "Sơn Trà"
+    },
+    "chùa cầu hội an": {
+      "name": "Chùa Cầu Hội An",
+      "lat": 15.8771541,
+      "lon": 108.3260034,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chùa Cầu, Trần Phú, Hoi An Old Town, Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:52:15Z",
+      "source_query": "Chùa Cầu Hội An"
     }
   },
   "stats": {
-    "targets": 154,
-    "checked": 154,
-    "new_coordinates": 124,
+    "targets": 172,
+    "checked": 48,
+    "new_coordinates": 18,
     "refreshed": 0,
-    "unchanged": 0,
+    "unchanged": 124,
     "errors": 0,
     "unresolved": 30
   },
