@@ -1,8 +1,8 @@
 name: HDVIA Continuous Knowledge & Media Learning 24/7
 
-on:
+"on":
   schedule:
-    - cron: '*/3 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,34 +12,43 @@ jobs:
   continuous-learning:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Discover and collect external open data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-ContinuousKnowledgeMedia/1.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
+
       - name: Refresh verified representative media
         env:
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python media_acquisition.py
+
       - name: Refresh bounded destination knowledge references
         env:
           HDVIA_SMART_SYNC_BATCH: '12'
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python scripts_smart_knowledge_sync.py
+
       - name: Select, fingerprint and sync knowledge/media warehouse
         run: python continuous_knowledge_media_engine.py
+
       - name: Run continuous-learning prioritization
         run: python continuous_learning_worker.py
+
       - name: Commit additive knowledge/media state
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/acquisition data/warehouse/auto_seed.json data/warehouse/media_index.json
+
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
           else
