@@ -37,7 +37,7 @@ from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="1.90.3.1"
+HDVIA_RELEASE_VERSION="1.90.3.3"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -177,6 +177,34 @@ def init_db():
                         "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
                         (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
                     )
+    # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
+    # GitHub's continuous learning worker updates data/warehouse/auto_seed.json; Vercel
+    # imports only missing stable IDs so new external evidence can reach the runtime warehouse.
+    auto_seed_path = os.path.join(os.path.dirname(__file__), "data", "warehouse", "auto_seed.json")
+    try:
+        with open(auto_seed_path, "r", encoding="utf-8") as _af:
+            auto_seed_data = json.load(_af)
+    except (FileNotFoundError, json.JSONDecodeError):
+        auto_seed_data = {}
+    if admin_id and isinstance(auto_seed_data, dict):
+        auto_legacy = auto_seed_data.get("legacy", {})
+        auto_core = auto_seed_data.get("core", {})
+        for _kind in COLLECTIONS:
+            _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
+            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
+            for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
+                _rid = str(_payload.get(_id_field) or "")
+                if _rid and _rid not in _existing:
+                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+        for _kind in CORE_COLLECTIONS:
+            _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
+            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
+            for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
+                _rid = str(_payload.get(_id_field) or "")
+                if _rid and _rid not in _existing:
+                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+        c.commit()
+
     # Additive identity/permission defaults. Existing users and content are preserved.
     default_roles = {
         "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
@@ -1497,7 +1525,7 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.1","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.3.3","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
