@@ -342,3 +342,5 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 .module .ui-icon{width:28px;height:28px;}
 .eyebrow .ui-icon{width:14px;height:14px;}
 .login-visual-map .ui-icon{width:58px;height:58px;}
+/* Organic public information surfaces — no UI/module flow changes. */
+.organic-public-page{max-width:1100px;margin:0 auto}.organic-public-page h1{margin-bottom:10px}.organic-public-page h2{margin-top:28px}.organic-public-page .organic-note{margin-top:28px;padding:12px 14px;border-radius:10px;background:rgba(23,105,224,.07);font-size:.9rem}.organic-public-page ul{line-height:1.8}
