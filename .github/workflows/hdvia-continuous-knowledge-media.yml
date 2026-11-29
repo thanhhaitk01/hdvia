@@ -17,6 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Refresh canonical coordinates and place geolocation
+        env:
+          HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
+          HDVIA_OPEN_API_TIMEOUT: '8'
+          HDVIA_COORDINATE_MAX_TARGETS: '500'
+        run: python coordinate_acquisition.py
       - name: Discover and collect external open data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-ContinuousKnowledgeMedia/1.0 (+https://hdvia.vn)'
@@ -43,7 +49,7 @@ jobs:
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/acquisition data/warehouse data/system/manifest.json
+          git add data/acquisition data/warehouse data/lineage data/system/manifest.json
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
           else
