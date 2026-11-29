@@ -1680,7 +1680,39 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "d1d2e67c000ad774d4098d0659e184573164d377f9b58ef2f88ea363f135e99c"
+    },
+    {
+      "candidate_id": "acq:fc89eadf45c98eaecfa3",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=21.0283334&mlon=105.8540410#map=16/21.0283334/105.8540410",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-11-29T09:45:49Z",
+      "target": "Hà Nội",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Hà Nội, Việt Nam",
+      "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "fc89eadf45c98eaecfa3758550f275f4aa9067104b268779e5688968a1d5f6bc"
+    },
+    {
+      "candidate_id": "acq:4d320b94d06f3dc26d02",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.3382057&mlon=105.0715846#map=16/22.3382057/105.0715846",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-11-29T09:45:52Z",
+      "target": "Tuyên Quang",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Tuyên Quang, Việt Nam",
+      "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "4d320b94d06f3dc26d0239c368ef20f48a608097f84f1f8a697c8a2f02f6361a"
     }
   ],
-  "updated_at": "2026-11-29T08:57:58Z"
+  "updated_at": "2026-11-29T09:45:53Z"
 }
