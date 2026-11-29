@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block content %}
+<article class="detail organic-public-page">
+  <div>
+    <span class="eyebrow">THÔNG TIN DU LỊCH · {{ destination.region }}</span>
+    <h1>{{ destination.name }}</h1>
+    <p>{{ destination.overview }}</p>
+    <p><strong>Phù hợp:</strong> {{ destination.best_for }}</p>
+    {% if destination.highlights %}<h2>Điểm nổi bật</h2><ul>{% for x in destination.highlights %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if destination.culture %}<h2>Văn hóa</h2><p>{{ destination.culture }}</p>{% endif %}
+    {% if destination.history %}<h2>Lịch sử</h2><p>{{ destination.history }}</p>{% endif %}
+    {% if destination.food %}<h2>Ẩm thực</h2><p>{{ destination.food }}</p>{% endif %}
+    <p class="organic-note">Thông tin trên trang này được xây dựng từ kho dữ liệu HDVIA. Dữ liệu thay đổi theo thời gian cần được kiểm tra lại trước khi sử dụng cho vận hành tour.</p>
+    <a class="btn primary" href="/journey?q=Thông tin điểm đến {{ destination.name|urlencode }}">Đưa vào Hành Trình AI</a>
+  </div>
+  <div class="dest-panel"><h3>HDVIA</h3><p>Bạn Đồng Hành Du Lịch Việt Nam</p><p>Tra cứu, phân tích hành trình và kết hợp dữ liệu điểm đến trong một luồng làm việc cho HDV.</p></div>
+</article>
+{% endblock %}
+{% block scripts %}<script type="application/ld+json">{{ schemas|tojson }}</script>{% endblock %}

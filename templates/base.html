@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam">
+<meta name="description" content="{{ seo.description if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam, trợ lý thông minh cho Hướng dẫn viên Việt Nam.' }}">
+<link rel="canonical" href="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
+<meta property="og:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
+<meta property="og:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam, Hành Trình AI và trợ lý dành cho HDV.' }}">
+<meta property="og:type" content="{{ seo.og_type if seo is defined else 'website' }}">
+<meta property="og:url" content="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
+<meta property="og:site_name" content="HDVIA">
+<meta property="og:image" content="{{ seo.og_image if seo is defined else request.url_root.rstrip('/') ~ '/static/assets/hdvia-logo.png' }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
+<meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
