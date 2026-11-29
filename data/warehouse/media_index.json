@@ -1,6 +1,269 @@
 {
   "version": "1.0.0",
-  "records": [],
-  "updated_at": null,
+  "records": [
+    {
+      "media_id": "media-57541d06864172765931",
+      "entity_id": "Q1091054",
+      "entity_name": "Chùa Cầu Hội An",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/d7a85eb2-3e43-401d-9ad5-0ef0e4d4b08c/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Chùa_Cầu_-_Hội_An",
+      "title": "Chùa Cầu - Hội An",
+      "description": "",
+      "license": "by-nc-nd",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Chùa Cầu - Hội An"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:17:50Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-0dee69132c7a055d5b52",
+      "entity_id": "Q5965459",
+      "entity_name": "Phố cổ Hội An",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/ed871ecc-1fc2-4f55-b5cd-cebbfa1ccf5f/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hoi_An_ancient_town",
+      "title": "Hoi An ancient town",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hoi An ancient town"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:17:51Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-9d1cd37e82f2bfcc279b",
+      "entity_id": "Q391406",
+      "entity_name": "Mỹ Sơn",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/f9036d8b-19fe-4345-ab5e-4c77a2d5652d/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/My_Son_Sanctuary",
+      "title": "My Son Sanctuary",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "My Son Sanctuary"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:17:53Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-ae7480fe451330131f71",
+      "entity_id": "",
+      "entity_name": "Bà Nà Hills",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/ee2e5f56-5e8d-400f-a8ca-e2dbb3142331/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Ba_Na_Hills",
+      "title": "Ba Na Hills",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Ba Na Hills"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:17:54Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-de31c63df7e5014ef647",
+      "entity_id": "",
+      "entity_name": "Sơn Trà",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/6b45041a-9439-459c-bddb-8a96f2765b18/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Day_3:_Sơn_Trà_banyan_tree",
+      "title": "Day 3: Sơn Trà banyan tree",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Day 3: Sơn Trà banyan tree"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:18:07Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-7f761c9942b2fd767210",
+      "entity_id": "Q25282",
+      "entity_name": "Đà Nẵng",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/8305528e-991f-4083-93d2-d7759e89a42e/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Boats_moored_on_a_river_somewhere_between_Da_Nang_and_Hoi_An",
+      "title": "Boats moored on a river somewhere between Da Nang and Hoi An",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Boats moored on a river somewhere between Da Nang and Hoi An"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:18:09Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-53409a52e7f2c107ad3b",
+      "entity_id": "Q36167",
+      "entity_name": "Huế",
+      "media_type": "image",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg/1280px-Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "source": "commons_search",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg",
+      "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg",
+      "description": "",
+      "license": "CC BY-SA 3.0",
+      "artist": "",
+      "score": 92.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": 2.126,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_commons_search",
+          "license_metadata_present",
+          "geo_le_3km"
+        ],
+        "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:18:10Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-254bfba7534ba367380c",
+      "entity_id": "",
+      "entity_name": "Hạ Long",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/3b5fafc9-a162-4491-bd7c-850ea99c2d9e/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hạ_Long_bay,_5/2014",
+      "title": "Hạ Long bay, 5/2014",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hạ Long bay, 5/2014"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:18:12Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-99e6916ac339df6215bb",
+      "entity_id": "",
+      "entity_name": "Phong Nha",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/5e94f8de-01f6-48d7-8dab-cc664904e52c/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hang_Bi_-_Phong_Nha_-_Quảng_Bình",
+      "title": "Hang Bi - Phong Nha - Quảng Bình",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hang Bi - Phong Nha - Quảng Bình"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T04:18:13Z",
+      "status": "VERIFIED"
+    }
+  ],
+  "updated_at": "2026-11-29T04:18:13Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }

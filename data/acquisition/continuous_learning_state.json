@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "engines": {
+    "gap": "1.0",
+    "change": "1.0",
+    "priority": "1.0"
+  },
+  "tasks": [],
+  "task_count": 0,
+  "changed_candidates": 0,
+  "updated_at": "2026-11-29T04:18:24Z",
+  "policy": "CANDIDATE_ONLY"
+}
