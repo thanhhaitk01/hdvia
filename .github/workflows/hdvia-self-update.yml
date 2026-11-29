@@ -1,1 +1,23 @@
+name: HDVIA Self-Update
 
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  self-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run controlled HDVIA knowledge update
+        env:
+          HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
+          HDVIA_SELF_UPDATE_CRON_TOKEN: ${{ secrets.HDVIA_SELF_UPDATE_CRON_TOKEN }}
+        run: |
+          test -n "$HDVIA_SELF_UPDATE_URL"
+          test -n "$HDVIA_SELF_UPDATE_CRON_TOKEN"
+          curl --fail --silent --show-error \
+            -X POST "$HDVIA_SELF_UPDATE_URL/api/v1/self-update/run" \
+            -H "Authorization: Bearer $HDVIA_SELF_UPDATE_CRON_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"limit":5}'

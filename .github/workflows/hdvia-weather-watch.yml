@@ -1,1 +1,23 @@
+name: HDVIA Weather Watch 24/7
 
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  weather-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh tracked Journey points
+        env:
+          HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
+          HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
+        run: |
+          test -n "$HDVIA_SELF_UPDATE_URL"
+          test -n "$HDVIA_WEATHER_WATCH_TOKEN"
+          curl --fail --silent --show-error \
+            -X POST "$HDVIA_SELF_UPDATE_URL/api/v1/weather-watch/refresh" \
+            -H "Authorization: Bearer $HDVIA_WEATHER_WATCH_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"limit":25}'
