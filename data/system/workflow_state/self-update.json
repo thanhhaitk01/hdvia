@@ -1,1 +1,13 @@
-{"workflow":"self-update","status":"never-run"}
+{
+  "workflow": "self-update",
+  "status": "DEGRADED",
+  "updated_at": "2026-11-29T09:02:36Z",
+  "endpoint": "/api/v1/self-update/run",
+  "remote": {
+    "ok": true,
+    "status": "DEGRADED",
+    "reason": "MISSING_SECRET",
+    "path": "/api/v1/self-update/run"
+  },
+  "mode": "RESILIENT_REMOTE_REFRESH"
+}
