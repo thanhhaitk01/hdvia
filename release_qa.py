@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "1.90.3.3"
+EXPECTED = "1.90.3.4"
 
 
 def fail(msg: str) -> None:
