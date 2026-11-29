@@ -1616,7 +1616,55 @@
       "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "90cf514c06f09fe6770828baef553b9f6ce9267baec005c26360583df595263a"
+    },
+    {
+      "candidate_id": "acq:52b6a3d02ebfa786761e",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/C%E1%BA%A3ng_H%E1%BA%A3i_Ph%C3%B2ng",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-11-29T06:09:21Z",
+      "target": "Hải Phòng",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Cảng Hải Phòng",
+      "content": "Cảng Hải Phòng là một cụm cảng biển tổng hợp cấp quốc gia, lớn thứ 2 ở Việt Nam sau cảng Sài Gòn, là cửa ngõ quốc tế của Việt Nam. Đây là một trong hai cảng biển tổng hợp lớn và lâu đời nhất tại Việt Nam thuộc Công ty cổ phần cảng Hải Phòng (tiếng Anh: Port of Hai Phong hoặc Hai Phong Port). Năm 2022 và 2024, Cảng Hải Phòng lần lượt xếp hạng 28 và 32 trong danh sách 100 cảng container hàng đầu thế giới, với sản lượng thông qua đạt 5.695.839 TEUs, theo Lloyd's List.",
+      "confidence": "UNASSESSED",
+      "content_digest": "52b6a3d02ebfa786761e5f8f8b2893c473f396b7875f8e35aeed6756931c0139"
+    },
+    {
+      "candidate_id": "acq:482d08002378fe40efa0",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.7426936&mlon=106.1060926#map=16/22.7426936/106.1060926",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-11-29T06:10:04Z",
+      "target": "Cao Bằng",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Cao Bằng, Việt Nam",
+      "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "482d08002378fe40efa04a4981d23a0115657ccb669ac6047d6c1e32dd5430f4"
+    },
+    {
+      "candidate_id": "acq:7d91f5522a98c212059c",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.3382057&mlon=105.0715846#map=16/22.3382057/105.0715846",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-11-29T06:10:05Z",
+      "target": "Tuyên Quang",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Tuyên Quang, Việt Nam",
+      "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "7d91f5522a98c212059cca1fc8cb389087bdecdfe04f7aa092581e81b4ccd9b1"
     }
   ],
-  "updated_at": "2026-11-29T06:01:13Z"
+  "updated_at": "2026-11-29T06:10:06Z"
 }

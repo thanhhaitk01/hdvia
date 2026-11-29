@@ -27,7 +27,7 @@
         "title": "Chùa Cầu - Hội An"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:17Z",
+      "retrieved_at": "2026-11-29T06:10:10Z",
       "status": "VERIFIED"
     },
     {
@@ -56,7 +56,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:20Z",
+      "retrieved_at": "2026-11-29T06:10:13Z",
       "status": "VERIFIED"
     },
     {
@@ -85,7 +85,7 @@
         "title": "My Son Sanctuary"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:22Z",
+      "retrieved_at": "2026-11-29T06:10:15Z",
       "status": "VERIFIED"
     },
     {
@@ -114,7 +114,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:36Z",
+      "retrieved_at": "2026-11-29T06:10:28Z",
       "status": "VERIFIED"
     },
     {
@@ -143,7 +143,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:37Z",
+      "retrieved_at": "2026-11-29T06:10:30Z",
       "status": "VERIFIED"
     },
     {
@@ -172,7 +172,7 @@
         "title": "Huế"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:40Z",
+      "retrieved_at": "2026-11-29T06:10:33Z",
       "status": "VERIFIED"
     },
     {
@@ -201,7 +201,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:43Z",
+      "retrieved_at": "2026-11-29T06:10:35Z",
       "status": "VERIFIED"
     },
     {
@@ -230,10 +230,10 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T06:01:56Z",
+      "retrieved_at": "2026-11-29T06:10:48Z",
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-11-29T06:01:56Z",
+  "updated_at": "2026-11-29T06:10:48Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }
