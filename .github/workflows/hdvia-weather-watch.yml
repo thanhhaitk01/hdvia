@@ -1,23 +1,27 @@
 name: HDVIA Weather Watch 24/7
-
 "on":
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
-
+concurrency:
+  group: hdvia-remote-refresh
+  cancel-in-progress: false
 jobs:
   weather-watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - name: Refresh tracked Journey points
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh tracked Journey points (resilient)
         env:
           HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
           HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
+        run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
+      - name: Commit workflow state
         run: |
-          test -n "$HDVIA_SELF_UPDATE_URL"
-          test -n "$HDVIA_WEATHER_WATCH_TOKEN"
-          curl --fail --silent --show-error \
-            -X POST "$HDVIA_SELF_UPDATE_URL/api/v1/weather-watch/refresh" \
-            -H "Authorization: Bearer $HDVIA_WEATHER_WATCH_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data '{"limit":25}'
+          git config user.name 'HDVIA Weather Watch Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python scripts/safe_commit_sync.py data/system/workflow_state/weather-watch.json

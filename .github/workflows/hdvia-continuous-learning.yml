@@ -3,23 +3,26 @@ name: HDVIA Continuous Knowledge Learning
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+concurrency:
+  group: hdvia-data-sync
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   learn:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - name: Run safe temporal learning worker
-        working-directory: .
         run: python continuous_learning_worker.py
-      - name: Commit knowledge candidates if changed
+      - name: Refresh data manifest
+        run: python scripts/refresh_data_manifest.py
+      - name: Commit knowledge learning state if changed
         run: |
           git config user.name 'HDVIA Knowledge Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/acquisition/continuous_learning_state.json data/acquisition/continuous_learning_candidates.json
-          git diff --cached --quiet || git commit -m "chore(hdvia): continuous knowledge learning candidate refresh"
-          git push
+          python scripts/safe_commit_sync.py data/acquisition/continuous_learning_state.json data/acquisition/continuous_learning_candidates.json data/system/manifest.json

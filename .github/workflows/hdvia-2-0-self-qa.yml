@@ -1,0 +1,30 @@
+name: HDVIA 2.0 Self QA
+"on":
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Release contract
+        run: python release_qa.py
+      - name: Compile Python modules
+        run: python -m compileall -q .
+      - name: 2.0 intelligence smoke
+        run: |
+          python - <<'PY'
+          from hdvia2_intelligence import build_hdvia2_intelligence
+          x=build_hdvia2_intelligence('.')
+          assert x.health()['version']=='2.0.0'
+          r=x.analyze({'itinerary':[{'name':'Đà Nẵng'},{'name':'Hội An'},{'name':'Huế'}]})
+          assert r['self_evaluation']['passed']
+          print('HDVIA_2_0_SELF_QA_PASS')
+          PY

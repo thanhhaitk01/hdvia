@@ -2,7 +2,7 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -35,11 +35,15 @@ jobs:
         run: python continuous_knowledge_media_engine.py
       - name: Run continuous-learning prioritization
         run: python continuous_learning_worker.py
+      - name: Run HDVIA 2.0 self-QA on learned records
+        run: python self_qa_engine.py
+      - name: Refresh 2.0 data manifest
+        run: python scripts/refresh_data_manifest.py
       - name: Commit additive knowledge/media state
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/acquisition data/warehouse/auto_seed.json data/warehouse/media_index.json
+          git add data/acquisition data/warehouse data/lineage data/system/manifest.json
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
           else
