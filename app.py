@@ -37,7 +37,7 @@ from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="1.90.3.3"
+HDVIA_RELEASE_VERSION="1.90.3.4"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -1525,7 +1525,7 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.3.3","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.3.4","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
@@ -1640,6 +1640,103 @@ def counts_core():
     for k in CORE_COLLECTIONS:
         out[k]=c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?",(k,)).fetchone()[0]
     c.close(); return out
+
+def _load_json_file(path, default=None):
+    """Read a committed continuous-learning state file safely.
+
+    GitHub Actions may create these files only after the first successful cycle;
+    the admin dashboard therefore treats a missing/invalid state as an empty
+    state instead of breaking the whole admin area.
+    """
+    if default is None:
+        default = {}
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError, TypeError):
+        return default
+
+
+def _continuous_learning_dashboard_data():
+    root = os.path.dirname(__file__)
+    acq = _load_json_file(os.path.join(root, "data", "acquisition", "state.json"), {})
+    engine = _load_json_file(os.path.join(root, "data", "acquisition", "continuous_knowledge_media_state.json"), {})
+    learning = _load_json_file(os.path.join(root, "data", "acquisition", "continuous_learning_state.json"), {})
+    candidates = _load_json_file(os.path.join(root, "data", "acquisition", "continuous_learning_candidates.json"), {"items": []})
+    media = _load_json_file(os.path.join(root, "data", "warehouse", "media_index.json"), {"records": []})
+    auto_seed = _load_json_file(os.path.join(root, "data", "warehouse", "auto_seed.json"), {"legacy": {}, "core": {}})
+    acq_stats = acq.get("last_stats") or {}
+    run = engine.get("last_run") or {}
+    legacy = auto_seed.get("legacy") or {}
+    core = auto_seed.get("core") or {}
+    media_records = media.get("records") or []
+    knowledge_records = legacy.get("knowledge") or core.get("knowledge") or []
+    if not isinstance(knowledge_records, list):
+        knowledge_records = []
+    if not isinstance(media_records, list):
+        media_records = []
+    sources = []
+    source_map = acq.get("sources") or {}
+    if isinstance(source_map, dict):
+        for name, info in source_map.items():
+            if isinstance(info, dict):
+                sources.append({"name": name, "status": info.get("status", "UNKNOWN"), "last_run": info.get("last_run") or info.get("updated_at", "")})
+            else:
+                sources.append({"name": name, "status": str(info), "last_run": ""})
+    errors = acq_stats.get("errors") or []
+    if not isinstance(errors, list):
+        errors = []
+    def n(value):
+        try: return int(value or 0)
+        except Exception: return 0
+    stats = {
+        "targets": n(acq_stats.get("targets")),
+        "new": n(acq_stats.get("new")),
+        "duplicates": n(acq_stats.get("duplicates")),
+        "errors": len(errors),
+        "selected": n(run.get("selected")),
+        "knowledge_changed": n(run.get("knowledge_changed")),
+        "core_changed": n(run.get("core_changed")),
+        "media_changed": n(run.get("media_changed")),
+        "lineage_changed": n(run.get("lineage_changed")),
+        "material_changes": n(run.get("material_changes")),
+        "media_total": len(media_records),
+        "knowledge_total": len(knowledge_records),
+        "learning_tasks": n(learning.get("task_count")),
+        "changed_candidates": n(learning.get("changed_candidates")),
+        "candidate_backlog": len(candidates.get("items") or []) if isinstance(candidates, dict) else 0,
+    }
+    latest_knowledge = sorted(knowledge_records, key=lambda x: str(x.get("updated_at") or x.get("collected_at") or ""), reverse=True)[:12]
+    latest_media = sorted(media_records, key=lambda x: str(x.get("retrieved_at") or x.get("updated_at") or ""), reverse=True)[:12]
+    status = "CHƯA CÓ DỮ LIỆU" if not engine else "ĐANG HOẠT ĐỘNG"
+    return {
+        "engine": engine, "learning": learning, "acquisition": acq, "sources": sources,
+        "stats": stats, "latest_knowledge": latest_knowledge, "latest_media": latest_media,
+        "errors": errors[-12:], "status": status,
+    }
+
+
+@app.get("/admin/hoc-hoi-cap-nhat")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_continuous_learning():
+    data = _continuous_learning_dashboard_data()
+    return render_template("admin_continuous_learning.html", **data)
+
+
+@app.get("/api/v1/admin/continuous-learning/status")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_continuous_learning_status():
+    data = _continuous_learning_dashboard_data()
+    return jsonify({
+        "ok": True,
+        "status": data["status"],
+        "stats": data["stats"],
+        "last_run": data["engine"].get("last_run") or {},
+        "updated_at": data["engine"].get("updated_at") or data["learning"].get("updated_at") or data["acquisition"].get("last_run"),
+        "sources": data["sources"],
+        "errors": data["errors"],
+    })
+
 
 @app.get("/admin/kho-du-lieu")
 @role_required("ADMIN","SUPER_ADMIN")
