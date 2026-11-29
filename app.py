@@ -1679,13 +1679,110 @@ def admin_learning_center():
     items = candidates.get("items", []) if isinstance(candidates, dict) else []
     return render_template("admin_learning_center.html", states=states, learning=learning, candidate_count=len(items) if isinstance(items, list) else 0, manifest=manifest)
 
+def _warehouse_dashboard_records():
+    """Merge runtime SQLite records with committed autonomous warehouse state.
+
+    GitHub Actions persists additive learning into data/warehouse/*.json. Vercel
+    uses an ephemeral SQLite runtime, so counting only warehouse_records made the
+    dashboard stay at the original seed numbers even after continuous-learning
+    successfully added new knowledge/media. This reader merges both layers and
+    de-duplicates records by stable entity IDs (or deterministic fallbacks).
+    """
+    base = Path(__file__).resolve().parent
+    buckets = {kind: [] for kind in COLLECTIONS}
+
+    def add(kind, payload):
+        if kind not in buckets or not isinstance(payload, dict):
+            return
+        status = str(payload.get("status") or payload.get("state") or "ACTIVE").upper()
+        if status in {"REJECTED", "DELETED", "EXPIRED"}:
+            return
+        buckets[kind].append(payload)
+
+    def load_json(path):
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError, TypeError):
+            return {}
+
+    # Legacy + v2 warehouse snapshots are both valid committed sources.
+    seed = load_json(base / "data" / "warehouse" / "seed.json")
+    for kind in COLLECTIONS:
+        for row in seed.get(kind, []) if isinstance(seed, dict) else []:
+            add(kind, row)
+
+    seed_v2 = load_json(base / "data" / "warehouse" / "seed_v2.json")
+    if isinstance(seed_v2, dict):
+        for kind in CORE_COLLECTIONS:
+            legacy_kind = kind if kind in buckets else None
+            if legacy_kind:
+                for row in seed_v2.get(kind, []) or []:
+                    add(legacy_kind, row)
+
+    auto = load_json(base / "data" / "warehouse" / "auto_seed.json")
+    if isinstance(auto, dict):
+        legacy = auto.get("legacy", {})
+        core = auto.get("core", {})
+        for kind in COLLECTIONS:
+            for row in legacy.get(kind, []) if isinstance(legacy, dict) else []:
+                add(kind, row)
+        for kind in CORE_COLLECTIONS:
+            for row in core.get(kind, []) if isinstance(core, dict) and kind in buckets else []:
+                add(kind, row)
+
+    # Curated external reference seed is knowledge, not a destination candidate.
+    kpd = load_json(base / "data" / "warehouse" / "khamphadisan_seed_2026.json")
+    if isinstance(kpd, dict):
+        for row in kpd.get("records", []) or []:
+            add("knowledge", row)
+
+    media_index = load_json(base / "data" / "warehouse" / "media_index.json")
+    if isinstance(media_index, dict):
+        for row in media_index.get("records", []) or []:
+            add("media", row)
+
+    # Include records entered through the live admin warehouse database.
+    try:
+        c = db()
+        for row in c.execute("SELECT kind,payload_json,status FROM warehouse_records").fetchall():
+            kind = row["kind"] if isinstance(row, sqlite3.Row) else row[0]
+            raw = row["payload_json"] if isinstance(row, sqlite3.Row) else row[1]
+            payload = json.loads(raw)
+            if isinstance(payload, dict):
+                payload.setdefault("status", row["status"] if isinstance(row, sqlite3.Row) else row[2])
+                add(kind, payload)
+        c.close()
+    except Exception:
+        pass
+
+    def identity(kind, row):
+        fields = {
+            "destinations": ("destination_id", "slug", "name"),
+            "knowledge": ("knowledge_id", "title", "place", "source"),
+            "guide_scripts": ("script_id", "title", "place", "source"),
+            "experiences": ("experience_id", "title", "place", "source"),
+            "media": ("media_id", "image_url", "source_url", "url"),
+        }.get(kind, tuple(row.keys()))
+        values = [str(row.get(f, "")).strip().casefold() for f in fields]
+        values = [v for v in values if v]
+        return "|".join(values) if values else json.dumps(row, ensure_ascii=False, sort_keys=True)
+
+    return {
+        kind: {identity(kind, row): row for row in rows}
+        for kind, rows in buckets.items()
+    }
+
+
+def warehouse_dashboard_counts():
+    return {kind: len(rows) for kind, rows in _warehouse_dashboard_records().items()}
+
+
 @app.get("/admin/kho-du-lieu")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_warehouse():
     schema = warehouse_schema().get("collections", {})
-    c = db()
-    counts = {kind: c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?", (kind,)).fetchone()[0] for kind in COLLECTIONS}
-    c.close()
+    counts = warehouse_dashboard_counts()
     return render_template("admin_data_warehouse.html", schema=schema, counts=counts)
 
 @app.post("/admin/kho-du-lieu/add")
