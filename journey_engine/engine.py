@@ -717,13 +717,22 @@ class JourneyIntelligenceEngine:
                 risks.append({"place":p["name"],**r})
         route=[]
         journey_minutes=0
+        previous_place=None
         for d in days:
-            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in d.get("places", []))
-            dist=(sum(haversine_km(d["places"][i],d["places"][i+1])
-                     for i in range(len(d["places"])-1)) if route_ready else (0 if len(d.get("places",[]))<=1 else None))
+            day_places=d.get("places",[])
+            route_points=list(day_places)
+            # A 3-day route often has one anchor per day. In that case the previous
+            # implementation only routed within each day, producing no distance/time.
+            # Build the operational leg from the previous day's last place to the
+            # current day's first place while preserving all same-day stops.
+            if previous_place and day_places and len(day_places)==1:
+                route_points=[previous_place, day_places[0]]
+            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
+            dist=(sum(haversine_km(route_points[i],route_points[i+1])
+                     for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
-            if route_ready and len(d.get("places",[]))>1:
-                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in d["places"])
+            if route_ready and len(route_points)>1:
+                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
                 live=OPEN_API_ADAPTER.route(coords)
                 if live.get("ok"):
                     rr=(live.get("data") or {}).get("routes") or []
@@ -742,6 +751,8 @@ class JourneyIntelligenceEngine:
                           "recommended_buffer_minutes":buffer_minutes,
                           "time_windows":d.get("time_windows",[]),
                           "activities":d.get("activities",[])})
+            if day_places:
+                previous_place=day_places[-1]
         rec=["Kiểm tra lại thứ tự điểm và chừa buffer cho thời gian di chuyển."] if places else [
             "Chưa nhận diện được địa điểm; hãy nhập tên điểm rõ hơn."
         ]
