@@ -16,11 +16,24 @@ from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_quality import assess
 from knowledge_learning_memory import expand_queries as learned_query_terms
+from destination_catalog import BY_NAME
 
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 
+def _as_dict(value: Any) -> Dict[str, Any]:
+    """Normalize provider responses so list/dict shape drift cannot crash acquisition."""
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict):
+                return item
+    return {}
+
 def _first(rows: Any) -> Dict[str, Any]:
-    return rows[0] if isinstance(rows, list) and rows else {}
+    if isinstance(rows, list):
+        return next((r for r in rows if isinstance(r, dict)), {})
+    return _as_dict(rows)
 
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
@@ -150,11 +163,16 @@ class SmartKnowledgeAcquirer:
         name=_clean(target,240)
         if not name:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
-        entity=self.entity_resolver.resolve(name)
-        geo=self.adapter.geocode(name) if include_live else {"ok":False}
-        geo_rows=((geo.get("data") or {}).get("results") or []) if geo.get("ok") else []
+        entity=_as_dict(self.entity_resolver.resolve(name))
+        geo=_as_dict(self.adapter.geocode(name)) if include_live else {"ok":False}
+        geo_data=_as_dict(geo.get("data"))
+        raw_geo_rows=geo_data.get("results") or []
+        geo_rows=raw_geo_rows if isinstance(raw_geo_rows, list) else [raw_geo_rows]
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
+        if lat is None or lon is None:
+            catalog=BY_NAME.get(name.casefold()) or {}
+            lat,lon=catalog.get("lat"),catalog.get("lon")
         requested=[]
         for raw in domains or []:
             key=DOMAIN_ALIASES.get(str(raw).strip().lower(), str(raw).strip().lower())
@@ -197,9 +215,11 @@ class SmartKnowledgeAcquirer:
                 seen.add(key); blocks.append(b); count += 1
                 if count>=3: break
 
-        osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
-        image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
+        osm=_as_dict(self.adapter.osm_search(name,8)) if include_live else {"ok":False}
+        osm_data=_as_dict(osm.get("data"))
+        raw_osm_rows=osm_data.get("results") or [] if osm.get("ok") else []
+        osm_rows=raw_osm_rows if isinstance(raw_osm_rows, list) else [raw_osm_rows]
+        image=_as_dict(self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon)) if include_live else {"ok":False}
 
         sources=[]
         if entity.get("wikidata"): sources.append("Wikidata")
