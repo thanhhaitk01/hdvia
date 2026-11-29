@@ -45,7 +45,7 @@ class EntityRegistry:
 
 class ProvenanceLedger:
     def __init__(self, root=ROOT):
-        self.path=root/"data"/"lineage"/"provenance_ledger.jsonl"; self.path.parent.mkdir(parents=True,exist_ok=True)
+       self.path = Path("/tmp/hdvia2/lineage/provenance_ledger.jsonl") self.path.parent.mkdir(parents=True, exist_ok=True)
     def record(self, observation):
         with self.path.open("a",encoding="utf-8") as f:f.write(json.dumps(observation,ensure_ascii=False)+"\n")
 
