@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 
 def normalize(text: str) -> str:
@@ -38,8 +38,83 @@ CROSS_LANGUAGE_ALIASES = {
 }
 
 
+VIETNAM_CANONICAL_ALIASES = {
+    "phong nha": "Phong Nha - Kẻ Bàng",
+    "phong nha ke bang": "Phong Nha - Kẻ Bàng",
+    "phong nha kẻ bang": "Phong Nha - Kẻ Bàng",
+    "phong nha ke bang national park": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+    "vuon quoc gia phong nha ke bang": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+}
+
+
+def canonical_place_key(name: str) -> str:
+    """Stable Vietnamese place key used to collapse spelling/alias duplicates."""
+    return normalize(name).replace(" national park", "").strip()
+
+
+def _coordinates(row: Dict[str, Any]) -> Optional[Tuple[float, float]]:
+    try:
+        lat = row.get("lat", row.get("latitude"))
+        lon = row.get("lon", row.get("lng", row.get("longitude")))
+        if lat is None or lon is None:
+            return None
+        return float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+
+
+def deduplicate_places(places: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Collapse duplicate place cards while retaining the richest record.
+
+    Identity priority: explicit entity/Wikidata id, then canonical Vietnamese
+    alias/name, then very-near coordinates. Different named POIs are preserved.
+    """
+    groups: Dict[str, Dict[str, Any]] = {}
+    coords: Dict[str, Tuple[float, float]] = {}
+    order: List[str] = []
+    for raw in places or []:
+        if not isinstance(raw, dict):
+            continue
+        row = dict(raw)
+        name = str(row.get("name") or row.get("label") or "").strip()
+        if not name:
+            continue
+        entity = row.get("entity_resolution") or {}
+        wd = entity.get("wikidata") if isinstance(entity, dict) else {}
+        entity_id = (row.get("entity_id") or row.get("wikidata_id") or
+                     (wd.get("id") if isinstance(wd, dict) else None))
+        alias = VIETNAM_CANONICAL_ALIASES.get(normalize(name))
+        key = "wd:" + str(entity_id) if entity_id else "name:" + canonical_place_key(alias or name)
+        c = _coordinates(row)
+        if key not in groups and c:
+            # Coordinate fallback catches duplicate provider records with slightly
+            # different labels, but only when they are extremely close.
+            for existing_key, existing_coord in coords.items():
+                dlat = abs(c[0] - existing_coord[0])
+                dlon = abs(c[1] - existing_coord[1])
+                if dlat <= 0.0005 and dlon <= 0.0005:
+                    key = existing_key
+                    break
+        if key not in groups:
+            groups[key] = row
+            if alias and not row.get("canonical_name"):
+                row["canonical_name"] = alias
+            if alias:
+                row["name"] = alias
+            order.append(key)
+            if c:
+                coords[key] = c
+        else:
+            current = groups[key]
+            # Merge useful fields without allowing a duplicate to overwrite data.
+            for field, value in row.items():
+                if value not in (None, "", [], {}) and current.get(field) in (None, "", [], {}):
+                    current[field] = value
+    return [groups[k] for k in order]
+
+
 class EntityResolver:
-    VERSION = "1.25.2.4-entity-resolution"
+    VERSION = "2.0-entity-resolution-vietnam"
 
     def __init__(self, adapter):
         self.adapter = adapter

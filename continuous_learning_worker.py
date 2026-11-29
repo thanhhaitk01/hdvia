@@ -62,8 +62,17 @@ def run_once(records=None):
 
 
 def main():
-    # External providers remain opt-in. The default pass only evaluates local,
-    # auditable observations already supplied to the worker.
-    return run_once([])
+    # Learn from auditable observations already produced by acquisition/sync.
+    observations = []
+    for path in [BASE/'data'/'acquisition'/'candidates.json', BASE/'data'/'acquisition'/'continuous_learning_candidates.json']:
+        payload = load(path, {})
+        rows = payload.get('records', payload.get('items', [])) if isinstance(payload, dict) else []
+        observations.extend(rows if isinstance(rows, list) else [])
+    smart = load(BASE/'data'/'warehouse'/'smart_knowledge_cache.json', {'profiles':{}})
+    for profile in (smart.get('profiles', {}) if isinstance(smart, dict) else {}).values():
+        observations.append({'knowledge_key':'smart:'+str(profile.get('name','')),'knowledge_value':profile,
+            'source':'smart_knowledge','domain':'DESTINATION','max_age_hours':168,'source_availability':.8,
+            'geo_relevance':1.0,'change_rate':.4})
+    return run_once(observations)
 
 if __name__=='__main__': print(json.dumps(main(),ensure_ascii=False))

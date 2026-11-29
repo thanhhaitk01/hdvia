@@ -27,7 +27,7 @@ from place_intelligence import build_place_intelligence
 from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAIN_VERSION
 from open_api import OPEN_API_VERSION, OPEN_API_CATALOG, issue_key, hash_key, utcnow
 from api_adapters import OPEN_API_ADAPTER, API_LAYER_VERSION
-from entity_resolution import EntityResolver
+from entity_resolution import EntityResolver, deduplicate_places
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
@@ -35,15 +35,18 @@ from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
+from hdvia2_intelligence import build_hdvia2_intelligence
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="1.90.3.4"
+HDVIA_RELEASE_VERSION="2.0.0"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
+# HDVIA 2.0 intelligence stack is additive and does not alter the approved UI.
+hdvia2_intelligence = build_hdvia2_intelligence(BASE)
 # Vercel terminates HTTPS/proxying before forwarding to Flask. Trust the standard
 # forwarded host/proto headers so OAuth callback URLs use the public domain.
 app.wsgi_app=ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -402,8 +405,8 @@ def social_login(provider, profile):
     c.execute("UPDATE social_accounts SET provider_email=?,last_login_at=? WHERE provider=? AND provider_user_id=?",(email,now(),provider,pid))
     if session.get("policies_accepted"):
         c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
-                  (session.get("policies_accepted_at", now()), session.get("policies_version", "HDVIA BETA 1.30"), uid))
-        log(uid, "POLICIES_ACCEPTED", "USER", uid, session.get("policies_version", "HDVIA BETA 1.30"))
+                  (session.get("policies_accepted_at", now()), session.get("policies_version", "HDVIA BETA 2.0"), uid))
+        log(uid, "POLICIES_ACCEPTED", "USER", uid, session.get("policies_version", "HDVIA BETA 2.0"))
         session.pop("policies_accepted", None)
         session.pop("policies_accepted_at", None)
         session.pop("policies_version", None)
@@ -422,7 +425,7 @@ def require_csrf():
     return bool(expected and supplied and supplied==expected)
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":"HDVIA BETA 1.30","csrf_token":csrf_token()}
+def inject(): return {"user":current_user(),"version":"HDVIA BETA 2.0","csrf_token":csrf_token()}
 
 @app.get("/")
 def home(): return render_template("home.html")
@@ -457,7 +460,7 @@ def public_province(slug):
 
 @app.get("/seo/health")
 def seo_health():
-    return jsonify({"ok":True,"version":"1.90.2","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_2025),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+    return jsonify({"ok":True,"version":"HDVIA BETA 2.0","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_2025),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
 
 
 @app.get("/destinations")
@@ -520,6 +523,15 @@ def community():
     return render_template("community.html",rows=rows,q=q,typ=typ)
 
 
+@app.route("/api/hdvia/intelligence/health", methods=["GET"])
+def hdvia_intelligence_health():
+    return jsonify(hdvia2_intelligence.health())
+
+@app.route("/api/hdvia/intelligence/analyze", methods=["POST"])
+def hdvia_intelligence_analyze():
+    payload = request.get_json(silent=True) or {}
+    return jsonify(hdvia2_intelligence.analyze(payload))
+
 @app.route("/register",methods=["GET","POST"])
 def register():
     # Registration is identity-first: consent is collected once, then the user
@@ -535,7 +547,7 @@ def register():
             return redirect(url_for("register", provider=provider, next=nxt))
         session["policies_accepted"] = True
         session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 1.30"
+        session["policies_version"] = "HDVIA BETA 2.0"
         if provider in ("google","facebook","zalo"):
             return redirect(url_for("oauth_start", provider=provider, next=nxt))
         return redirect(url_for("login", next=nxt))
@@ -758,6 +770,10 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         result.setdefault("risk_map", {})
         result.setdefault("risks", [])
         result.setdefault("recommendations", ["Kiểm tra lại lịch trình và thời tiết trước tour."])
+        # HDVIA 2.0: collapse duplicate provider/parser records into one Vietnam
+        # place entity before any downstream weather, knowledge or UI rendering.
+        # This prevents cases such as "Phong Nha" appearing twice as two cards.
+        result["places"] = deduplicate_places(result.get("places") or [])
         # Destination intelligence is now part of the Journey result contract.
         # Keep it here so HTML, API and future clients receive the same unified payload.
         result["destination_context"] = _destination_context_for_places(result.get("places") or [])
@@ -859,6 +875,9 @@ def _destination_context_for_places(places):
             except Exception:
                 pass
         contexts.append(card)
+    # Final entity-level collapse protects the UI from duplicate cards produced
+    # by different knowledge sources or aliases.
+    contexts = deduplicate_places(contexts)
     seen={c.get("name","").lower() for c in contexts}
     for item in load_reference_warehouse():
         place=str(item.get("place","")).strip()
@@ -1525,11 +1544,11 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.3.4","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 2.0","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":"HDVIA BETA 1.90.1","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    return jsonify({"service":"HDVIA","version":"HDVIA BETA 2.0","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -1640,6 +1659,25 @@ def counts_core():
     for k in CORE_COLLECTIONS:
         out[k]=c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?",(k,)).fetchone()[0]
     c.close(); return out
+
+@app.get("/admin/hoc-hoi-cap-nhat")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_learning_center():
+    import glob
+    base = Path(__file__).resolve().parent
+    def read_json(path, default=None):
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+        except Exception:
+            return default if default is not None else {}
+    states = {}
+    for p in sorted((base / "data" / "system" / "workflow_state").glob("*.json")):
+        states[p.stem] = read_json(p, {})
+    learning = read_json(base / "data" / "acquisition" / "continuous_learning_state.json", {})
+    candidates = read_json(base / "data" / "acquisition" / "continuous_learning_candidates.json", {"items": []})
+    manifest = read_json(base / "data" / "system" / "manifest.json", {"stores": {}})
+    items = candidates.get("items", []) if isinstance(candidates, dict) else []
+    return render_template("admin_learning_center.html", states=states, learning=learning, candidate_count=len(items) if isinstance(items, list) else 0, manifest=manifest)
 
 @app.get("/admin/kho-du-lieu")
 @role_required("ADMIN","SUPER_ADMIN")
