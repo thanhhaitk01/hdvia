@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T10:19:36Z",
+  "updated_at": "2026-11-29T10:36:19Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 169640,
-      "record_count": 107
+      "bytes": 170531,
+      "record_count": 108
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
@@ -24,7 +24,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 14677,
+      "bytes": 44367,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -124,8 +124,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 14519,
-      "record_count": 5
+      "bytes": 37024,
+      "record_count": 17
     }
   }
 }

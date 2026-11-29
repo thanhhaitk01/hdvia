@@ -83,10 +83,10 @@
         "fallback": true,
         "acquisition_error": "AttributeError: 'list' object has no attribute 'get'"
       },
-      "observed_at": "2026-11-29T10:19:35Z",
+      "observed_at": "2026-11-29T10:36:19Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "3de990a3ce2f3b1a1524f3ec",
+      "status": "UNCHANGED"
     },
     "smart:Chợ nổi Cái Răng": {
       "key": "smart:Chợ nổi Cái Răng",
@@ -170,10 +170,10 @@
         "fallback": true,
         "acquisition_error": "AttributeError: 'list' object has no attribute 'get'"
       },
-      "observed_at": "2026-11-29T10:19:35Z",
+      "observed_at": "2026-11-29T10:36:19Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "d3d411f64ddeed14cd444af4",
+      "status": "UNCHANGED"
     },
     "smart:Tháp Bà Ponagar": {
       "key": "smart:Tháp Bà Ponagar",
@@ -267,10 +267,10 @@
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem",
         "coordinate_source": "HDVIA Curated Destination Catalog fallback"
       },
-      "observed_at": "2026-11-29T10:19:35Z",
+      "observed_at": "2026-11-29T10:36:19Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "067e752b5d16444526cdf6f6",
+      "status": "UNCHANGED"
     },
     "smart:Cố đô Hoa Lư": {
       "key": "smart:Cố đô Hoa Lư",
@@ -354,10 +354,10 @@
         "fallback": true,
         "acquisition_error": "AttributeError: 'list' object has no attribute 'get'"
       },
-      "observed_at": "2026-11-29T10:19:35Z",
+      "observed_at": "2026-11-29T10:36:19Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "c9147baa5dcbeb6d48c2248e",
+      "status": "UNCHANGED"
     },
     "smart:Cát Bà": {
       "key": "smart:Cát Bà",
@@ -441,11 +441,998 @@
         "fallback": true,
         "acquisition_error": "AttributeError: 'list' object has no attribute 'get'"
       },
-      "observed_at": "2026-11-29T10:19:35Z",
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": "4de7665eb59ad27ea334f9d3",
+      "status": "UNCHANGED"
+    },
+    "smart:Lạng Sơn": {
+      "key": "smart:Lạng Sơn",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "80baf72bcab2e1f9013e7b55",
+      "value": {
+        "name": "Lạng Sơn",
+        "canonical_name": "Lạng Sơn",
+        "entity_resolution": {
+          "input": "Lạng Sơn",
+          "normalized": "lang son",
+          "canonical_name": "Lạng Sơn",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Lạng Sơn",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 21.85264,
+          "lon": 106.76101
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": null,
+        "source_count": 0,
+        "sources": [],
+        "confidence": "LOW",
+        "source_assessments": [],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:25Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Quảng Ninh": {
+      "key": "smart:Quảng Ninh",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "257ecda98ac1b1ea6e75f75a",
+      "value": {
+        "name": "Quảng Ninh",
+        "canonical_name": "Quảng Ninh",
+        "entity_resolution": {
+          "input": "Quảng Ninh",
+          "normalized": "quang ninh",
+          "canonical_name": "Quảng Ninh",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Quảng Ninh",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 17.40438,
+          "lon": 106.64072
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Quảng Ninh",
+          "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Quảng Ninh VN - Hạ Long Bay 10",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Quảng_Ninh_VN_-_Hạ_Long_Bay_10",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Quảng Ninh VN - Hạ Long Bay 10"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-nc-nd",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:27Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:27Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Bắc Ninh": {
+      "key": "smart:Bắc Ninh",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "d204b20d45d4e2366762b581",
+      "value": {
+        "name": "Bắc Ninh",
+        "canonical_name": "Bắc Ninh",
+        "entity_resolution": {
+          "input": "Bắc Ninh",
+          "normalized": "bac ninh",
+          "canonical_name": "Bắc Ninh",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Bắc Ninh",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 21.18608,
+          "lon": 106.07631
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Bắc Ninh",
+          "image_url": "https://api.openverse.org/v1/images/231fb51a-2387-4cdc-b1e4-47255c5a498a/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam.",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Column_engraved_with_dragons_from_Dam_Pagoda,_<a_href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province'_class='extiw'_title='w:Bắc_Ninh_Province'>Bắc_Ninh_Province</a>,_Vietnam.",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam."
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:30Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:30Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Phú Thọ": {
+      "key": "smart:Phú Thọ",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "f637dffae6495c15ca2db439",
+      "value": {
+        "name": "Phú Thọ",
+        "canonical_name": "Phú Thọ",
+        "entity_resolution": {
+          "input": "Phú Thọ",
+          "normalized": "phu tho",
+          "canonical_name": "Phú Thọ",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Phú Thọ",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": null,
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Phú Thọ",
+          "image_url": "https://api.openverse.org/v1/images/85964a09-9f5b-48ab-9278-831a91136930/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Cổng đền Hùng (Phú Thọ)",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Cổng_đền_Hùng_(Phú_Thọ)",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Cổng đền Hùng (Phú Thọ)"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:45Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:45Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Hải Phòng": {
+      "key": "smart:Hải Phòng",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "afd40fe5e1671929edae17e5",
+      "value": {
+        "name": "Hải Phòng",
+        "canonical_name": "Hải Phòng",
+        "entity_resolution": {
+          "input": "Hải Phòng",
+          "normalized": "hai phong",
+          "canonical_name": "Hải Phòng",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Hải Phòng",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 20.86481,
+          "lon": 106.68345
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Hải Phòng",
+          "image_url": "https://api.openverse.org/v1/images/eba82c3c-0553-436b-8522-c914cd7ec1ba/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Bánh đa cua Hải Phòng (27.2 (1)",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Bánh_đa_cua_Hải_Phòng_(27.2_(1)",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Bánh đa cua Hải Phòng (27.2 (1)"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:47Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:47Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Hưng Yên": {
+      "key": "smart:Hưng Yên",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "b7275cb64176911ed02de5e4",
+      "value": {
+        "name": "Hưng Yên",
+        "canonical_name": "Hưng Yên",
+        "entity_resolution": {
+          "input": "Hưng Yên",
+          "normalized": "hung yen",
+          "canonical_name": "Hưng Yên",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Hưng Yên",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 20.64637,
+          "lon": 106.05112
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Hưng Yên",
+          "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Khu_Công_Nghiệp_Phố_Nói_A-_Hưng_Yên",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 4,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:50Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:50Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Thanh Hóa": {
+      "key": "smart:Thanh Hóa",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "bedfc71c0b790243c8eb8e8d",
+      "value": {
+        "name": "Thanh Hóa",
+        "canonical_name": "Thanh Hóa",
+        "entity_resolution": {
+          "input": "Thanh Hóa",
+          "normalized": "thanh hoa",
+          "canonical_name": "Thanh Hóa",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Thanh Hóa",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 19.8,
+          "lon": 105.76667
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Thanh Hóa",
+          "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Chợ_Đò_Lèn,_Hà_Trung,_Thanh_Hóa",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:35:54Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:35:54Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Nghệ An": {
+      "key": "smart:Nghệ An",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "d49cf02215a681db41e21a59",
+      "value": {
+        "name": "Nghệ An",
+        "canonical_name": "Nghệ An",
+        "entity_resolution": {
+          "input": "Nghệ An",
+          "normalized": "nghe an",
+          "canonical_name": "Nghệ An",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Nghệ An",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": null,
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": null,
+        "source_count": 0,
+        "sources": [],
+        "confidence": "LOW",
+        "source_assessments": [],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:36:09Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Hà Tĩnh": {
+      "key": "smart:Hà Tĩnh",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "e653c1fe3d8f018334180410",
+      "value": {
+        "name": "Hà Tĩnh",
+        "canonical_name": "Hà Tĩnh",
+        "entity_resolution": {
+          "input": "Hà Tĩnh",
+          "normalized": "ha tinh",
+          "canonical_name": "Hà Tĩnh",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Hà Tĩnh",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 18.34282,
+          "lon": 105.90569
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Hà Tĩnh",
+          "image_url": "https://api.openverse.org/v1/images/4da3f840-daad-407b-a481-bca3232c3403/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Hà Tĩnh Province scenery",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Hà_Tĩnh_Province_scenery",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Hà Tĩnh Province scenery"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:36:12Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:36:12Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Quảng Trị": {
+      "key": "smart:Quảng Trị",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "e9606443accc0d9a3eda7e3f",
+      "value": {
+        "name": "Quảng Trị",
+        "canonical_name": "Quảng Trị",
+        "entity_resolution": {
+          "input": "Quảng Trị",
+          "normalized": "quang tri",
+          "canonical_name": "Quảng Trị",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Quảng Trị",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 16.75083,
+          "lon": 107.18278
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": null,
+        "source_count": 0,
+        "sources": [],
+        "confidence": "LOW",
+        "source_assessments": [],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:36:14Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Quảng Ngãi": {
+      "key": "smart:Quảng Ngãi",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "6bbba3bd91e634db2eb050d7",
+      "value": {
+        "name": "Quảng Ngãi",
+        "canonical_name": "Quảng Ngãi",
+        "entity_resolution": {
+          "input": "Quảng Ngãi",
+          "normalized": "quang ngai",
+          "canonical_name": "Quảng Ngãi",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Quảng Ngãi",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 15.12047,
+          "lon": 108.79232
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": null,
+        "source_count": 0,
+        "sources": [],
+        "confidence": "LOW",
+        "source_assessments": [],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:36:16Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Gia Lai": {
+      "key": "smart:Gia Lai",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "a87d2801eef96053d7f20dc1",
+      "value": {
+        "name": "Gia Lai",
+        "canonical_name": "Gia Lai",
+        "entity_resolution": {
+          "input": "Gia Lai",
+          "normalized": "gia lai",
+          "canonical_name": "Gia Lai",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Gia Lai",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": null,
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Gia Lai",
+          "image_url": "https://api.openverse.org/v1/images/50765f71-6b57-45a1-b834-643f5c784db5/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Gia Lai Familly par HudrY",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Gia_Lai_Familly_par_HudrY",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Gia Lai Familly par HudrY"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-29T10:36:19Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-11-29T10:36:19Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-11-29T10:36:19Z",
       "changed": false,
       "previous_fingerprint": null,
       "status": "NEW"
     }
   },
-  "updated_at": "2026-11-29T10:19:35Z"
+  "updated_at": "2026-11-29T10:36:19Z"
 }
