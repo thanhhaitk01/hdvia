@@ -1,0 +1,1579 @@
+{
+  "version": "2.0-coordinate-engine",
+  "updated_at": "2026-11-29T16:32:18Z",
+  "policy": {
+    "overwrite_curated": false,
+    "validation": "open-meteo + osm when both available",
+    "max_distance_between_sources_km": 25
+  },
+  "records": {
+    "hà nội": {
+      "name": "Hà Nội",
+      "lat": 21.026417,
+      "lon": 105.847606,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 1.4,
+      "provider_labels": [
+        "Hà Nội",
+        "Thành phố Hà Nội, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:15Z",
+      "source_query": "Hà Nội"
+    },
+    "văn miếu – quốc tử giám": {
+      "name": "Văn Miếu – Quốc Tử Giám",
+      "lat": 21.0287903,
+      "lon": 105.8359533,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Văn Miếu - Quốc Tử Giám, Phường Văn Miếu - Quốc Tử Giám, Thành phố Hà Nội, 11508, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:17Z",
+      "source_query": "Văn Miếu – Quốc Tử Giám"
+    },
+    "hoàng thành thăng long": {
+      "name": "Hoàng thành Thăng Long",
+      "lat": 21.0362755,
+      "lon": 105.8403017,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hoàng thành Thăng Long, Ngõ 9 Nguyễn Tri Phương, Phường Ba Đình, Thành phố Hà Nội, 11120, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:18Z",
+      "source_query": "Hoàng thành Thăng Long"
+    },
+    "hạ long": {
+      "name": "Hạ Long",
+      "lat": 20.947947,
+      "lon": 107.090334,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 3.57,
+      "provider_labels": [
+        "Thành Phố Hạ Long",
+        "Phường Hạ Long, Thành phố Quảng Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:20Z",
+      "source_query": "Hạ Long"
+    },
+    "vịnh hạ long": {
+      "name": "Vịnh Hạ Long",
+      "lat": 20.9084384,
+      "lon": 107.0682782,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Vịnh Hạ Long, Thành phố Quảng Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:21Z",
+      "source_query": "Vịnh Hạ Long"
+    },
+    "hang sửng sốt": {
+      "name": "Hang Sửng Sốt",
+      "lat": 20.8436135,
+      "lon": 107.0912853,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hang Sửng Sốt, Phường Hồng Gai, Thành phố Quảng Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:22Z",
+      "source_query": "Hang Sửng Sốt"
+    },
+    "ninh bình": {
+      "name": "Ninh Bình",
+      "lat": 20.2572484,
+      "lon": 105.9718894,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 550.93,
+      "provider_labels": [
+        "Ninh Bình",
+        "Phường Hoa Lư, Tỉnh Ninh Bình, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:33Z",
+      "source_query": "Ninh Bình"
+    },
+    "tràng an": {
+      "name": "Tràng An",
+      "lat": 21.0994752,
+      "lon": 106.537342,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 36.09,
+      "provider_labels": [
+        "Tràng An",
+        "Tràng An, Phường Bình Khê, Đông Triều, Thành phố Quảng Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:34Z",
+      "source_query": "Tràng An"
+    },
+    "tam cốc – bích động": {
+      "name": "Tam Cốc – Bích Động",
+      "lat": 20.2163426,
+      "lon": 105.937457,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tam Cốc -Bích Động, Đường tỉnh 478B, Văn Lâm, Phường Nam Hoa Lư, Ninh Hải, Tỉnh Ninh Bình, 43000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:35Z",
+      "source_query": "Tam Cốc – Bích Động"
+    },
+    "cố đô hoa lư": {
+      "name": "Cố đô Hoa Lư",
+      "lat": 20.283483,
+      "lon": 105.8995986,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Cố đô Hoa Lư, Quốc lộ 38B, Trường Yên, Phường Tây Hoa Lư, Tỉnh Ninh Bình, 40000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:36Z",
+      "source_query": "Cố đô Hoa Lư"
+    },
+    "hang múa": {
+      "name": "Hang Múa",
+      "lat": 20.2286698,
+      "lon": 105.935161,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Muá Caves, Path along the Lying Dragon sculpture, Phường Nam Hoa Lư, Ninh Hải, Tỉnh Ninh Bình, 08213, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:37Z",
+      "source_query": "Hang Múa"
+    },
+    "sa pa": {
+      "name": "Sa Pa",
+      "lat": 22.327809,
+      "lon": 103.842064,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 2.8,
+      "provider_labels": [
+        "Sa Pa",
+        "Thị xã Sa Pa, Xã Tả Van, Tỉnh Lào Cai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:38Z",
+      "source_query": "Sa Pa"
+    },
+    "fansipan": {
+      "name": "Fansipan",
+      "lat": 22.3030764,
+      "lon": 103.7754412,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Đinh Núi Phan Xi Phăng, Xã Mường Khoa, Tỉnh Lai Châu, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:39Z",
+      "source_query": "Fansipan"
+    },
+    "bản cát cát": {
+      "name": "Bản Cát Cát",
+      "lat": 22.5460748,
+      "lon": 103.364883,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bản Phai Cát, Xã Khổng Lào, Tỉnh Lai Châu, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:40Z",
+      "source_query": "Bản Cát Cát"
+    },
+    "ruộng bậc thang": {
+      "name": "Ruộng bậc thang",
+      "lat": 21.1762538,
+      "lon": 106.064946,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Cửa hàng thực phẩm sạch Ruộng Bậc Thang, 82-84, Đường Ngọc Hân Công Chúa, Bồ Sơn, Phường Kinh Bắc, Kinh Bắc, Thành phố Bắc Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:49Z",
+      "source_query": "Ruộng bậc thang"
+    },
+    "phong nha – kẻ bàng": {
+      "name": "Phong Nha – Kẻ Bàng",
+      "lat": 17.5552645,
+      "lon": 106.1123041,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Vườn quốc gia Phong Nha - Kẻ Bàng, Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:58Z",
+      "source_query": "Phong Nha – Kẻ Bàng"
+    },
+    "động phong nha": {
+      "name": "Động Phong Nha",
+      "lat": 17.5801109,
+      "lon": 106.2839963,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Động Phong Nha, Xã Phong Nha, Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:27:59Z",
+      "source_query": "Động Phong Nha"
+    },
+    "động thiên đường": {
+      "name": "Động Thiên Đường",
+      "lat": 17.5192008,
+      "lon": 106.223045,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Động Thiên Đường, Đường Hồ Chí Minh nhánh Tây, Xã Phong Nha, Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:00Z",
+      "source_query": "Động Thiên Đường"
+    },
+    "hang sơn đoòng": {
+      "name": "Hang Sơn Đoòng",
+      "lat": 17.456944,
+      "lon": 106.2875,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hang Sơn Đoòng, Đường Hồ Chí Minh nhánh Tây, Xã Thượng Trạch, Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:01Z",
+      "source_query": "Hang Sơn Đoòng"
+    },
+    "quảng bình": {
+      "name": "Quảng Bình",
+      "lat": 17.5157162,
+      "lon": 106.6225405,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 822.97,
+      "provider_labels": [
+        "Quang Bình",
+        "Tỉnh Quảng Bình, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:03Z",
+      "source_query": "Quảng Bình"
+    },
+    "đồng hới": {
+      "name": "Đồng Hới",
+      "lat": 17.459158,
+      "lon": 106.606717,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 3.94,
+      "provider_labels": [
+        "Đồng Hới",
+        "Thành phố Đồng Hới, Phường Đồng Hới, Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:04Z",
+      "source_query": "Đồng Hới"
+    },
+    "phong nha": {
+      "name": "Phong Nha",
+      "lat": 17.6475454,
+      "lon": 106.2729046,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Xã Phong Nha, Tỉnh Quảng Trị, 47257, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:13Z",
+      "source_query": "Phong Nha"
+    },
+    "biển nhật lệ": {
+      "name": "Biển Nhật Lệ",
+      "lat": 20.9579653,
+      "lon": 105.8428638,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Công ty biến thế ABB - Ngọc Hồi, Đường song hành trục đại lộ 90m - Quốc lộ 1A, Giáp Nhất, Kẻ Sét, Phường Yên Sở, Yên Ngưu, Thành phố Hà Nội, 11720, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:14Z",
+      "source_query": "Biển Nhật Lệ"
+    },
+    "huế": {
+      "name": "Huế",
+      "lat": 16.462916,
+      "lon": 107.590899,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 1.0,
+      "provider_labels": [
+        "Huế",
+        "Thành phố Huế, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:15Z",
+      "source_query": "Huế"
+    },
+    "đại nội": {
+      "name": "Đại Nội",
+      "lat": 16.4689726,
+      "lon": 107.5781266,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hoàng Thành Huế, Road 2, Đông Ba, Tổ dân phố Thành Nội, Phường Phú Xuân, Hương Thuỷ, Thành phố Huế, 54000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:16Z",
+      "source_query": "Đại Nội"
+    },
+    "lăng khải định": {
+      "name": "Lăng Khải Định",
+      "lat": 16.3990174,
+      "lon": 107.5903393,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Lăng Khải Định, Đại Nam, Tổ dân phố 3, Phường Thủy Xuân, Hương Thuỷ, Thành phố Huế, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:17Z",
+      "source_query": "Lăng Khải Định"
+    },
+    "lăng minh mạng": {
+      "name": "Lăng Minh Mạng",
+      "lat": 16.3877545,
+      "lon": 107.5677832,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Lăng Minh Mạng, Minh Mang, Tổ dân phố Hương Thọ Bắc, Phường Kim Long, Hương Thuỷ, Thành phố Huế, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:18Z",
+      "source_query": "Lăng Minh Mạng"
+    },
+    "chùa thiên mụ": {
+      "name": "Chùa Thiên Mụ",
+      "lat": 16.4537195,
+      "lon": 107.5445808,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chùa Thiên Mụ, Văn Thánh, Tổ dân phố Xuân Hòa, Phường Kim Long, Hương Thuỷ, Thành phố Huế, 54000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:19Z",
+      "source_query": "Chùa Thiên Mụ"
+    },
+    "đà nẵng": {
+      "name": "Đà Nẵng",
+      "lat": 16.06814,
+      "lon": 108.222427,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.35,
+      "provider_labels": [
+        "Đà Nẵng",
+        "Thành phố Đà Nẵng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:19Z",
+      "source_query": "Đà Nẵng"
+    },
+    "bán đảo sơn trà": {
+      "name": "Bán đảo Sơn Trà",
+      "lat": 16.12049,
+      "lon": 108.2647075,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bán đảo Sơn Trà, Phường Sơn Trà, Thành phố Đà Nẵng, 50414, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:21Z",
+      "source_query": "Bán đảo Sơn Trà"
+    },
+    "bà nà hills": {
+      "name": "Bà Nà Hills",
+      "lat": 16.0127349,
+      "lon": 108.0520377,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Ba Na Hills Golf Course, Bà Nà - Suối Mơ, Xã Bà Nà, Thành phố Đà Nẵng, 50818, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:22Z",
+      "source_query": "Bà Nà Hills"
+    },
+    "bãi biển mỹ khê": {
+      "name": "Bãi biển Mỹ Khê",
+      "lat": 16.0756254,
+      "lon": 108.2468784,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bãi biển Mỹ Khê, Phường An Hải, Thành phố Đà Nẵng, 50413, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:31Z",
+      "source_query": "Bãi biển Mỹ Khê"
+    },
+    "ngũ hành sơn": {
+      "name": "Ngũ Hành Sơn",
+      "lat": 16.013489,
+      "lon": 108.253264,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.6,
+      "provider_labels": [
+        "Ngũ Hành Sơn",
+        "Phường Ngũ Hành Sơn, Hội An, Thành phố Đà Nẵng, 50510, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:32Z",
+      "source_query": "Ngũ Hành Sơn"
+    },
+    "hội an": {
+      "name": "Hội An",
+      "lat": 15.88374,
+      "lon": 108.335894,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.98,
+      "provider_labels": [
+        "Hội An",
+        "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:33Z",
+      "source_query": "Hội An"
+    },
+    "phố cổ hội an": {
+      "name": "Phố cổ Hội An",
+      "lat": 15.8771291,
+      "lon": 108.3286631,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hoi An Old Town, Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:34Z",
+      "source_query": "Phố cổ Hội An"
+    },
+    "chùa cầu": {
+      "name": "Chùa Cầu",
+      "lat": 15.8771541,
+      "lon": 108.3260034,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chùa Cầu, Trần Phú, Hoi An Old Town, Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:35Z",
+      "source_query": "Chùa Cầu"
+    },
+    "làng gốm thanh hà": {
+      "name": "Làng gốm Thanh Hà",
+      "lat": 20.9177702,
+      "lon": 105.8602481,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Cổng làng Thọ Am, Đường Gom Cao Tốc Pháp Vân - Cầu Giẽ, Xã Nam Phù, Thành phố Hà Nội, 12524, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:37Z",
+      "source_query": "Làng gốm Thanh Hà"
+    },
+    "nha trang": {
+      "name": "Nha Trang",
+      "lat": 12.226785,
+      "lon": 109.24072,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 10.87,
+      "provider_labels": [
+        "Nha Trang",
+        "Thành phố Nha Trang, Tỉnh Khánh Hòa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:38Z",
+      "source_query": "Nha Trang"
+    },
+    "vịnh nha trang": {
+      "name": "Vịnh Nha Trang",
+      "lat": 12.2566743,
+      "lon": 109.2091671,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Vịnh Nha Trang, Nha Trang, Tỉnh Khánh Hòa, 57106, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:39Z",
+      "source_query": "Vịnh Nha Trang"
+    },
+    "hòn mun": {
+      "name": "Hòn Mun",
+      "lat": 12.1666859,
+      "lon": 109.3049424,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hòn Mun, Nha Trang, Tỉnh Khánh Hòa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:47Z",
+      "source_query": "Hòn Mun"
+    },
+    "đà lạt": {
+      "name": "Đà Lạt",
+      "lat": 11.927362,
+      "lon": 108.449569,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 4.56,
+      "provider_labels": [
+        "Ðà Lạt",
+        "Thành phố Đà Lạt, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:51Z",
+      "source_query": "Đà Lạt"
+    },
+    "hồ xuân hương": {
+      "name": "Hồ Xuân Hương",
+      "lat": 11.9450803,
+      "lon": 108.4487222,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hồ Xuân Hương, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:52Z",
+      "source_query": "Hồ Xuân Hương"
+    },
+    "thung lũng tình yêu": {
+      "name": "Thung lũng Tình Yêu",
+      "lat": 11.9781853,
+      "lon": 108.4499229,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thung Lũng Tình Yêu, Mai Anh Đào, Phường Lâm Viên - Đà Lạt, Tỉnh Lâm Đồng, 66100, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:53Z",
+      "source_query": "Thung lũng Tình Yêu"
+    },
+    "ga đà lạt": {
+      "name": "Ga Đà Lạt",
+      "lat": 11.9415998,
+      "lon": 108.4544331,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Ga Đà Lạt, Quang Trung, Ấp Cô Giang, Phường Xuân Hương - Đà Lạt, Phường Lâm Viên - Đà Lạt, Tỉnh Lâm Đồng, 66117, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:28:54Z",
+      "source_query": "Ga Đà Lạt"
+    },
+    "tp. hồ chí minh": {
+      "name": "TP. Hồ Chí Minh",
+      "lat": 10.7737261,
+      "lon": 106.7166008,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Hồ Chí Minh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:03Z",
+      "source_query": "TP. Hồ Chí Minh"
+    },
+    "dinh độc lập": {
+      "name": "Dinh Độc Lập",
+      "lat": 10.7770348,
+      "lon": 106.695488,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Dinh Độc Lập, 135, Nam Kỳ Khởi Nghĩa, Khu phố 1, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:04Z",
+      "source_query": "Dinh Độc Lập"
+    },
+    "bưu điện thành phố": {
+      "name": "Bưu điện Thành phố",
+      "lat": 10.7806054,
+      "lon": 106.7006741,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bưu điện Thành phố, Hai Bà Trưng, Khu phố 3, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:05Z",
+      "source_query": "Bưu điện Thành phố"
+    },
+    "chợ bến thành": {
+      "name": "Chợ Bến Thành",
+      "lat": 10.7725301,
+      "lon": 106.6980365,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chợ Bến Thành, Công trường Quách Thị Trang, Khu phố 1, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:06Z",
+      "source_query": "Chợ Bến Thành"
+    },
+    "bảo tàng chứng tích chiến tranh": {
+      "name": "Bảo tàng Chứng tích Chiến tranh",
+      "lat": 10.7793647,
+      "lon": 106.6922806,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bảo tàng Chứng tích Chiến tranh, 28, Võ Văn Tần, Khu phố 3, Phường Xuân Hòa, Thành phố Hồ Chí Minh, 72421, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:07Z",
+      "source_query": "Bảo tàng Chứng tích Chiến tranh"
+    },
+    "cần thơ": {
+      "name": "Cần Thơ",
+      "lat": 10.036657,
+      "lon": 105.787758,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.15,
+      "provider_labels": [
+        "Cần Thơ",
+        "Thành phố Cần Thơ, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:08Z",
+      "source_query": "Cần Thơ"
+    },
+    "chợ nổi cái răng": {
+      "name": "Chợ nổi Cái Răng",
+      "lat": 10.0023957,
+      "lon": 105.7443925,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chợ nổi Cái Răng, Nguyễn Việt Dũng, Khu vực Yên Thuận, Phường Cái Răng, Thành phố Cần Thơ, 94908, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:09Z",
+      "source_query": "Chợ nổi Cái Răng"
+    },
+    "bến ninh kiều": {
+      "name": "Bến Ninh Kiều",
+      "lat": 10.0315282,
+      "lon": 105.7875681,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Khu ăn uống chợ đêm bến Ninh Kiều, Phan Chu Trinh, Phường Ninh Kiều, Thành phố Cần Thơ, 94111, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:18Z",
+      "source_query": "Bến Ninh Kiều"
+    },
+    "phú quốc": {
+      "name": "Phú Quốc",
+      "lat": 10.226438,
+      "lon": 103.99296,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 4.71,
+      "provider_labels": [
+        "Phú Quốc",
+        "Thành phố Phú Quốc, Đặc khu Thổ Châu, Tỉnh An Giang, 92515, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:21Z",
+      "source_query": "Phú Quốc"
+    },
+    "vườn quốc gia": {
+      "name": "Vườn quốc gia",
+      "lat": 20.8409927,
+      "lon": 106.6971901,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 140.56,
+      "provider_labels": [
+        "Vườn Quốc Gia Ba Vì",
+        "Vườn hoa Văn Cao, Đồng Quốc Bình, Phường Gia Viên, Thành phố Hải Phòng, 04213, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:24Z",
+      "source_query": "Vườn quốc gia"
+    },
+    "làng chài": {
+      "name": "Làng chài",
+      "lat": 16.2418722,
+      "lon": 108.0752583,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 166.62,
+      "provider_labels": [
+        "Làng Chai",
+        "Lang Chai, Nguyễn Văn, Xã Chân Mây - Lăng Cô, Thành phố Huế, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:25Z",
+      "source_query": "Làng chài"
+    },
+    "mỹ sơn": {
+      "name": "Mỹ Sơn",
+      "lat": 19.498356,
+      "lon": 105.628802,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 488.45,
+      "provider_labels": [
+        "Mỹ Sơn",
+        "Mỹ Sơn, Xã Công Chính, Tỉnh Thanh Hóa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:27Z",
+      "source_query": "Mỹ Sơn"
+    },
+    "bản giốc": {
+      "name": "Bản Giốc",
+      "lat": 22.860471,
+      "lon": 106.711657,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 2.76,
+      "provider_labels": [
+        "Bản Giủc",
+        "Thác Bản Giốc, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:40Z",
+      "source_query": "Bản Giốc"
+    },
+    "thác bản giốc": {
+      "name": "Thác Bản Giốc",
+      "lat": 22.8542722,
+      "lon": 106.7233149,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thác Bản Giốc, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:41Z",
+      "source_query": "Thác Bản Giốc"
+    },
+    "cảnh quan núi đá": {
+      "name": "Cảnh quan núi đá",
+      "lat": 21.0106338,
+      "lon": 105.8361167,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Phòng Quản lý Xuất nhập cảnh, 44, Phố Phạm Ngọc Thạch, Tổ dân phố 1, Phường Kim Liên, Thành phố Hà Nội, 11520, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:42Z",
+      "source_query": "Cảnh quan núi đá"
+    },
+    "pác bó": {
+      "name": "Pác Bó",
+      "lat": 16.479976,
+      "lon": 107.6009733,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 708.38,
+      "provider_labels": [
+        "Pac Bó",
+        "Pác Bó, Tổ dân phố 5, Phường Vỹ Dạ, Hương Thuỷ, Thành phố Huế, 49118, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:45Z",
+      "source_query": "Pác Bó"
+    },
+    "suối lê-nin": {
+      "name": "Suối Lê-nin",
+      "lat": 22.9735651,
+      "lon": 106.0491481,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Suối Lê Nin, Xã Trường Hà, Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:46Z",
+      "source_query": "Suối Lê-nin"
+    },
+    "hang pác bó": {
+      "name": "Hang Pác Bó",
+      "lat": 22.9870589,
+      "lon": 106.0502692,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hang Pác Bó, Cầu thang đi lên hang Cốc Bó, Xã Trường Hà, Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:54Z",
+      "source_query": "Hang Pác Bó"
+    },
+    "khu di tích lịch sử": {
+      "name": "Khu di tích lịch sử",
+      "lat": 11.2743141,
+      "lon": 106.5088673,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Di tích Lịch sử Chiến khu Long Nguyên, Xã Long Hòa, Thành phố Hồ Chí Minh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:55Z",
+      "source_query": "Khu di tích lịch sử"
+    },
+    "đồng văn": {
+      "name": "Đồng Văn",
+      "lat": 23.2406541,
+      "lon": 105.262299,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 165.85,
+      "provider_labels": [
+        "Đồng Van",
+        "Huyện Đồng Văn, Tỉnh Tuyên Quang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:57Z",
+      "source_query": "Đồng Văn"
+    },
+    "cao nguyên đá đồng văn": {
+      "name": "Cao nguyên đá Đồng Văn",
+      "lat": 11.964995,
+      "lon": 108.4459678,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Chợ Phiên Quán - Trọn vẹn Ẩm Thực cao nguyên, 118, Vạn Hạnh, Ấp Hà Đông, Lâm Viên, Đà Lạt, Phường Lâm Viên - Đà Lạt, Tỉnh Lâm Đồng, 66100, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:58Z",
+      "source_query": "Cao nguyên đá Đồng Văn"
+    },
+    "phố cổ đồng văn": {
+      "name": "Phố cổ Đồng Văn",
+      "lat": 23.2796709,
+      "lon": 105.3607839,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Phố cổ Đồng Văn, Phố Cổ, Quyết Tiến, Đồng Tâm, Xã Đồng Văn, Tỉnh Tuyên Quang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:29:59Z",
+      "source_query": "Phố cổ Đồng Văn"
+    },
+    "cộng đồng vùng cao": {
+      "name": "Cộng đồng vùng cao",
+      "lat": 10.3702507,
+      "lon": 107.0743715,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Trung tâm Văn hoa Thể thao cộng đồng, 01, Trần Xuân Độ, Xóm Lăng, Phường Vũng Tàu, Thành phố Hồ Chí Minh, 78860, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:01Z",
+      "source_query": "Cộng đồng vùng cao"
+    },
+    "tháp chính": {
+      "name": "Tháp chính",
+      "lat": 10.7718634,
+      "lon": 106.7044633,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Bitexco Financial Tower, 02, Hải Triều, Khu phố 9, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:15Z",
+      "source_query": "Tháp chính"
+    },
+    "đền vua đinh": {
+      "name": "Đền vua Đinh",
+      "lat": 20.28811,
+      "lon": 105.9124347,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Đền vua Đinh, Quốc lộ 38B, Trường Yên, Phường Tây Hoa Lư, Tỉnh Ninh Bình, 40000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:18Z",
+      "source_query": "Đền vua Đinh"
+    },
+    "đền vua lê": {
+      "name": "Đền vua Lê",
+      "lat": 20.9766239,
+      "lon": 105.8206999,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Đền Vua Lê, Ngách 36 Ngõ 282 Đường Kim Giang, Kim Lũ, Kẻ Lủ, Định Công, Phường Định Công, Thành phố Hà Nội, 11717, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:27Z",
+      "source_query": "Đền vua Lê"
+    },
+    "kinh đô hoa lư": {
+      "name": "Kinh đô Hoa Lư",
+      "lat": 20.2550965,
+      "lon": 105.9733635,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Kinh Do Hotel, Đường Phan Đình Phùng, Vân Giang, Hoa Lư, Phường Hoa Lư, Tỉnh Ninh Bình, 08000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:29Z",
+      "source_query": "Kinh đô Hoa Lư"
+    },
+    "cát bà": {
+      "name": "Cát Bà",
+      "lat": 20.725876,
+      "lon": 107.048986,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.46,
+      "provider_labels": [
+        "Cát Bà",
+        "Cát Bà, Phố Cát Bà, Đặc khu Cát Hải, Thành phố Hải Phòng, 05418, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:30Z",
+      "source_query": "Cát Bà"
+    },
+    "vịnh lan hạ": {
+      "name": "Vịnh Lan Hạ",
+      "lat": 20.7515722,
+      "lon": 107.1042778,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Vinh Lan Ha, Thành phố Hải Phòng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:31Z",
+      "source_query": "Vịnh Lan Hạ"
+    },
+    "đảo cát bà": {
+      "name": "Đảo Cát Bà",
+      "lat": 20.800918,
+      "lon": 107.0033,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 1.32,
+      "provider_labels": [
+        "Đảo Cát Bà",
+        "Đảo Cát Bà, 05418, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:32Z",
+      "source_query": "Đảo Cát Bà"
+    },
+    "vườn quốc gia cát bà": {
+      "name": "Vườn quốc gia Cát Bà",
+      "lat": 20.805814,
+      "lon": 107.029228,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 1.9,
+      "provider_labels": [
+        "Vườn Quốc Gia Cát Bà",
+        "Vườn quốc gia Cát Bà, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:33Z",
+      "source_query": "Vườn quốc gia Cát Bà"
+    },
+    "thành phố hà nội": {
+      "name": "Thành phố Hà Nội",
+      "lat": 21.0283334,
+      "lon": 105.854041,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Hà Nội, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:34Z",
+      "source_query": "Thành phố Hà Nội"
+    },
+    "tỉnh cao bằng": {
+      "name": "Tỉnh Cao Bằng",
+      "lat": 22.7426936,
+      "lon": 106.1060926,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Cao Bằng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:36Z",
+      "source_query": "Tỉnh Cao Bằng"
+    },
+    "tỉnh tuyên quang": {
+      "name": "Tỉnh Tuyên Quang",
+      "lat": 22.3382057,
+      "lon": 105.0715846,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Tuyên Quang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:44Z",
+      "source_query": "Tỉnh Tuyên Quang"
+    },
+    "tỉnh điện biên": {
+      "name": "Tỉnh Điện Biên",
+      "lat": 21.6546566,
+      "lon": 103.2168632,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Điện Biên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:46Z",
+      "source_query": "Tỉnh Điện Biên"
+    },
+    "tỉnh lai châu": {
+      "name": "Tỉnh Lai Châu",
+      "lat": 22.2921668,
+      "lon": 103.1798662,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Lai Châu, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:47Z",
+      "source_query": "Tỉnh Lai Châu"
+    },
+    "tỉnh sơn la": {
+      "name": "Tỉnh Sơn La",
+      "lat": 21.2276769,
+      "lon": 104.1575944,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Sơn La, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:48Z",
+      "source_query": "Tỉnh Sơn La"
+    },
+    "tỉnh lào cai": {
+      "name": "Tỉnh Lào Cai",
+      "lat": 22.3069302,
+      "lon": 104.1829592,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Lào Cai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:49Z",
+      "source_query": "Tỉnh Lào Cai"
+    },
+    "tỉnh thái nguyên": {
+      "name": "Tỉnh Thái Nguyên",
+      "lat": 21.9610968,
+      "lon": 105.8440789,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Thái Nguyên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:50Z",
+      "source_query": "Tỉnh Thái Nguyên"
+    },
+    "tỉnh lạng sơn": {
+      "name": "Tỉnh Lạng Sơn",
+      "lat": 21.8487579,
+      "lon": 106.6140692,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Lạng Sơn, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:52Z",
+      "source_query": "Tỉnh Lạng Sơn"
+    },
+    "tỉnh quảng ninh": {
+      "name": "Tỉnh Quảng Ninh",
+      "lat": 21.5308166,
+      "lon": 107.9741656,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Agribank, Đại lộ Hòa Bình, Khu 3, Trần Phú, Phường Móng Cái 1, Móng Cái, Thành phố Quảng Ninh, 01508, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:30:53Z",
+      "source_query": "Tỉnh Quảng Ninh"
+    },
+    "tỉnh bắc ninh": {
+      "name": "Tỉnh Bắc Ninh",
+      "lat": 21.1168535,
+      "lon": 106.1089557,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Bắc Ninh (cũ), Thành phố Bắc Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:01Z",
+      "source_query": "Tỉnh Bắc Ninh"
+    },
+    "tỉnh phú thọ": {
+      "name": "Tỉnh Phú Thọ",
+      "lat": 21.3007538,
+      "lon": 105.1349604,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Phú Thọ, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:03Z",
+      "source_query": "Tỉnh Phú Thọ"
+    },
+    "thành phố hải phòng": {
+      "name": "Thành phố Hải Phòng",
+      "lat": 20.8830967,
+      "lon": 106.6790381,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Hải Phòng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:04Z",
+      "source_query": "Thành phố Hải Phòng"
+    },
+    "tỉnh hưng yên": {
+      "name": "Tỉnh Hưng Yên",
+      "lat": 20.6065846,
+      "lon": 106.2843471,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Hưng Yên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:05Z",
+      "source_query": "Tỉnh Hưng Yên"
+    },
+    "tỉnh ninh bình": {
+      "name": "Tỉnh Ninh Bình",
+      "lat": 20.2867258,
+      "lon": 106.1000359,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Ninh Bình, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:06Z",
+      "source_query": "Tỉnh Ninh Bình"
+    },
+    "tỉnh thanh hóa": {
+      "name": "Tỉnh Thanh Hóa",
+      "lat": 19.9781573,
+      "lon": 105.4816107,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Thanh Hóa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:07Z",
+      "source_query": "Tỉnh Thanh Hóa"
+    },
+    "tỉnh nghệ an": {
+      "name": "Tỉnh Nghệ An",
+      "lat": 19.1976001,
+      "lon": 105.060676,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Nghệ An, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:09Z",
+      "source_query": "Tỉnh Nghệ An"
+    },
+    "tỉnh hà tĩnh": {
+      "name": "Tỉnh Hà Tĩnh",
+      "lat": 18.3504832,
+      "lon": 105.7623047,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Hà Tĩnh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:17Z",
+      "source_query": "Tỉnh Hà Tĩnh"
+    },
+    "tỉnh quảng trị": {
+      "name": "Tỉnh Quảng Trị",
+      "lat": 17.2166964,
+      "lon": 106.9548246,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:19Z",
+      "source_query": "Tỉnh Quảng Trị"
+    },
+    "thành phố huế": {
+      "name": "Thành phố Huế",
+      "lat": 16.4639321,
+      "lon": 107.5863388,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Huế, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:20Z",
+      "source_query": "Thành phố Huế"
+    },
+    "thành phố đà nẵng": {
+      "name": "Thành phố Đà Nẵng",
+      "lat": 16.068501,
+      "lon": 108.2240242,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Đà Nẵng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:21Z",
+      "source_query": "Thành phố Đà Nẵng"
+    },
+    "tỉnh quảng ngãi": {
+      "name": "Tỉnh Quảng Ngãi",
+      "lat": 14.9953739,
+      "lon": 108.691729,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Quảng Ngãi, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:22Z",
+      "source_query": "Tỉnh Quảng Ngãi"
+    },
+    "tỉnh gia lai": {
+      "name": "Tỉnh Gia Lai",
+      "lat": 14.0201373,
+      "lon": 108.6354524,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Gia Lai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:23Z",
+      "source_query": "Tỉnh Gia Lai"
+    },
+    "tỉnh khánh hòa": {
+      "name": "Tỉnh Khánh Hòa",
+      "lat": 12.2980751,
+      "lon": 108.9950386,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Khánh Hòa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:25Z",
+      "source_query": "Tỉnh Khánh Hòa"
+    },
+    "tỉnh đắk lắk": {
+      "name": "Tỉnh Đắk Lắk",
+      "lat": 12.8741856,
+      "lon": 108.7979302,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Đắk Lắk, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:26Z",
+      "source_query": "Tỉnh Đắk Lắk"
+    },
+    "tỉnh lâm đồng": {
+      "name": "Tỉnh Lâm Đồng",
+      "lat": 11.6614957,
+      "lon": 108.1335279,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Lâm Đồng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:34Z",
+      "source_query": "Tỉnh Lâm Đồng"
+    },
+    "tỉnh đồng nai": {
+      "name": "Tỉnh Đồng Nai",
+      "lat": 11.0806241,
+      "lon": 107.1873919,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Đồng Nai cũ, Thành phố Đồng Nai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:36Z",
+      "source_query": "Tỉnh Đồng Nai"
+    },
+    "thành phố hồ chí minh": {
+      "name": "Thành phố Hồ Chí Minh",
+      "lat": 10.798373,
+      "lon": 106.673125,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 10.97,
+      "provider_labels": [
+        "Thành phố Hồ Chí Minh",
+        "Thành phố Hồ Chí Minh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:37Z",
+      "source_query": "Thành phố Hồ Chí Minh"
+    },
+    "tỉnh tây ninh": {
+      "name": "Tỉnh Tây Ninh",
+      "lat": 11.0800527,
+      "lon": 106.2610531,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Tây Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:39Z",
+      "source_query": "Tỉnh Tây Ninh"
+    },
+    "tỉnh đồng tháp": {
+      "name": "Tỉnh Đồng Tháp",
+      "lat": 10.425183,
+      "lon": 105.9271362,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Đồng Tháp, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:39Z",
+      "source_query": "Tỉnh Đồng Tháp"
+    },
+    "tỉnh vĩnh long": {
+      "name": "Tỉnh Vĩnh Long",
+      "lat": 10.046765,
+      "lon": 106.2947443,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Vĩnh Long, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:41Z",
+      "source_query": "Tỉnh Vĩnh Long"
+    },
+    "tỉnh an giang": {
+      "name": "Tỉnh An Giang",
+      "lat": 10.3188672,
+      "lon": 105.0432488,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh An Giang, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:42Z",
+      "source_query": "Tỉnh An Giang"
+    },
+    "thành phố cần thơ": {
+      "name": "Thành phố Cần Thơ",
+      "lat": 10.0362046,
+      "lon": 105.7872656,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Cần Thơ, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:43Z",
+      "source_query": "Thành phố Cần Thơ"
+    },
+    "tỉnh cà mau": {
+      "name": "Tỉnh Cà Mau",
+      "lat": 9.0180177,
+      "lon": 105.0869724,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Cà Mau, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:52Z",
+      "source_query": "Tỉnh Cà Mau"
+    },
+    "đại nội huế": {
+      "name": "Đại Nội Huế",
+      "lat": 16.4689726,
+      "lon": 107.5781266,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Hoàng Thành Huế, Road 2, Đông Ba, Tổ dân phố Thành Nội, Phường Phú Xuân, Hương Thuỷ, Thành phố Huế, 54000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:53Z",
+      "source_query": "Đại Nội Huế"
+    },
+    "cầu ngói thanh toàn": {
+      "name": "Cầu ngói Thanh Toàn",
+      "lat": 16.4667921,
+      "lon": 107.6426953,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Cầu ngói Thanh Toàn, Tổ dân phố Thanh Toàn, Phường Thanh Thủy, Hương Thuỷ, Thành phố Huế, 49118, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:55Z",
+      "source_query": "Cầu ngói Thanh Toàn"
+    },
+    "việt nam": {
+      "name": "Việt Nam",
+      "lat": 21.0257605,
+      "lon": 105.8130654,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 580.71,
+      "provider_labels": [
+        "Việt Nam",
+        "Đài Truyền hình Việt Nam, 43, Đường Nguyễn Chí Thanh, Tổ dân phố 4, Phường Giảng Võ, Thành phố Hà Nội, 10067, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:56Z",
+      "source_query": "Việt Nam"
+    },
+    "lạng sơn": {
+      "name": "Lạng Sơn",
+      "lat": 21.850699,
+      "lon": 106.68754,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 15.17,
+      "provider_labels": [
+        "Thành Phố Lạng Sơn",
+        "Tỉnh Lạng Sơn, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:58Z",
+      "source_query": "Lạng Sơn"
+    },
+    "quảng ninh": {
+      "name": "Quảng Ninh",
+      "lat": 20.9562629,
+      "lon": 107.0763212,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 397.59,
+      "provider_labels": [
+        "Quán Hàu",
+        "Thành phố Quảng Ninh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:31:59Z",
+      "source_query": "Quảng Ninh"
+    },
+    "bắc ninh": {
+      "name": "Bắc Ninh",
+      "lat": 21.23684,
+      "lon": 106.14071,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 17.48,
+      "provider_labels": [
+        "Bắc Ninh",
+        "Bắc Ninh, Thành phố Bắc Ninh, 26000, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:00Z",
+      "source_query": "Bắc Ninh"
+    },
+    "phú thọ": {
+      "name": "Phú Thọ",
+      "lat": 21.3007538,
+      "lon": 105.1349604,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Phú Thọ, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:09Z",
+      "source_query": "Phú Thọ"
+    },
+    "hải phòng": {
+      "name": "Hải Phòng",
+      "lat": 20.873953,
+      "lon": 106.681244,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 2.08,
+      "provider_labels": [
+        "Hải Phòng",
+        "Thành phố Hải Phòng, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:10Z",
+      "source_query": "Hải Phòng"
+    },
+    "hưng yên": {
+      "name": "Hưng Yên",
+      "lat": 20.626477,
+      "lon": 106.167734,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 24.67,
+      "provider_labels": [
+        "Hưng Yên",
+        "Tỉnh Hưng Yên, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:11Z",
+      "source_query": "Hưng Yên"
+    },
+    "thanh hóa": {
+      "name": "Thanh Hóa",
+      "lat": 19.9781573,
+      "lon": 105.4816107,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 35.79,
+      "provider_labels": [
+        "Thanh Hóa",
+        "Tỉnh Thanh Hóa, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:12Z",
+      "source_query": "Thanh Hóa"
+    },
+    "nghệ an": {
+      "name": "Nghệ An",
+      "lat": 19.1976001,
+      "lon": 105.060676,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Nghệ An, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:13Z",
+      "source_query": "Nghệ An"
+    },
+    "hà tĩnh": {
+      "name": "Hà Tĩnh",
+      "lat": 18.346652,
+      "lon": 105.833997,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 15.16,
+      "provider_labels": [
+        "Hà Tĩnh",
+        "Tỉnh Hà Tĩnh, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:15Z",
+      "source_query": "Hà Tĩnh"
+    },
+    "quảng trị": {
+      "name": "Quảng Trị",
+      "lat": 17.2166964,
+      "lon": 106.9548246,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "distance_between_sources_km": 57.19,
+      "provider_labels": [
+        "Quảng Trị",
+        "Tỉnh Quảng Trị, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:16Z",
+      "source_query": "Quảng Trị"
+    },
+    "quảng ngãi": {
+      "name": "Quảng Ngãi",
+      "lat": 15.057922,
+      "lon": 108.742024,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 17.61,
+      "provider_labels": [
+        "Thành phố Quảng Ngãi",
+        "Tỉnh Quảng Ngãi, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:17Z",
+      "source_query": "Quảng Ngãi"
+    },
+    "gia lai": {
+      "name": "Gia Lai",
+      "lat": 14.0201373,
+      "lon": 108.6354524,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Tỉnh Gia Lai, Việt Nam"
+      ],
+      "updated_at": "2026-11-29T16:32:18Z",
+      "source_query": "Gia Lai"
+    }
+  },
+  "stats": {
+    "targets": 154,
+    "checked": 154,
+    "new_coordinates": 124,
+    "refreshed": 0,
+    "unchanged": 0,
+    "errors": 0,
+    "unresolved": 30
+  },
+  "errors": []
+}

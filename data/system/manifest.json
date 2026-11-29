@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T06:30:33Z",
+  "updated_at": "2026-11-29T16:34:06Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 82,
-      "record_count": 0
+      "bytes": 160981,
+      "record_count": 102
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 68,
+      "bytes": 20970,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -19,12 +19,27 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 111,
+      "bytes": 251,
+      "record_count": 0
+    },
+    "data/acquisition/knowledge_change_state.json": {
+      "exists": true,
+      "bytes": 44367,
+      "record_count": 0
+    },
+    "data/acquisition/smart_sync_state.json": {
+      "exists": true,
+      "bytes": 103,
       "record_count": 0
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 813,
+      "bytes": 154,
+      "record_count": 0
+    },
+    "data/destination_media.json": {
+      "exists": true,
+      "bytes": 667,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
@@ -74,8 +89,13 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 505,
+      "bytes": 373535,
       "record_count": 0
+    },
+    "data/warehouse/coordinate_index.json": {
+      "exists": true,
+      "bytes": 50785,
+      "record_count": 124
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
@@ -84,8 +104,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 141,
-      "record_count": 0
+      "bytes": 7459,
+      "record_count": 8
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -109,7 +129,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 161,
+      "bytes": 540,
       "record_count": 0
     }
   }

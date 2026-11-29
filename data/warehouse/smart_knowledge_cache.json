@@ -1,7 +1,28 @@
 {
-  "version": "1.0.0",
-  "updated_at": null,
+  "version": "2.0.0",
+  "updated_at": "2026-11-29T16:34:06Z",
   "profiles": {},
-  "last_run": {"requested": 0, "ok": 0, "errors": 0},
-  "publication_policy": "REFERENCE_ONLY"
+  "last_run": {
+    "requested": 12,
+    "ok": 0,
+    "errors": 12,
+    "cursor": 41,
+    "next_cursor": 53,
+    "targets": [
+      "Khánh Hòa",
+      "Đắk Lắk",
+      "Lâm Đồng",
+      "Đồng Nai",
+      "Thành phố Hồ Chí Minh",
+      "Tây Ninh",
+      "Đồng Tháp",
+      "Vĩnh Long",
+      "An Giang",
+      "Cà Mau",
+      "Phong Nha",
+      "Sơn Trà"
+    ]
+  },
+  "publication_policy": "REFERENCE_ONLY",
+  "target_count": 55
 }
