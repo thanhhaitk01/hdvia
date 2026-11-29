@@ -1,6 +1,6 @@
 name: HDVIA Self-Update
 
-on:
+"on":
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:

@@ -1,6 +1,6 @@
 name: HDVIA Weather Watch 24/7
 
-on:
+"on":
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
