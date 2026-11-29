@@ -85,7 +85,7 @@ def search_place(q: str, limit: int = 5) -> Dict[str, Any]:
 
 def route(coords: str, profile: str = "driving") -> Dict[str, Any]:
     # coords format: lon,lat;lon,lat
-    return PROVIDERS["osrm"].get(f"/route/v1/{profile}/{coords}", {"overview": "false", "steps": "false"})
+    return PROVIDERS["osrm"].get(f"/route/v1/{profile}/{coords}", {"overview": "false", "steps": "false"}, timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")))
 
 
 def wikipedia_page(title: str, lang: str = "en") -> Dict[str, Any]:

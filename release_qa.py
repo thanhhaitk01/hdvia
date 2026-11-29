@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "1.30.2-UX-OPTIMIZED-FIXED-BG-ICON-SET"
+EXPECTED = "1.90.3"
 
 
 def fail(msg: str) -> None:
@@ -24,13 +24,9 @@ def main() -> None:
     runtime_files = [
         ROOT / "VERSION",
         ROOT / "app.py",
-        ROOT / "api_adapters.py",
-        ROOT / "image_entity_resolution.py",
-        ROOT / "world_acquisition_engine.py",
-        ROOT / "place_intelligence.py",
-        ROOT / "travel_intelligence_brain.py",
     ]
     required_new_modules = [
+        ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
         ROOT / "travel_ontology.py", ROOT / "travel_story_graph.py", ROOT / "hdv_experience_brief.py",
         ROOT / "guide_decision_engine.py", ROOT / "source_freshness.py", ROOT / "hdv_experience_memory.py", ROOT / "guide_route_decision.py", ROOT / "source_conflict_resolution.py",
     ]

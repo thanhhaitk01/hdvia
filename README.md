@@ -103,3 +103,31 @@ HDVIA now has a bounded Smart Knowledge Acquisition path for sparse/unknown dest
 - Unified PC + Mobile visual layer; existing routes and data modules retained.
 - Added additive user identity verification groups, role permission matrix, and knowledge visibility/AI-use policy controls.
 - Fixed background asset: `static/backgrounds/hdvia-fixed-background.jpg`.
+
+
+## Beta 1.90.1 — Tourism Depth + Continuous Media Acquisition
+
+This is an additive hardening release built on the 1.90 Intelligence Core baseline.
+
+### Added
+- Tourism Depth Engine auditing day/place continuity after Journey analysis.
+- Explicit 7-day weather coverage status for every resolved journey point: complete, partial or unknown.
+- Continuous representative-image acquisition queue for every resolved point, capped at 3 candidates per point.
+- Image governance metadata contract: entity match, source, license, provenance and freshness remain required before VERIFIED use.
+- Knowledge-depth coverage across geography, history, culture, people, food, tourism, nature, economy, festivals and operations.
+- Operational depth summary linked to existing risk, recommendation and Plan B evidence.
+- Safe fallback skeleton when the Journey result unexpectedly contains places but no day records.
+
+### Important
+- Existing UI and module layout are unchanged.
+- External web/open data remains REFERENCE/CANDIDATE until the existing governance pipeline validates it.
+- This layer does not fabricate weather, route, image, festival, village, specialty or administrative facts.
+
+
+## Beta 1.90.2 — Organic Search & Social Presence
+- Added crawlable public information pages under `/thong-tin` without changing the existing UI/module flow.
+- Added `/robots.txt` and `/sitemap.xml` covering public destination/province pages.
+- Added canonical, Open Graph/Twitter-compatible metadata hooks and JSON-LD for organization, website, tourist destination and breadcrumbs.
+- Added `/seo/health` for deployment verification.
+- Organic presence is content/data driven; no paid advertising dependency.
+- Public pages use existing HDVIA curated data and do not promote unverified external evidence as verified fact.

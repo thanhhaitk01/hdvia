@@ -15,6 +15,7 @@ from api_adapters import OpenAPIAdapter
 from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_quality import assess
+from knowledge_learning_memory import expand_queries as learned_query_terms
 
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 
@@ -67,9 +68,13 @@ class SmartKnowledgeAcquirer:
         self.entity_resolver=EntityResolver(self.adapter)
         self.image_resolver=VerifiedImageResolver(self.adapter)
 
-    def _wikipedia_topic(self, name: str, domain: str, lang: str) -> List[Dict[str, Any]]:
+    def _wikipedia_topic(self, name: str, domain: str, lang: str, learned_terms: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         rows=[]
-        for q in TOPIC_QUERIES[domain][:2]:
+        queries=list(TOPIC_QUERIES[domain][:2])
+        for term in (learned_terms or [])[:1]:
+            if term and term.casefold() not in name.casefold():
+                queries.append(f"{name} {term}")
+        for q in queries[:3]:
             try:
                 result=self.adapter.wikipedia(q.format(name=name), lang, 3)
                 search=((result.get("data") or {}).get("query", {}).get("search") or []) if result.get("ok") else []
@@ -164,11 +169,12 @@ class SmartKnowledgeAcquirer:
         selected=selected[:10]
 
         blocks=[]; entities=[]; web_sources=[]
+        learned_terms = learned_query_terms(name, domain=(selected[0] if selected else "GENERAL_QA"), limit=2)
         with ThreadPoolExecutor(max_workers=min(8, max(1,len(selected)))) as pool:
             futures={}
             for domain in selected:
-                futures[pool.submit(self._wikipedia_topic,name,domain,"vi")]=("wiki_vi",domain)
-                futures[pool.submit(self._wikipedia_topic,name,domain,"en")]=("wiki_en",domain)
+                futures[pool.submit(self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
+                futures[pool.submit(self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
                 futures[pool.submit(self._wikidata_topic,name,domain)]=("wikidata",domain)
                 if os.getenv("GOOGLE_CSE_API_KEY") and os.getenv("GOOGLE_CSE_CX"):
                     futures[pool.submit(self._web_topic,name,domain)]=("web",domain)

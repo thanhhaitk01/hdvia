@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, Optional
 
 from knowledge_expansion import KnowledgeExpansionEngine
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
+from knowledge_learning_memory import learn as learn_memory
 
 BASE = Path(__file__).resolve().parent
 CACHE = BASE / "data" / "warehouse" / "smart_knowledge_cache.json"
@@ -41,7 +42,7 @@ def _save(data: Dict[str, Any]) -> None:
 
 
 class KnowledgeSelfHealingEngine:
-    VERSION = "1.1.0-deep-world-research-loop"
+    VERSION = "1.2.0-adaptive-persistent-learning"
 
     def __init__(self, acquirer: Optional[SmartKnowledgeAcquirer] = None):
         self.acquirer = acquirer or SmartKnowledgeAcquirer()
@@ -88,7 +89,11 @@ class KnowledgeSelfHealingEngine:
         requested_satisfied = bool(cached) and (requested_domain == "general" or requested_domain in block_domains)
         cached_deep = bool(cached and str(cached.get("research_depth", "")).upper() == "DEEP")
         if cached and cached_deep and (not state["needs_acquisition"] or requested_satisfied):
-            return {"ok": True, "changed": False, "state": state, "profile": cached, "status": "CACHE"}
+            try:
+                learned = learn_memory(destination=name, question=question, domain=domain, profile=cached) if question else {}
+            except Exception:
+                learned = {}
+            return {"ok": True, "changed": False, "state": state, "profile": cached, "learned_memory": learned, "status": "CACHE"}
 
         domains = [g.get("domain") if isinstance(g, dict) else g for g in (state.get("gaps") or [])]
         if requested_domain != "general" and requested_domain in domains:
@@ -110,7 +115,13 @@ class KnowledgeSelfHealingEngine:
         data["last_run"] = {"requested": 1, "ok": 1, "errors": 0, "target": name, "domains": domains}
         data["publication_policy"] = "REFERENCE_ONLY"
         _save(data)
-        return {"ok": True, "changed": True, "state": self.inspect(name, profile=profile), "profile": profile_data, "status": "ACQUIRED"}
+        # Adaptive memory: retain what the research cycle learned so the next
+        # question can be understood and expanded without retraining the model.
+        try:
+            learned = learn_memory(destination=name, question=question, domain=domain, profile=profile_data)
+        except Exception:
+            learned = {}
+        return {"ok": True, "changed": True, "state": self.inspect(name, profile=profile), "profile": profile_data, "learned_memory": learned, "status": "ACQUIRED"}
 
 
 def reference_lines(profile: Dict[str, Any], *, domain: str = "general", limit: int = 6) -> list[str]:

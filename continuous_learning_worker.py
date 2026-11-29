@@ -1,0 +1,69 @@
+"""HDVIA continuous learning orchestrator.
+
+Runs outside the web request path. The three control engines identify gaps,
+detect material changes/staleness, and rank bounded learning tasks. The worker
+never publishes external facts directly into verified knowledge.
+"""
+from __future__ import annotations
+import json, os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict
+from knowledge_gap_engine import KnowledgeGapEngine
+from knowledge_change_detector import KnowledgeChangeDetector
+from learning_priority_engine import LearningPriorityEngine
+
+BASE = Path(__file__).resolve().parent
+STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
+CAND = BASE/'data'/'acquisition'/'continuous_learning_candidates.json'
+
+
+def now(): return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+
+def load(p, default):
+    try: return json.loads(p.read_text(encoding='utf8'))
+    except Exception: return default
+
+def save(p,data):
+    p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8'); tmp.replace(p)
+
+
+def run_once(records=None):
+    records = list(records or [])
+    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine()
+    tasks = []; changed = 0
+    for rec in records:
+        gap_items = gaps.from_record(rec)
+        for g in gap_items:
+            tasks.append({**g, "task_type":"KNOWLEDGE_GAP", "freshness_need": 1.0 if g["required_freshness_hours"] <= 24 else .4,
+                          "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
+                          "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
+                          "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]})
+        if rec.get("knowledge_key"):
+            obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")))
+            kind = changes.classify(obs, max_age_hours=float(rec.get("max_age_hours", 168)))
+            if kind in {"MATERIAL_CHANGE", "STALE"}:
+                changed += 1
+                tasks.append({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
+                              "domain":rec.get("domain","GENERAL"), "freshness_need":1.0 if kind=="STALE" else .9,
+                              "user_demand":float(rec.get("user_demand",.5)), "risk":float(rec.get("risk",.3)),
+                              "change_rate":float(rec.get("change_rate",.6)), "geo_relevance":float(rec.get("geo_relevance",.5)),
+                              "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5})
+    ranked = priority.rank(tasks)
+    cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
+    ranked = ranked[:cap]
+    payload = {"ok":True,"version":"1.0.0","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
+               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"updated_at":now(),
+               "policy":"CANDIDATE_ONLY"}
+    save(STATE, payload)
+    if ranked:
+        c=load(CAND,{"version":"1.0","items":[]}); c["items"] = (ranked + c.get("items",[]))[:5000]; c["updated_at"]=now(); save(CAND,c)
+    return payload
+
+
+def main():
+    # External providers remain opt-in. The default pass only evaluates local,
+    # auditable observations already supplied to the worker.
+    return run_once([])
+
+if __name__=='__main__': print(json.dumps(main(),ensure_ascii=False))

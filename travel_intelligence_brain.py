@@ -20,8 +20,10 @@ from source_freshness import assess_freshness
 from hdv_experience_memory import build_experience_memory
 from guide_route_decision import evaluate_route_time
 from source_conflict_resolution import detect_conflicts
+from intelligence_core import IntelligenceCore
 
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
+RELEASE_VERSION = "1.90"
 
 OBJECT_RULES = [
     ("FESTIVAL", ("lễ hội", "festival", "ngày hội", "hội làng", "sự kiện văn hóa")),
@@ -235,8 +237,9 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
         reasoning_status = "KNOWLEDGE_BOUNDARY"
 
     requested = list(dict.fromkeys(inferred["guide_objectives"] + [str(x) for x in profile.get("requested_dimensions") or []]))
-    return {
+    result = {
         "version": VERSION,
+        "release_version": RELEASE_VERSION,
         "object": obj,
         "ontology": ontology,
         "research_plan": research,
@@ -266,3 +269,7 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
             "next_action": ("Kiểm chứng các điểm mâu thuẫn trước khi dùng để quyết định/thuyết minh." if conflict.get("has_conflict") else "Có thể tiếp tục phân tích theo dữ liệu hiện có; mọi trường chưa xác minh phải được giữ nhãn."),
         },
     }
+    core = IntelligenceCore()
+    result["intelligence_core"] = core.run(query, result, place=name)
+    # Preserve the established reasoning-status contract while exposing the richer 1.90 decision separately.
+    return result

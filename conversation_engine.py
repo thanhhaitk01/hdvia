@@ -14,6 +14,7 @@ from province_data import PROVINCES_2025
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
 from journey_engine.engine import haversine_km
+from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 
 INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
@@ -314,10 +315,34 @@ class ConversationIntelligenceEngine:
             a, b = places[0], places[1]
             ac = a.get("catalog") or a; bc = b.get("catalog") or b
             if ac.get("lat") is not None and ac.get("lon") is not None and bc.get("lat") is not None and bc.get("lon") is not None:
-                km = haversine_km(ac, bc)
-                lines.append(f"Ước tính khoảng cách đường chim bay giữa {a['name']} và {b['name']} là {km:.0f} km.")
-                lines.append("Đây là ESTIMATE, không phải thời gian/ khoảng cách đường bộ LIVE. Muốn tính thời gian di chuyển cần dùng tuyến đường thực tế và tình trạng giao thông.")
-                confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo Estimate")
+                # First attempt real road routing. If the provider is unavailable,
+                # retain a clearly labelled geographic estimate rather than inventing
+                # a road distance.
+                route_result = {}
+                try:
+                    from public_apis import route as live_route
+                    route_result = live_route(f"{float(ac['lon'])},{float(ac['lat'])};{float(bc['lon'])},{float(bc['lat'])}") or {}
+                except Exception:
+                    route_result = {}
+                rt = plan_stop(a,b,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
+                if rt.get("distance_type") == "LIVE_ROAD_ROUTE":
+                    lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút.")
+                    confidence="HIGH"; data_status="LIVE"; sources.append("HDVIA Route Intelligence / OSRM")
+                else:
+                    lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; chưa lấy được tuyến đường bộ LIVE nên chưa khẳng định số km đường bộ.")
+                    confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
+                if rt.get("corridor_candidates"):
+                    names=[x.get("name") for x in rt["corridor_candidates"][:5] if x.get("name")]
+                    if names:
+                        lines.append("Các điểm nằm gần hành lang tuyến để cân nhắc: " + " → ".join(names) + ".")
+                # Detect practical stop planning language even when the primary intent
+                # is ROUTE. The answer remains concise but exposes the computed stop window.
+                if any(k in qn for k in ("ăn trưa","ăn sáng","ăn tối","nghỉ trưa","điểm nghỉ","dừng nghỉ")):
+                    rt2=plan_stop(a,b,departure=None,stop_hour=12.0,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
+                    cand=[x.get("name") for x in rt2.get("corridor_candidates",[])[:4] if x.get("name")]
+                    if cand:
+                        lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
+                        lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"HDVIA đã xác định yêu cầu Plan B cho {places[0]['name']}, nhưng chưa có dữ liệu thời tiết/lịch trình LIVE đi kèm để chọn một phương án thay thế cụ thể.")
