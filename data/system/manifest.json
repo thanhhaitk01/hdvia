@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-11-29T06:30:33Z",
+  "stores": {
+    "data/acquisition/candidates.json": {
+      "exists": true,
+      "bytes": 82,
+      "record_count": 0
+    },
+    "data/acquisition/continuous_knowledge_media_state.json": {
+      "exists": true,
+      "bytes": 68,
+      "record_count": 0
+    },
+    "data/acquisition/continuous_learning_candidates.json": {
+      "exists": true,
+      "bytes": 47,
+      "record_count": 0
+    },
+    "data/acquisition/continuous_learning_state.json": {
+      "exists": true,
+      "bytes": 111,
+      "record_count": 0
+    },
+    "data/acquisition/state.json": {
+      "exists": true,
+      "bytes": 813,
+      "record_count": 0
+    },
+    "data/hanh_trinh_ai_coverage_manifest_2026.json": {
+      "exists": true,
+      "bytes": 1721,
+      "record_count": 0
+    },
+    "data/knowledge_base.json": {
+      "exists": true,
+      "bytes": 5213,
+      "record_count": 0
+    },
+    "data/province_catalog_2025.json": {
+      "exists": true,
+      "bytes": 16023,
+      "record_count": 0
+    },
+    "data/system/workflow_state/continuous-knowledge-media.json": {
+      "exists": true,
+      "bytes": 63,
+      "record_count": 0
+    },
+    "data/system/workflow_state/continuous-learning.json": {
+      "exists": true,
+      "bytes": 56,
+      "record_count": 0
+    },
+    "data/system/workflow_state/self-update.json": {
+      "exists": true,
+      "bytes": 48,
+      "record_count": 0
+    },
+    "data/system/workflow_state/weather-watch.json": {
+      "exists": true,
+      "bytes": 50,
+      "record_count": 0
+    },
+    "data/tourist_profiles.json": {
+      "exists": true,
+      "bytes": 510,
+      "record_count": 4
+    },
+    "data/vietnam_knowledge_manifest.json": {
+      "exists": true,
+      "bytes": 1234,
+      "record_count": 0
+    },
+    "data/warehouse/auto_seed.json": {
+      "exists": true,
+      "bytes": 505,
+      "record_count": 0
+    },
+    "data/warehouse/khamphadisan_seed_2026.json": {
+      "exists": true,
+      "bytes": 9739,
+      "record_count": 10
+    },
+    "data/warehouse/media_index.json": {
+      "exists": true,
+      "bytes": 141,
+      "record_count": 0
+    },
+    "data/warehouse/schema.json": {
+      "exists": true,
+      "bytes": 1108,
+      "record_count": 0
+    },
+    "data/warehouse/schema_v2.json": {
+      "exists": true,
+      "bytes": 4198,
+      "record_count": 0
+    },
+    "data/warehouse/seed.json": {
+      "exists": true,
+      "bytes": 7801,
+      "record_count": 0
+    },
+    "data/warehouse/seed_v2.json": {
+      "exists": true,
+      "bytes": 42084,
+      "record_count": 0
+    },
+    "data/warehouse/smart_knowledge_cache.json": {
+      "exists": true,
+      "bytes": 161,
+      "record_count": 0
+    }
+  }
+}

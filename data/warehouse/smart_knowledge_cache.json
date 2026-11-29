@@ -1,28 +1,7 @@
 {
-  "version": "2.0.0",
-  "updated_at": "2026-11-29T06:11:20Z",
+  "version": "1.0.0",
+  "updated_at": null,
   "profiles": {},
-  "last_run": {
-    "requested": 12,
-    "ok": 0,
-    "errors": 12,
-    "cursor": 24,
-    "next_cursor": 36,
-    "targets": [
-      "Điện Biên",
-      "Lai Châu",
-      "Sơn La",
-      "Lào Cai",
-      "Thái Nguyên",
-      "Lạng Sơn",
-      "Quảng Ninh",
-      "Bắc Ninh",
-      "Phú Thọ",
-      "Hải Phòng",
-      "Hưng Yên",
-      "Thanh Hóa"
-    ]
-  },
-  "publication_policy": "REFERENCE_ONLY",
-  "target_count": 55
+  "last_run": {"requested": 0, "ok": 0, "errors": 0},
+  "publication_policy": "REFERENCE_ONLY"
 }
