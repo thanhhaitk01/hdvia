@@ -57,15 +57,10 @@
   const btn=document.querySelector('.password-toggle');
   const input=document.querySelector('#password');
   if(btn&&input){btn.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'◉':'◌';});}
-  const policy=document.querySelector('#policy-consent');
-  document.querySelectorAll('.social-login a').forEach(a=>{
-    a.addEventListener('click',function(e){
-      if(policy && !policy.checked){
-        e.preventDefault();
-        window.location.href='/register';
-      }
-    });
-  });
+  // Chính sách được xác nhận trong luồng /register?provider=...; không
+  // tự ý đổi hướng sau khi người dùng đã bấm đăng nhập nhanh.
+  // Điều này loại bỏ vòng lặp Login -> Register -> Login.
+
 })();
 </script>
 {% endblock %}

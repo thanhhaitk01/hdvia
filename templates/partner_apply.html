@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Đăng ký xác thực đối tác – HDVIA{% endblock %}
+{% block content %}
+<section class="page-head"><div><span class="eyebrow">XÁC THỰC ĐỐI TÁC</span><h1>Đăng ký hồ sơ đối tác</h1><p>Hồ sơ sẽ được quản trị HDVIA kiểm tra. Trong thời gian chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.</p></div></section>
+<div class="card"><form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<div class="form-grid">
+<label>Loại đối tác<select name="account_type" required><option value="TOUR_OPERATOR">Công ty lữ hành / Đại lý</option><option value="TRANSPORT">Đơn vị vận chuyển</option><option value="HOTEL">Khách sạn / Resort</option><option value="RESTAURANT">Nhà hàng</option><option value="SHOPPING">Cửa hàng mua sắm</option></select></label>
+<label>Tên đơn vị<input name="organization_name" required maxlength="180"></label>
+<label>Người liên hệ<input name="contact_name" required maxlength="120"></label>
+<label>Số điện thoại<input name="phone" maxlength="40"></label>
+<label>Khu vực hoạt động<input name="area" required maxlength="180" placeholder="Ví dụ: Đà Nẵng, Hội An, Huế"></label>
+</div>
+<label>Thông tin bổ sung<textarea name="details" rows="5" maxlength="2000" placeholder="Website, địa chỉ, dịch vụ, thị trường phục vụ..." ></textarea></label>
+<div class="actions"><button class="btn primary" type="submit">Gửi hồ sơ chờ duyệt</button><a class="btn" href="/profile">Quay lại hồ sơ</a></div>
+</form></div>
+{% endblock %}

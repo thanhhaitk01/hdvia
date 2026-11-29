@@ -6,7 +6,7 @@
 <div class="profile-card card"><div class="profile-avatar">{{(u.name or 'H')[:1]|upper}}</div><div class="profile-main"><h2>{{u.name}}</h2>
 {% if u.role=='GUIDE' %}<span class="role-pill">🎫 Hướng dẫn viên du lịch (HDV) · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đã được duyệt</span><span>🏅 Cấp: HDV chính thức</span></div>
 {% elif u.role=='PARTNER' %}<span class="role-pill">🤝 Đối tác HDVIA · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đối tác đã được duyệt</span><span>🏅 Quyền đối tác đang hoạt động</span></div>
-{% else %}<span class="role-pill">👤 Người dùng HDVIA</span><div class="profile-badges"><span>○ Chưa được xác minh nghiệp vụ</span><span>Đăng ký HDV/Đối tác sẽ chờ quản trị viên duyệt</span></div>{% endif %}
+{% else %}<span class="role-pill">👤 Người dùng HDVIA</span><div class="profile-badges"><span>○ Chưa được xác minh nghiệp vụ</span><span>Đăng ký HDV/Đối tác sẽ chờ quản trị viên duyệt<br><a class='btn' href='/guide/apply'>Đăng ký HDV</a> <a class='btn' href='/partner/apply'>Đăng ký Đối tác</a></span></div>{% endif %}
 </div></div>
 <div class="session-card"><div class="session-icon">∞</div><div><h3>Phiên đăng nhập thống nhất HDVIA</h3><p>Đăng nhập 1 lần – sử dụng tất cả các module.</p><div class="session-links"><a href="/">⌂ Trang chủ</a><a href="/journey">📍 Hành trình</a><a href="/destinations">🏛 Điểm đến</a><a href="/kinh-nghiem">📖 Kinh nghiệm</a></div></div><span class="status">● Đang hoạt động</span></div>
 <div class="account-list">
