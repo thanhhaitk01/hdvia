@@ -4,6 +4,7 @@ from api_adapters import OPEN_API_ADAPTER
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
+from entity_resolution import deduplicate_places, canonical_entity_name
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -17,13 +18,14 @@ PLACE_CACHE = {
     "hạ long": ("Hạ Long",20.9101,107.1839), "ha long": ("Hạ Long",20.9101,107.1839),
     "ninh bình": ("Ninh Bình",20.2506,105.9745), "ninh binh": ("Ninh Bình",20.2506,105.9745),
     "sa pa": ("Sa Pa",22.3364,103.8438), "sapa": ("Sa Pa",22.3364,103.8438),
-    "phong nha": ("Phong Nha – Kẻ Bàng",17.5916,106.2823),
+    "phong nha": ("Phong Nha - Kẻ Bàng",17.5916,106.2823),
     "quảng bình": ("Quảng Bình",17.4676,106.6220), "quang binh": ("Quảng Bình",17.4676,106.6220),
     "nha trang": ("Nha Trang",12.2388,109.1967),
     "đà lạt": ("Đà Lạt",11.9404,108.4583), "da lat": ("Đà Lạt",11.9404,108.4583),
     "tp hồ chí minh": ("TP. Hồ Chí Minh",10.8231,106.6297), "ho chi minh": ("TP. Hồ Chí Minh",10.8231,106.6297),
     "thành phố hồ chí minh": ("TP. Hồ Chí Minh",10.8231,106.6297),
     "cần thơ": ("Cần Thơ",10.0452,105.7469), "can tho": ("Cần Thơ",10.0452,105.7469),
+    "thái nguyên": ("Thái Nguyên",21.5944,105.8482), "thai nguyen": ("Thái Nguyên",21.5944,105.8482),
     "phú quốc": ("Phú Quốc",10.2899,103.9840), "phu quoc": ("Phú Quốc",10.2899,103.9840),
 }
 WEATHER_CODES = {
@@ -113,7 +115,10 @@ class JourneyIntelligenceEngine:
                 days=[{"day":i+1,"text":p} for i,p in enumerate(parts[:14])]
         days=sorted(days, key=lambda d:d["day"])[:14]
         for d in days:
-            d["places"]=self.detect_places(d["text"])
+            # Entity-first normalization: aliases such as "Bà Nà", "Ba Na Hills"
+            # and "Sun World Bà Nà Hills" resolve to one real point before any
+            # weather, route or UI payload is built.
+            d["places"]=deduplicate_places(self.detect_places(d["text"]))
             d["time_windows"]=self.detect_time_windows(d["text"])
             d["activities"]=self.detect_activities(d["text"])
         return days
@@ -175,13 +180,13 @@ class JourneyIntelligenceEngine:
             if name in seen or key not in low:
                 continue
             start=low.find(key)
-            matches.append((start,{"name":name,"lat":lat,"lon":lon,"source":"hdvia-cache"}))
+            matches.append((start,{"name":canonical_entity_name(name),"lat":lat,"lon":lon,"source":"hdvia-cache"}))
             seen.add(name)
         for canonical in canonical_mentions:
             for key,(name,lat,lon) in PLACE_CACHE.items():
                 if name == canonical and name not in seen:
                     start=low.find(next((a["mention"] for a in aliases["aliases"] if a["resolved"]==canonical), canonical.lower()))
-                    matches.append((start,{"name":name,"lat":lat,"lon":lon,"source":"hdvia-alias"})); seen.add(name); break
+                    matches.append((start,{"name":canonical_entity_name(name),"lat":lat,"lon":lon,"source":"hdvia-alias"})); seen.add(name); break
         matches.sort(key=lambda item:item[0])
         found=[item[1] for item in matches]
         # Preserve recognized Vietnam tourism names even when this local route cache
@@ -194,9 +199,21 @@ class JourneyIntelligenceEngine:
                 continue
             if not name or name in seen: continue
             if catalog.get("lat") is not None and catalog.get("lon") is not None:
-                found.append({"name":name,"lat":catalog["lat"],"lon":catalog["lon"],"source":"hdvia-catalog"})
+                found.append({"name":name,"lat":float(catalog["lat"]),"lon":float(catalog["lon"]),"source":"hdvia-catalog","route_ready":True})
             else:
-                found.append({"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False})
+                # Recognition alone is not enough for Weather/Route. Resolve a
+                # recognized province/hub through the live geocoder before returning
+                # an incomplete point. This keeps the Entity -> coordinate ->
+                # Weather/Routing chain intact for newly learned destinations.
+                resolved = self._open_api_geocoder(name)
+                if resolved and resolved.get("lat") is not None and resolved.get("lon") is not None:
+                    resolved.setdefault("source", "open-meteo-geocoding")
+                    resolved.setdefault("route_ready", True)
+                    resolved.setdefault("province", item.get("province"))
+                    resolved.setdefault("region", item.get("region"))
+                    found.append(resolved)
+                else:
+                    found.append({"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False})
             seen.add(name)
         if not found and not aliases["ambiguous"]:
             for part in re.split(r"\s*(?:→|->|>|,)\s*",text or ""):
@@ -204,10 +221,33 @@ class JourneyIntelligenceEngine:
                 if 2<=len(part)<=45:
                     p=self.geocoder(part)
                     if p: found.append(p); break
-        return found
+        # Final entity collapse is deliberately done before Weather/Routing so
+        # aliases cannot trigger duplicate API calls or duplicate visible cards.
+        return deduplicate_places(found)
+
+    def _persistent_coordinate(self, name):
+        """Read the coordinate learned by the autonomous coordinate engine."""
+        try:
+            path=os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "warehouse", "coordinate_index.json")
+            with open(path, "r", encoding="utf-8") as f:
+                payload=json.load(f)
+            records=payload.get("records", {}) if isinstance(payload, dict) else {}
+            key=" ".join(str(name or "").casefold().split())
+            item=records.get(key)
+            if item and item.get("lat") is not None and item.get("lon") is not None:
+                return {"name":item.get("name") or name,"lat":float(item["lat"]),"lon":float(item["lon"]),
+                        "source":"hdvia-coordinate-index","route_ready":True,
+                        "coordinate_confidence":item.get("confidence"),
+                        "coordinate_updated_at":item.get("updated_at")}
+        except Exception:
+            pass
+        return None
 
     def _open_api_geocoder(self,name):
-        """Use the configured Open API adapter; return HDVIA place shape."""
+        """Resolve coordinates from HDVIA memory first, then live open geocoders."""
+        remembered=self._persistent_coordinate(name)
+        if remembered:
+            return remembered
         result=OPEN_API_ADAPTER.geocode(name)
         for item in (result.get("data",{}).get("results",[]) if result.get("ok") else []):
             lat=item.get("latitude"); lon=item.get("longitude")
@@ -236,6 +276,8 @@ class JourneyIntelligenceEngine:
 
     def _open_meteo(self,p):
         """Open-Meteo adapter with the existing deterministic fallback."""
+        if p.get("lat") is None or p.get("lon") is None:
+            return self._fallback_weather()
         live=OPEN_API_ADAPTER.weather(float(p["lat"]), float(p["lon"]), 7)
         daily=live.get("data",{}).get("daily",{}) if live.get("ok") else {}
         if daily.get("time"):
@@ -717,28 +759,19 @@ class JourneyIntelligenceEngine:
                 risks.append({"place":p["name"],**r})
         route=[]
         journey_minutes=0
-        previous_place=None
         for d in days:
-            day_places=d.get("places",[])
-            route_points=list(day_places)
-            # A 3-day route often has one anchor per day. In that case the previous
-            # implementation only routed within each day, producing no distance/time.
-            # Build the operational leg from the previous day's last place to the
-            # current day's first place while preserving all same-day stops.
-            if previous_place and day_places and len(day_places)==1:
-                route_points=[previous_place, day_places[0]]
-            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
-            dist=(sum(haversine_km(route_points[i],route_points[i+1])
-                     for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
+            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in d.get("places", []))
+            dist=(sum(haversine_km(d["places"][i],d["places"][i+1])
+                     for i in range(len(d["places"])-1)) if route_ready else (0 if len(d.get("places",[]))<=1 else None))
             live_route=None
-            if route_ready and len(route_points)>1:
-                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
+            if route_ready and len(d.get("places",[]))>1:
+                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in d["places"])
                 live=OPEN_API_ADAPTER.route(coords)
                 if live.get("ok"):
                     rr=(live.get("data") or {}).get("routes") or []
                     if rr: live_route=rr[0]
-            drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist else None))
-            live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else dist)
+            drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
+            live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
             route.append({"day":d["day"],"text":d["text"],
@@ -751,8 +784,6 @@ class JourneyIntelligenceEngine:
                           "recommended_buffer_minutes":buffer_minutes,
                           "time_windows":d.get("time_windows",[]),
                           "activities":d.get("activities",[])})
-            if day_places:
-                previous_place=day_places[-1]
         rec=["Kiểm tra lại thứ tự điểm và chừa buffer cho thời gian di chuyển."] if places else [
             "Chưa nhận diện được địa điểm; hãy nhập tên điểm rõ hơn."
         ]

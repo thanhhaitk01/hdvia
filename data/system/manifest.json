@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T13:21:09Z",
+  "updated_at": "2026-11-29T06:30:33Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 170531,
-      "record_count": 108
+      "bytes": 82,
+      "record_count": 0
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 22438,
+      "bytes": 68,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -19,27 +19,12 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 251,
-      "record_count": 0
-    },
-    "data/acquisition/knowledge_change_state.json": {
-      "exists": true,
-      "bytes": 44703,
-      "record_count": 0
-    },
-    "data/acquisition/smart_sync_state.json": {
-      "exists": true,
-      "bytes": 103,
+      "bytes": 111,
       "record_count": 0
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 154,
-      "record_count": 0
-    },
-    "data/destination_media.json": {
-      "exists": true,
-      "bytes": 667,
+      "bytes": 813,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
@@ -69,12 +54,12 @@
     },
     "data/system/workflow_state/self-update.json": {
       "exists": true,
-      "bytes": 306,
+      "bytes": 48,
       "record_count": 0
     },
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
-      "bytes": 320,
+      "bytes": 50,
       "record_count": 0
     },
     "data/tourist_profiles.json": {
@@ -89,7 +74,7 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 398699,
+      "bytes": 505,
       "record_count": 0
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
@@ -99,8 +84,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 17387,
-      "record_count": 17
+      "bytes": 141,
+      "record_count": 0
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -124,8 +109,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 37024,
-      "record_count": 17
+      "bytes": 161,
+      "record_count": 0
     }
   }
 }
