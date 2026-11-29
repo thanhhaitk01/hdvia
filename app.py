@@ -33,8 +33,11 @@ from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
 from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
+from tourism_depth_engine import enrich as enrich_tourism_depth
+from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 
 BASE=os.path.dirname(__file__)
+HDVIA_RELEASE_VERSION="1.90.3.1"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -113,15 +116,18 @@ def init_db():
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'USER',trust_level TEXT NOT NULL DEFAULT 'L1',status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS social_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,provider TEXT NOT NULL,provider_user_id TEXT NOT NULL,provider_email TEXT,created_at TEXT NOT NULL,last_login_at TEXT NOT NULL,UNIQUE(provider,provider_user_id),FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS guide_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,card_number TEXT NOT NULL,card_type TEXT NOT NULL,card_image TEXT NOT NULL,area TEXT,languages TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
+    CREATE TABLE IF NOT EXISTS partner_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,account_type TEXT NOT NULL,organization_name TEXT NOT NULL,contact_name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',area TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS audit_logs(id INTEGER PRIMARY KEY AUTOINCREMENT,actor_id INTEGER,action TEXT NOT NULL,target_type TEXT,target_id INTEGER,detail TEXT,ip TEXT,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS journeys(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,title TEXT NOT NULL,itinerary TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS journey_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,journey_id INTEGER,score INTEGER NOT NULL,comment TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(journey_id) REFERENCES journeys(id));
     CREATE TABLE IF NOT EXISTS knowledge_posts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,place TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS warehouse_records(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'DRAFT',created_by INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(created_by) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS user_identity_profiles(user_id INTEGER PRIMARY KEY,account_type TEXT NOT NULL DEFAULT 'TRAVELER',verification_status TEXT NOT NULL DEFAULT 'UNVERIFIED',verified_at TEXT,verified_by INTEGER,note TEXT NOT NULL DEFAULT '',FOREIGN KEY(user_id) REFERENCES users(id));
+    CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS role_permissions(role TEXT NOT NULL,permission TEXT NOT NULL,can_view INTEGER NOT NULL DEFAULT 0,can_rate INTEGER NOT NULL DEFAULT 0,can_publish INTEGER NOT NULL DEFAULT 0,can_approve INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(role,permission));
     CREATE TABLE IF NOT EXISTS knowledge_policies(post_id INTEGER PRIMARY KEY,visibility TEXT NOT NULL DEFAULT 'PUBLIC',allow_ai INTEGER NOT NULL DEFAULT 0,allow_community INTEGER NOT NULL DEFAULT 1,moderation_note TEXT NOT NULL DEFAULT '',updated_by INTEGER,updated_at TEXT,FOREIGN KEY(post_id) REFERENCES knowledge_posts(id));
     CREATE TABLE IF NOT EXISTS knowledge_update_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,place TEXT,domain TEXT,status TEXT NOT NULL DEFAULT 'PENDING',attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS knowledge_candidates(id INTEGER PRIMARY KEY AUTOINCREMENT,job_id INTEGER,question TEXT NOT NULL,place TEXT,domain TEXT,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'CANDIDATE',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(job_id),FOREIGN KEY(job_id) REFERENCES knowledge_update_jobs(id));
     CREATE TABLE IF NOT EXISTS weather_watch_points(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,admin_json TEXT NOT NULL DEFAULT '{}',latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(name,lat,lon));
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     """)
@@ -189,6 +195,8 @@ def init_db():
         for perm, view, rate, publish, approve in items:
             c.execute("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)", (role,perm,view,rate,publish,approve))
 
+    # Backward-compatible migration for databases created by earlier 1.90.x releases.
+    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
     c.commit(); c.close()
 
 def log(actor,action,target_type=None,target_id=None,detail=""):
@@ -197,6 +205,24 @@ def log(actor,action,target_type=None,target_id=None,detail=""):
 
 def _user_snapshot(u):
     return {k: u[k] for k in ("id", "name", "phone", "email", "role", "trust_level", "status")}
+
+def effective_role(u):
+    """Return the role actually usable by this account.
+
+    Pending/rejected/suspended HDV or partner applications never inherit
+    privileged permissions. They remain ordinary TRAVELER/USER accounts until
+    an administrator explicitly verifies them.
+    """
+    if not u: return None
+    role=u["role"]
+    if role in ("ADMIN","SUPER_ADMIN"): return role
+    try:
+        c=db(); p=c.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); c.close()
+        if p and p["verification_status"] != "VERIFIED" and role in ("GUIDE","PARTNER"):
+            return "USER"
+    except Exception:
+        pass
+    return role
 
 def establish_session(u):
     """Establish the single HDVIA identity used by every module."""
@@ -232,7 +258,7 @@ def role_required(*roles):
         @wraps(f)
         def w(*a,**kw):
             u=current_user()
-            if not u or u["role"] not in roles:return "403 Forbidden",403
+            if not u or effective_role(u) not in roles:return "403 Forbidden",403
             return f(*a,**kw)
         return w
     return deco
@@ -258,7 +284,7 @@ def permission_required(permission):
     def deco(f):
         @wraps(f)
         def w(*a,**kw):
-            u=current_user(); p=PERMISSIONS.get(u["role"],set()) if u else set()
+            u=current_user(); p=PERMISSIONS.get(effective_role(u),set()) if u else set()
             if not u:return redirect(url_for("login"))
             if "*" not in p and permission not in p:return "403 Forbidden",403
             return f(*a,**kw)
@@ -373,6 +399,39 @@ def inject(): return {"user":current_user(),"version":"HDVIA BETA 1.30","csrf_to
 @app.get("/")
 def home(): return render_template("home.html")
 
+@app.get("/robots.txt")
+def robots():
+    return robots_txt(), 200, {"Content-Type":"text/plain; charset=utf-8"}
+
+@app.get("/sitemap.xml")
+def sitemap():
+    return build_sitemap(DESTINATIONS, PROVINCES_2025), 200, {"Content-Type":"application/xml; charset=utf-8"}
+
+@app.get("/thong-tin")
+def public_information():
+    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+
+@app.get("/thong-tin/<slug>")
+def public_destination(slug):
+    d=BY_SLUG.get(slug)
+    if not d: return "404 Not Found",404
+    seo=destination_meta(d)
+    schemas=[organization_schema(), website_schema(), place_schema(d), breadcrumb_schema([("Trang chủ", "/"),("Thông tin du lịch", "/thong-tin"),(d["name"], f"/thong-tin/{d["slug"]}")])]
+    return render_template("organic_destination.html", destination=d, seo=seo, schemas=schemas)
+
+@app.get("/thong-tin/tinh/<slug>")
+def public_province(slug):
+    p=resolve_province(slug)
+    if not p: return "404 Not Found",404
+    seo=province_meta(p)
+    schemas=[organization_schema(), website_schema(), breadcrumb_schema([("Trang chủ", "/"),("Thông tin du lịch", "/thong-tin"),(p["name"], f"/thong-tin/tinh/{p["slug"]}")])]
+    return render_template("organic_province.html", province=p, seo=seo, schemas=schemas)
+
+@app.get("/seo/health")
+def seo_health():
+    return jsonify({"ok":True,"version":"1.90.2","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_2025),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+
+
 @app.get("/destinations")
 def destinations():
     """Legacy compatibility route. Destination discovery now lives inside Hành Trình AI."""
@@ -435,25 +494,31 @@ def community():
 
 @app.route("/register",methods=["GET","POST"])
 def register():
-    # Public registration is social-only, but legal consent must be explicitly confirmed first.
+    # Registration is identity-first: consent is collected once, then the user
+    # continues with the selected quick-login provider. No local public account
+    # is created from this page.
+    provider=request.args.get("provider", "").strip().lower()
+    nxt=request.args.get("next", "")
     if request.method == "POST":
         if not require_csrf():
             return "Yêu cầu không hợp lệ", 400
         if request.form.get("accept_policies") != "1":
-            flash("Vui lòng tích ô đồng ý Điều khoản, Quyền riêng tư và Chính sách khai thác dữ liệu.")
-            return redirect(url_for("register"))
+            flash("Vui lòng tích ô đồng ý các chính sách trước khi tiếp tục.")
+            return redirect(url_for("register", provider=provider, next=nxt))
         session["policies_accepted"] = True
         session["policies_accepted_at"] = now()
         session["policies_version"] = "HDVIA BETA 1.30"
-        return redirect(url_for("login"))
-    return render_template("register.html")
+        if provider in ("google","facebook","zalo"):
+            return redirect(url_for("oauth_start", provider=provider, next=nxt))
+        return redirect(url_for("login", next=nxt))
+    return render_template("register.html", provider=provider, next=nxt)
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
     if not session.get("policies_accepted"):
-        session["oauth_next_after_consent"] = request.args.get("next","")
-        flash("Vui lòng xác nhận đồng ý các chính sách trước khi đăng ký/đăng nhập bằng tài khoản mạng xã hội.")
-        return redirect(url_for("register"))
+        nxt=request.args.get("next","")
+        flash("Vui lòng xác nhận chính sách trước khi đăng nhập nhanh.")
+        return redirect(url_for("register", provider=provider, next=nxt))
     if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
         flash(f"Đăng nhập bằng {provider.title()} chưa được cấu hình.")
         return redirect(url_for("login"))
@@ -482,7 +547,8 @@ def oauth_callback(provider):
         else:
             session["uid"] = uid
             session.permanent = True
-        log(uid,"LOGIN_SOCIAL", "USER",uid,provider); return redirect(safe_next(session.pop("oauth_next","")))
+        log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
+        return redirect(safe_next(session.pop("oauth_next","")))
     except Exception:
         flash("Không thể hoàn tất đăng nhập. Vui lòng thử lại."); return redirect(url_for("login"))
 
@@ -537,8 +603,40 @@ def guide_apply():
         if not card or not typ or not f or not f.filename: flash("Cần mã thẻ, loại thẻ và ảnh thẻ HDV."); return redirect(url_for("guide_apply"))
         ext=os.path.splitext(secure_filename(f.filename))[1].lower()
         if ext not in (".jpg",".jpeg",".png",".webp"): flash("Chỉ nhận JPG, PNG, WEBP."); return redirect(url_for("guide_apply"))
-        filename=f"{uuid.uuid4().hex}{ext}"; f.save(os.path.join(UPLOAD,filename)); c=db(); cur=c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(u["id"],card,typ,filename,area,langs,"PENDING_REVIEW",now())); appid=cur.lastrowid; c.commit(); c.close(); log(u["id"],"GUIDE_APPLICATION_SUBMITTED","GUIDE_APPLICATION",appid); flash("Đã gửi hồ sơ. Trạng thái: PENDING_REVIEW."); return redirect(url_for("profile"))
+        c=db(); existing=c.execute("SELECT id,status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone(); c.close()
+        if existing and existing["status"] == "PENDING_REVIEW":
+            flash("Hồ sơ HDV của bạn đang chờ quản trị viên duyệt."); return redirect(url_for("profile"))
+        filename=f"{uuid.uuid4().hex}{ext}"; f.save(os.path.join(UPLOAD,filename)); c=db(); cur=c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(u["id"],card,typ,filename,area,langs,"PENDING_REVIEW",now())); appid=cur.lastrowid
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''",(u["id"],"GUIDE","PENDING",""))
+        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); c.commit(); c.close(); log(u["id"],"GUIDE_APPLICATION_SUBMITTED","GUIDE_APPLICATION",appid); flash("Đã gửi hồ sơ. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch."); return redirect(url_for("profile"))
     return render_template("guide_apply.html")
+
+@app.route("/partner/apply",methods=["GET","POST"])
+@login_required
+def partner_apply():
+    u=current_user()
+    if request.method=="POST":
+        if not require_csrf(): return "Yêu cầu không hợp lệ",400
+        account_type=request.form.get("account_type","TOUR_OPERATOR").strip().upper()
+        allowed={"TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}
+        organization_name=request.form.get("organization_name","").strip()[:180]
+        contact_name=request.form.get("contact_name","").strip()[:120]
+        phone=request.form.get("phone","").strip()[:40]
+        area=request.form.get("area","").strip()[:180]
+        details=request.form.get("details","").strip()[:2000]
+        if account_type not in allowed or len(organization_name)<2 or len(contact_name)<2 or len(area)<2:
+            flash("Vui lòng nhập đầy đủ loại đối tác, tên đơn vị, người liên hệ và khu vực hoạt động.")
+            return redirect(url_for("partner_apply"))
+        c=db(); existing=c.execute("SELECT id,status FROM partner_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone()
+        if existing and existing["status"]=="PENDING_REVIEW":
+            flash("Hồ sơ đối tác của bạn đang chờ quản trị viên duyệt."); c.close(); return redirect(url_for("profile"))
+        cur=c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,phone,area,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",(u["id"],account_type,organization_name,contact_name,phone,area,details,"PENDING_REVIEW",now()))
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',note=excluded.note",(u["id"],account_type,"PENDING",f"Khu vực: {area}"))
+        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); appid=cur.lastrowid; c.commit(); c.close()
+        log(u["id"],"PARTNER_APPLICATION_SUBMITTED","PARTNER_APPLICATION",appid,account_type+" / "+organization_name)
+        flash("Đã gửi hồ sơ đối tác. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.")
+        return redirect(url_for("profile"))
+    return render_template("partner_apply.html")
 
 @app.get("/kinh-nghiem")
 @login_required
@@ -654,6 +752,10 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
                         result.setdefault("risks",[]).append({"place":name,**rr})
                 except Exception:
                     pass
+        # 1.90.1 Tourism Depth Engine: additive continuity/coverage/media audit.
+        # This runs after existing live fusion so it observes the final Journey payload
+        # and never replaces verified fields or changes the UI/module contract.
+        result = enrich_tourism_depth(result)
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
@@ -1369,19 +1471,37 @@ def self_update_run():
         try:
             result=self_update_engine.enrich(question=row["question"],place=row["place"] or "",domain=row["domain"] or "GENERAL_QA")
             status="CANDIDATE" if result.get("ok") else "FAILED"
-            c=db(); c.execute("UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=? WHERE id=?",(status,"" if result.get("ok") else str(result.get("status","AI_UNAVAILABLE")),now(),row["id"])); c.commit(); c.close()
-            processed.append({"id":row["id"],"status":status})
+            c=db()
+            if result.get("ok") and result.get("candidate"):
+                c.execute("INSERT OR REPLACE INTO knowledge_candidates(job_id,question,place,domain,payload_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+                          (row["id"],row["question"],row["place"] or "",row["domain"] or "GENERAL_QA",json.dumps(result["candidate"],ensure_ascii=False),"CANDIDATE",now(),now()))
+            c.execute("UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=? WHERE id=?",(status,"" if result.get("ok") else str(result.get("status","AI_UNAVAILABLE")),now(),row["id"])); c.commit(); c.close()
+            processed.append({"id":row["id"],"status":status,"candidate_stored":bool(result.get("candidate"))})
         except Exception as exc:
             c=db(); c.execute("UPDATE knowledge_update_jobs SET status='FAILED',last_error=?,updated_at=? WHERE id=?",(str(exc)[:300],now(),row["id"])); c.commit(); c.close()
             processed.append({"id":row["id"],"status":"FAILED","error":str(exc)[:300]})
     return jsonify({"ok":True,"processed":processed,"count":len(processed)})
 
+@app.get("/admin/knowledge/learning-status")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_learning_status():
+    c=db()
+    jobs=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_update_jobs GROUP BY status").fetchall()
+    candidates=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_candidates GROUP BY status").fetchall()
+    c.close()
+    try:
+        from knowledge_learning_memory import status as memory_status
+        memory=memory_status()
+    except Exception:
+        memory={"version":"1.0","destinations":0}
+    return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
+
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.30","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","knowledge_hub","admin_full_control"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 1.90.1","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control"],"time":now()})
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":"HDVIA BETA 1.30","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    return jsonify({"service":"HDVIA","version":"HDVIA BETA 1.90.1","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -1453,6 +1573,7 @@ def admin_dashboard():
     stats={
         "users": c.execute("SELECT COUNT(*) FROM users").fetchone()[0],
         "pending_guides": c.execute("SELECT COUNT(*) FROM guide_applications WHERE status='PENDING_REVIEW'").fetchone()[0],
+        "pending_verifications": c.execute("SELECT COUNT(*) FROM user_identity_profiles WHERE verification_status='PENDING'").fetchone()[0],
         "pending_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PENDING_REVIEW'").fetchone()[0],
         "warehouse": c.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
         "published_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PUBLISHED'").fetchone()[0],
