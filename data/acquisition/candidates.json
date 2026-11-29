@@ -1696,7 +1696,39 @@
       "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "4d320b94d06f3dc26d0239c368ef20f48a608097f84f1f8a697c8a2f02f6361a"
+    },
+    {
+      "candidate_id": "acq:ed50080dfc4c008cee0f",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/T%C3%B4_Quy%E1%BB%81n",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-11-29T22:51:53Z",
+      "target": "Tây Ninh",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Tô Quyền",
+      "content": "Tô Quyền (1929 – 18 tháng 11 năm 1996) là một Anh hùng Lực lượng vũ trang nhân dân, sĩ quan Công an nhân dân Việt Nam, cấp bậc Đại tá. Ông nguyên là Cục trưởng Cục Cảnh sát quản lí trại giam, Cục trưởng Cục Cảnh sát giao thông, Bộ Công an, Phó Ty Công an tỉnh Hà Bắc, Phó Ban An ninh Tây Ninh, Giám đốc Ty Công an Hải Hưng, Trưởng ty Công an tỉnh Hải Hưng, Trưởng Công an huyện Tiên Du. Ông lấy tên con trai của ông là Tô Lâm làm bí danh để hoạt động Cách mạng.",
+      "confidence": "UNASSESSED",
+      "content_digest": "ed50080dfc4c008cee0f165ba94d06130b9a9fc18640adaafe21b62663e9389e"
+    },
+    {
+      "candidate_id": "acq:15f89a1797aba4e535a9",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.7426936&mlon=106.1060926#map=16/22.7426936/106.1060926",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-11-29T22:52:12Z",
+      "target": "Cao Bằng",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Cao Bằng, Việt Nam",
+      "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "15f89a1797aba4e535a9b005856e4cf53c7c69fe02d407f7d0b806a1a2e74a09"
     }
   ],
-  "updated_at": "2026-11-29T17:20:20Z"
+  "updated_at": "2026-11-29T22:52:15Z"
 }

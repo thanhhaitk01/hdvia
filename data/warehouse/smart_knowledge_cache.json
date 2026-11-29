@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-11-29T17:20:38Z",
+  "updated_at": "2026-11-29T22:53:13Z",
   "profiles": {
     "tháp bà ponagar": {
       "name": "Tháp Bà Ponagar",
@@ -108,21 +108,21 @@
     "requested": 12,
     "ok": 0,
     "errors": 12,
-    "cursor": 34,
-    "next_cursor": 46,
+    "cursor": 46,
+    "next_cursor": 3,
     "targets": [
-      "Hưng Yên",
-      "Thanh Hóa",
-      "Nghệ An",
-      "Hà Tĩnh",
-      "Quảng Trị",
-      "Quảng Ngãi",
-      "Gia Lai",
-      "Khánh Hòa",
-      "Đắk Lắk",
-      "Lâm Đồng",
-      "Đồng Nai",
-      "Thành phố Hồ Chí Minh"
+      "Tây Ninh",
+      "Đồng Tháp",
+      "Vĩnh Long",
+      "An Giang",
+      "Cà Mau",
+      "Phong Nha",
+      "Sơn Trà",
+      "Lăng Khải Định",
+      "Bà Nà Hills",
+      "Hà Nội",
+      "Hạ Long",
+      "Ninh Bình"
     ]
   },
   "publication_policy": "REFERENCE_ONLY",
