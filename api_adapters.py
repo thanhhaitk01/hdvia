@@ -36,7 +36,7 @@ class OpenAPIAdapter:
         self.timeout = max(2, min(int(os.getenv("HDVIA_OPEN_API_TIMEOUT", "10")), 30))
         self.live_routing = _enabled(
             "HDVIA_ENABLE_LIVE_ROUTING",
-            _enabled("HDVIA_LIVE_ROUTING", False),
+            _enabled("HDVIA_LIVE_ROUTING", True),
         )
         self.live_geocoding = _enabled("HDVIA_LIVE_GEOCODING", True)
         self.live_weather = _enabled("HDVIA_LIVE_WEATHER", True)

@@ -47,9 +47,62 @@ VIETNAM_CANONICAL_ALIASES = {
 }
 
 
+# Stable canonical names for common Vietnamese tourism entities.  Aliases are
+# lookup/display inputs only: they must never create separate visible cards.
+# Keep this list conservative; ambiguous names are handled by JourneyIntelligenceEngine.
+TOURISM_ENTITY_ALIASES = {
+    "ba na": "Bà Nà Hills",
+    "ba na hill": "Bà Nà Hills",
+    "ba na hills": "Bà Nà Hills",
+    "bana": "Bà Nà Hills",
+    "bana hill": "Bà Nà Hills",
+    "bana hills": "Bà Nà Hills",
+    "sun world ba na hills": "Bà Nà Hills",
+    "sunworld ba na hills": "Bà Nà Hills",
+    "khu du lich ba na": "Bà Nà Hills",
+    "khu du lich ba na hills": "Bà Nà Hills",
+    "pho co hoi an": "Hội An",
+    "thanh pho hoi an": "Hội An",
+    "tp hoi an": "Hội An",
+    "hoi an city": "Hội An",
+    "hoi an ancient town": "Hội An",
+    "old town hoi an": "Hội An",
+    "chua cau": "Chùa Cầu Hội An",
+    "chua cau hoi an": "Chùa Cầu Hội An",
+    "cau nhat ban hoi an": "Chùa Cầu Hội An",
+    "japanese covered bridge": "Chùa Cầu Hội An",
+    "japanese bridge hoi an": "Chùa Cầu Hội An",
+    "japanese bridge": "Chùa Cầu Hội An",
+    "phong nha": "Phong Nha - Kẻ Bàng",
+    "phong nha ke bang": "Phong Nha - Kẻ Bàng",
+    "vuon quoc gia phong nha ke bang": "Phong Nha - Kẻ Bàng",
+    "phong nha ke bang national park": "Phong Nha - Kẻ Bàng",
+    "thanh dia my son": "Mỹ Sơn",
+    "my son sanctuary": "Mỹ Sơn",
+    "my son": "Mỹ Sơn",
+    "san bay da nang": "Đà Nẵng",
+    "da nang city": "Đà Nẵng",
+    "danang": "Đà Nẵng",
+    "tp da nang": "Đà Nẵng",
+    "thanh pho da nang": "Đà Nẵng",
+    "hue city": "Huế",
+    "thanh pho hue": "Huế",
+    "tp hue": "Huế",
+    "son tra peninsula": "Sơn Trà",
+    "son tra ban dao": "Sơn Trà",
+}
+
+
+def canonical_entity_name(name: str) -> str:
+    """Return the one display identity used for a known tourism entity."""
+    n = normalize(name)
+    return TOURISM_ENTITY_ALIASES.get(n) or VIETNAM_CANONICAL_ALIASES.get(n) or str(name or "").strip()
+
+
 def canonical_place_key(name: str) -> str:
-    """Stable Vietnamese place key used to collapse spelling/alias duplicates."""
-    return normalize(name).replace(" national park", "").strip()
+    """Stable entity key: many names/aliases map to one real tourism entity."""
+    canonical = canonical_entity_name(name)
+    return normalize(canonical).replace(" national park", "").strip()
 
 
 def _coordinates(row: Dict[str, Any]) -> Optional[Tuple[float, float]]:
@@ -83,24 +136,14 @@ def deduplicate_places(places: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]
         wd = entity.get("wikidata") if isinstance(entity, dict) else {}
         entity_id = (row.get("entity_id") or row.get("wikidata_id") or
                      (wd.get("id") if isinstance(wd, dict) else None))
-        alias = VIETNAM_CANONICAL_ALIASES.get(normalize(name))
-        key = "wd:" + str(entity_id) if entity_id else "name:" + canonical_place_key(alias or name)
+        canonical = canonical_entity_name(name)
+        key = "wd:" + str(entity_id) if entity_id else "name:" + canonical_place_key(canonical)
         c = _coordinates(row)
-        if key not in groups and c:
-            # Coordinate fallback catches duplicate provider records with slightly
-            # different labels, but only when they are extremely close.
-            for existing_key, existing_coord in coords.items():
-                dlat = abs(c[0] - existing_coord[0])
-                dlon = abs(c[1] - existing_coord[1])
-                if dlat <= 0.0005 and dlon <= 0.0005:
-                    key = existing_key
-                    break
         if key not in groups:
             groups[key] = row
-            if alias and not row.get("canonical_name"):
-                row["canonical_name"] = alias
-            if alias:
-                row["name"] = alias
+            if canonical and canonical != name:
+                row["canonical_name"] = canonical
+                row["name"] = canonical
             order.append(key)
             if c:
                 coords[key] = c
