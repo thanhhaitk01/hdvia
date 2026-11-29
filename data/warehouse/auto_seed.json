@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "updated_at": null,
+  "legacy": {
+    "destinations": [],
+    "knowledge": [],
+    "guide_scripts": [],
+    "experiences": [],
+    "media": []
+  },
+  "core": {
+    "administrative": [],
+    "destinations": [],
+    "knowledge": [],
+    "experiences": [],
+    "weather_risk": [],
+    "journeys": [],
+    "market": [],
+    "lineage": []
+  },
+  "policy": "Continuous discovery, provenance, change detection, additive sync. ACTIVE means active reference, not human-certified fact."
+}
