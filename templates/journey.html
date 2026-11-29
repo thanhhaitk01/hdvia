@@ -115,7 +115,7 @@
           <div class="journey-day-body">
             <div class="journey-day-route">
               <strong>{{day.get('text') or (day.get('places',[])|join(' → '))}}</strong>
-              <span>{{day.get('estimated_drive_minutes','—')}} phút di chuyển{% if day.get('recommended_buffer_minutes') %} · +{{day.get('recommended_buffer_minutes')}} phút buffer{% endif %}</span>
+              <span>{{day.get('estimated_drive_minutes','—')}} phút di chuyển{% if day.get('recommended_buffer_minutes') %} · +{{day.get('recommended_buffer_minutes')}} phút thời gian nghỉ dự kiến{% endif %}</span>
             </div>
             {% set jpkg = result.get('journey_data_package',{}).get('days',[]) %}
             {% set daypkg = namespace(item=none) %}
@@ -331,7 +331,7 @@
           <div class="route-content">
             <strong>{{day.get('text','Lịch trình chưa có mô tả')}}</strong>
             {% if day.get('places') %}<p>📍 {{day.get('places')|join(' → ')}}</p>{% endif %}
-            {% if day.get('distance_km') is not none %}<small>Khoảng cách chặng: {{day.get('distance_km')}} km · Thời gian di chuyển ước tính: {{day.get('estimated_drive_minutes',0)}} phút · Buffer khuyến nghị: {{day.get('recommended_buffer_minutes',0)}} phút</small>{% endif %}
+            {% if day.get('distance_km') is not none %}<small>Khoảng cách chặng: {{day.get('distance_km')}} km · Thời gian di chuyển ước tính: {{day.get('estimated_drive_minutes',0)}} phút · Thời gian nghỉ dự kiến: {{day.get('recommended_buffer_minutes',0)}} phút</small>{% endif %}
             {% if day.get('time_windows') %}<small>⏱ Khung thời gian: {{day.get('time_windows')|join(' · ')}}</small>{% endif %}
             {% if day.get('activities') %}<small>🎯 Hoạt động: {{day.get('activities')|join(' · ')}}</small>{% endif %}
           </div>
