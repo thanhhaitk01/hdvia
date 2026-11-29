@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T10:36:19Z",
+  "updated_at": "2026-11-29T13:21:09Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
@@ -24,7 +24,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 44367,
+      "bytes": 44703,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
