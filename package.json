@@ -1,6 +1,6 @@
 {
   "name": "hdvia",
-  "version": "1.13.3-unified-journey",
+  "version": "2.0.0",
   "private": true,
   "description": "HDVIA AI Travel Intelligence Platform",
   "scripts": {
