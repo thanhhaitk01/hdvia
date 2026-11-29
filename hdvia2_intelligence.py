@@ -11,7 +11,7 @@ This layer is intentionally additive: it does not replace the approved UI or
 existing domain modules.
 """
 from __future__ import annotations
-import hashlib, json, re
+import hashlib, json, os, re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -25,11 +25,20 @@ def stable_id(prefix, value):
 
 class EntityRegistry:
     def __init__(self, root=ROOT):
-        self.path=root/"data"/"warehouse"/"entity_registry.json"
+        self.source_path=Path(root)/"data"/"warehouse"/"entity_registry.json"
+        runtime_root=Path(os.environ.get(
+            "HDVIA_RUNTIME_ROOT",
+            "/tmp/hdvia" if os.environ.get("VERCEL") else str(root),
+        ))
+        self.path=runtime_root/"data"/"warehouse"/"entity_registry.json"
         self.data=self._load()
     def _load(self):
-        try:return json.loads(self.path.read_text(encoding="utf-8"))
-        except Exception:return {"version":"2.0.0","entities":[]}
+        for candidate in (self.path, self.source_path):
+            try:
+                return json.loads(candidate.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+        return {"version":"2.0.0","entities":[]}
     def resolve(self, name, entity_type="place", province="", lat=None, lon=None):
         key=norm(name)
         for e in self.data["entities"]:
@@ -45,7 +54,12 @@ class EntityRegistry:
 
 class ProvenanceLedger:
     def __init__(self, root=ROOT):
-        self.path=root/"data"/"lineage"/"provenance_ledger.jsonl"; self.path.parent.mkdir(parents=True,exist_ok=True)
+        runtime_root=Path(os.environ.get(
+            "HDVIA_RUNTIME_ROOT",
+            "/tmp/hdvia" if os.environ.get("VERCEL") else str(root),
+        ))
+        self.path=runtime_root/"data"/"lineage"/"provenance_ledger.jsonl"
+        self.path.parent.mkdir(parents=True,exist_ok=True)
     def record(self, observation):
         with self.path.open("a",encoding="utf-8") as f:f.write(json.dumps(observation,ensure_ascii=False)+"\n")
 
