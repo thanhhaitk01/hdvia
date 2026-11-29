@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T17:18:42Z",
+  "updated_at": "2026-11-29T17:18:58Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
@@ -14,8 +14,8 @@
     },
     "data/acquisition/continuous_learning_candidates.json": {
       "exists": true,
-      "bytes": 1370,
-      "record_count": 3
+      "bytes": 2230,
+      "record_count": 5
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
