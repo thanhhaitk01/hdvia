@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Trung tâm học hỏi & cập nhật – HDVIA{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">HDVIA CONTINUOUS LEARNING</span><h1>Trung tâm học hỏi & cập nhật</h1><p>Theo dõi quá trình HDVIA thu thập, phát hiện thay đổi, ưu tiên học và cập nhật kho dữ liệu.</p></div></div>
+<div class="warehouse-grid">
+  <div class="card"><span class="eyebrow">NHIỆM VỤ HỌC</span><h2>{{ learning.get('task_count', 0) }}</h2><p>Đang/đã ưu tiên trong phiên gần nhất.</p></div>
+  <div class="card"><span class="eyebrow">ỨNG VIÊN</span><h2>{{ candidate_count }}</h2><p>Candidate chờ các bước xác thực tiếp theo.</p></div>
+  <div class="card"><span class="eyebrow">CẬP NHẬT</span><h2>{{ learning.get('changed_candidates', 0) }}</h2><p>Phát hiện thay đổi hoặc dữ liệu cần làm mới.</p></div>
+  <div class="card"><span class="eyebrow">LẦN HỌC GẦN NHẤT</span><h2>{{ learning.get('updated_at', 'Chưa có') }}</h2><p>Trạng thái: {{ learning.get('ok', False) and 'SUCCESS' or 'DEGRADED' }}</p></div>
+</div>
+<div class="card" style="margin-top:1rem"><span class="eyebrow">TRẠNG THÁI WORKFLOW</span><div class="warehouse-grid">
+{% for name, state in states.items() %}<div class="card"><b>{{ name }}</b><p>Trạng thái: {{ state.get('status','UNKNOWN') }}</p><p>Lần cập nhật: {{ state.get('updated_at','') }}</p>{% if state.get('reason') %}<p>Lý do: {{ state.get('reason') }}</p>{% endif %}</div>{% endfor %}
+</div></div>
+<div class="card" style="margin-top:1rem"><span class="eyebrow">KHO DỮ LIỆU</span><p>Manifest cập nhật: {{ manifest.get('updated_at','Chưa có') }}</p><p>Số kho được theo dõi: {{ manifest.get('stores', {})|length }}</p></div>
+{% endblock %}
