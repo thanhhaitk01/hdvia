@@ -27,7 +27,7 @@
         "title": "Chùa Cầu - Hội An"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:35Z",
+      "retrieved_at": "2026-11-29T17:16:45Z",
       "status": "VERIFIED"
     },
     {
@@ -56,7 +56,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:36Z",
+      "retrieved_at": "2026-11-29T17:16:47Z",
       "status": "VERIFIED"
     },
     {
@@ -85,7 +85,7 @@
         "title": "My Son Sanctuary"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:37Z",
+      "retrieved_at": "2026-11-29T17:16:49Z",
       "status": "VERIFIED"
     },
     {
@@ -114,7 +114,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:37Z",
+      "retrieved_at": "2026-11-29T17:16:50Z",
       "status": "VERIFIED"
     },
     {
@@ -143,7 +143,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:38Z",
+      "retrieved_at": "2026-11-29T17:17:03Z",
       "status": "VERIFIED"
     },
     {
@@ -201,7 +201,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:51Z",
+      "retrieved_at": "2026-11-29T17:17:11Z",
       "status": "VERIFIED"
     },
     {
@@ -230,10 +230,69 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-11-29T16:59:52Z",
+      "retrieved_at": "2026-11-29T17:17:23Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-7f761c9942b2fd767210",
+      "entity_id": "Q25282",
+      "entity_name": "Đà Nẵng",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/8305528e-991f-4083-93d2-d7759e89a42e/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Boats_moored_on_a_river_somewhere_between_Da_Nang_and_Hoi_An",
+      "title": "Boats moored on a river somewhere between Da Nang and Hoi An",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Boats moored on a river somewhere between Da Nang and Hoi An"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T17:17:06Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-53409a52e7f2c107ad3b",
+      "entity_id": "Q36167",
+      "entity_name": "Huế",
+      "media_type": "image",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg/1280px-Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "source": "commons_search",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg",
+      "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg",
+      "description": "",
+      "license": "CC BY-SA 3.0",
+      "artist": "",
+      "score": 92.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": 2.126,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_commons_search",
+          "license_metadata_present",
+          "geo_le_3km"
+        ],
+        "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-11-29T17:17:07Z",
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-11-29T16:59:52Z",
+  "updated_at": "2026-11-29T17:17:23Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }
