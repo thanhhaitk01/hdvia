@@ -1,26 +1,128 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-11-29T16:53:57Z",
-  "profiles": {},
+  "updated_at": "2026-11-29T17:00:17Z",
+  "profiles": {
+    "tháp bà ponagar": {
+      "name": "Tháp Bà Ponagar",
+      "canonical_name": "Tháp Bà Ponagar",
+      "entity_resolution": {
+        "input": "Tháp Bà Ponagar",
+        "normalized": "thap ba ponagar",
+        "canonical_name": "Tháp Bà Ponagar",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q600269",
+          "label": "Po Nagar",
+          "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Tháp Bà Ponagar"
+          }
+        },
+        "queries": [
+          {
+            "query": "Tháp Bà Ponagar",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": []
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Tháp Bà Ponagar",
+        "image_url": "https://api.openverse.org/v1/images/3563c63a-7098-49b4-af12-58acfe1b2010/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Tháp bà Ponagar",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
+        "entity_id": "Q600269",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Tháp bà Ponagar"
+        },
+        "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+        "candidates_considered": 8,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "Wikidata",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-11-29T17:00:15Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-11-29T17:00:15Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-11-29T17:00:15Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    }
+  },
   "last_run": {
     "requested": 12,
-    "ok": 0,
-    "errors": 12,
-    "cursor": 53,
-    "next_cursor": 10,
+    "ok": 1,
+    "errors": 11,
+    "cursor": 10,
+    "next_cursor": 22,
     "targets": [
-      "Lăng Khải Định",
-      "Bà Nà Hills",
-      "Hà Nội",
-      "Hạ Long",
-      "Ninh Bình",
-      "Sa Pa",
-      "Phong Nha – Kẻ Bàng",
-      "Quảng Bình",
-      "Huế",
-      "Đà Nẵng",
-      "Hội An",
-      "Nha Trang"
+      "Đà Lạt",
+      "TP. Hồ Chí Minh",
+      "Cần Thơ",
+      "Phú Quốc",
+      "Mỹ Sơn",
+      "Bản Giốc",
+      "Pác Bó",
+      "Đồng Văn",
+      "Chợ nổi Cái Răng",
+      "Tháp Bà Ponagar",
+      "Cố đô Hoa Lư",
+      "Cát Bà"
     ]
   },
   "publication_policy": "REFERENCE_ONLY",
