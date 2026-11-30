@@ -1,4 +1,4 @@
-"""HDVIA 2.4.1 release contract checks.
+"""HDVIA 2.4.2 release contract checks.
 
 Fast, deterministic checks for the release bundle. Network calls are intentionally
 not made here; provider connectivity is covered by the existing smoke test.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "2.4.1"
+EXPECTED = "2.4.2"
 
 
 def fail(msg: str) -> None:
