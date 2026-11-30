@@ -2,50 +2,48 @@
 {% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}
 {% block body_class %}home-body{% endblock %}
 {% block content %}
-<section class="hdvia-home">
-  <div class="hdvia-home-hero">
-    <div class="hdvia-hero-copy">
-      <div class="hdvia-beta">HDVIA Beta {{version}} Việt Nam</div>
+<main class="home-vietnam">
+  <section class="hv-hero">
+    <div class="hv-hero-copy">
       <h1>HDVIA – Trợ lý thông minh cho<br><span>Hướng dẫn viên Việt Nam</span></h1>
-      <p>Lập kế hoạch – Tra cứu điểm đến – Kinh nghiệm thực tế – Thông tin đa chiều –<br class="desktop-only"> Hỗ trợ hành trình an toàn, hiệu quả.</p>
+      <p>Lập kế hoạch – Tra cứu điểm đến – Kinh nghiệm thực tế – Thông tin đa chiều –<br class="hv-desktop"> Hỗ trợ hành trình an toàn, hiệu quả.</p>
     </div>
-  </div>
-
-  <div class="hdvia-role-switch" aria-label="Chọn nhóm sử dụng">
-    <button class="active" type="button"><span>♟</span> Dành Cho Hướng Dẫn Viên</button>
-    <button type="button"><span>🤝</span> Dành Cho Đối Tác</button>
-  </div>
-
-  <div class="hdvia-entry-grid">
-    <a class="hdvia-entry" href="/journey">
-      <div class="entry-photo entry-guide"></div><div class="entry-icon">♟</div>
-      <div><b>Hướng<br>Dẫn Viên</b></div>
-    </a>
-    <a class="hdvia-entry" href="/journey">
-      <div class="entry-photo entry-tour"></div><div class="entry-icon">▥</div>
-      <div><b>Công ty<br>Lữ hành</b></div>
-    </a>
-    <a class="hdvia-entry" href="/journey">
-      <div class="entry-photo entry-transport"></div><div class="entry-icon">▣</div>
-      <div><b>Vận chuyển<br>Du lịch</b></div>
-    </a>
-    <a class="hdvia-entry" href="/journey">
-      <div class="entry-photo entry-food"></div><div class="entry-icon">♨</div>
-      <div><b>Nhà hàng,<br>Đặc sản</b></div>
-    </a>
-    <a class="hdvia-entry" href="/journey">
-      <div class="entry-photo entry-hotel"></div><div class="entry-icon">▰</div>
-      <div><b>Khách sạn</b></div>
-    </a>
-  </div>
-
-  <section class="hdvia-ai-entry">
-    <div>
-      <span class="hdvia-small-label">TRỢ LÝ HƯỚNG DẪN VIÊN</span>
-      <h2>Hỏi HDVIA bất cứ điều gì về chuyến đi</h2>
-      <p>Hành trình, điểm đến, nhân vật lịch sử, đặc sản, câu chuyện địa phương, thời tiết, tuyến đường và phương án dự phòng.</p>
-    </div>
-    <a href="/journey">Mở Hành Trình AI →</a>
   </section>
-</section>
+
+  <section class="hv-role-switch" aria-label="Chọn nhóm sử dụng">
+    <button class="hv-role active" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 35v-7c0-5 4-9 9-9s9 4 9 9v7M21 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm9 8 6-5v17l-6-4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Dành Cho Hướng Dẫn Viên</span>
+    </button>
+    <button class="hv-role" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 24h34M18 14l-7 7 7 7M30 34l7-7-7-7M12 40l8-8m16-24-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Dành Cho Đối Tác</span>
+    </button>
+  </section>
+
+  <section class="hv-entry-grid" aria-label="Các nhóm nghiệp vụ">
+    <a class="hv-entry hv-guide" href="/journey">
+      <div class="hv-entry-photo"></div>
+      <div class="hv-entry-label"><span class="hv-entry-icon">●</span><b>Hướng<br>Dẫn Viên</b></div>
+    </a>
+    <a class="hv-entry hv-tour" href="/journey">
+      <div class="hv-entry-photo"></div>
+      <div class="hv-entry-label"><span class="hv-entry-icon">▦</span><b>Công ty<br>Lữ hành</b></div>
+    </a>
+    <a class="hv-entry hv-transport" href="/journey">
+      <div class="hv-entry-photo"></div>
+      <div class="hv-entry-label"><span class="hv-entry-icon">▰</span><b>Vận chuyển<br>Du lịch</b></div>
+    </a>
+    <a class="hv-entry hv-food" href="/journey">
+      <div class="hv-entry-photo"></div>
+      <div class="hv-entry-label"><span class="hv-entry-icon">✦</span><b>Nhà hàng,<br>Đặc sản</b></div>
+    </a>
+    <a class="hv-entry hv-hotel" href="/journey">
+      <div class="hv-entry-photo"></div>
+      <div class="hv-entry-label"><span class="hv-entry-icon">▬</span><b>Khách sạn</b></div>
+    </a>
+  </section>
+
+  <div class="hv-da-nang-band" aria-hidden="true"></div>
+</main>
 {% endblock %}
