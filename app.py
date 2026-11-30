@@ -256,19 +256,23 @@ def effective_role(u):
     """Return the role actually usable by this account.
 
     Pending/rejected/suspended HDV or partner applications never inherit
-    privileged permissions. They remain ordinary TRAVELER/USER accounts until
-    an administrator explicitly verifies them.
+    privileged permissions. The database is authoritative for verification;
+    if the identity profile cannot be read, a non-admin privileged role is
+    downgraded rather than trusted.
     """
     if not u: return None
     role=u["role"]
     if role in ("ADMIN","SUPER_ADMIN"): return role
+    if role not in ("GUIDE","PARTNER"): return role
     try:
         c=db(); p=c.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); c.close()
-        if p and p["verification_status"] != "VERIFIED" and role in ("GUIDE","PARTNER"):
+        if not p or p["verification_status"] != "VERIFIED":
             return "USER"
+        return role
     except Exception:
-        pass
-    return role
+        # Never trust a privileged non-admin role when its verification state
+        # cannot be confirmed from the authoritative store.
+        return "USER"
 
 def establish_session(u):
     """Establish the single HDVIA identity used by every module."""
@@ -288,9 +292,13 @@ def current_user():
             session["user_snapshot"] = _user_snapshot(u)
             return u
     except Exception:
+        # The persistent store is authoritative. A signed browser snapshot
+        # must never become an authentication fallback on a serverless host.
         pass
-    snap=session.get("user_snapshot")
-    return snap if snap and int(snap.get("id", -1)) == int(uid) else None
+    session.pop("uid",None)
+    session.pop("user_snapshot",None)
+    session.modified=True
+    return None
 
 def login_required(f):
     @wraps(f)
@@ -337,7 +345,18 @@ def permission_required(permission):
         return w
     return deco
 
-def safe_next(n): return n if n and n.startswith("/") else url_for("profile")
+def safe_next(n):
+    """Return only a safe internal post-auth destination.
+
+    Authentication must never be allowed to redirect into another auth page.
+    A guide/partner application is still a valid post-auth destination when
+    the user explicitly started login from that protected module.
+    """
+    if not n or not isinstance(n, str) or not n.startswith("/"):
+        return url_for("profile")
+    if n.startswith("//") or n.startswith("/login") or n.startswith("/register") or n.startswith("/logout"):
+        return url_for("profile")
+    return n
 
 def public_base_url():
     """Return the public OAuth origin for the current HDVIA hostname.
@@ -650,10 +669,14 @@ def register():
     # Consent is recorded before identity creation/linking.
     provider=request.args.get("provider", "").strip().lower()
     nxt=request.args.get("next", "")
+    requested_role=request.args.get("role", "").strip().lower()
     if request.method=="POST":
+        # The selector on the registration form is authoritative for local
+        # registration; preserve the query-string role only as the initial value.
+        requested_role=request.form.get("role", requested_role).strip().lower()
         if not persistent_storage_ready():
             flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
-            return redirect(url_for("login", next=nxt))
+            return render_template("register.html", provider=provider, next=nxt, role=requested_role, storage_unavailable=True), 503
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         if request.form.get("accept_policies") != "1":
             flash("Vui lòng tích ô đồng ý các chính sách trước khi tiếp tục.")
@@ -662,7 +685,8 @@ def register():
         session["policies_accepted_at"] = now()
         session["policies_version"] = "HDVIA BETA 2.4.1"
         if provider in ("google","facebook","zalo"):
-            return redirect(url_for("oauth_start", provider=provider, next=nxt))
+            session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
+            return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
         email=_normalize_identity(request.form.get("email", ""))
         phone=request.form.get("phone", "").strip()
         password=request.form.get("password", "")
@@ -683,19 +707,32 @@ def register():
         # is permanently banned, the identity may be registered again.
         c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version) VALUES(?,?,?,?,?,?,?,?,?,?)",(name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),session["policies_accepted_at"],session["policies_version"]))
         uid=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone()["id"]
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status",(uid,"TRAVELER","UNVERIFIED"))
+        account_type = "GUIDE" if requested_role == "guide" else ("PARTNER" if requested_role == "partner" else "TRAVELER")
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status",(uid,account_type,"UNVERIFIED"))
         c.commit(); c.close()
         log(uid,"USER_REGISTERED_LOCAL","USER",uid,"EMAIL")
         session.pop("policies_accepted",None); session.pop("policies_accepted_at",None); session.pop("policies_version",None)
-        c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close(); establish_session(u)
+        c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close();
+        if not u or u["status"] != "ACTIVE":
+            flash("Không thể tạo phiên đăng nhập cho tài khoản vừa đăng ký. Vui lòng thử đăng nhập lại.")
+            return redirect(url_for("login"))
+        establish_session(u)
+        # Continue directly into the selected verification flow after the
+        # account is created and authenticated.
+        if requested_role == "guide": return redirect(url_for("guide_apply"))
+        if requested_role == "partner": return redirect(url_for("partner_apply"))
         return redirect(safe_next(nxt))
-    return render_template("register.html",provider=provider,next=nxt)
+    return render_template("register.html",provider=provider,next=nxt,role=requested_role)
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
-    if not session.get("policies_accepted"):
-        nxt=request.args.get("next","")
-        flash("Vui lòng xác nhận chính sách trước khi đăng nhập nhanh.")
+    mode=request.args.get("mode", "register").strip().lower()
+    nxt=request.args.get("next","")
+    requested_role=request.args.get("role", "").strip().lower()
+    if mode not in ("login", "register"):
+        mode="register"
+    if not session.get("policies_accepted") and mode == "register":
+        flash("Vui lòng xác nhận chính sách trước khi đăng ký nhanh.")
         return redirect(url_for("register", provider=provider, next=nxt))
     if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
         flash(f"Đăng nhập bằng {provider.title()} chưa được cấu hình.")
@@ -705,7 +742,10 @@ def oauth_start(provider):
         if not current_user():
             return redirect(url_for("login", next=url_for("profile")))
         session["oauth_link_user"] = int(current_user()["id"])
-    session["oauth_next"]=request.args.get("next","")
+    session["oauth_next"]=nxt
+    session["oauth_mode"]=mode
+    if mode == "register" and requested_role in ("guide", "partner"):
+        session["oauth_requested_role"] = requested_role
     log(session.get("uid"), "CONNECT_OAUTH_STARTED", "PROVIDER", None, provider) if session.get("uid") else None
     return client.authorize_redirect(oauth_callback_url(provider))
 
@@ -718,7 +758,20 @@ def oauth_callback(provider):
         link_uid=session.pop("oauth_link_user", None)
         if link_uid:
             link_social_account(link_uid, provider, profile); return redirect(url_for("profile"))
+        mode=session.pop("oauth_mode", "register")
+        if mode == "login" and not session.get("policies_accepted"):
+            email=(profile.get("email") or "").strip().lower()
+            c=db()
+            known=c.execute("SELECT u.id FROM users u LEFT JOIN social_accounts s ON s.user_id=u.id WHERE (s.provider=? AND s.provider_user_id=?) OR (u.email=? AND u.status='ACTIVE') LIMIT 1",(provider,str(profile.get("id") or ""),email)).fetchone() if email else c.execute("SELECT u.id FROM users u JOIN social_accounts s ON s.user_id=u.id WHERE s.provider=? AND s.provider_user_id=? LIMIT 1",(provider,str(profile.get("id") or ""))).fetchone()
+            c.close()
+            if not known:
+                flash("Tài khoản chưa tồn tại. Nếu anh muốn tạo tài khoản mới, hãy chọn Đăng ký.")
+                return redirect(url_for("login", next=session.pop("oauth_next", "")))
+        requested_role=session.pop("oauth_requested_role", "") if mode == "register" else ""
         uid=social_login(provider,profile)
+        if requested_role in ("guide", "partner"):
+            account_type = "GUIDE" if requested_role == "guide" else "PARTNER"
+            c=db(); c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='UNVERIFIED',note=excluded.note", (uid,account_type,"UNVERIFIED","")); c.commit(); c.close()
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
         if u:
             establish_session(u)
@@ -726,6 +779,8 @@ def oauth_callback(provider):
             session["uid"] = uid
             session.permanent = True
         log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
+        if requested_role == "guide": return redirect(url_for("guide_apply"))
+        if requested_role == "partner": return redirect(url_for("partner_apply"))
         return redirect(safe_next(session.pop("oauth_next","")))
     except ValueError as exc:
         flash(str(exc)); return redirect(url_for("login"))
@@ -741,13 +796,16 @@ def login():
             flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
             return redirect(url_for("login", next=nxt))
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-        email=request.form.get("email","").strip().lower(); pw=request.form.get("password","")
-        c=db(); u=c.execute("SELECT * FROM users WHERE email=? AND password_hash!=''",(email,)).fetchone(); banned=_permanent_ban_exists(c,email); c.close()
+        email=_normalize_identity(request.form.get("email", "")); pw=request.form.get("password", "")
+        c=db(); u=c.execute("SELECT * FROM users WHERE lower(email)=?",(email,)).fetchone(); banned=_permanent_ban_exists(c,email); c.close()
         if banned:
             flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
-        elif u and u["status"]=="ACTIVE" and check_password_hash(u["password_hash"],pw):
+        elif u and u["status"] == "ACTIVE" and u["password_hash"] and check_password_hash(u["password_hash"],pw):
             establish_session(u); log(u["id"],"LOGIN"); return redirect(safe_next(nxt))
-        flash("Email hoặc mật khẩu không đúng.")
+        elif u and u["status"] == "DELETED":
+            flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, anh có thể đăng ký lại bằng email này.")
+        else:
+            flash("Email hoặc mật khẩu không đúng.")
     providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)]
     return render_template("login.html",next=nxt,providers=providers)
 
