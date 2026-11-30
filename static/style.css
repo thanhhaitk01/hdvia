@@ -477,3 +477,99 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   .ai-itinerary-details .journey-integrated-section,
   .ai-itinerary-details .journey-live-section{padding-left:2px;padding-right:2px}
 }
+
+
+/* HDVIA Beta 2.1 — unified Vietnam travel visual shell */
+body.journey-page,
+body:has(.journey-page){
+  background:
+    linear-gradient(180deg,rgba(2,18,31,.38),rgba(2,18,31,.76) 78%),
+    url('/static/backgrounds/vietnam-travel.svg') center top/cover fixed no-repeat,
+    #031722;
+}
+.journey-page{max-width:1540px;margin:0 auto;padding:0 28px 48px}
+.journey-page .ai-assistant-shell{
+  max-width:1320px;margin:26px auto 0;
+  background:rgba(3,25,42,.62);
+  border:1px solid rgba(34,215,244,.42);
+  border-radius:28px;
+  box-shadow:0 24px 80px rgba(0,0,0,.30);
+  backdrop-filter:blur(12px);
+  overflow:hidden;
+}
+.journey-page .ai-assistant-header{
+  min-height:300px;padding:42px 48px 32px;
+  background:linear-gradient(90deg,rgba(2,20,34,.76),rgba(2,20,34,.22));
+  display:flex;align-items:end;
+}
+.journey-page .ai-assistant-header h1{font-size:clamp(40px,5vw,72px);margin:12px 0;color:#fff;letter-spacing:-.04em}
+.journey-page .ai-assistant-header p{max-width:820px;font-size:16px;color:#d2e6ef;margin:0}
+.journey-page .eyebrow.cyan{color:#27d9f5}
+.journey-page .ai-live-answer,
+.journey-page .ai-followup-inline,
+.journey-page .ai-assistant-input,
+.journey-page .ai-itinerary-details{
+  margin:18px 24px;padding:24px;
+  background:rgba(4,29,46,.78);
+  border:1px solid rgba(44,182,224,.34);
+  border-radius:22px;
+}
+.journey-page .ai-live-answer-text{font-size:18px;line-height:1.75;color:#f2fbff}
+.journey-page .ai-predicted-list{display:flex;flex-wrap:wrap;gap:10px}
+.journey-page .ai-predicted-question{
+  border:1px solid rgba(54,187,226,.45);background:rgba(7,39,60,.88);
+  color:#dff6ff;border-radius:999px;padding:10px 15px;cursor:pointer
+}
+.journey-page .ai-assistant-input label{font-size:15px;color:#e4f5fc}
+.journey-page .ai-assistant-input textarea{
+  min-height:145px;border-radius:18px;border:1px solid rgba(52,180,224,.5);
+  background:rgba(2,22,36,.9);font-size:17px;padding:18px
+}
+.journey-page .ai-query-hints{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.journey-page .ai-query-hints button{
+  border:1px solid rgba(52,180,224,.42);background:rgba(7,42,62,.82);
+  color:#dff7ff;border-radius:999px;padding:8px 13px;font-weight:700
+}
+.journey-page .journey-chat-submit{
+  min-height:50px;border-radius:15px;font-size:15px
+}
+.journey-page .journey-overview-card{background:transparent;border:0}
+.journey-page .journey-overview-head{
+  display:flex;justify-content:space-between;gap:24px;align-items:flex-start
+}
+.journey-page .journey-overview-head h3{font-size:34px;margin:8px 0}
+.journey-page .journey-summary-metrics{display:flex;gap:10px}
+.journey-page .journey-summary-metrics>div{
+  min-width:130px;padding:12px 14px;border:1px solid rgba(53,183,225,.32);
+  border-radius:15px;background:rgba(4,31,48,.7)
+}
+.journey-page .journey-summary-metrics span{display:block;color:#8eb0c1;font-size:10px}
+.journey-page .journey-summary-metrics b{display:block;margin-top:4px}
+.journey-page .journey-day-intel{margin:20px 0;padding:20px;border:1px solid rgba(47,177,219,.3);border-radius:20px;background:rgba(3,25,41,.62)}
+.journey-page .journey-day-marker span{color:#27d9f5;font-weight:900}
+.journey-page .journey-place-intel{display:grid;grid-template-columns:250px 1fr;gap:18px;margin-top:15px;padding:14px;border-radius:17px;background:rgba(7,38,56,.72);border:1px solid rgba(49,161,201,.24)}
+.journey-page .journey-place-visual{min-height:170px;border-radius:14px;overflow:hidden;position:relative;background:linear-gradient(135deg,#0d4b6a,#082338)}
+.journey-page .journey-place-image{width:100%;height:100%;min-height:170px;object-fit:cover}
+.journey-page .journey-place-visual>span{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.48);padding:4px 8px;border-radius:8px;font-weight:800}
+.journey-page .journey-fact-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}
+.journey-page .journey-fact-grid>div{padding:10px;border:1px solid rgba(45,157,198,.22);border-radius:11px;background:rgba(3,25,41,.5)}
+.journey-page .journey-fact-grid b{display:block;color:#69dff7;font-size:11px}
+.journey-page .journey-fact-grid span{display:block;color:#c8dce5;font-size:11px;margin-top:3px}
+.journey-page .journey-live-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.journey-page .journey-live-strip span{font-size:10px;padding:6px 9px;border-radius:999px;background:rgba(7,53,68,.7);color:#bcecf4}
+@media(max-width:800px){
+  .journey-page{padding:0 10px 28px}
+  .journey-page .ai-assistant-shell{margin-top:12px;border-radius:20px}
+  .journey-page .ai-assistant-header{min-height:270px;padding:30px 22px 24px}
+  .journey-page .ai-assistant-header h1{font-size:42px}
+  .journey-page .ai-assistant-header p{font-size:14px}
+  .journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{margin:12px 10px;padding:16px;border-radius:18px}
+  .journey-page .ai-live-answer-text{font-size:16px}
+  .journey-page .journey-overview-head{display:block}
+  .journey-page .journey-summary-metrics{margin-top:14px}
+  .journey-page .journey-place-intel{grid-template-columns:1fr}
+  .journey-page .journey-place-visual{min-height:190px}
+  .journey-page .journey-fact-grid{grid-template-columns:1fr}
+  .journey-page .ai-predicted-list{display:grid}
+  .journey-page .ai-predicted-question{width:100%;text-align:left}
+}
