@@ -329,6 +329,12 @@ def current_user():
             if u and u["status"] == "ACTIVE" and actual_version == expected_version:
                 session["user_snapshot"] = _user_snapshot(u)
                 return u
+            print(
+                f"HDVIA auth identity mismatch uid={uid} "
+                f"found={bool(u)} status={u["status"] if u else "MISSING"} "
+                f"session_version={expected_version} db_version={actual_version}",
+                flush=True,
+            )
             break
         except Exception as exc:
             last_error=exc
