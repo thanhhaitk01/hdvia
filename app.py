@@ -1,5 +1,6 @@
 import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 from functools import wraps
 from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -112,6 +113,8 @@ def nearest_destination(lat, lon):
     from math import radians, sin, cos, sqrt, atan2
     best=None; best_d=None
     for d in DESTINATIONS:
+        if d.get("lat") is None or d.get("lon") is None:
+            continue
         dlat=radians(float(d["lat"])-float(lat)); dlon=radians(float(d["lon"])-float(lon))
         a=sin(dlat/2)**2+cos(radians(float(lat)))*cos(radians(float(d["lat"])))*sin(dlon/2)**2
         km=6371.0*2*atan2(sqrt(a),sqrt(max(0,1-a)))
