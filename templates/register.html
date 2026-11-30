@@ -10,7 +10,7 @@
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label style="display:flex;gap:10px;align-items:flex-start;margin:24px 0;line-height:1.6;cursor:pointer;">
-        <input type="checkbox" name="accept_policies" value="1" required style="margin-top:6px;">
+        <input id="accept-policies" type="checkbox" name="accept_policies" value="1" required style="margin-top:6px;">
         <span>
           Tôi đã đọc và đồng ý với
           <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản sử dụng</a>,
@@ -20,7 +20,7 @@
           của HDVIA.
         </span>
       </label>
-      <div class="form-grid"><div><label>Loại tài khoản</label><select id="register-role" name="role" required><option value="" {% if not role %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label>Họ và tên *</label><input name="name" required placeholder="Họ và tên"></div><div><label>Số điện thoại</label><input name="phone" placeholder="Số điện thoại"></div><div><label>Email *</label><input name="email" type="email" required placeholder="Email"></div><div><label>Mật khẩu *</label><input name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value="{{ provider or '' }}"><input type="hidden" name="next" value="{{ next or '' }}"><button class="btn primary" type="submit">Tạo tài khoản</button>
+      <div class="form-grid"><div><label for="register-role">Loại tài khoản</label><select id="register-role" name="role" required><option value="traveler" {% if role in ('', 'traveler') %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label>Họ và tên *</label><input name="name" required placeholder="Họ và tên"></div><div><label>Số điện thoại</label><input name="phone" placeholder="Số điện thoại"></div><div><label>Email *</label><input name="email" type="email" required placeholder="Email"></div><div><label>Mật khẩu *</label><input name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value="{{ provider or '' }}"><input type="hidden" name="next" value="{{ next or '' }}"><button class="btn primary" type="submit">Tạo tài khoản</button>
     </form>
     <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;"><a id="register-google" class="btn" href="{{ url_for('oauth_start',provider='google',next=next or '',mode='register') }}{% if role %}&amp;role={{ role }}{% endif %}">Đăng ký với Google</a><a id="register-facebook" class="btn" href="{{ url_for('oauth_start',provider='facebook',next=next or '',mode='register') }}{% if role %}&amp;role={{ role }}{% endif %}">Đăng ký với Facebook</a></div>
     {% if storage_unavailable %}<div style="margin:16px 0;padding:12px;border:1px solid #f0a3a3;border-radius:10px;">Kho dữ liệu bền vững chưa sẵn sàng. Tài khoản chưa được tạo. Cần cấu hình <b>DATABASE_URL</b> cho môi trường production.</div>{% endif %}
