@@ -653,3 +653,69 @@ body:has(.journey-page){
  .hdvia-ai-entry{margin-bottom:28px}.hdvia-ai-entry h2{font-size:18px}.hdvia-ai-entry p{font-size:11px}
  .desktop-only{display:none}
 }
+
+/* =========================================================
+   HDVIA HOME — approved Vietnam tourism reference layout
+   UI only: no data/API/module structure changed.
+   ========================================================= */
+.home-body{background:#02182b!important}
+.home-body .topbar{position:sticky;top:0;z-index:100;background:rgba(1,18,32,.96);border-bottom:1px solid #27c9ee}
+.home-vietnam{width:100%;min-height:calc(100vh - 74px);overflow:hidden;background:#031b31}
+.hv-hero{
+  min-height:505px;position:relative;display:flex;align-items:flex-start;justify-content:center;text-align:center;
+  padding:58px 28px 0;background:
+  linear-gradient(180deg,rgba(2,22,39,.12) 0%,rgba(2,22,39,.18) 48%,rgba(2,22,39,.72) 100%),
+  url('/static/backgrounds/vietnam-travel.svg') center top/cover no-repeat;
+}
+.hv-hero-copy{position:relative;z-index:2;max-width:1120px}
+.hv-hero h1{font-size:54px;line-height:1.08;letter-spacing:-.035em;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.5)}
+.hv-hero h1 span{color:#19e0f5}
+.hv-hero p{margin:22px auto 0;color:#f2fbff;font-size:19px;line-height:1.55;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.hv-role-switch{
+  position:relative;z-index:5;display:grid;grid-template-columns:1fr 1fr;max-width:1000px;margin:-42px auto 0;
+  border:2px solid #16d7f5;border-radius:28px;overflow:hidden;background:#06253b;
+  box-shadow:0 0 28px rgba(17,214,245,.35)
+}
+.hv-role{min-height:92px;border:0;background:rgba(4,31,49,.72);color:#fff;display:flex;align-items:center;justify-content:center;gap:20px;font-size:28px;font-weight:900;cursor:pointer}
+.hv-role+ .hv-role{border-left:1px solid #1cc9e8}
+.hv-role.active{background:linear-gradient(90deg,#10aef0,#18cfe9);text-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hv-role svg{width:48px;height:48px}
+.hv-entry-grid{max-width:1040px;margin:44px auto 52px;padding:0 20px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.hv-entry{height:330px;border:2px solid #17c9f1;border-radius:24px;overflow:hidden;position:relative;background:#07304a;box-shadow:0 0 18px rgba(13,205,242,.25);transition:transform .18s ease,box-shadow .18s ease}
+.hv-entry:hover{transform:translateY(-5px);box-shadow:0 0 32px rgba(13,205,242,.42)}
+.hv-entry-photo{position:absolute;inset:0;background-position:center;background-size:cover}
+.hv-guide .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=85')}
+.hv-tour .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=85')}
+.hv-transport .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85')}
+.hv-food .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=85')}
+.hv-hotel .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85')}
+.hv-entry-label{position:absolute;left:0;right:0;bottom:0;min-height:112px;padding:16px 14px 18px;display:flex;align-items:flex-end;gap:10px;background:linear-gradient(180deg,transparent,rgba(0,14,28,.92) 30%)}
+.hv-entry-label b{font-size:20px;line-height:1.08;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.hv-entry-icon{font-size:28px;width:40px;text-align:center;color:#fff;flex:0 0 40px}
+.hv-da-nang-band{height:190px;background:
+  linear-gradient(180deg,rgba(2,19,33,.05),rgba(2,19,33,.2)),
+  url('/static/backgrounds/vietnam-travel.svg') center bottom/cover no-repeat}
+@media(max-width:900px){
+  .hv-hero{min-height:450px;padding:42px 20px 0}
+  .hv-hero h1{font-size:42px}
+  .hv-hero p{font-size:16px}
+  .hv-entry-grid{grid-template-columns:repeat(2,1fr);max-width:720px}
+  .hv-entry{height:290px}
+  .hv-role{font-size:21px}
+}
+@media(max-width:600px){
+  .hv-hero{min-height:390px;padding:34px 14px 0;background-position:center top}
+  .hv-hero h1{font-size:29px;line-height:1.13}
+  .hv-hero p{font-size:14px;margin-top:15px}
+  .hv-desktop{display:none}
+  .hv-role-switch{margin:-28px 14px 0;border-radius:20px}
+  .hv-role{min-height:68px;font-size:15px;gap:8px;padding:8px}
+  .hv-role svg{width:31px;height:31px}
+  .hv-entry-grid{grid-template-columns:repeat(2,1fr);gap:10px;margin:28px auto 32px;padding:0 12px}
+  .hv-entry{height:240px;border-radius:18px}
+  .hv-entry-label{min-height:82px;padding:10px 9px}
+  .hv-entry-label b{font-size:14px}
+  .hv-entry-icon{font-size:21px;width:28px;flex-basis:28px}
+  .hv-entry:last-child{grid-column:1/-1;max-width:calc(50% - 5px);justify-self:center;width:100%}
+  .hv-da-nang-band{height:120px}
+}
