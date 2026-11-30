@@ -16,6 +16,24 @@
   <div class="ai-live-answer">
     <div class="eyebrow cyan">✦ CÂU TRẢ LỜI</div>
     <div class="ai-live-answer-text">{{result.get('answer')}}</div>
+    {% if result.get('destination_context') and not result.get('days') %}
+    <div class="ai-knowledge-results">
+      {% for d in result.get('destination_context',[]) %}
+      <article class="ai-knowledge-item">
+        <div class="ai-knowledge-item-title">📍 {{d.get('name')}}</div>
+        {% if d.get('region') %}<span class="ai-knowledge-region">{{d.get('region')}}</span>{% endif %}
+        {% if d.get('overview') %}<p>{{d.get('overview')}}</p>{% endif %}
+        {% if d.get('highlights') %}<div><b>Điểm nổi bật:</b> {{d.get('highlights')|join(' · ')}}</div>{% endif %}
+        {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
+        {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
+        {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
+        <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}">
+          <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
     <div class="ai-intent">Ý định: {{result.get('intent','GENERAL_QA')}}{% if result.get('places') %} · {{result.get('places',[])|map(attribute='name')|join(' · ')}}{% endif %}</div>
     <div class="ai-confidence">Độ tin cậy: <b>{{result.get('confidence','LOW')}}</b>{% if result.get('sources') %} · Nguồn: {{result.get('sources')|join(' · ')}}{% endif %}</div>
   </div>
@@ -41,8 +59,8 @@
 
   <form method="post" class="ai-assistant-input">
     <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-    <label for="query">Anh muốn hỏi hoặc yêu cầu gì?</label>
-    <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập câu hỏi, địa điểm hoặc lịch trình...">{{query or request.form.get('query','')}}</textarea>
+    <label for="query">Anh muốn hỏi tiếp điều gì?</label>
+    <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập câu hỏi hoặc yêu cầu tiếp theo...">{{query or request.form.get('query','')}}</textarea>
     <div class="journey-chatbox-tools">
       <div class="ai-query-hints">
         <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 5 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
@@ -57,8 +75,8 @@
 </section>
 
 {% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
-{% if result %}
-<section class="analysis-result">
+{% if result and result.get('days') %}
+<section class="analysis-result ai-itinerary-details">
   <div class="section-head"><h2>▥ KẾT QUẢ PHÂN TÍCH</h2><small>Ngày phân tích: {{result.get('analyzed_at', result.get('generated_at',''))}}</small></div>
   <nav class="analysis-tabs" aria-label="Các phần phân tích hành trình">
     <a class="active" href="#tong-quan">🗺 Tổng quan</a>
