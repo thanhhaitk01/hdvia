@@ -228,12 +228,7 @@ def init_db():
         "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
         "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
     }
-    for _user_row in c.execute("SELECT id,role FROM users").fetchall():
-        # PostgreSQL rows are mapping-like; unpacking a dict yields column names
-        # ("id", "role") instead of the actual values. Read by column name so
-        # user_identity_profiles.user_id receives the real numeric user id.
-        uid = _user_row["id"]
-        role = _user_row["role"]
+    for uid, role in c.execute("SELECT id,role FROM users").fetchall():
         at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
         c.execute("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", (uid, at, vs))
     matrix = {
@@ -678,7 +673,7 @@ def register():
     if request.method=="POST":
         # The selector on the registration form is authoritative for local
         # registration; preserve the query-string role only as the initial value.
-        requested_role=request.form.get("role", requested_role).strip().lower()
+        requested_role=request.form.get("role", requested_role).strip().lower() or "traveler"
         if not persistent_storage_ready():
             flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
             return render_template("register.html", provider=provider, next=nxt, role=requested_role, storage_unavailable=True), 503
@@ -690,7 +685,7 @@ def register():
         session["policies_accepted_at"] = now()
         session["policies_version"] = "HDVIA BETA 2.4.1"
         if provider in ("google","facebook","zalo"):
-            session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
+            session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else "traveler"
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
         email=_normalize_identity(request.form.get("email", ""))
         phone=request.form.get("phone", "").strip()
