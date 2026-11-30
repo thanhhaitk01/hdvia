@@ -2,492 +2,264 @@
 {% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
-<section class="ai-assistant-shell">
-  <div class="ai-assistant-header">
-    <div>
-      <div class="eyebrow cyan">✦ HƯỚNG DẪN VIÊN AI</div>
-      <h1>Hướng Dẫn Viên AI</h1>
-      <p>Trợ lý du lịch của anh — hỏi về lịch trình, điểm đến, lịch sử, nhân vật, thời tiết, tình huống hoặc bất kỳ vấn đề du lịch nào.</p>
-    </div>
-    <span class="journey-chatbox-badge">50.000 ký tự</span>
-  </div>
-
-  {% if result and result.get('answer') %}
-  <div class="ai-live-answer">
-    <div class="eyebrow cyan">✦ CÂU TRẢ LỜI</div>
-    <div class="ai-live-answer-text">{{result.get('answer')}}</div>
-    {% if result.get('destination_context') and not result.get('days') %}
-    <div class="ai-knowledge-results">
-      {% for d in result.get('destination_context',[]) %}
-      <article class="ai-knowledge-item">
-        <div class="ai-knowledge-item-title">📍 {{d.get('name')}}</div>
-        {% if d.get('region') %}<span class="ai-knowledge-region">{{d.get('region')}}</span>{% endif %}
-        {% if d.get('overview') %}<p>{{d.get('overview')}}</p>{% endif %}
-        {% if d.get('highlights') %}<div><b>Điểm nổi bật:</b> {{d.get('highlights')|join(' · ')}}</div>{% endif %}
-        {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
-        {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
-        {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
-        <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}">
-          <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% endif %}
-    <div class="ai-intent">Ý định: {{result.get('intent','GENERAL_QA')}}{% if result.get('places') %} · {{result.get('places',[])|map(attribute='name')|join(' · ')}}{% endif %}</div>
-    <div class="ai-confidence">Độ tin cậy: <b>{{result.get('confidence','LOW')}}</b>{% if result.get('sources') %} · Nguồn: {{result.get('sources')|join(' · ')}}{% endif %}</div>
-  </div>
-
-  {% if result.get('predicted_questions') %}
-  <div class="ai-followup-inline">
-    <div class="eyebrow cyan">✦ CÂU HỎI GỢI Ý</div>
-    <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
-    <div class="ai-predicted-list">
-      {% for suggestion in result.get('predicted_questions',[]) %}
-      <form method="post" class="ai-predicted-form">
-        <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-        <input type="hidden" name="query" value="{{suggestion}}">
-        <button type="submit" class="ai-predicted-question">{{suggestion}}</button>
-      </form>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-  {% endif %}
-
-  {% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
-
-  <form method="post" class="ai-assistant-input">
-    <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-    <label for="query">Anh muốn hỏi tiếp điều gì?</label>
-    <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập câu hỏi hoặc yêu cầu tiếp theo...">{{query or request.form.get('query','')}}</textarea>
-    <div class="journey-chatbox-tools">
-      <div class="ai-query-hints">
-        <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 5 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
-        <button type="button" onclick="setJourneyQuery('Nguyễn Huệ')">🏛 Nhân vật lịch sử</button>
-        <button type="button" onclick="setJourneyQuery('Đại Nội Huế')">📍 Điểm đến</button>
-        <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🌧 Tình huống</button>
-      </div>
-      <div class="journey-input-limit"><span>Không giới hạn theo số ngày của tour</span><span id="journey-char-count">0 / 50.000</span></div>
-    </div>
-    <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
-  </form>
-
-{% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
-{% if result and result.get('days') %}
-<section class="analysis-result ai-itinerary-details ai-conversation-context">
-  <div class="ai-context-divider"><span>✦ THÔNG TIN HDVIA BỔ SUNG</span><small>{{result.get('analyzed_at', result.get('generated_at',''))}}</small></div>
-
-  {% if result.get('mutation',{}).get('changed') %}
-  <article class="result-card ai-answer-card">
-    <div class="eyebrow cyan">↻ ĐÃ CẬP NHẬT HÀNH TRÌNH</div>
-    <h3>{{result.get('mutation',{}).get('notes',[])|join(' · ')}}</h3>
-    <p>{{result.get('mutation',{}).get('itinerary','')}}</p>
-  </article>
-  {% endif %}
-
-  {% if result.get('place_resolution',{}).get('ambiguous') %}
-  <article class="result-card ai-followup-card">
-    <div class="eyebrow cyan">⚠ CẦN XÁC NHẬN ĐỊA ĐIỂM</div>
-    {% for item in result.get('place_resolution',{}).get('ambiguous',[]) %}
-      <p><b>{{item.get('mention')}}</b> có thể là: {{item.get('candidates')|join(' · ')}}. {{item.get('action')}}</p>
-    {% endfor %}
-  </article>
-  {% endif %}
-
-  <div id="tong-quan" class="result-card journey-overview-card">
-    <div class="journey-overview-head">
+  <section class="ai-assistant-shell">
+    <div class="ai-assistant-header">
       <div>
-        <div class="eyebrow cyan">✦ TỔNG QUAN HÀNH TRÌNH</div>
-        <h3>{{result.title}}</h3>
-        <p>{{result.itinerary}}</p>
-      </div>
-      <div class="journey-score">
-        <span>Đánh giá đề xuất</span>
-        <strong>{{result.get('quality',{}).get('score',0)}}/100</strong>
+        <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+        <h1>Hướng Dẫn Viên AI</h1>
+        <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
-    <div class="journey-summary-metrics">
-      <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
-      <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Chưa xác định' }}</b></div>
-      <div><span>Đối tượng</span><b>{{result.get('traveler_profile','Khách du lịch')}}</b><span class="sr-only">{{ result.places|map(attribute='name')|join(' · ') }}</span></div>
-      <div><span>Mục tiêu</span><b>{{result.get('trip_goal','Tham quan · trải nghiệm')}}</b></div>
-    </div>
 
-    {% set weather_map = result.weather if result.weather is mapping else {} %}
-
-    {% set destination_context = result.get('destination_context',[]) %}
-    {% if result.get('days') %}
-    <section class="journey-integrated-section" aria-label="Thông tin tích hợp trong hành trình">
-      <div class="eyebrow cyan">▣ THÔNG TIN TÍCH HỢP TRONG HÀNH TRÌNH</div>
-      <h3>Lịch trình + điểm đến + kiến thức HDV</h3>
-      <p class="section-sub">HDVIA gom thông tin điểm đến trực tiếp vào từng ngày để HDV không phải chuyển sang module khác.</p>
-      <div class="journey-timeline">
-      {% for day in result.days %}
-        <article class="journey-day-intel">
-          <div class="journey-day-marker">
-            <span>Ngày {{day.get('day','—')}}</span>
-            {% if result.get('start_date') %}<small>{{result.get('start_date')}}</small>{% endif %}
-          </div>
-          <div class="journey-day-body">
-            <div class="journey-day-route">
-              <strong>{{day.get('text') or (day.get('places',[])|join(' → '))}}</strong>
-              <span>{{day.get('estimated_drive_minutes','—')}} phút di chuyển{% if day.get('recommended_buffer_minutes') %} · +{{day.get('recommended_buffer_minutes')}} phút thời gian nghỉ dự kiến{% endif %}</span>
-            </div>
-            {% set jpkg = result.get('journey_data_package',{}).get('days',[]) %}
-            {% set daypkg = namespace(item=none) %}
-            {% for jp in jpkg %}{% if jp.get('day') == day.get('day') %}{% set daypkg.item = jp %}{% endif %}{% endfor %}
-            {% if daypkg.item %}
-            <div class="journey-knowledge-pulse">
-              <div><b>✦ KNOWLEDGE FUSION</b><span>4 tầng dữ liệu · 3 hệ thống</span></div>
-              {% for kc in daypkg.item.get('knowledge',[]) %}
-              <div class="journey-knowledge-mini"><strong>{{kc.get('name')}}</strong><span>{{kc.get('confidence')}} · {{kc.get('layer_counts',{}).get('geography',0)}} địa lý · {{kc.get('layer_counts',{}).get('culture_history',0)}} văn hóa/lịch sử · {{kc.get('layer_counts',{}).get('tourism',0)}} du lịch · {{kc.get('layer_counts',{}).get('nature_operations',0)}} tự nhiên/vận hành</span></div>
-              {% endfor %}
-            </div>
-            {% endif %}
-            {% for place_name in day.get('places',[]) %}
-              {% set ns = namespace(place_info=none) %}
-              {% for d in destination_context %}{% if d.get('name') == place_name %}{% set ns.place_info = d %}{% endif %}{% endfor %}
-              <div class="journey-place-intel">
-                <div class="journey-place-visual journey-place-image-wrap" data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"{% if ns.place_info and ns.place_info.get('image_url') %} data-image-url="{{ ns.place_info.get('image_url')|e }}" data-image-source="{{ ns.place_info.get('image_source_url','')|e }}" data-image-license="{{ ns.place_info.get('image_license','')|e }}" data-image-artist="{{ ns.place_info.get('image_artist','')|e }}"{% endif %}>
-                  <div class="journey-place-icon">📍</div>
-                  <img class="journey-place-image" alt="Ảnh đại diện {{place_name}}" loading="lazy" hidden>
-                  <span>{{place_name}}</span>
-                  <small class="journey-image-source" hidden></small>
-                </div>
-                <div class="journey-place-main">
-                  <div class="journey-place-title"><h4>{{place_name}}</h4>{% if ns.place_info %}<span>{{ns.place_info.get('region','')}}</span>{% endif %}</div>
-                  {% if ns.place_info %}
-                  <p class="journey-place-overview">{{ns.place_info.get('overview','')}}</p>
-                  {% set pi = ns.place_info.get('place_intelligence',{}) if ns.place_info else {} %}
-                  {% set admin = pi.get('local_admin',{}) %}
-                  {% if admin.get('commune') %}<div class="journey-place-admin"><b>📍 Vị trí hành chính</b><span>{{admin.get('commune')}}{% if admin.get('province') %} · {{admin.get('province')}}{% endif %}</span></div>{% endif %}
-                  {% if pi.get('guide_actions') %}<div class="journey-place-admin"><b>🎒 Chuẩn bị cho HDV</b><span>{{pi.get('guide_actions')|join(' · ')}}</span></div>{% endif %}
-                  {% set brain = ns.place_info.get('travel_brain',{}) %}
-                  {% if brain %}
-                  <div class="journey-brain-strip">
-                    <div class="journey-live-head"><b>🧠 BỘ NÃO DU LỊCH HDVIA</b><span>{{brain.get('object',{}).get('type','UNKNOWN')}} · {{brain.get('object',{}).get('confidence','UNKNOWN')}}</span></div>
-                    {% if brain.get('guest_value') %}<div><b>Khách cần biết:</b> {{brain.get('guest_value')|join(' · ')}}</div>{% endif %}
-                    {% if brain.get('operational_actions') %}<div><b>Xử lý thực tế:</b> {{brain.get('operational_actions')|join(' · ')}}</div>{% endif %}
-                    {% if brain.get('knowledge_gaps') %}<div><b>Cần kiểm tra thêm:</b> {{brain.get('knowledge_gaps')|map(attribute='message')|join(' · ')}}</div>{% endif %}
-                  </div>
-                  {% endif %}
-                  {% if pi.get('weather_anchor') %}<div class="journey-place-admin"><b>⟳ Cập nhật thời tiết</b><span>{{pi.get('weather_anchor',{}).get('label',place_name)}} · kiểm tra khi truy vấn + theo dõi định kỳ</span></div>{% endif %}
-                  <div class="journey-fact-grid">
-                    {% if ns.place_info.get('highlights') %}<div><b>★ Điểm nổi bật</b><span>{{ns.place_info.get('highlights')|join(' · ')}}</span></div>{% endif %}
-                    {% if ns.place_info.get('culture') %}<div><b>◉ Văn hóa</b><span>{{ns.place_info.get('culture')}}</span></div>{% endif %}
-                    {% if ns.place_info.get('history') %}<div><b>▣ Lịch sử</b><span>{{ns.place_info.get('history')}}</span></div>{% endif %}
-                    {% if ns.place_info.get('food') %}<div><b>🍜 Ẩm thực</b><span>{{ns.place_info.get('food')}}</span></div>{% endif %}
-                    {% if ns.place_info.get('best_for') %}<div><b>✓ Kinh nghiệm HDV</b><span>{{ns.place_info.get('best_for')}}</span></div>{% endif %}
-                    <div><b>⚠ Dữ liệu rủi ro liên kết</b><span>{{result.get('risk_map',{}).get(place_name,{}).get('reason','Theo dõi điều kiện thực tế trước tour.')}}</span></div>
-                  </div>
-                  {% set live = result.get('live_data_fusion',{}).get('destinations',{}).get(place_name,{}) %}
-                  {% if live %}
-                  <div class="journey-live-strip">
-                    <div class="journey-live-head"><b>◉ DỮ LIỆU LIVE</b><span>{{live.get('availability','—')}}</span></div>
-                    <div class="journey-live-grid">
-                      {% set aq = live.get('air_quality',{}).get('summary',{}) %}
-                      {% if aq %}<div><b>🌫 Không khí</b><span>{{aq.get('metric')}}: {{aq.get('value')}}</span></div>{% endif %}
-                      {% set sun = live.get('sun',{}).get('summary',{}) %}
-                      {% if sun.get('sunrise') or sun.get('sunset') %}<div><b>☀ Nắng</b><span>{{sun.get('sunrise','—')}} → {{sun.get('sunset','—')}}</span></div>{% endif %}
-                      {% set marine = live.get('marine',{}).get('summary',{}) %}
-                      {% if marine.get('wave_height') is not none %}<div><b>🌊 Biển</b><span>Sóng {{marine.get('wave_height')}} m{% if marine.get('wave_period') is not none %} · chu kỳ {{marine.get('wave_period')}} s{% endif %}</span></div>{% endif %}
-                      {% set wiki = live.get('wikipedia',{}).get('results',[]) %}
-                      {% if wiki %}<div><b>📚 Wikipedia</b><span>{{wiki[0].get('title') or wiki[0].get('name')}}</span></div>{% endif %}
-                      {% set wd = live.get('wikidata',{}).get('results',[]) %}
-                      {% if wd %}<div><b>🔗 Wikidata</b><span>{{wd[0].get('label') or wd[0].get('name') or wd[0].get('description','')}}</span></div>{% endif %}
-                      {% set osm = live.get('osm',{}).get('results',[]) %}
-                      {% if osm %}<div><b>🗺 OpenStreetMap</b><span>{{osm[0].get('display_name') or osm[0].get('name')}}</span></div>{% endif %}
-                    </div>
-                    {% if live.get('sources') %}<small>Nguồn live: {{live.get('sources')|join(' · ')}}</small>{% endif %}
-                  </div>
-                  {% endif %}
-                  {% else %}
-                  <p class="journey-place-overview">HDVIA đã nhận diện điểm đến nhưng chưa có đủ dữ liệu kiến thức để hiển thị chi tiết.</p>
-                  {% endif %}
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        </article>
-      {% endfor %}
-      </div>
-    </section>
+    {% if journey_error %}
+      <div class="alert danger">{{journey_error}}</div>
     {% endif %}
 
-    {% if result.get('destination_context') %}
-    <section id="diem-den" class="journey-detail-module diem-den-module" journey-destination-section" hidden>
-      <div class="eyebrow cyan">📍 ĐIỂM ĐẾN & THÔNG TIN</div>
-      <h3>Thông tin điểm đến trong hành trình</h3>
-      <p class="section-sub">Dữ liệu điểm đến được tích hợp trực tiếp vào Hành Trình AI, để HDV không phải chuyển sang module khác.</p>
-      <div class="journey-destination-grid">
-      {% for d in result.get('destination_context',[]) %}
-        <article class="journey-destination-card">
-          <div class="destination-card-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}"{% if d.get('image_url') %} data-image-url="{{ d.get('image_url')|e }}" data-image-source="{{ d.get('image_source_url','')|e }}" data-image-license="{{ d.get('image_license','')|e }}" data-image-artist="{{ d.get('image_artist','')|e }}"{% endif %}>
-            <img class="journey-destination-image" alt="Ảnh đại diện {{d.get('name')}}" loading="lazy" hidden>
-            <div class="journey-image-placeholder">📍 {{d.get('name')}}</div>
-            <small class="journey-image-source" hidden></small>
-          </div>
-          <div class="destination-card-head"><strong>{{d.get('name')}}</strong><span>{{d.get('region')}}</span></div>
-          <p>{{d.get('overview')}}</p>
+    {% if result and result.get('answer') %}
+    <article class="ai-live-answer">
+      <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+      <div class="ai-live-answer-text">{{result.get('answer')}}</div>
+
+      {% if result.get('destination_context') and not result.get('days') %}
+      <div class="ai-knowledge-results">
+        {% for d in result.get('destination_context',[]) %}
+        <article class="ai-knowledge-item">
+          <div class="ai-knowledge-item-title">📍 {{d.get('name')}}</div>
+          {% if d.get('region') %}<span class="ai-knowledge-region">{{d.get('region')}}</span>{% endif %}
+          {% if d.get('overview') %}<p>{{d.get('overview')}}</p>{% endif %}
           {% if d.get('highlights') %}<div><b>Điểm nổi bật:</b> {{d.get('highlights')|join(' · ')}}</div>{% endif %}
           {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
           {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
           {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
-          {% if d.get('best_for') %}<div><b>Phù hợp:</b> {{d.get('best_for')}}</div>{% endif %}
+          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}">
+            <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
+          </div>
         </article>
-      {% endfor %}
+        {% endfor %}
       </div>
-    </section>
+      {% endif %}
+    </article>
+
+    {% if result.get('predicted_questions') %}
+    <div class="ai-followup-inline">
+      <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
+      <div class="ai-predicted-list">
+        {% for suggestion in result.get('predicted_questions',[]) %}
+        <form method="post" class="ai-predicted-form">
+          <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+          <input type="hidden" name="query" value="{{suggestion}}">
+          <button type="submit" class="ai-predicted-question">{{suggestion}}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
     {% endif %}
 
-    {% if result.get('live_data_fusion',{}).get('enabled') %}
-    <section class="journey-live-section" aria-label="Dữ liệu live hợp nhất">
-      <div class="eyebrow cyan">◉ DATA FUSION</div>
-      <h3>HDVIA đã kết nối dữ liệu live cho hành trình</h3>
-      <p class="section-sub">Dữ liệu thời tiết, lộ trình và thông tin điểm đến được giữ chung trong một kết quả; nguồn nào lỗi sẽ không làm mất toàn bộ phân tích.</p>
-      <div class="journey-live-provider-row">
-        <span>Weather</span><span>Routing</span><span>Wikipedia</span><span>Wikidata</span><span>OpenStreetMap</span><span>AQI</span><span>Sun</span><span>Marine</span>
-      </div>
-    </section>
-    {% endif %}
-
-    <section id="thoi-tiet" class="journey-detail-module thoi-tiet-module" journey-weather-section" hidden>
-      <div class="weather-section-head">
-        <div>
-          <div class="eyebrow cyan">☁ THỜI TIẾT HÀNH TRÌNH</div>
-          <h3>Thời tiết hành trình · Dự báo 7 ngày theo từng điểm đến</h3>
-          <p>Thông tin đã được chuyển sang dạng trực quan để HDV dễ theo dõi và chuẩn bị tour.</p>
+    <form method="post" class="ai-assistant-input">
+      <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+      <label for="query">Anh muốn HDVIA xử lý hành trình nào?</label>
+      <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Ví dụ: Đà Nẵng – Hội An – Huế 3 ngày, kiểm tra thời tiết, lộ trình và phương án dự phòng...">{{query or request.form.get('query','')}}</textarea>
+      <div class="journey-chatbox-tools">
+        <div class="ai-query-hints">
+          <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 3 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
+          <button type="button" onclick="setJourneyQuery('Bà Nà Hills có gì nổi bật và nên thuyết minh như thế nào?')">📍 Điểm đến</button>
+          <button type="button" onclick="setJourneyQuery('Thời tiết Đà Nẵng, Hội An và Huế 7 ngày tới thế nào?')">☁ Thời tiết</button>
+          <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
         </div>
       </div>
+      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
+    </form>
 
-      {% if weather_map %}
-      <div class="weather-destination-list">
-      {% for place, forecast in weather_map.items() %}
-        <article class="weather-destination-card">
-          <div class="weather-place-head">
-            <div><span class="weather-pin">📍</span><strong>{{place}}</strong></div>
-            <span class="weather-count">7 ngày</span>
+    {% if result and result.get('days') %}
+    {% set weather_map = result.weather if result.weather is mapping else {} %}
+    {% set destination_context = result.get('destination_context',[]) %}
+    <section class="analysis-result ai-itinerary-details ai-conversation-context">
+      <div class="journey-overview-card">
+        <div class="journey-overview-head">
+          <div>
+            <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+            <h3>{{result.title}}</h3>
+            <p>{{result.itinerary}}</p>
           </div>
-          <div class="weather-forecast-grid">
-          {% for day in forecast %}
-            <div class="forecast-day">
-              <div class="forecast-date">{{day.get('date','—')}}</div>
-              <div class="forecast-icon">
-                {% set code = day.get('code', -1) %}
-                {% if code == 0 %}☀️{% elif code in [1,2] %}🌤️{% elif code == 3 %}☁️{% elif code in [45,48] %}🌫️{% elif code in [51,53,55] %}🌦️{% elif code in [61,63,65,80,81,82] %}🌧️{% elif code in [95,96,99] %}⛈️{% elif code in [71,73,75] %}❄️{% else %}🌤️{% endif %}
-              </div>
-              <div class="forecast-condition">{{day.get('condition','Chưa có dữ liệu')}}</div>
-              <div class="forecast-temp">
-                {% if day.get('tmax') is not none %}<b>{{day.get('tmax')}}°</b>{% else %}<b>—</b>{% endif %}
-                {% if day.get('tmin') is not none %}<span>{{day.get('tmin')}}°</span>{% endif %}
-              </div>
-              <div class="forecast-meta">
-                <span>🌧 {{day.get('rain')}}%</span>
-                <span>💨 {{day.get('wind')}} km/h</span>
-              </div>
-            </div>
-          {% endfor %}
+          <div class="journey-summary-metrics">
+            <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
+            <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Đang xác định' }}</b></div>
           </div>
-        </article>
-      {% endfor %}
-      </div>
-      {% else %}
-      <div class="weather-empty">Chưa có dữ liệu thời tiết cho hành trình này.</div>
-      {% endif %}
-    </section>
+        </div>
 
-    {% if result.get('weather_impact') %}
-    <section class="journey-alert-section">
-      <div class="eyebrow cyan">🌦 ẢNH HƯỞNG THỜI TIẾT ĐẾN HÀNH TRÌNH</div>
-      <h3>Thời tiết ảnh hưởng theo từng ngày</h3>
-      <div class="journey-risk-list">
-        {% for impact in result.get('weather_impact',[]) %}
-        <article class="journey-risk-card risk-{{impact.get('level','LOW')|lower}}">
-          <div class="risk-badge">Ngày {{impact.get('day')}} · {{impact.get('level')}}</div>
-          <div class="risk-content">
-            <strong>Mưa cao nhất: {{impact.get('max_rain_probability')}}% · Gió tối đa: {{impact.get('max_wind_kmh')}} km/h</strong>
-            <p>{{impact.get('action')}}</p>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <section id="canh-bao" class="journey-detail-module canh-bao-module" journey-alert-section" hidden>
-      <div class="eyebrow cyan">⚠ CẢNH BÁO</div>
-      <h3>Cảnh báo theo điểm đến</h3>
-      {% set risk_map = result.risk_map if result.risk_map is mapping else {} %}
-      {% if risk_map %}
-      <div class="journey-risk-list">
-        {% for place, risk in risk_map.items() %}
-        <article class="journey-risk-card risk-{{risk.get('level','UNKNOWN')|lower}}">
-          <div class="risk-badge">{% if risk.get('level') == 'HIGH' %}⚠ CAO{% elif risk.get('level') == 'MEDIUM' %}⚠ TRUNG BÌNH{% elif risk.get('level') == 'LOW' %}✓ THẤP{% else %}ℹ CHƯA XÁC ĐỊNH{% endif %}</div>
-          <div class="risk-content">
-            <strong>{{place}}</strong>
-            <p>{{risk.get('reason','Chưa có mô tả cảnh báo.')}}</p>
-            <small><b>Khuyến nghị:</b> {{risk.get('action','Theo dõi điều kiện thực tế trước tour.')}}</small>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="weather-empty">Chưa phát hiện cảnh báo nổi bật.</div>
-      {% endif %}
-    </section>
-
-    <section id="lo-trinh" class="journey-detail-module lo-trinh-module" journey-route-section" hidden>
-      <div class="eyebrow cyan">⌘ LỘ TRÌNH</div>
-      <h3>Lộ trình theo từng ngày</h3>
-      {% if result.days %}
-      <div class="journey-route-list">
+        <div class="journey-timeline">
         {% for day in result.days %}
-        <article class="journey-route-card">
-          <div class="route-day">Ngày {{day.get('day','—')}}</div>
-          <div class="route-content">
-            <strong>{{day.get('text','Lịch trình chưa có mô tả')}}</strong>
-            {% if day.get('places') %}<p>📍 {{day.get('places')|join(' → ')}}</p>{% endif %}
-            {% if day.get('distance_km') is not none %}<small>Khoảng cách chặng: {{day.get('distance_km')}} km · Thời gian di chuyển ước tính: {{day.get('estimated_drive_minutes',0)}} phút · Thời gian nghỉ dự kiến: {{day.get('recommended_buffer_minutes',0)}} phút</small>{% endif %}
-            {% if day.get('time_windows') %}<small>⏱ Khung thời gian: {{day.get('time_windows')|join(' · ')}}</small>{% endif %}
-            {% if day.get('activities') %}<small>🎯 Hoạt động: {{day.get('activities')|join(' · ')}}</small>{% endif %}
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}<div class="weather-empty">Chưa có dữ liệu lộ trình.</div>{% endif %}
-    </section>
+          <article class="journey-day-intel">
+            <div class="journey-day-marker">
+              <span>Ngày {{day.get('day','—')}}</span>
+              {% if result.get('start_date') %}<small>{{result.get('start_date')}}</small>{% endif %}
+            </div>
 
-    <section id="du-phong" class="journey-detail-module du-phong-module" journey-backup-section" hidden>
-      <div class="eyebrow cyan">🛡 DỰ PHÒNG</div>
-      <h3>Phương án dự phòng</h3>
-      {% if result.plan_b %}
-      <div class="journey-backup-list">
-        {% for plan in result.plan_b %}
-        <article class="journey-backup-card">
-          <div class="route-day">Ngày {{plan.get('day','—')}}</div>
-          <div><strong>{{plan.get('trigger','Điều kiện thay đổi')}}</strong><p><b>Plan B:</b> {{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p><b>Plan C:</b> {{plan.get('plan_c')}}</p>{% endif %}</div>
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}
-      <article class="journey-backup-card"><div><strong>Khuyến nghị chung</strong><p>{{ result.recommendations|join(' · ') if result.recommendations else 'Kiểm tra lại thời tiết và điều chỉnh lịch trình khi cần.' }}</p></div></article>
-      {% endif %}
-    </section>
+            <div class="journey-day-body">
+              <div class="journey-day-route">
+                <strong>{{day.get('text') or (day.get('places',[])|join(' → '))}}</strong>
+                <span>
+                  {% if day.get('distance_km') is not none %}{{day.get('distance_km')}} km · {% endif %}
+                  {% if day.get('estimated_drive_minutes') is not none %}{{day.get('estimated_drive_minutes')}} phút di chuyển{% endif %}
+                  {% if day.get('recommended_buffer_minutes') %} · +{{day.get('recommended_buffer_minutes')}} phút dự phòng{% endif %}
+                </span>
+              </div>
 
-    {% if result.get('validation') %}
-    <section class="journey-alert-section">
-      <div class="eyebrow cyan">🧭 KIỂM TRA TÍNH KHẢ THI</div>
-      <h3>Những điểm cần rà trước khi chốt tour</h3>
-      <div class="journey-risk-list">
-      {% for flag in result.get('validation',[]) %}
-        <article class="journey-risk-card risk-{{flag.get('severity','LOW')|lower}}"><div class="risk-badge">{{flag.get('severity')}}</div><div class="risk-content"><strong>{{flag.get('code')}}</strong><p>{{flag.get('message')}}</p></div></article>
-      {% endfor %}
+              {% for place_name in day.get('places',[]) %}
+                {% set ns = namespace(place_info=none) %}
+                {% for d in destination_context %}
+                  {% if d.get('name') == place_name %}{% set ns.place_info = d %}{% endif %}
+                {% endfor %}
+
+                <div class="journey-place-intel">
+                  <div class="journey-place-visual journey-place-image-wrap"
+                       data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
+                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                    <div class="journey-place-icon">📍</div>
+                    <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
+                    <span>{{place_name}}</span>
+                    <small class="journey-image-source" hidden></small>
+                  </div>
+
+                  <div class="journey-place-main">
+                    {% if ns.place_info %}
+                      {% if ns.place_info.get('region') %}<span class="ai-knowledge-region">{{ns.place_info.get('region')}}</span>{% endif %}
+                      {% if ns.place_info.get('overview') %}<p class="journey-place-overview">{{ns.place_info.get('overview')}}</p>{% endif %}
+
+                      <div class="journey-fact-grid">
+                        {% if ns.place_info.get('highlights') %}<div><b>★ Điểm nổi bật</b><span>{{ns.place_info.get('highlights')|join(' · ')}}</span></div>{% endif %}
+                        {% if ns.place_info.get('culture') %}<div><b>◉ Văn hóa</b><span>{{ns.place_info.get('culture')}}</span></div>{% endif %}
+                        {% if ns.place_info.get('history') %}<div><b>▣ Lịch sử</b><span>{{ns.place_info.get('history')}}</span></div>{% endif %}
+                        {% if ns.place_info.get('food') %}<div><b>🍜 Ẩm thực</b><span>{{ns.place_info.get('food')}}</span></div>{% endif %}
+                        {% if ns.place_info.get('best_for') %}<div><b>✓ Kinh nghiệm HDV</b><span>{{ns.place_info.get('best_for')}}</span></div>{% endif %}
+                      </div>
+                    {% endif %}
+
+                    {% set live = result.get('live_data_fusion',{}).get('destinations',{}).get(place_name,{}) %}
+                    {% if live %}
+                    <div class="journey-live-strip">
+                      {% set aq = live.get('air_quality',{}).get('summary',{}) %}
+                      {% set sun = live.get('sun',{}).get('summary',{}) %}
+                      {% set marine = live.get('marine',{}).get('summary',{}) %}
+                      {% if aq %}<span>🌫 {{aq.get('metric')}}: {{aq.get('value')}}</span>{% endif %}
+                      {% if sun.get('sunrise') or sun.get('sunset') %}<span>☀ {{sun.get('sunrise','—')}} → {{sun.get('sunset','—')}}</span>{% endif %}
+                      {% if marine.get('wave_height') is not none %}<span>🌊 Sóng {{marine.get('wave_height')}} m</span>{% endif %}
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+
+              {% set day_weather = namespace(items=[]) %}
+              {% for place, forecast in weather_map.items() %}
+                {% if place in day.get('places',[]) %}{% set day_weather.items = day_weather.items + [(place, forecast)] %}{% endif %}
+              {% endfor %}
+              {% if day_weather.items %}
+              <div class="journey-integrated-section">
+                <div class="eyebrow cyan">☁ Thời tiết</div>
+                <div class="weather-destination-list">
+                  {% for wf in day_weather.items %}
+                    {% set place = wf[0] %}{% set forecast = wf[1] %}
+                    {% if forecast %}
+                    {% set w = forecast[0] %}
+                    <div class="weather-destination-card">
+                      <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
+                    </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+
+              {% set risk_map = result.risk_map if result.risk_map is mapping else {} %}
+              {% for place_name in day.get('places',[]) %}
+                {% set risk = risk_map.get(place_name,{}) %}
+                {% if risk %}
+                <div class="journey-risk-list">
+                  <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
+                    <div class="risk-content">
+                      <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
+                      <p>{{risk.get('reason','')}}</p>
+                      {% if risk.get('action') %}<small><b>Khuyến nghị:</b> {{risk.get('action')}}</small>{% endif %}
+                    </div>
+                  </article>
+                </div>
+                {% endif %}
+              {% endfor %}
+
+              {% for plan in result.get('plan_b',[]) %}
+                {% if plan.get('day') == day.get('day') %}
+                <div class="journey-backup-list">
+                  <article class="journey-backup-card">
+                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p>{{plan.get('plan_c')}}</p>{% endif %}</div>
+                  </article>
+                </div>
+                {% endif %}
+              {% endfor %}
+
+              {% for brief in result.get('briefing',[]) %}
+                {% if brief.get('day') == day.get('day') %}
+                <div class="journey-briefing-section">
+                  <div class="eyebrow cyan">🎙 Thuyết minh</div>
+                  {% if brief.get('talking_points') %}
+                    <ul>{% for point in brief.get('talking_points',[]) %}<li>{{point}}</li>{% endfor %}</ul>
+                  {% endif %}
+                  {% if brief.get('hdv_check') %}<small>✓ {{brief.get('hdv_check')}}</small>{% endif %}
+                </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </article>
+        {% endfor %}
+        </div>
       </div>
     </section>
     {% endif %}
-
-    {% if result.get('explainability') %}
-    <section class="journey-alert-section">
-      <div class="eyebrow cyan">💡 VÌ SAO HDVIA ĐỀ XUẤT?</div>
-      <h3>Giải thích các cảnh báo và đề xuất</h3>
-      <div class="journey-risk-list">
-      {% for item in result.get('explainability',[]) %}
-        <article class="journey-risk-card"><div class="risk-content"><strong>{{item.get('reason')}}</strong><p>{{item.get('evidence')}}</p><small><b>Hành động:</b> {{item.get('action')}}</small></div></article>
-      {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    {% if result.get('quality') %}
-    <section class="journey-quality-card" aria-label="Chất lượng phân tích">
-      <div class="journey-quality-head">
-        <div><div class="eyebrow cyan">✓ KIỂM TRA CHẤT LƯỢNG</div><strong>Độ hoàn chỉnh của dữ liệu hành trình</strong></div>
-        <div class="journey-quality-score">{{result.get('quality',{}).get('score',0)}}/100</div>
-      </div>
-      <div class="journey-quality-bar"><div class="journey-quality-fill" style="width: {{result.get('quality',{}).get('score',0)}}%"></div></div>
-      {% if result.get('quality',{}).get('flags') %}
-      <div class="journey-quality-flags">
-        {% for flag in result.get('quality',{}).get('flags',[]) %}
-        <div class="journey-quality-flag {{flag.get('severity','LOW')|lower}}">• {{flag.get('message')}}</div>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </section>
-    {% endif %}
-
-    <section id="thuyet-minh" class="journey-briefing-section">
-      <div class="eyebrow cyan">🎙 TRỢ LÝ THUYẾT MINH</div>
-      <h3>Gợi ý thuyết minh theo từng ngày</h3>
-      {% if result.get('briefing') %}
-      <div class="journey-briefing-list">
-        {% for brief in result.get('briefing',[]) %}
-        <article class="journey-briefing-card">
-          <h4>{{brief.get('title','Ngày ' ~ brief.get('day','—'))}}</h4>
-          {% if brief.get('talking_points') %}<ul>{% for point in brief.get('talking_points',[]) %}<li>{{point}}</li>{% endfor %}</ul>{% endif %}
-          {% if brief.get('hdv_check') %}<small>✓ {{brief.get('hdv_check')}}</small>{% endif %}
-        </article>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="weather-empty">Chưa có dữ liệu thuyết minh theo ngày.</div>
-      {% endif %}
-    </section>
-    <div class="feedback-row"><b>Đánh giá kết quả</b><a href="/api/v1/journey/feedback" aria-label="Đánh giá kết quả">Gửi đánh giá →</a></div>
-  </div>
-</section>
-{% endif %}
+  </section>
 </section>
 {% endblock %}
+
 {% block scripts %}
 <script>
 (function(){
   const nodes=[...document.querySelectorAll('[data-place-image]')];
-  if(!nodes.length) return;
   nodes.forEach(async (node)=>{
     const q=node.dataset.placeImage;
     const applyImage=(data)=>{
-      if(!data || !data.image_url){ node.dataset.imageStatus='empty'; return false; }
-      const img=node.querySelector('img');
-      if(!img) return false;
+      if(!data || !data.image_url) return false;
+      const img=node.querySelector('img'); if(!img) return false;
       img.src=data.image_url;
-      img.addEventListener('error',()=>{
-        node.dataset.imageStatus='broken';
-        // A curated image failing to load must still get a live resolver chance.
-        if(!node.dataset.liveFallbackTried){ node.dataset.liveFallbackTried='1'; fetchLive(); }
-      },{once:true});
+      img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
       img.hidden=false;
-      const ph=node.querySelector('.journey-image-placeholder'); if(ph) ph.hidden=true;
       const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
       const source=node.querySelector('.journey-image-source');
       if(source){
         const artist=data.artist || node.dataset.imageArtist;
         const license=data.license || node.dataset.imageLicense;
-        source.textContent='Ảnh: Wikimedia Commons' + (artist ? ' · ' + artist : '') + (license ? ' · ' + license : '');
+        source.textContent='Ảnh: Wikimedia Commons'+(artist?' · '+artist:'')+(license?' · '+license:'');
         source.hidden=false;
       }
-      node.dataset.imageStatus='loaded';
       return true;
     };
     const fetchLive=async()=>{
       try{
         const r=await fetch('/api/v1/place-image?name='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
-        if(!r.ok){ node.dataset.imageStatus='error'; return; }
-        applyImage(await r.json());
-      }catch(_e){ node.dataset.imageStatus='error'; }
+        if(r.ok) applyImage(await r.json());
+      }catch(_e){}
     };
-    if(node.dataset.imageUrl){
-      const ok=applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense});
-      if(!ok) fetchLive();
-    }else{
-      fetchLive();
-    }
+    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) fetchLive();
   });
 })();
-</script>
-<script>
-function setJourneyQuery(v){const q=document.getElementById('query');q.value=v;q.focus();q.dispatchEvent(new Event('input'));}
-(function(){const q=document.getElementById('query'),counter=document.getElementById('journey-char-count');if(q&&counter){const sync=()=>{counter.textContent=q.value.length.toLocaleString('vi-VN')+' / 50.000';q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,150),520)+'px';};q.addEventListener('input',sync);sync();}
-document.querySelectorAll('.journey-quick-nav a').forEach(a=>a.addEventListener('click',function(e){const target=document.querySelector(this.getAttribute('href'));if(!target)return;e.preventDefault();document.querySelectorAll('.journey-detail-module').forEach(el=>el.hidden=true);target.hidden=false;target.scrollIntoView({behavior:'smooth',block:'start'});}));})();
+function setJourneyQuery(v){
+  const q=document.getElementById('query');
+  q.value=v;q.focus();q.dispatchEvent(new Event('input'));
+}
+(function(){
+  const q=document.getElementById('query');
+  if(!q)return;
+  const sync=()=>{q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,150),520)+'px';};
+  q.addEventListener('input',sync);sync();
+})();
 </script>
 {% endblock %}
