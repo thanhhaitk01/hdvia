@@ -26,4 +26,6 @@ OPEN_API_CATALOG={
     "/api/v1/public-api/destination/enrich":"GET",
     "/api/v1/public-api/opentripmap/places":"GET",
     "/api/v1/public-api/opentripmap/details":"GET",
+    "/api/v1/public-api/sources":"GET",
+    "/api/v1/public-api/sources/status":"GET",
 }

@@ -1,0 +1,12 @@
+"""Decides whether a research task is complete or needs another bounded pass."""
+from __future__ import annotations
+from typing import Any, Dict
+class ResearchResultEvaluator:
+    VERSION="2.4.0"
+    def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict]) -> Dict[str,Any]:
+        status=str(evidence.get("status") or "UNVERIFIED").upper()
+        if status=="VERIFIED": decision="DONE"
+        elif status=="CONFLICT": decision="RESEARCH_AGAIN"
+        elif followups: decision="RESEARCH_AGAIN"
+        else: decision="ESCALATE"
+        return {"decision":decision,"reason":status,"next_questions":len(followups),"version":self.VERSION}

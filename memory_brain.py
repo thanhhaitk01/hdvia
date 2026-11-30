@@ -1,0 +1,35 @@
+"""HDVIA BETA 2.1 Memory Brain.
+
+Persists research task state and versioned claims in an append-only learning
+memory. Runtime state can live under /tmp on Vercel; GitHub Actions persists
+warehouse artifacts.
+"""
+from __future__ import annotations
+import json, os, hashlib
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable
+VERSION="2.4.0"
+
+def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
+class MemoryBrain:
+    VERSION=VERSION
+    def __init__(self, root: str|Path):
+        source=Path(root)/"data"/"warehouse"/"autonomous_learning_memory.json"
+        runtime=Path(os.environ.get("HDVIA_RUNTIME_ROOT","/tmp/hdvia" if os.environ.get("VERCEL") else str(root)))
+        self.path=runtime/"data"/"warehouse"/"autonomous_learning_memory.json"
+        self.source=source; self.data=self._load()
+    def _load(self):
+        for p in (self.path,self.source):
+            try: return json.loads(p.read_text(encoding="utf-8"))
+            except Exception: pass
+        return {"version":VERSION,"claims":{},"tasks":{},"updated_at":now()}
+    def _save(self):
+        self.path.parent.mkdir(parents=True,exist_ok=True); tmp=self.path.with_suffix('.tmp'); tmp.write_text(json.dumps(self.data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8"); tmp.replace(self.path)
+    def remember_claim(self, entity_id:str, question:str, answer:Any, *, source:str, confidence:float, status:str="CANDIDATE") -> Dict[str,Any]:
+        key="c:"+hashlib.sha256(f"{entity_id}|{question}".encode()).hexdigest()[:24]
+        history=self.data.setdefault("claims",{}).setdefault(key,[])
+        record={"claim_id":key,"entity_id":entity_id,"question":question,"answer":answer,"source":source,"confidence":max(0,min(1,float(confidence))),"status":status,"updated_at":now()}
+        history.append(record); self.data["updated_at"]=now(); self._save(); return record
+    def remember_task(self, task:Dict[str,Any]):
+        tid=str(task.get("task_id") or task.get("question_id") or hashlib.sha256(str(task).encode()).hexdigest()[:20]); self.data.setdefault("tasks",{})[tid]={**task,"updated_at":now()}; self.data["updated_at"]=now(); self._save(); return self.data["tasks"][tid]

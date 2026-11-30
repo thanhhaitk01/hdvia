@@ -11,6 +11,8 @@ import os
 import urllib.parse
 import urllib.request
 import re
+import time
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Dict, Mapping, Optional
 
@@ -31,6 +33,7 @@ class PublicProvider:
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PublicAPI/1.25.2.4")})
+        started = time.perf_counter()
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(2_000_001)
@@ -42,9 +45,13 @@ class PublicProvider:
                 except json.JSONDecodeError:
                     data = {"text": text[:12000]}
                 return {"ok": True, "provider": self.name, "status_code": getattr(resp, "status", 200), "data": data,
-                        "attribution": self.attribution}
+                        "attribution": self.attribution, "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                        "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
         except Exception as exc:
-            return {"ok": False, "provider": self.name, "error": str(exc)[:300], "attribution": self.attribution}
+            return {"ok": False, "provider": self.name, "error": str(exc)[:300],
+                    "error_type": exc.__class__.__name__, "attribution": self.attribution,
+                    "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                    "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
 
 
 PROVIDERS = {
@@ -194,6 +201,18 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "provider": provider, "error": str(exc)[:300], "attribution":"© OpenStreetMap contributors"}
 
+
+def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5) -> Dict[str, Any]:
+    p = PublicProvider("wikivoyage", f"https://{lang}.wikivoyage.org", "Wikivoyage / Wikimedia Foundation")
+    return p.get("/w/api.php", {"action":"query", "list":"search", "srsearch":q, "srlimit":min(max(int(limit),1),10), "format":"json", "origin":"*"})
+
+def rest_countries(name_or_code: str) -> Dict[str, Any]:
+    return PROVIDERS["rest_countries"].get(f"/v3.1/name/{urllib.parse.quote(name_or_code)}", {})
+
+def overpass_tourism(lat: float, lon: float, radius_m: int = 5000) -> Dict[str, Any]:
+    r = min(max(int(radius_m),100),10000)
+    q = f"[out:json][timeout:12];(nwr(around:{r},{float(lat)},{float(lon)})[tourism];nwr(around:{r},{float(lat)},{float(lon)})[historic];);out center tags 30;"
+    return _raw_post_json("https://overpass-api.de/api/interpreter", q, "overpass_osm")
 
 def openverse_image_search(q: str, limit: int = 5) -> Dict[str, Any]:
     """Search Openverse for openly licensed image candidates."""
