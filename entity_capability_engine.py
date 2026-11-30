@@ -55,7 +55,7 @@ KEYWORDS = {
     "TOURISM_COMPLEX": ["khu du lịch","khu nghỉ dưỡng","quần thể du lịch","sun world","hills"],
     "FOOD": ["mỳ quảng","mì quảng","cao lầu","phở","bún","bánh","cơm"],
     "HISTORICAL_PERSON": ["nguyen du","nguyễn du","danh nhân","nhà thơ","nhân vật lịch sử","nhân vật"],
-    "HISTORICAL_SITE": ["đền thờ","den tho","di tích","di tich","lăng","lang","khu di tích","nha tho","nhà thờ","từ đường","tu duong"],
+    "HISTORICAL_SITE": ["đền thờ","den tho","di tích","di tich","lăng","lang","khu di tích","nha tho","nhà thờ","từ đường","tu duong","tháp","tháp bà","chùa","miếu","đình","cung","thành cổ","bảo tàng","tháp cổ"],
     "RESTAURANT": ["nhà hàng","nha hang","restaurant","quán ăn","quan an","quán"],
     "HOTEL": ["khách sạn","khach san","hotel","resort"],
     "EVENT": ["lễ hội","le hoi","festival","sự kiện","su kien","event"],
