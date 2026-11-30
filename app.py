@@ -314,17 +314,35 @@ def establish_session(u):
 def current_user():
     uid=session.get("uid")
     if not uid:return None
-    try:
-        c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
-        expected_version=int(session.get("session_version", 1))
-        actual_version=int(u["session_version"] if "session_version" in u.keys() else 1)
-        if u and u["status"] == "ACTIVE" and actual_version == expected_version:
-            session["user_snapshot"] = _user_snapshot(u)
-            return u
-    except Exception:
-        # The persistent store is authoritative. A signed browser snapshot
-        # must never become an authentication fallback on a serverless host.
-        pass
+    # Vercel may route consecutive requests to different serverless instances.
+    # Re-open the persistent connection on every retry instead of treating a
+    # transient PostgreSQL connection failure as an unauthenticated session.
+    last_error=None
+    for attempt in range(2):
+        c=None
+        try:
+            c=db()
+            u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
+            c.close()
+            expected_version=int(session.get("session_version", 1))
+            actual_version=int(u["session_version"] if "session_version" in u.keys() else 1) if u else 0
+            if u and u["status"] == "ACTIVE" and actual_version == expected_version:
+                session["user_snapshot"] = _user_snapshot(u)
+                return u
+            break
+        except Exception as exc:
+            last_error=exc
+            try:
+                if c: c.close()
+            except Exception:
+                pass
+            if attempt == 0:
+                time.sleep(0.05)
+                continue
+    # The persistent store is authoritative. A signed browser snapshot
+    # must never become an authentication fallback on a serverless host.
+    if last_error:
+        print(f"HDVIA auth persistence lookup failed for uid={uid}: {type(last_error).__name__}: {last_error}", flush=True)
     session.pop("uid",None)
     session.pop("user_snapshot",None)
     session.modified=True
