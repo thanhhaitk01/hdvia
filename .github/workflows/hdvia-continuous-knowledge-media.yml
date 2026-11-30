@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Refresh canonical coordinates and place geolocation
@@ -41,6 +41,12 @@ jobs:
         run: python continuous_knowledge_media_engine.py
       - name: Run continuous-learning prioritization
         run: python continuous_learning_worker.py
+      - name: Run BETA 2.1 autonomous question and research brain
+        env:
+          HDVIA_LEARNING_TASK_CAP: '300'
+          HDVIA_RESEARCH_EXECUTION_CAP: '12'
+          HDVIA_RESEARCH_SOURCE_LIMIT: '5'
+        run: python autonomous_learning_loop.py
       - name: Run HDVIA 2.0 self-QA on learned records
         run: python self_qa_engine.py
       - name: Refresh 2.0 data manifest

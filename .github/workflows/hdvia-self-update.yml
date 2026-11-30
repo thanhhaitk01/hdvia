@@ -3,8 +3,6 @@ name: HDVIA Self-Update
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:
-permissions:
-  contents: write
 concurrency:
   group: hdvia-remote-refresh
   cancel-in-progress: false
