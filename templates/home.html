@@ -1,241 +1,51 @@
 {% extends 'base.html' %}
-{% block title %}HDVIA – Hướng Dẫn Viên AI{% endblock %}
+{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}
+{% block body_class %}home-body{% endblock %}
 {% block content %}
-<style>
-/* HDVIA Guide AI — unified scenic workspace. Backend/API contract intentionally unchanged. */
-.hdv-chat-page{
-  --hdv-blue:#0b5ed7;--hdv-cyan:#19c9e8;--hdv-ink:#071a33;
-  position:relative;min-height:calc(100vh - 90px);display:flex;flex-direction:column;
-  overflow:hidden;border-radius:28px;background:#061a34;color:#fff;
-  box-shadow:0 22px 70px rgba(4,20,44,.24);
-  isolation:isolate;
-}
-.hdv-chat-page::before{
-  content:"";position:absolute;inset:0;z-index:-3;
-  background:
-    linear-gradient(180deg,rgba(2,18,45,.08) 0%,rgba(3,20,48,.52) 58%,rgba(3,14,31,.94) 100%),
-    url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Dragon_Bridge_at_night_(Danang)_-_DSC02093.JPG?width=2400") center top/cover no-repeat;
-  transform:scale(1.01);
-}
-.hdv-chat-page::after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:46%;
-  z-index:-2;background:
-    linear-gradient(180deg,rgba(5,21,46,0) 0%,rgba(5,21,46,.42) 28%,rgba(4,15,33,.94) 100%),
-    url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Hue_-_Imperial_City.jpg?width=1800") center bottom/cover no-repeat;
-  opacity:.52;mix-blend-mode:screen;
-}
-.hdv-chat-main{flex:1;display:flex;flex-direction:column;min-height:680px}
-.hdv-chat-head{
-  display:flex;align-items:center;justify-content:space-between;padding:14px 22px;
-  background:rgba(3,18,40,.54);border-bottom:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(18px);position:sticky;top:0;z-index:5
-}
-.hdv-ai-brand{display:flex;align-items:center;gap:12px}
-.hdv-ai-mark{
-  width:42px;height:42px;border-radius:15px;display:grid;place-items:center;color:#fff;font-weight:800;
-  background:linear-gradient(135deg,#0b5ed7,#19c9e8);box-shadow:0 8px 28px rgba(25,201,232,.25)
-}
-.hdv-ai-title{font-weight:800;font-size:16px}.hdv-ai-status{font-size:11px;color:#8cf0bf;margin-top:2px}
-.hdv-chat-scroll{flex:1;overflow:auto;padding:28px 18px 30px}.hdv-chat-inner{width:min(860px,100%);margin:0 auto}
-.hdv-welcome{
-  min-height:590px;display:flex;flex-direction:column;justify-content:center;align-items:center;
-  text-align:center;padding:24px 0 42px
-}
-.hdv-welcome h1{
-  font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 10px;font-weight:850;
-  color:#fff;text-shadow:0 4px 28px rgba(0,0,0,.3)
-}
-.hdv-welcome p{font-size:clamp(18px,3vw,27px);color:rgba(255,255,255,.88);margin:0 0 28px;line-height:1.3}
-.hdv-hero-line{width:min(150px,38%);height:2px;margin:0 auto 28px;background:linear-gradient(90deg,transparent,#29d8f5,transparent);box-shadow:0 0 18px #19c9e8}
-.hdv-prompts{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:820px}
-.hdv-prompt{
-  padding:11px 15px;border:1px solid rgba(255,255,255,.2);border-radius:999px;
-  background:rgba(3,20,45,.38);color:#fff;text-align:left;cursor:pointer;transition:.18s;
-  backdrop-filter:blur(12px);box-shadow:0 8px 30px rgba(0,0,0,.08)
-}
-.hdv-prompt:hover{transform:translateY(-1px);border-color:rgba(25,201,232,.75);background:rgba(7,46,82,.58)}
-.hdv-prompt b{font-size:13px;font-weight:650}.hdv-prompt span{display:none}
-.hdv-msgs{display:flex;flex-direction:column;gap:22px;padding-top:30px}
-.hdv-msg-user{display:flex;justify-content:flex-end}.hdv-user-bubble{
-  max-width:82%;padding:13px 17px;border-radius:22px 8px 22px 22px;
-  background:linear-gradient(135deg,#0b67e3,#117fe8);color:#fff;line-height:1.6;
-  white-space:pre-wrap;box-shadow:0 8px 28px rgba(0,0,0,.16)
-}
-.hdv-ai-row{display:flex;gap:12px;align-items:flex-start}
-.hdv-ai-avatar{
-  width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:linear-gradient(135deg,#0b5ed7,#19c9e8);
-  display:grid;place-items:center;color:white;font-size:15px;box-shadow:0 5px 18px rgba(25,201,232,.24)
-}
-.hdv-ai-body{
-  flex:1;min-width:0;color:#eef8ff;line-height:1.72;font-size:15px;
-  padding:15px 17px;border:1px solid rgba(255,255,255,.14);border-radius:20px;
-  background:rgba(4,21,45,.54);backdrop-filter:blur(15px);box-shadow:0 12px 34px rgba(0,0,0,.12)
-}
-.hdv-ai-name{font-size:12px;font-weight:700;color:#9bd8ea;margin-bottom:5px}
-.hdv-ai-body h1,.hdv-ai-body h2,.hdv-ai-body h3{margin:14px 0 7px;color:#fff}
-.hdv-ai-body ul,.hdv-ai-body ol{padding-left:22px}.hdv-ai-body p{margin:0 0 10px}
-.hdv-copy{border:0;background:transparent;color:#9bd8ea;font-size:12px;cursor:pointer;padding:5px 0}
-.hdv-input-wrap{
-  padding:10px 18px 20px;position:sticky;bottom:0;z-index:4;
-  background:linear-gradient(180deg,rgba(4,15,33,0),rgba(4,15,33,.9) 35%,rgba(4,15,33,.96))
-}
-.hdv-input{
-  width:min(860px,100%);margin:auto;display:flex;align-items:flex-end;gap:8px;padding:9px 11px 9px 16px;
-  background:rgba(244,250,255,.96);border:1px solid rgba(255,255,255,.8);border-radius:30px;
-  box-shadow:0 12px 40px rgba(0,0,0,.22)
-}
-.hdv-input textarea{flex:1;border:0;outline:0;background:transparent;resize:none;max-height:150px;line-height:1.5;padding:7px 0;color:#0f172a}
-.hdv-send{width:40px;height:40px;border:0;border-radius:50%;background:#126be5;color:#fff;cursor:pointer;box-shadow:0 5px 16px rgba(18,107,229,.25)}
-.hdv-send:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}.hdv-note{text-align:center;font-size:10px;color:rgba(255,255,255,.55);margin:8px 0 0}
-.hdv-scenic-strip{
-  position:absolute;left:0;right:0;bottom:0;height:5px;z-index:3;
-  background:linear-gradient(90deg,transparent,#19c9e8 22%,#fff 50%,#19c9e8 78%,transparent);
-  box-shadow:0 0 22px rgba(25,201,232,.8)
-}
-@media(max-width:640px){
-  .hdv-chat-page{border-radius:0;min-height:100dvh;box-shadow:none}
-  .hdv-chat-page::before{background-position:56% top}
-  .hdv-chat-page::after{height:35%;background-position:42% bottom;opacity:.34}
-  .hdv-chat-head{padding:11px 12px}.hdv-ai-title{font-size:14px}.hdv-ai-status{font-size:10px}
-  .hdv-chat-scroll{padding:10px 10px 18px}.hdv-welcome{min-height:calc(100dvh - 190px);padding:22px 8px 30px}
-  .hdv-welcome h1{font-size:37px}.hdv-welcome p{font-size:19px;margin-bottom:22px}.hdv-hero-line{margin-bottom:22px}
-  .hdv-prompts{gap:7px}.hdv-prompt{padding:9px 12px}.hdv-prompt b{font-size:11px}
-  .hdv-msgs{padding-top:18px}.hdv-user-bubble{max-width:90%;font-size:14px}
-  .hdv-ai-body{font-size:14px;padding:13px 14px;border-radius:17px}.hdv-input-wrap{padding:7px 8px 11px}
-  .hdv-input{padding:8px 9px 8px 13px}.hdv-note{font-size:9px}.role-cta{font-size:10px;padding:7px 9px!important}
-  .hdv-chat-main{min-height:100dvh}
-}
-
-/* HDVIA — final unified Hành Trình AI home */
-.hdv-chat-page{
-  margin-top:0!important;
-  min-height:calc(100vh - 96px)!important;
-  border-radius:0 0 28px 28px!important;
-}
-.hdv-chat-head{
-  min-height:64px!important;
-  padding:10px 22px!important;
-  position:relative!important;
-  top:auto!important;
-}
-.hdv-chat-scroll{
-  padding:0 18px 30px!important;
-}
-.hdv-chat-inner{width:min(980px,100%)!important}
-.hdv-welcome{
-  min-height:calc(100vh - 235px)!important;
-  padding:76px 0 46px!important;
-  justify-content:center!important;
-}
-.hdv-welcome h1{
-  font-size:clamp(40px,6vw,64px)!important;
-  margin:0 0 8px!important;
-}
-.hdv-welcome p{
-  font-size:clamp(16px,2.4vw,22px)!important;
-  margin:0 0 18px!important;
-}
-.hdv-welcome p[style]{
-  font-size:15px!important;
-  max-width:650px;
-}
-.hdv-hero-line{margin:0 auto 20px!important}
-.hdv-prompts{
-  max-width:900px!important;
-  gap:8px!important;
-  margin-top:8px;
-}
-.hdv-prompt{
-  padding:8px 13px!important;
-  background:rgba(2,25,45,.52)!important;
-  border-color:rgba(255,255,255,.34)!important;
-  box-shadow:none!important;
-}
-.hdv-prompt b{font-size:12px!important}
-.hdv-input-wrap{
-  padding:8px 18px 18px!important;
-}
-.hdv-input{
-  width:min(900px,100%)!important;
-}
-#quickAdd{display:none!important}
-.hdv-note{
-  max-width:820px;margin:8px auto 0!important;
-}
-@media(max-width:640px){
-  .hdv-chat-page{min-height:calc(100dvh - 78px)!important;border-radius:0 0 24px 24px!important}
-  .hdv-chat-head{min-height:58px!important;padding:9px 12px!important}
-  .hdv-chat-scroll{padding:0 10px 16px!important}
-  .hdv-welcome{
-    min-height:calc(100dvh - 220px)!important;
-    padding:70px 6px 28px!important;
-    justify-content:flex-start!important;
-  }
-  .hdv-welcome h1{font-size:39px!important}
-  .hdv-welcome p{font-size:18px!important}
-  .hdv-welcome p[style]{font-size:14px!important;margin-top:0!important}
-  .hdv-prompts{margin-top:6px!important}
-  .hdv-prompt{padding:8px 11px!important}
-  .hdv-prompt b{font-size:10.5px!important}
-  .hdv-input-wrap{padding:6px 8px 10px!important}
-}
-
-</style>
-
-<section class="hdv-chat-page">
-  <div class="hdv-chat-main">
-    <header class="hdv-chat-head">
-      <div class="hdv-ai-brand">
-        <div class="hdv-ai-mark">✦</div>
-        <div><div class="hdv-ai-title">✦ Hướng Dẫn Viên AI</div><div class="hdv-ai-status">● Đang hoạt động 24/7 · HDVIA BETA {{version}}</div></div>
-      </div>
-      <button id="newChatBtn" class="role-cta" type="button">↻ Cuộc trò chuyện mới</button>
-    </header>
-
-    <main id="hdvScroll" class="hdv-chat-scroll">
-      <div class="hdv-chat-inner">
-        <section id="welcome" class="hdv-welcome">
-          <h1>Hành Trình AI</h1>
-          <div class="hdv-hero-line"></div>
-          <p>Bạn Đồng Hành Du Lịch Việt Nam · Trợ lý của Hướng Dẫn Viên</p>
-          <p style="font-size:15px;color:rgba(255,255,255,.72);margin-top:-14px">Anh cần em hỗ trợ gì cho hành trình hôm nay?</p>
-          <div class="hdv-prompts">
-            <button class="hdv-prompt" data-q="Lập lịch trình Đà Nẵng – Hội An – Huế 3 ngày, có thời tiết, khoảng cách và phương án dự phòng."><b>🧭 Lập hành trình 3 ngày</b></button>
-            <button class="hdv-prompt" data-q="Phân tích thời tiết và cảnh báo cho một tour hôm nay tại Đà Nẵng, Hội An và Huế."><b>☁ Kiểm tra thời tiết & cảnh báo</b></button>
-            <button class="hdv-prompt" data-q="Cho tôi thông tin sâu về một điểm đến Việt Nam: lịch sử, văn hóa, con người, đặc sản và kinh nghiệm thực tế."><b>📍 Điểm đến & thuyết minh</b></button>
-            <button class="hdv-prompt" data-q="Tư vấn cho hướng dẫn viên những điểm cần lưu ý khi dẫn khách quốc tế tại Việt Nam."><b>🎙 Hỗ trợ HDV</b></button>
-          </div>
-        </section>
-        <section id="messages" class="hdv-msgs" hidden></section>
-      </div>
-    </main>
-
-    <div class="hdv-input-wrap">
-      <div class="hdv-input">
-        
-        <textarea id="question" rows="1" placeholder="Nhập hành trình, địa điểm hoặc điều anh đang cần..."></textarea>
-        <button id="sendBtn" class="hdv-send" disabled aria-label="Gửi">➤</button>
-      </div>
-      <div class="hdv-note">HDVIA AI cung cấp thông tin tham khảo. Với thời tiết, lịch mở cửa, giá và quy định, hãy kiểm tra dữ liệu thực tế trước chuyến đi.</div>
+<section class="hdvia-home">
+  <div class="hdvia-home-hero">
+    <div class="hdvia-hero-copy">
+      <div class="hdvia-beta">HDVIA Beta {{version}} Việt Nam</div>
+      <h1>HDVIA – Trợ lý thông minh cho<br><span>Hướng dẫn viên Việt Nam</span></h1>
+      <p>Lập kế hoạch – Tra cứu điểm đến – Kinh nghiệm thực tế – Thông tin đa chiều –<br class="desktop-only"> Hỗ trợ hành trình an toàn, hiệu quả.</p>
     </div>
   </div>
-  <div class="hdv-scenic-strip"></div>
-</section>
 
-<script>
-(function(){
- const q=document.getElementById('question'), send=document.getElementById('sendBtn'), messages=document.getElementById('messages'), welcome=document.getElementById('welcome'), scroll=document.getElementById('hdvScroll'); const quickAdd=document.getElementById('quickAdd');
- let busy=false;
- function resize(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,150)+'px';send.disabled=!q.value.trim()||busy}
- q.addEventListener('input',resize);
- q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)ask()}});
- document.querySelectorAll('.hdv-prompt').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;resize();ask()})); quickAdd.addEventListener('click',()=>{q.focus();q.value=q.value?'':'Lập hành trình du lịch ';resize();});
- document.getElementById('newChatBtn').addEventListener('click',()=>{messages.innerHTML='';messages.hidden=true;welcome.hidden=false;q.value='';resize();q.focus()});
- function user(text){welcome.hidden=true;messages.hidden=false;const row=document.createElement('div');row.className='hdv-msg-user';const b=document.createElement('div');b.className='hdv-user-bubble';b.textContent=text;row.appendChild(b);messages.appendChild(row)}
- function ai(){const row=document.createElement('div');row.className='hdv-ai-row';row.innerHTML='<div class="hdv-ai-avatar">✦</div><div class="hdv-ai-body"><div class="hdv-ai-name">Hướng Dẫn Viên AI</div><div class="answer">Đang phân tích hành trình...</div></div>';messages.appendChild(row);return row.querySelector('.answer')}
- function safe(text){return String(text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^- (.*)$/gm,'<li>$1</li>').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>')}
- async function ask(){const text=q.value.trim();if(!text||busy)return;busy=true;q.value='';resize();user(text);const target=ai();scroll.scrollTo({top:scroll.scrollHeight,behavior:'smooth'});try{const r=await fetch('/api/hdvia/intelligence/unified',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:text})});const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||'Không thể phân tích');const raw=data.result?.answer||data.result?.response||data.result?.content||data.result?.text||data.unified_intelligence?.summary||JSON.stringify(data.unified_intelligence||data.result,null,2);target.innerHTML=safe(raw);const cp=document.createElement('button');cp.className='hdv-copy';cp.textContent='Sao chép';cp.onclick=()=>navigator.clipboard?.writeText(raw);target.parentElement.appendChild(cp)}catch(e){target.innerHTML='<div style="padding:12px 15px;border-radius:16px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3">Xin lỗi, HDVIA chưa thể hoàn tất câu trả lời lúc này. Anh thử gửi lại câu hỏi nhé.</div>'}finally{busy=false;resize();scroll.scrollTo({top:scroll.scrollHeight,behavior:'smooth'});q.focus()}}
- resize();
-})();
-</script>
+  <div class="hdvia-role-switch" aria-label="Chọn nhóm sử dụng">
+    <button class="active" type="button"><span>♟</span> Dành Cho Hướng Dẫn Viên</button>
+    <button type="button"><span>🤝</span> Dành Cho Đối Tác</button>
+  </div>
+
+  <div class="hdvia-entry-grid">
+    <a class="hdvia-entry" href="/journey">
+      <div class="entry-photo entry-guide"></div><div class="entry-icon">♟</div>
+      <div><b>Hướng<br>Dẫn Viên</b></div>
+    </a>
+    <a class="hdvia-entry" href="/journey">
+      <div class="entry-photo entry-tour"></div><div class="entry-icon">▥</div>
+      <div><b>Công ty<br>Lữ hành</b></div>
+    </a>
+    <a class="hdvia-entry" href="/journey">
+      <div class="entry-photo entry-transport"></div><div class="entry-icon">▣</div>
+      <div><b>Vận chuyển<br>Du lịch</b></div>
+    </a>
+    <a class="hdvia-entry" href="/journey">
+      <div class="entry-photo entry-food"></div><div class="entry-icon">♨</div>
+      <div><b>Nhà hàng,<br>Đặc sản</b></div>
+    </a>
+    <a class="hdvia-entry" href="/journey">
+      <div class="entry-photo entry-hotel"></div><div class="entry-icon">▰</div>
+      <div><b>Khách sạn</b></div>
+    </a>
+  </div>
+
+  <section class="hdvia-ai-entry">
+    <div>
+      <span class="hdvia-small-label">TRỢ LÝ HƯỚNG DẪN VIÊN</span>
+      <h2>Hỏi HDVIA bất cứ điều gì về chuyến đi</h2>
+      <p>Hành trình, điểm đến, nhân vật lịch sử, đặc sản, câu chuyện địa phương, thời tiết, tuyến đường và phương án dự phòng.</p>
+    </div>
+    <a href="/journey">Mở Hành Trình AI →</a>
+  </section>
+</section>
 {% endblock %}
