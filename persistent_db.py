@@ -86,8 +86,15 @@ class PersistentConnection:
 
 
 def database_url():
-    return (os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL') or
-            os.environ.get('POSTGRES_PRISMA_URL') or os.environ.get('NEON_DATABASE_URL') or
+    # Prefer the database provisioned by the Vercel Neon integration. This
+    # prevents a legacy DATABASE_URL from masking the newly connected Neon
+    # PostgreSQL instance during production authentication and identity flows.
+    return (os.environ.get('NEON_DATABASE_URL') or
+            os.environ.get('NEON_POSTGRES_URL') or
+            os.environ.get('NEON_DATABASE_URL_UNPOOLED') or
+            os.environ.get('DATABASE_URL') or
+            os.environ.get('POSTGRES_URL') or
+            os.environ.get('POSTGRES_PRISMA_URL') or
             os.environ.get('SUPABASE_DB_URL') or '').strip()
 
 def connect(default_sqlite_path):
