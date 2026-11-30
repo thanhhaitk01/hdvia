@@ -179,7 +179,7 @@
       "key": "smart:Tháp Bà Ponagar",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "4e02ac1bc57c3d03001bdca9",
+      "fingerprint": "9984defbfa8edfb3e85d5d69",
       "value": {
         "name": "Tháp Bà Ponagar",
         "canonical_name": "Tháp Bà Ponagar",
@@ -187,18 +187,9 @@
           "input": "Tháp Bà Ponagar",
           "normalized": "thap ba ponagar",
           "canonical_name": "Tháp Bà Ponagar",
-          "confidence": "HIGH",
-          "resolved_by": "provider_search",
-          "wikidata": {
-            "id": "Q600269",
-            "label": "Po Nagar",
-            "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
-            "match": {
-              "type": "alias",
-              "language": "en",
-              "text": "Tháp Bà Ponagar"
-            }
-          },
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
           "queries": [
             {
               "query": "Tháp Bà Ponagar",
@@ -226,7 +217,7 @@
           "title": "Tháp bà Ponagar",
           "source": "openverse",
           "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
-          "entity_id": "Q600269",
+          "entity_id": null,
           "evidence": {
             "distance_km": null,
             "reasons": [
@@ -239,38 +230,29 @@
             "title": "Tháp bà Ponagar"
           },
           "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 8,
+          "candidates_considered": 3,
           "provenance": {
             "source": "openverse",
             "license": "by-nc",
             "retrieved_at": null
           }
         },
-        "source_count": 2,
+        "source_count": 1,
         "sources": [
-          "Wikidata",
           "openverse"
         ],
-        "confidence": "MEDIUM",
+        "confidence": "LOW",
         "source_assessments": [
           {
-            "score": 0.87,
-            "status": "HIGH",
-            "source_score": 0.8,
-            "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-11-29T17:00:15Z"
-          },
-          {
-            "score": 0.675,
-            "status": "MEDIUM",
+            "score": 0.625,
+            "status": "LOW",
             "source_score": 0.5,
             "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-11-29T17:00:15Z"
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-30T08:53:22Z"
           }
         ],
-        "status": "REFERENCE",
+        "status": "CANDIDATE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -278,12 +260,12 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T17:00:15Z",
+        "acquired_at": "2026-11-30T08:53:22Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-30T03:56:16Z",
+      "observed_at": "2026-11-30T15:04:09Z",
       "changed": true,
-      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
+      "previous_fingerprint": "4e02ac1bc57c3d03001bdca9",
       "status": "CHANGED"
     },
     "smart:Cố đô Hoa Lư": {
@@ -1448,5 +1430,5 @@
       "status": "NEW"
     }
   },
-  "updated_at": "2026-11-30T03:56:16Z"
+  "updated_at": "2026-11-30T15:04:09Z"
 }

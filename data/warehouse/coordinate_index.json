@@ -1,6 +1,6 @@
 {
   "version": "2.0-coordinate-engine",
-  "updated_at": "2026-11-30T03:54:39Z",
+  "updated_at": "2026-11-30T15:01:43Z",
   "policy": {
     "overwrite_curated": false,
     "validation": "open-meteo + osm when both available",
@@ -1811,11 +1811,11 @@
     }
   },
   "stats": {
-    "targets": 172,
+    "targets": 154,
     "checked": 30,
     "new_coordinates": 0,
     "refreshed": 0,
-    "unchanged": 142,
+    "unchanged": 124,
     "errors": 0,
     "unresolved": 30
   },
