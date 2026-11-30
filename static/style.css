@@ -573,3 +573,83 @@ body:has(.journey-page){
   .journey-page .ai-predicted-list{display:grid}
   .journey-page .ai-predicted-question{width:100%;text-align:left}
 }
+
+
+/* HDVIA — APPROVED TOURISM VISUAL HOME / responsive PC + mobile */
+.home-body .desktop-brand-title{display:none!important}
+.home-body .topnav{margin-left:auto!important;flex:0 0 auto!important}
+.home-body .topnav a:not(:first-child){display:none!important}
+.home-body .topnav a:first-child{display:inline-flex!important}
+.home-body .top-login{display:flex!important}
+.home-body .mobile-home{display:none!important}
+.home-body .workspace{display:block!important}
+.home-body .page{max-width:none!important;padding:0!important}
+.home-body .site-footer{background:#021a2b;border-top:1px solid rgba(34,215,244,.28)}
+
+.hdvia-home{min-height:calc(100vh - 74px);background:#031b2d;overflow:hidden}
+.hdvia-home-hero{
+  position:relative;min-height:480px;padding:62px 7vw 45px;display:flex;align-items:flex-start;justify-content:center;text-align:center;
+  background:
+    linear-gradient(180deg,rgba(2,18,43,.08) 0%,rgba(2,24,46,.08) 38%,rgba(2,19,38,.60) 100%),
+    url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=2400") center/cover no-repeat;
+}
+.hdvia-home-hero:after{content:"";position:absolute;inset:auto 0 0;height:150px;background:linear-gradient(180deg,transparent,#031b2d)}
+.hdvia-hero-copy{position:relative;z-index:1;max-width:1100px}
+.hdvia-beta{display:inline-flex;padding:7px 15px;border:1px solid #1bd9f4;border-radius:999px;background:rgba(3,33,55,.65);color:#23e2f5;font-weight:900;font-size:13px;box-shadow:0 0 22px rgba(20,215,244,.16)}
+.hdvia-hero-copy h1{margin:18px 0 16px;font-size:clamp(36px,5.2vw,64px);line-height:1.08;color:#fff;text-shadow:0 5px 30px rgba(0,0,0,.35);letter-spacing:-.035em}
+.hdvia-hero-copy h1 span{color:#20e3f4;text-shadow:0 0 25px rgba(25,218,244,.24)}
+.hdvia-hero-copy p{margin:0;color:#f1f9fd;font-size:clamp(14px,1.8vw,20px);line-height:1.55;text-shadow:0 3px 15px #000}
+
+.hdvia-role-switch{
+  position:relative;z-index:4;width:min(1000px,92%);margin:-2px auto 38px;display:grid;grid-template-columns:1fr 1fr;
+  border:2px solid #16d6f1;border-radius:28px;overflow:hidden;background:rgba(3,29,47,.96);box-shadow:0 0 35px rgba(16,211,242,.18)
+}
+.hdvia-role-switch button{border:0;background:transparent;color:#fff;padding:20px 18px;font-size:clamp(17px,2vw,25px);font-weight:950;cursor:pointer}
+.hdvia-role-switch button.active{background:linear-gradient(100deg,#08c8f0,#18b8ed);color:#fff;box-shadow:inset 0 0 25px rgba(255,255,255,.1)}
+.hdvia-role-switch button span{margin-right:9px}
+
+.hdvia-entry-grid{width:min(1120px,94%);margin:0 auto 40px;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.hdvia-entry{
+  position:relative;min-height:300px;overflow:hidden;border:2px solid #14cfee;border-radius:27px;background:#05243a;
+  box-shadow:0 12px 35px rgba(0,0,0,.28);transition:transform .18s ease,box-shadow .18s ease
+}
+.hdvia-entry:hover{transform:translateY(-5px);box-shadow:0 18px 48px rgba(0,220,255,.2)}
+.entry-photo{position:absolute;inset:0;background-size:cover;background-position:center}
+.entry-guide{background-image:linear-gradient(180deg,rgba(1,25,42,.05),rgba(1,17,31,.82)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Tour_guide_in_Hanoi.jpg?width=900")}
+.entry-tour{background-image:linear-gradient(180deg,rgba(1,25,42,.05),rgba(1,17,31,.84)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Dragon_Bridge_Da_Nang.jpg?width=900")}
+.entry-transport{background-image:linear-gradient(180deg,rgba(1,25,42,.05),rgba(1,17,31,.84)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Ha_Long_Bay_cruise.jpg?width=900")}
+.entry-food{background-image:linear-gradient(180deg,rgba(1,25,42,.02),rgba(1,17,31,.82)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Vietnamese_food.jpg?width=900")}
+.entry-hotel{background-image:linear-gradient(180deg,rgba(1,25,42,.02),rgba(1,17,31,.82)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Resort_in_Da_Nang.jpg?width=900")}
+.hdvia-entry:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,9,18,.88) 100%)}
+.hdvia-entry .entry-icon,.hdvia-entry>div:last-child{position:absolute;z-index:2}
+.entry-icon{left:18px;bottom:58px;color:#fff;font-size:30px;text-shadow:0 3px 12px #000}
+.hdvia-entry>div:last-child{left:18px;right:10px;bottom:15px;color:#fff;font-size:17px;line-height:1.12;text-shadow:0 3px 12px #000}
+.hdvia-entry b{font-weight:950}
+
+.hdvia-ai-entry{width:min(1120px,94%);margin:0 auto 52px;padding:22px 25px;border:1px solid #1b7d9f;border-radius:22px;background:linear-gradient(100deg,rgba(5,45,68,.96),rgba(3,27,45,.96));display:flex;align-items:center;justify-content:space-between;gap:22px}
+.hdvia-ai-entry h2{margin:4px 0;font-size:22px}.hdvia-ai-entry p{margin:0;font-size:12px}.hdvia-ai-entry>a{flex:0 0 auto;padding:12px 18px;border-radius:999px;background:#12cce9;color:#022033;font-weight:950}
+.hdvia-small-label{font-size:10px;letter-spacing:.16em;color:#27def4;font-weight:900}
+
+@media(max-width:900px){
+ .home-body .topnav{display:none!important}.home-body .mobile-home{display:flex!important}
+ .hdvia-home-hero{min-height:400px;padding:44px 18px 30px}
+ .hdvia-hero-copy h1{font-size:36px}.hdvia-hero-copy p{font-size:14px}
+ .hdvia-role-switch{width:94%;margin-top:-3px;margin-bottom:26px;border-radius:22px}
+ .hdvia-role-switch button{padding:15px 8px;font-size:15px}
+ .hdvia-entry-grid{grid-template-columns:repeat(2,1fr);gap:10px;width:94%}
+ .hdvia-entry{min-height:250px;border-radius:21px}.entry-icon{left:14px;bottom:51px;font-size:25px}.hdvia-entry>div:last-child{left:14px;bottom:13px;font-size:14px}
+ .hdvia-entry:nth-child(5){grid-column:1/-1;max-width:48%;justify-self:center;width:100%}
+ .hdvia-ai-entry{width:94%;padding:18px;display:block}.hdvia-ai-entry>a{display:inline-flex;margin-top:13px}
+}
+@media(max-width:520px){
+ .home-body .topbar{height:70px;min-height:70px}
+ .home-body .brand{min-width:120px;width:120px}.home-body .brand img{width:118px;height:48px}
+ .home-body .top-login{padding:8px 12px;font-size:12px}.home-body .top-login span{display:inline}
+ .hdvia-home-hero{min-height:360px;padding:30px 15px 24px;background-position:center}
+ .hdvia-beta{font-size:10px;padding:6px 12px}.hdvia-hero-copy h1{font-size:29px;margin:14px 0 12px}.hdvia-hero-copy p{font-size:12px}
+ .hdvia-role-switch{margin-bottom:20px;border-radius:18px}.hdvia-role-switch button{padding:13px 5px;font-size:12px}.hdvia-role-switch button span{margin-right:4px}
+ .hdvia-entry-grid{width:95%;gap:8px}.hdvia-entry{min-height:205px;border-radius:18px}.entry-icon{left:11px;bottom:45px;font-size:22px}.hdvia-entry>div:last-child{left:11px;bottom:11px;font-size:12px}
+ .hdvia-entry:nth-child(5){max-width:48%}
+ .hdvia-ai-entry{margin-bottom:28px}.hdvia-ai-entry h2{font-size:18px}.hdvia-ai-entry p{font-size:11px}
+ .desktop-only{display:none}
+}
