@@ -6,7 +6,7 @@
   <div class="card" style="max-width:620px;margin:60px auto;">
     <div class="login-badge">HDVIA BETA 2.4.2</div>
     <h1>Đăng ký tài khoản HDVIA</h1>
-    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Sau khi tạo tài khoản, HDVIA sẽ đưa anh/chị đến đúng hồ sơ xác minh HDV hoặc Đối tác nếu đã chọn vai trò.</p>
+    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Mọi tài khoản mới bắt đầu với quyền Người dùng HDVIA. Nếu muốn trở thành HDV hoặc Đối tác, anh/chị có thể gửi hồ sơ xác minh riêng sau khi đăng ký.</p>
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label style="display:flex;gap:10px;align-items:flex-start;margin:24px 0;line-height:1.6;cursor:pointer;">
@@ -32,12 +32,12 @@
         facebook:document.getElementById("register-facebook")
       };
       function sync(){
-        const value=role ? role.value : "";
+        // Google/Facebook quick signup is intentionally always USER.
+        // Role selection below applies only to the local account form.
         Object.entries(providers).forEach(([provider,el])=>{
           if(!el) return;
           const url=new URL(el.href,window.location.origin);
-          if(value==="guide" || value==="partner") url.searchParams.set("role",value);
-          else url.searchParams.delete("role");
+          url.searchParams.delete("role");
           el.href=url.toString();
         });
       }
