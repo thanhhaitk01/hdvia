@@ -1,0 +1,76 @@
+"""HDVIA 2.4.1 Internet Acquisition & Propagation contract.
+
+This module makes the external-data lifecycle explicit:
+FETCH -> NORMALIZE -> LINEAGE -> EVIDENCE -> VERIFY -> PROMOTE -> EVENT -> SYNC.
+It never publishes unverified external data and records live-unavailable states.
+"""
+from __future__ import annotations
+from datetime import datetime, timezone
+from typing import Any, Dict
+
+VERSION = "2.4.1"
+
+LIVE_DOMAINS = {"WEATHER", "CURRENT", "ROUTE", "SAFETY", "AIR_QUALITY", "MARINE"}
+DEFAULT_TTL_MINUTES = {
+    "WEATHER": 15, "CURRENT": 15, "ROUTE": 60, "SAFETY": 30,
+    "AIR_QUALITY": 60, "MARINE": 60, "MEDIA": 1440, "GENERAL": 10080,
+}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def freshness_policy(domain: str) -> Dict[str, Any]:
+    d = str(domain or "GENERAL").upper()
+    return {"domain": d, "ttl_minutes": DEFAULT_TTL_MINUTES.get(d, DEFAULT_TTL_MINUTES["GENERAL"]),
+            "requires_live": d in LIVE_DOMAINS}
+
+
+def normalize_source_result(source: str, result: Dict[str, Any], *, task: Dict[str, Any]) -> Dict[str, Any]:
+    ok = bool(result.get("ok"))
+    policy = freshness_policy(task.get("domain"))
+    return {
+        "source": source,
+        "status": "FETCHED" if ok else ("LIVE_UNAVAILABLE" if not result.get("disabled") else "DISABLED"),
+        "ok": ok,
+        "provider": result.get("provider", source),
+        "status_code": result.get("status_code"),
+        "latency_ms": result.get("latency_ms"),
+        "fetched_at": result.get("fetched_at") or _now(),
+        "attribution": result.get("attribution", ""),
+        "error": result.get("error"),
+        "error_type": result.get("error_type"),
+        "data": result.get("data") if ok else None,
+        "freshness_policy": policy,
+        "lineage": {"source": source, "provider": result.get("provider", source), "fetched_at": result.get("fetched_at") or _now()},
+    }
+
+
+def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, event_bus=None, sync_engine=None, *, source_limit: int = 5) -> Dict[str, Any]:
+    collected = collector.collect(task, limit=source_limit)
+    normalized = [normalize_source_result(x.get("source", "UNKNOWN"), x.get("result") or {}, task=task)
+                  for x in (collected.get("sources") or [])]
+    live_unavailable = [x for x in normalized if x["status"] == "LIVE_UNAVAILABLE"]
+    observations = collected.get("observations") or []
+    validation_result = validation.validate_observations(observations)
+    evidence = evidence_engine.assess(observations, task.get("domain", "GENERAL"))
+    if not observations and live_unavailable:
+        evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
+                    "reason": "No external source was reachable for this task."}
+    promotion = promoter.promote(task, evidence) if evidence.get("selected") else {"promoted": False, "reason": "NO_EVIDENCE"}
+    event_ids = []
+    if promotion.get("promoted") and event_bus:
+        e1 = event_bus.publish("KNOWLEDGE_VERIFIED", promotion["record"]); event_ids.append(e1["event_id"])
+        e2 = event_bus.publish("KNOWLEDGE_UPDATED", {"knowledge_id": promotion["record"]["knowledge_id"],
+                                                       "entity": task.get("entity"), "domain": task.get("domain"),
+                                                       "propagation": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"]})
+        event_ids.append(e2["event_id"])
+    sync = sync_engine.sync() if (promotion.get("promoted") and sync_engine) else {"ok": True, "processed": 0}
+    return {
+        "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
+        "fetch": {"sources": normalized, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
+        "validation": validation_result, "evidence": evidence, "promotion": promotion,
+        "events": event_ids, "sync": sync, "state": evidence.get("status", "CANDIDATE"),
+        "policy": freshness_policy(task.get("domain")),
+    }

@@ -1,0 +1,25 @@
+"""BETA 2.1.x adaptive research depth and follow-up question generation."""
+from __future__ import annotations
+from typing import Any, Dict, List
+
+class AdaptiveResearchEngine:
+    VERSION="2.4.0"
+    DOMAIN_QUESTIONS={
+      "HISTORY":["mốc thời gian nào xác nhận thông tin này?","có nguồn chính thức hoặc nguồn độc lập xác nhận không?","có tên cũ hoặc tên khác cần đối chiếu không?"],
+      "CULTURE":["nguồn gốc và ý nghĩa cụ thể là gì?","thông tin này có thay đổi theo địa phương/thời gian không?","có nguồn địa phương hoặc chính thức xác nhận không?"],
+      "TOURISM":["địa điểm này còn hoạt động và có thông tin cập nhật không?","có điểm liên quan gần đó cần bổ sung không?","có thông tin dịch vụ hoặc điều kiện tham quan mới không?"],
+      "FOOD":["món này gắn với địa phương nào và nguồn gốc ra sao?","có tên gọi địa phương hoặc biến thể cần đối chiếu không?","có nguồn địa phương/chính thức xác nhận không?"],
+      "FESTIVAL":["thời gian tổ chức gần nhất là khi nào?","địa điểm tổ chức và quy mô có được nguồn chính thức xác nhận không?","lịch có thay đổi theo năm không?"],
+      "GEOGRAPHY":["tọa độ và đơn vị hành chính nào xác nhận?","có tên gọi/địa danh thay thế cần đối chiếu không?","các nguồn địa lý có thống nhất không?"],
+      "WEATHER":["dữ liệu dự báo được cập nhật lúc nào?","có nguồn thời tiết thứ hai để đối chiếu không?","có cảnh báo ảnh hưởng trực tiếp đến hành trình không?"],
+      "MEDIA":["ảnh này có đúng entity/POI không?","giấy phép và nguồn ảnh là gì?","có ảnh đại diện tốt hơn từ nguồn độc lập không?"],
+      "SAFETY":["có cảnh báo hoặc nguồn chính thức mới hơn không?","điều kiện này ảnh hưởng khu vực nào và thời gian nào?","có phương án thay thế an toàn không?"],
+      "GENERAL":["có nguồn độc lập nào xác nhận không?","có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?","còn dữ kiện quan trọng nào đang thiếu không?"]}
+    def followups(self, task: Dict[str,Any], validation: Dict[str,Any], *, max_questions:int=3) -> List[Dict[str,Any]]:
+        domain=str(task.get("domain") or "GENERAL").upper(); out=[]
+        base_reason=str(validation.get("status") or "").upper()
+        qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
+        if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
+            for i,q in enumerate(qs[:max_questions]):
+                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+        return out

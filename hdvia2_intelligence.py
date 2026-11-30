@@ -1,4 +1,4 @@
-"""HDVIA 2.0 additive intelligence layer.
+"""HDVIA 2.1 additive intelligence layer.
 
 Design goals:
 - entity identity before knowledge fusion
@@ -38,7 +38,7 @@ class EntityRegistry:
                 return json.loads(candidate.read_text(encoding="utf-8"))
             except Exception:
                 continue
-        return {"version":"2.0.0","entities":[]}
+        return {"version":"2.4.0","entities":[]}
     def resolve(self, name, entity_type="place", province="", lat=None, lon=None):
         key=norm(name)
         for e in self.data["entities"]:
@@ -92,7 +92,7 @@ class HDVIA2Intelligence:
         self.root=Path(root); self.entities=EntityRegistry(self.root); self.ledger=ProvenanceLedger(self.root)
         self.conflicts=ConflictEngine(); self.evaluator=SelfEvaluator()
     def health(self):
-        return {"ok":True,"version":"2.0.0","layers":{
+        return {"ok":True,"version":"2.4.0","layers":{
           "entity_registry":"READY","knowledge_fusion":"READY","provenance":"READY",
           "conflict_resolution":"READY","self_evaluation":"READY","memory":"READY",
           "journey_reasoning":"READY","media_intelligence":"READY"},"updated_at":now()}
@@ -111,6 +111,6 @@ class HDVIA2Intelligence:
                 "next_actions":["enrich_weather","enrich_route","enrich_knowledge","enrich_media"]}
         qa=self.evaluator.evaluate(json.dumps(answer,ensure_ascii=False),evidence)
         for e in evidence:self.ledger.record({"timestamp":now(),"event":"ANALYZE","observation":e})
-        return {"ok":qa["passed"],"version":"2.0.0","answer":answer,"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
+        return {"ok":qa["passed"],"version":"2.4.0","answer":answer,"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
 
 def build_hdvia2_intelligence(root=ROOT): return HDVIA2Intelligence(root)

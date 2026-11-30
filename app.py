@@ -36,9 +36,19 @@ from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 from hdvia2_intelligence import build_hdvia2_intelligence
+from intelligence_orchestrator import IntelligenceOrchestrator
+from entity_capability_engine import EntityCapabilityEngine
+from entity_context_engine import EntityContextEngine
+from relationship_intelligence_engine import RelationshipIntelligenceEngine
+from temporal_entity_engine import TemporalEntityEngine
+from journey_intelligence_2_4 import JourneyIntelligence24
+from data_applicability_engine import DataApplicabilityEngine
+from unified_tourism_intelligence_view import build_unified_view
+from source_registry import list_sources as list_registered_sources, status as source_registry_status
+from persistent_db import connect as persistent_db_connect, database_url
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="2.0.0"
+HDVIA_RELEASE_VERSION="2.4.1"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -47,6 +57,7 @@ os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True
 app=Flask(__name__)
 # HDVIA 2.0 intelligence stack is additive and does not alter the approved UI.
 hdvia2_intelligence = build_hdvia2_intelligence(BASE)
+hdvia21_orchestrator = IntelligenceOrchestrator(BASE)
 # Vercel terminates HTTPS/proxying before forwarding to Flask. Trust the standard
 # forwarded host/proto headers so OAuth callback URLs use the public domain.
 app.wsgi_app=ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -84,7 +95,9 @@ PERMISSIONS={
 "SUPER_ADMIN":{"*"}}
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-def db(): c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
+def db(): return persistent_db_connect(DB)
+
+def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
 def nearest_destination(lat, lon):
     """Return the nearest catalog destination using a lightweight haversine distance."""
@@ -117,6 +130,8 @@ def location_context():
 def init_db():
     c=db(); c.executescript("""
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'USER',trust_level TEXT NOT NULL DEFAULT 'L1',status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS account_tombstones(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,original_name TEXT NOT NULL,original_phone TEXT NOT NULL DEFAULT '',original_email TEXT NOT NULL,original_role TEXT NOT NULL,original_status TEXT NOT NULL,original_profile_json TEXT NOT NULL DEFAULT '{}',social_identities_json TEXT NOT NULL DEFAULT '[]',deletion_type TEXT NOT NULL,permanent_ban INTEGER NOT NULL DEFAULT 0,deleted_at TEXT NOT NULL,deleted_by INTEGER);
+    CREATE TABLE IF NOT EXISTS account_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,action TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS social_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,provider TEXT NOT NULL,provider_user_id TEXT NOT NULL,provider_email TEXT,created_at TEXT NOT NULL,last_login_at TEXT NOT NULL,UNIQUE(provider,provider_user_id),FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS guide_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,card_number TEXT NOT NULL,card_type TEXT NOT NULL,card_image TEXT NOT NULL,area TEXT,languages TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS partner_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,account_type TEXT NOT NULL,organization_name TEXT NOT NULL,contact_name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',area TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
@@ -269,7 +284,7 @@ def current_user():
     if not uid:return None
     try:
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
-        if u:
+        if u and u["status"] == "ACTIVE":
             session["user_snapshot"] = _user_snapshot(u)
             return u
     except Exception:
@@ -391,7 +406,10 @@ def social_login(provider, profile):
     if not pid: raise ValueError("Provider did not return a user id")
     email=(profile.get("email") or "").strip().lower()
     name=(profile.get("name") or f"HDVIA {provider.title()} User").strip()
-    c=db(); row=c.execute("SELECT user_id FROM social_accounts WHERE provider=? AND provider_user_id=?",(provider,pid)).fetchone()
+    c=db();
+    if _permanent_ban_exists(c,email,"",provider,pid):
+        c.close(); raise ValueError("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
+    row=c.execute("SELECT user_id FROM social_accounts WHERE provider=? AND provider_user_id=?",(provider,pid)).fetchone()
     if row: uid=row["user_id"]
     else:
         uid=None
@@ -399,7 +417,7 @@ def social_login(provider, profile):
             existing=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone(); uid=existing["id"] if existing else None
         if uid is None:
             local_email=email or f"{provider}_{pid}@social.hdvia.local"
-            c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(name,"",local_email,"","USER","L1","ACTIVE",now())); uid=c.execute("SELECT last_insert_rowid()").fetchone()[0]
+            cur=c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(name,"",local_email,"","USER","L1","ACTIVE",now())); uid=cur.lastrowid
             c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",(uid,"USER_REGISTERED_SOCIAL","USER",uid,provider,request.remote_addr if request else "",now()))
         c.execute("INSERT OR IGNORE INTO social_accounts(user_id,provider,provider_user_id,provider_email,created_at,last_login_at) VALUES(?,?,?,?,?,?)",(uid,provider,pid,email,now(),now()))
     c.execute("UPDATE social_accounts SET provider_email=?,last_login_at=? WHERE provider=? AND provider_user_id=?",(email,now(),provider,pid))
@@ -411,6 +429,49 @@ def social_login(provider, profile):
         session.pop("policies_accepted_at", None)
         session.pop("policies_version", None)
     c.commit(); c.close(); return uid
+
+def _normalize_identity(value):
+    return str(value or '').strip().lower()
+
+def _permanent_ban_exists(c, email='', phone='', provider=None, provider_user_id=None):
+    email=_normalize_identity(email); phone=_normalize_identity(phone)
+    rows=c.execute("SELECT * FROM account_tombstones WHERE permanent_ban=1 AND (original_email=? OR original_phone=? OR (original_email='' AND original_phone=''))", (email, phone)).fetchall() if (email or phone) else []
+    for row in rows:
+        if email and _normalize_identity(row['original_email']) == email: return True
+        if phone and _normalize_identity(row['original_phone']) == phone: return True
+    if provider and provider_user_id:
+        for row in c.execute("SELECT social_identities_json FROM account_tombstones WHERE permanent_ban=1").fetchall():
+            try:
+                ids=json.loads(row['social_identities_json'] or '[]')
+                if any(x.get('provider')==provider and str(x.get('provider_user_id'))==str(provider_user_id) for x in ids): return True
+            except Exception: pass
+    return False
+
+def _record_account_event(user_id, action, detail=''):
+    try:
+        c=db(); c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",(user_id,action,detail,now())); c.commit(); c.close()
+    except Exception: pass
+
+def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED'):
+    c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(user_id,)).fetchone()
+    if not u: c.close(); return False
+    profiles={}
+    for table in ('user_identity_profiles','user_profile_metadata'):
+        r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
+        if r: profiles[table]=dict(r)
+    socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
+    tomb={"profile":profiles,"user":dict(u),"deleted_at":now()}
+    c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
+    # Keep the historical user row, but anonymize the live identity so the same
+    # email/phone can register again unless this tombstone is permanently banned.
+    suffix=uuid.uuid4().hex[:16]
+    c.execute("DELETE FROM social_accounts WHERE user_id=?",(user_id,))
+    c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",(f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
+    c.commit(); c.close(); _record_account_event(user_id,'ACCOUNT_DELETED','PERMANENT_BAN' if permanent_ban else 'REUSABLE'); return True
+
+def _check_registration_allowed(email='', phone='', provider=None, provider_user_id=None):
+    c=db(); banned=_permanent_ban_exists(c,email,phone,provider,provider_user_id); c.close()
+    return not banned
 
 def csrf_token():
     token=session.get("csrf_token")
@@ -425,7 +486,7 @@ def require_csrf():
     return bool(expected and supplied and supplied==expected)
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":"HDVIA BETA 2.0","csrf_token":csrf_token()}
+def inject(): return {"user":current_user(),"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token()}
 
 @app.get("/")
 def home(): return render_template("home.html")
@@ -525,33 +586,110 @@ def community():
 
 @app.route("/api/hdvia/intelligence/health", methods=["GET"])
 def hdvia_intelligence_health():
-    return jsonify(hdvia2_intelligence.health())
+    base = hdvia2_intelligence.health()
+    next_layer = hdvia21_orchestrator.health()
+    base["beta_2_1"] = next_layer
+    base["version"] = HDVIA_RELEASE_VERSION
+    return jsonify(base)
+
+@app.route("/api/hdvia/intelligence/learning-loop", methods=["POST"])
+def hdvia_learning_loop():
+    payload = request.get_json(silent=True) or {}
+    entities = payload.get("entities") or payload.get("itinerary") or []
+    if isinstance(entities, str): entities=[{"name":entities}]
+    normalized=[]
+    for item in entities:
+        normalized.append(item if isinstance(item,dict) else {"name":str(item)})
+    result=hdvia21_orchestrator.build_cycle(normalized, limit_per_entity=int(payload.get("limit_per_entity",40)), max_tasks=int(payload.get("max_tasks",100)))
+    return jsonify(result)
+
+@app.route("/api/hdvia/intelligence/capability", methods=["POST"])
+def hdvia_intelligence_capability():
+    payload = request.get_json(silent=True) or {}
+    entity = str(payload.get("entity") or payload.get("name") or "").strip()
+    question = str(payload.get("question") or "").strip()
+    cap = EntityCapabilityEngine().plan(entity, question, payload.get("entity_type"), description=str(payload.get("description") or ""))
+    observed = payload.get("observed") if isinstance(payload.get("observed"), dict) else {}
+    cap["data_state"] = DataApplicabilityEngine().annotate(cap, observed)
+    return jsonify({"ok": True, "version": HDVIA_RELEASE_VERSION, **cap})
+
+@app.route("/api/hdvia/intelligence/entity-context", methods=["POST"])
+def hdvia_entity_context():
+    payload=request.get_json(silent=True) or {}
+    entity=str(payload.get("entity") or payload.get("name") or "").strip()
+    question=str(payload.get("question") or "").strip()
+    ctx=EntityContextEngine().classify(entity,question,payload.get("entity_type"),description=str(payload.get("description") or ""))
+    temporal=TemporalEntityEngine().analyze(entity,question)
+    return jsonify({"ok":True,"version":HDVIA_RELEASE_VERSION,"context":ctx,"temporal":temporal})
+
+@app.route("/api/hdvia/intelligence/relationships", methods=["POST"])
+def hdvia_relationships():
+    payload=request.get_json(silent=True) or {}
+    entities=payload.get("entities") if isinstance(payload.get("entities"),list) else []
+    return jsonify({"ok":True,"version":HDVIA_RELEASE_VERSION,"relationships":RelationshipIntelligenceEngine().infer(entities,str(payload.get("question") or ""))})
 
 @app.route("/api/hdvia/intelligence/analyze", methods=["POST"])
 def hdvia_intelligence_analyze():
     payload = request.get_json(silent=True) or {}
     return jsonify(hdvia2_intelligence.analyze(payload))
 
+@app.route("/api/hdvia/intelligence/unified", methods=["POST"])
+def hdvia_intelligence_unified():
+    payload=request.get_json(silent=True) or {}
+    query=str(payload.get("query") or payload.get("question") or "").strip()
+    if not query:
+        return jsonify({"ok":False,"version":HDVIA_RELEASE_VERSION,"error":"Thiếu câu hỏi."}),400
+    result, error=_ai_query_analyze(query)
+    if error or not result:
+        return jsonify({"ok":False,"version":HDVIA_RELEASE_VERSION,"error":"Không thể hoàn tất phân tích."}),422
+    return jsonify({"ok":True,"version":HDVIA_RELEASE_VERSION,"unified_intelligence":build_unified_view(result,query),"result":result})
+
 @app.route("/register",methods=["GET","POST"])
 def register():
-    # Registration is identity-first: consent is collected once, then the user
-    # continues with the selected quick-login provider. No local public account
-    # is created from this page.
+    # Public registration supports both durable local credentials and OAuth.
+    # Consent is recorded before identity creation/linking.
     provider=request.args.get("provider", "").strip().lower()
     nxt=request.args.get("next", "")
-    if request.method == "POST":
-        if not require_csrf():
-            return "Yêu cầu không hợp lệ", 400
+    if request.method=="POST":
+        if not persistent_storage_ready():
+            flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
+            return redirect(url_for("login", next=nxt))
+        if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         if request.form.get("accept_policies") != "1":
             flash("Vui lòng tích ô đồng ý các chính sách trước khi tiếp tục.")
             return redirect(url_for("register", provider=provider, next=nxt))
         session["policies_accepted"] = True
         session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 2.0"
+        session["policies_version"] = "HDVIA BETA 2.4.1"
         if provider in ("google","facebook","zalo"):
             return redirect(url_for("oauth_start", provider=provider, next=nxt))
-        return redirect(url_for("login", next=nxt))
-    return render_template("register.html", provider=provider, next=nxt)
+        email=_normalize_identity(request.form.get("email", ""))
+        phone=request.form.get("phone", "").strip()
+        password=request.form.get("password", "")
+        name=request.form.get("name", "").strip()
+        if not email or not password or not name:
+            flash("Vui lòng nhập họ tên, email và mật khẩu.")
+            return redirect(url_for("register", next=nxt))
+        if len(password) < 8:
+            flash("Mật khẩu phải có ít nhất 8 ký tự.")
+            return redirect(url_for("register", next=nxt))
+        c=db()
+        if _permanent_ban_exists(c,email,phone):
+            c.close(); flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA."); return redirect(url_for("login", next=nxt))
+        existing=c.execute("SELECT id,status FROM users WHERE email=?",(email,)).fetchone()
+        if existing and existing["status"] == "ACTIVE":
+            c.close(); flash("Email này đã có tài khoản. Vui lòng đăng nhập."); return redirect(url_for("login", next=nxt))
+        # A prior self/admin deletion is represented by a tombstone. Unless it
+        # is permanently banned, the identity may be registered again.
+        c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version) VALUES(?,?,?,?,?,?,?,?,?,?)",(name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),session["policies_accepted_at"],session["policies_version"]))
+        uid=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone()["id"]
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status",(uid,"TRAVELER","UNVERIFIED"))
+        c.commit(); c.close()
+        log(uid,"USER_REGISTERED_LOCAL","USER",uid,"EMAIL")
+        session.pop("policies_accepted",None); session.pop("policies_accepted_at",None); session.pop("policies_version",None)
+        c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close(); establish_session(u)
+        return redirect(safe_next(nxt))
+    return render_template("register.html",provider=provider,next=nxt)
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
@@ -589,6 +727,8 @@ def oauth_callback(provider):
             session.permanent = True
         log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
         return redirect(safe_next(session.pop("oauth_next","")))
+    except ValueError as exc:
+        flash(str(exc)); return redirect(url_for("login"))
     except Exception:
         flash("Không thể hoàn tất đăng nhập. Vui lòng thử lại."); return redirect(url_for("login"))
 
@@ -597,10 +737,15 @@ def login():
     nxt=request.args.get("next","")
     # Keep local email/password login only for existing/admin accounts; public registration is social-only.
     if request.method=="POST":
+        if not persistent_storage_ready():
+            flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
+            return redirect(url_for("login", next=nxt))
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         email=request.form.get("email","").strip().lower(); pw=request.form.get("password","")
-        c=db(); u=c.execute("SELECT * FROM users WHERE email=? AND password_hash!=''",(email,)).fetchone(); c.close()
-        if u and check_password_hash(u["password_hash"],pw):
+        c=db(); u=c.execute("SELECT * FROM users WHERE email=? AND password_hash!=''",(email,)).fetchone(); banned=_permanent_ban_exists(c,email); c.close()
+        if banned:
+            flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
+        elif u and u["status"]=="ACTIVE" and check_password_hash(u["password_hash"],pw):
             establish_session(u); log(u["id"],"LOGIN"); return redirect(safe_next(nxt))
         flash("Email hoặc mật khẩu không đúng.")
     providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)]
@@ -800,6 +945,8 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         # This runs after existing live fusion so it observes the final Journey payload
         # and never replaces verified fields or changes the UI/module contract.
         result = enrich_tourism_depth(result)
+        # 2.4 Unified Tourism Intelligence View: one presentation contract fed by all specialist engines.
+        result["unified_intelligence"] = build_unified_view(result, result.get("query", itinerary))
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
@@ -988,6 +1135,20 @@ def _ai_query_analyze(query):
 
     intents = conversation_engine.detect_intents(q)
     places = conversation_engine.resolve_places(q)
+    # Central nervous system gate: every user query is first interpreted and
+    # routed through the 2.4 orchestrator before specialist paths execute.
+    # This is intentionally planning-only here; live collection remains owned
+    # by the specialist engines so existing latency/UI contracts stay intact.
+    try:
+        cns_entities = []
+        for p in places:
+            cns_entities.append({"entity": p.get("name"), "name": p.get("name"),
+                                 "entity_type": p.get("entity_type") or p.get("type"),
+                                 "question": q})
+        cns = hdvia21_orchestrator.plan_user_query(q, cns_entities)
+    except Exception as exc:
+        cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
+               "mandatory": False, "error": type(exc).__name__}
     start_date = None
     for _pat in (r"(?:khởi hành|khoi hanh|bắt đầu|bat dau|ngày đi|ngay di)\s*(?:ngày)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{4})",
                   r"(?:từ|tu)\s*(\d{4}-\d{1,2}-\d{1,2})"):
@@ -996,6 +1157,10 @@ def _ai_query_analyze(query):
             start_date = _m.group(1)
             break
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
+    def _attach_cns(payload):
+        if isinstance(payload, dict):
+            payload["central_nervous_system"] = cns
+        return payload
     journey_like = any(x in intents for x in ("ITINERARY", "ROUTE", "RISK", "PLAN_B"))
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
 
@@ -1022,7 +1187,7 @@ def _ai_query_analyze(query):
             )
             result["intent"] = "WEATHER"
             result["destination_context"] = _destination_context_for_places(result.get("places") or places)
-        return result, error
+        return _attach_cns(result), error
 
     if mutation_like and remembered_journey:
         try:
@@ -1037,7 +1202,7 @@ def _ai_query_analyze(query):
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
                     result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
                     result["destination_context"] = _destination_context_for_places(result.get("places") or places)
-                return result, error
+                return _attach_cns(result), error
         except Exception:
             pass
 
@@ -1049,7 +1214,7 @@ def _ai_query_analyze(query):
                 result, conversation_engine.answer(q, journey=result)
             )
             result["destination_context"] = _destination_context_for_places(result.get("places") or places)
-        return result, error
+        return _attach_cns(result), error
 
     # A place-less follow-up can still be answered against the remembered journey.
     # This keeps the conversation anchored to the active tour instead of falling
@@ -1060,7 +1225,8 @@ def _ai_query_analyze(query):
         result["query"] = q
         result["title"] = remembered_journey.get("title") or "Hành Trình AI"
         result["destination_context"] = _destination_context_for_places(result.get("places") or places)
-        return result, None
+        result["unified_intelligence"] = build_unified_view(result, q)
+        return _attach_cns(result), None
 
     # Knowledge / destination / natural-language question path. We still enrich
     # the response with a small Journey result when a recognized place exists,
@@ -1078,8 +1244,9 @@ def _ai_query_analyze(query):
         journey_context["title"] = journey_context.get("title") or places[0]["name"]
         journey_context["query"] = q
         journey_context["destination_context"] = _destination_context_for_places(journey_context.get("places") or places)
+        journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
         _queue_knowledge_update(journey_context)
-        return journey_context, None
+        return _attach_cns(journey_context), None
     _queue_knowledge_update(result)
     result = _journey_ui_labels(result)
     result["title"] = "Hành Trình AI"
@@ -1106,7 +1273,8 @@ def _ai_query_analyze(query):
     }
     result["travel_brain"] = build_travel_brain(brain_name, query=q, profile=brain_profile, weather=result.get("weather",{}))
     result["confidence"] = result.get("confidence", "LOW")
-    return result, None
+    result["unified_intelligence"] = build_unified_view(result, q)
+    return _attach_cns(result), None
 
 
 @app.route("/journey",methods=["GET","POST"])
@@ -1329,21 +1497,16 @@ def public_api_connectivity():
 
 @app.get("/api/v1/public-api/catalog")
 def public_api_catalog():
-    return jsonify({"ok": True, "version": API_LAYER_VERSION, "providers": [
-        {"name":"open_meteo","group":"weather","free":True,"auth":"none"},
-        {"name":"wikimedia_commons","group":"images","free":True,"auth":"none"},
-        {"name":"open_meteo_geocoding","group":"geocoding","free":True,"auth":"none"},
-        {"name":"open_meteo_air_quality","group":"air_quality","free":True,"auth":"none"},
-        {"name":"open_meteo_marine","group":"marine","free":True,"auth":"none"},
-        {"name":"osm_nominatim","group":"maps_geocoding","free":True,"auth":"none","rate_limit":"1 req/s on public server"},
-        {"name":"osrm","group":"routing","free":True,"auth":"none","note":"public demo server; cache/rate-limit required"},
-        {"name":"wikipedia","group":"knowledge","free":True,"auth":"none"},
-        {"name":"wikidata","group":"knowledge_graph","free":True,"auth":"none"},
-        {"name":"rest_countries","group":"countries","free":True,"auth":"bearer token"},
-        {"name":"sunrise_sunset","group":"astronomy","free":True,"auth":"none"},
-        {"name":"overpass","group":"osm_poi","free":True,"auth":"none","rate_limit":"public infrastructure; cache and rate-limit required"},
-        {"name":"opentripmap","group":"tourism_poi","free":False,"auth":"api key","note":"optional; key supplied via OPENTRIPMAP_API_KEY"},
-    ]})
+    return jsonify({"ok": True, "version": API_LAYER_VERSION, "providers": list_registered_sources()})
+
+@app.get("/api/v1/public-api/sources")
+def public_api_sources():
+    domain = request.args.get("domain", "").strip() or None
+    return jsonify({"ok": True, "version": HDVIA_RELEASE_VERSION, "sources": list_registered_sources(domain=domain)})
+
+@app.get("/api/v1/public-api/sources/status")
+def public_api_sources_status():
+    return jsonify(source_registry_status())
 
 @app.get("/api/v1/public-api/weather")
 def public_api_weather():
@@ -1485,6 +1648,9 @@ def admin_issue_api_key():
     raw,digest=issue_key("hdvia")
     c=db(); c.execute("INSERT INTO api_keys(name,key_hash,owner_id,status,created_at) VALUES(?,?,?,?,?)",(name,digest,current_user()["id"],"ACTIVE",utcnow())); c.commit(); c.close()
     log(current_user()["id"],"API_KEY_CREATED","API_KEY",None,name)
+    if request.form.get("redirect") == "1":
+        flash(f"Đã tạo API key '{name}'. Khóa chỉ hiển thị một lần.")
+        return redirect(url_for("admin_api_keys"))
     return jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
 
 @app.get("/admin/connect")
@@ -1544,11 +1710,11 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":"HDVIA BETA 2.0","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":"HDVIA BETA 2.0","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -1619,14 +1785,51 @@ def admin_dashboard():
     c=db()
     stats={
         "users": c.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+        "active_users": c.execute("SELECT COUNT(*) FROM users WHERE status='ACTIVE'").fetchone()[0],
         "pending_guides": c.execute("SELECT COUNT(*) FROM guide_applications WHERE status='PENDING_REVIEW'").fetchone()[0],
         "pending_verifications": c.execute("SELECT COUNT(*) FROM user_identity_profiles WHERE verification_status='PENDING'").fetchone()[0],
+        "pending_partners": c.execute("SELECT COUNT(*) FROM partner_applications WHERE status='PENDING_REVIEW'").fetchone()[0],
         "pending_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PENDING_REVIEW'").fetchone()[0],
         "warehouse": c.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
         "published_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PUBLISHED'").fetchone()[0],
+        "audit": c.execute("SELECT COUNT(*) FROM audit_logs").fetchone()[0],
     }
     c.close()
     return render_template("admin_dashboard.html",stats=stats)
+
+@app.get("/admin/doi-tac")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_partners():
+    c=db()
+    rows=c.execute("SELECT p.*,u.name,u.email,u.status AS user_status FROM partner_applications p JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 500").fetchall()
+    c.close()
+    return render_template("admin_partners.html",rows=rows)
+
+@app.post("/admin/doi-tac/<int:appid>")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_partner_update(appid):
+    if not require_csrf(): return "Yêu cầu không hợp lệ",400
+    action=request.form.get("action","").upper(); note=request.form.get("note","").strip()[:500]
+    allowed={"APPROVE":"APPROVED","REJECT":"REJECTED","MORE":"NEED_MORE_INFORMATION"}
+    if action not in allowed: return "Dữ liệu xử lý không hợp lệ",400
+    status=allowed[action]
+    c=db(); p=c.execute("SELECT user_id FROM partner_applications WHERE id=?",(appid,)).fetchone()
+    if not p: c.close(); return "Not found",404
+    c.execute("UPDATE partner_applications SET status=?,admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(status,note,current_user()["id"],now(),appid))
+    if status=="APPROVED":
+        c.execute("UPDATE users SET role='PARTNER',trust_level='L2' WHERE id=?",(p["user_id"],))
+        ptype=c.execute("SELECT account_type FROM partner_applications WHERE id=?",(appid,)).fetchone()["account_type"]
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(p["user_id"],ptype,"VERIFIED",now(),current_user()["id"],note))
+    elif status in ("REJECTED","NEED_MORE_INFORMATION"):
+        c.execute("UPDATE users SET role='USER' WHERE id=? AND role='PARTNER'",(p["user_id"],))
+        c.execute("UPDATE user_identity_profiles SET verification_status=? WHERE user_id=?",("REJECTED" if status=="REJECTED" else "PENDING",p["user_id"]))
+    c.commit(); c.close(); log(current_user()["id"],"PARTNER_"+action,"PARTNER_APPLICATION",appid,note); flash("Đã cập nhật hồ sơ đối tác."); return redirect(url_for("admin_partners"))
+
+@app.get("/admin/api-keys")
+@role_required("SUPER_ADMIN")
+def admin_api_keys():
+    c=db(); rows=c.execute("SELECT id,name,status,created_at,owner_id FROM api_keys ORDER BY id DESC LIMIT 200").fetchall(); c.close()
+    return render_template("admin_api_keys.html",rows=rows)
 
 @app.get("/admin/users")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -1642,8 +1845,16 @@ def admin_user_update(user_id):
     status=request.form.get("status","ACTIVE").strip().upper()
     if role not in ("USER","GUIDE","PARTNER","ADMIN","SUPER_ADMIN") or status not in ("ACTIVE","SUSPENDED","PENDING"):
         return "Dữ liệu quyền không hợp lệ",400
-    if user_id==current_user()["id"] and role != "SUPER_ADMIN":
+    actor=current_user()
+    if user_id==actor["id"] and role != "SUPER_ADMIN":
         return "Không thể tự hạ quyền tài khoản quản trị hiện tại.",400
+    # ADMIN không được tự cấp ADMIN/SUPER_ADMIN; chỉ SUPER_ADMIN mới được quản lý cấp quản trị.
+    if actor["role"] == "ADMIN" and role in ("ADMIN","SUPER_ADMIN"):
+        return "Chỉ SUPER_ADMIN mới được cấp quyền quản trị.",403
+    if actor["role"] == "ADMIN":
+        target=db().execute("SELECT role FROM users WHERE id=?",(user_id,)).fetchone()
+        if target and target["role"] in ("ADMIN","SUPER_ADMIN"):
+            return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
     c=db(); c.execute("UPDATE users SET role=?,status=? WHERE id=?",(role,status,user_id)); c.commit(); c.close()
     log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status}")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
@@ -1682,44 +1893,11 @@ def admin_learning_center():
 @app.get("/admin/kho-du-lieu")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_warehouse():
-    """Render the warehouse admin page without allowing one broken store to 500 the UI.
-
-    The live learning system also maintains file-backed warehouse state under
-    data/warehouse.  Vercel's SQLite runtime is ephemeral, so the admin view
-    must remain usable even when that runtime database is temporarily empty or
-    unavailable.
-    """
-    try:
-        raw_schema = warehouse_schema()
-        schema = raw_schema.get("collections", {}) if isinstance(raw_schema, dict) else {}
-    except Exception:
-        schema = {}
-
-    counts = {kind: 0 for kind in COLLECTIONS}
-    db_error = ""
-    try:
-        c = db()
-        for kind in COLLECTIONS:
-            row = c.execute("SELECT COUNT(*) AS n FROM warehouse_records WHERE kind=?", (kind,)).fetchone()
-            counts[kind] = int(row["n"] if row is not None else 0)
-        c.close()
-    except Exception as exc:
-        db_error = f"Kho runtime tạm thời chưa sẵn sàng: {type(exc).__name__}."
-        # Fall back to the file-backed warehouse so the admin screen still
-        # shows the knowledge/media state collected by the continuous learner.
-        base = Path(__file__).resolve().parent / "data" / "warehouse"
-        for kind, filename in (("destinations", "seed_v2.json"), ("knowledge", "smart_knowledge_cache.json"), ("media", "media_index.json")):
-            try:
-                data = json.loads((base / filename).read_text(encoding="utf-8"))
-                if isinstance(data, list):
-                    counts[kind] = len(data)
-                elif isinstance(data, dict):
-                    rows = data.get(kind) or data.get("items") or data.get("records") or []
-                    counts[kind] = len(rows) if isinstance(rows, list) else 0
-            except Exception:
-                pass
-
-    return render_template("admin_data_warehouse.html", schema=schema, counts=counts, db_error=db_error)
+    schema = warehouse_schema().get("collections", {})
+    c = db()
+    counts = {kind: c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?", (kind,)).fetchone()[0] for kind in COLLECTIONS}
+    c.close()
+    return render_template("admin_data_warehouse.html", schema=schema, counts=counts)
 
 @app.post("/admin/kho-du-lieu/add")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -1815,8 +1993,13 @@ def admin_guide(appid):
     c=db(); g=c.execute("SELECT g.*,u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?",(appid,)).fetchone(); c.close()
     if not g:return "Not found",404
     if request.method=="POST":
+        if not require_csrf(): return "Yêu cầu không hợp lệ",400
         action=request.form.get("action"); note=request.form.get("note","").strip(); c=db()
-        if action=="APPROVE": c.execute("UPDATE guide_applications SET status='APPROVED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid)); c.execute("UPDATE users SET role='GUIDE',trust_level='L2' WHERE id=?",(g["user_id"],)); detail="Guide approved; role=GUIDE; trust=L2"
+        if action=="APPROVE":
+            c.execute("UPDATE guide_applications SET status='APPROVED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
+            c.execute("UPDATE users SET role='GUIDE',trust_level='L2' WHERE id=?",(g["user_id"],))
+            c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(g["user_id"],"GUIDE","VERIFIED",now(),session["uid"],note))
+            detail="Guide approved; role=GUIDE; trust=L2"
         elif action=="REJECT": c.execute("UPDATE guide_applications SET status='REJECTED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid)); detail="Guide rejected"
         else: c.execute("UPDATE guide_applications SET status='NEED_MORE_INFORMATION',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid)); detail="More information requested"
         c.commit(); c.close(); log(session["uid"],action,"GUIDE_APPLICATION",appid,detail); flash("Đã cập nhật hồ sơ."); return redirect(url_for("admin_guide",appid=appid))
@@ -1852,6 +2035,29 @@ def privacy(): return render_template("privacy.html")
 
 @app.get("/chinh-sach-du-lieu")
 def data_policy(): return render_template("data_policy.html")
+
+@app.post("/account/delete")
+@login_required
+def account_delete():
+    if not require_csrf(): return "Yêu cầu không hợp lệ", 400
+    uid=current_user()["id"]
+    delete_account(uid, deleted_by=uid, permanent_ban=False, deletion_type='SELF_DELETED')
+    session.clear(); flash("Tài khoản đã được xoá. Bạn có thể đăng ký lại bằng thông tin cũ.")
+    return redirect(url_for("home"))
+
+@app.post("/admin/users/<int:user_id>/delete")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_user_delete(user_id):
+    if not require_csrf(): return "Yêu cầu không hợp lệ", 400
+    if user_id==current_user()["id"]: return "Không thể tự xoá tài khoản quản trị hiện tại.",400
+    permanent=request.form.get("permanent_ban") == "1"
+    delete_account(user_id, deleted_by=current_user()["id"], permanent_ban=permanent, deletion_type='ADMIN_DELETED')
+    flash("Đã xoá tài khoản." + (" Người dùng bị cấm vĩnh viễn." if permanent else " Người dùng có thể đăng ký lại."))
+    return redirect(url_for("admin_users"))
+
+@app.get("/api/v1/auth/persistence")
+def auth_persistence_status():
+    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": "postgres" if database_url() else "sqlite", "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
