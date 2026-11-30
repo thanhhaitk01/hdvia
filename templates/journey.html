@@ -1,27 +1,66 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA{% endblock %}
+{% block title %}Hành Trình AI – HDVIA<script>
+function setJourneyQuery(v){
+  const q=document.getElementById('query');
+  q.value=v;
+  q.focus();
+  q.dispatchEvent(new Event('input'));
+}
+(function(){
+  const q=document.getElementById('query');
+  const counter=document.getElementById('journey-char-count');
+  if(q&&counter){
+    const sync=()=>counter.textContent=(q.value.length).toLocaleString('vi-VN')+' / 50.000';
+    q.addEventListener('input',sync); sync();
+    q.style.height='auto'; q.style.height=Math.min(Math.max(q.scrollHeight,150),520)+'px';
+    q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,150),520)+'px';});
+  }
+  document.querySelectorAll('.journey-quick-nav a').forEach(a=>{
+    a.addEventListener('click',function(e){
+      const id=this.getAttribute('href');
+      const target=document.querySelector(id);
+      if(!target)return;
+      e.preventDefault();
+      document.querySelectorAll('.journey-detail-module').forEach(el=>el.hidden=true);
+      target.hidden=false;
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+})();
+</script>
+{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
+<div class="journey-ai-modebar">
+  <div><span class="eyebrow">TRUNG TÂM TRÍ TUỆ DU LỊCH</span><strong>Nhập bất cứ điều gì liên quan đến du lịch</strong></div>
+  <span class="journey-ai-status">● Hành Trình AI sẵn sàng</span>
+</div>
 <div class="page-hero">
   <span class="eyebrow">HÀNH TRÌNH AI</span>
   <h1>HÀNH TRÌNH AI</h1>
   <p>Nhập địa điểm, điểm tham quan, câu hỏi hoặc cả lịch trình. HDVIA sẽ tự nhận diện yêu cầu và phân tích theo dữ liệu hiện có.</p>
 </div>
 
-<section class="journey-input card ai-query-card">
-  <div class="eyebrow cyan">⌕ HỎI HDVIA</div>
+<section class="journey-input card ai-query-card journey-chatbox">
+  <div class="journey-chatbox-head">
+    <div><div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div><strong>Trợ lý du lịch của anh</strong><span>Nhập lịch trình, nhân vật, địa danh, lịch sử, thời tiết, tình huống hoặc bất kỳ yêu cầu du lịch nào.</span></div>
+    <span class="journey-chatbox-badge">50.000 ký tự</span>
+  </div>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-    <label for="query">Bạn muốn biết gì về hành trình?</label>
-    <input id="query" name="query" value="{{query or request.form.get('query','')}}" maxlength="1000"
-           autocomplete="off"
-           placeholder="Ví dụ: Đà Nẵng mùa này có mưa không?">
-    <div class="ai-query-hints">
-      <button type="button" onclick="document.getElementById('query').value='Đà Nẵng mùa này có mưa không?'">🌧 Thời tiết Đà Nẵng</button>
-      <button type="button" onclick="document.getElementById('query').value='Đà Nẵng → Hội An → Huế 4 ngày'">🗺 Lịch trình 4 ngày</button>
-      <button type="button" onclick="document.getElementById('query').value='Lăng Khải Định'">📍 Điểm tham quan</button>
+    <label for="query">Anh muốn hỏi hoặc yêu cầu gì?</label>
+    <textarea id="query" name="query" maxlength="50000" rows="6" autocomplete="off"
+      placeholder="Ví dụ: Anh có tour xuyên Việt 20 ngày từ Hà Nội vào TP.HCM...">{{query or request.form.get('query','')}}</textarea>
+    <div class="journey-chatbox-tools">
+      <div class="ai-query-hints">
+        <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 5 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
+        <button type="button" onclick="setJourneyQuery('Nguyễn Huệ')">🏛 Nhân vật lịch sử</button>
+        <button type="button" onclick="setJourneyQuery('Đại Nội Huế')">📍 Điểm đến</button>
+        <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🌧 Tình huống</button>
+      </div>
+      <div class="journey-input-limit"><span>Không giới hạn theo số ngày của tour</span><span id="journey-char-count">0 / 50.000</span></div>
     </div>
-    <button class="btn primary full" type="submit">⌕ &nbsp; Phân tích bằng Hành Trình AI</button>
+    <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
   </form>
 </section>
 
@@ -199,7 +238,7 @@
     {% endif %}
 
     {% if result.get('destination_context') %}
-    <section id="diem-den" class="journey-destination-section">
+    <section id="diem-den" class="journey-detail-module diem-den-module" hidden class="journey-destination-section">
       <div class="eyebrow cyan">📍 ĐIỂM ĐẾN & THÔNG TIN</div>
       <h3>Thông tin điểm đến trong hành trình</h3>
       <p class="section-sub">Dữ liệu điểm đến được tích hợp trực tiếp vào Hành Trình AI, để HDV không phải chuyển sang module khác.</p>
@@ -235,7 +274,7 @@
     </section>
     {% endif %}
 
-    <section id="thoi-tiet" class="journey-weather-section">
+    <section id="thoi-tiet" class="journey-detail-module thoi-tiet-module" hidden class="journey-weather-section">
       <div class="weather-section-head">
         <div>
           <div class="eyebrow cyan">☁ THỜI TIẾT HÀNH TRÌNH</div>
@@ -298,7 +337,7 @@
     </section>
     {% endif %}
 
-    <section id="canh-bao" class="journey-alert-section">
+    <section id="canh-bao" class="journey-detail-module canh-bao-module" hidden class="journey-alert-section">
       <div class="eyebrow cyan">⚠ CẢNH BÁO</div>
       <h3>Cảnh báo theo điểm đến</h3>
       {% set risk_map = result.risk_map if result.risk_map is mapping else {} %}
@@ -320,7 +359,7 @@
       {% endif %}
     </section>
 
-    <section id="lo-trinh" class="journey-route-section">
+    <section id="lo-trinh" class="journey-detail-module lo-trinh-module" hidden class="journey-route-section">
       <div class="eyebrow cyan">⌘ LỘ TRÌNH</div>
       <h3>Lộ trình theo từng ngày</h3>
       {% if result.days %}
@@ -341,7 +380,7 @@
       {% else %}<div class="weather-empty">Chưa có dữ liệu lộ trình.</div>{% endif %}
     </section>
 
-    <section id="du-phong" class="journey-backup-section">
+    <section id="du-phong" class="journey-detail-module du-phong-module" hidden class="journey-backup-section">
       <div class="eyebrow cyan">🛡 DỰ PHÒNG</div>
       <h3>Phương án dự phòng</h3>
       {% if result.plan_b %}
