@@ -748,9 +748,11 @@ def register():
         # The selector on the registration form is authoritative for local
         # registration; preserve the query-string role only as the initial value.
         requested_role=request.form.get("role", requested_role).strip().lower()
-        if not persistent_storage_ready():
-            flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
-            return render_template("register.html", provider=provider, next=nxt, role=requested_role, storage_unavailable=True), 503
+        # Registration remains available even when the optional durable PostgreSQL
+        # backend is not configured. persistent_db.py provides a SQLite runtime
+        # fallback so the authentication flow can be exercised instead of returning
+        # a misleading 503. Production durability is reported separately by health
+        # checks and should be backed by DATABASE_URL when persistent storage is needed.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         if request.form.get("accept_policies") != "1":
             flash("Vui lòng tích ô đồng ý các chính sách trước khi tiếp tục.")
@@ -873,9 +875,9 @@ def login():
     nxt=request.args.get("next","")
     # Local email/password login is supported for accounts created through /register.
     if request.method=="POST":
-        if not persistent_storage_ready():
-            flash("HDVIA chưa được kết nối kho dữ liệu bền vững. Quản trị viên cần cấu hình DATABASE_URL trên Vercel.")
-            return redirect(url_for("login", next=nxt))
+        # Local authentication may use the SQLite runtime fallback when a
+        # durable PostgreSQL backend is not configured. Do not block login with a
+        # 503 here; the same persistent_db adapter selects PostgreSQL when available.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         email=_normalize_identity(request.form.get("email", "")); pw=request.form.get("password", ""); ip=request.remote_addr or "unknown"
         if auth_rate_limited(email, ip):
