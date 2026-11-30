@@ -72,20 +72,11 @@
     </div>
     <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
   </form>
-</section>
 
 {% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
 {% if result and result.get('days') %}
-<section class="analysis-result ai-itinerary-details">
-  <div class="section-head"><h2>▥ KẾT QUẢ PHÂN TÍCH</h2><small>Ngày phân tích: {{result.get('analyzed_at', result.get('generated_at',''))}}</small></div>
-  <nav class="analysis-tabs" aria-label="Các phần phân tích hành trình">
-    <a class="active" href="#tong-quan">🗺 Tổng quan</a>
-    <a href="#diem-den">📍 Điểm đến</a>
-    <a href="#thoi-tiet">☁ Thời tiết</a>
-    <a href="#canh-bao">⚠ Cảnh báo</a>
-    <a href="#lo-trinh">⌘ Lộ trình</a>
-    <a href="#du-phong">🛡 Dự phòng</a>
-  </nav>
+<section class="analysis-result ai-itinerary-details ai-conversation-context">
+  <div class="ai-context-divider"><span>✦ THÔNG TIN HDVIA BỔ SUNG</span><small>{{result.get('analyzed_at', result.get('generated_at',''))}}</small></div>
 
   {% if result.get('mutation',{}).get('changed') %}
   <article class="result-card ai-answer-card">
@@ -225,7 +216,7 @@
     {% endif %}
 
     {% if result.get('destination_context') %}
-    <section id="diem-den" class="journey-detail-module diem-den-module" hidden class="journey-destination-section">
+    <section id="diem-den" class="journey-detail-module diem-den-module" journey-destination-section" hidden>
       <div class="eyebrow cyan">📍 ĐIỂM ĐẾN & THÔNG TIN</div>
       <h3>Thông tin điểm đến trong hành trình</h3>
       <p class="section-sub">Dữ liệu điểm đến được tích hợp trực tiếp vào Hành Trình AI, để HDV không phải chuyển sang module khác.</p>
@@ -261,7 +252,7 @@
     </section>
     {% endif %}
 
-    <section id="thoi-tiet" class="journey-detail-module thoi-tiet-module" hidden class="journey-weather-section">
+    <section id="thoi-tiet" class="journey-detail-module thoi-tiet-module" journey-weather-section" hidden>
       <div class="weather-section-head">
         <div>
           <div class="eyebrow cyan">☁ THỜI TIẾT HÀNH TRÌNH</div>
@@ -324,7 +315,7 @@
     </section>
     {% endif %}
 
-    <section id="canh-bao" class="journey-detail-module canh-bao-module" hidden class="journey-alert-section">
+    <section id="canh-bao" class="journey-detail-module canh-bao-module" journey-alert-section" hidden>
       <div class="eyebrow cyan">⚠ CẢNH BÁO</div>
       <h3>Cảnh báo theo điểm đến</h3>
       {% set risk_map = result.risk_map if result.risk_map is mapping else {} %}
@@ -346,7 +337,7 @@
       {% endif %}
     </section>
 
-    <section id="lo-trinh" class="journey-detail-module lo-trinh-module" hidden class="journey-route-section">
+    <section id="lo-trinh" class="journey-detail-module lo-trinh-module" journey-route-section" hidden>
       <div class="eyebrow cyan">⌘ LỘ TRÌNH</div>
       <h3>Lộ trình theo từng ngày</h3>
       {% if result.days %}
@@ -367,7 +358,7 @@
       {% else %}<div class="weather-empty">Chưa có dữ liệu lộ trình.</div>{% endif %}
     </section>
 
-    <section id="du-phong" class="journey-detail-module du-phong-module" hidden class="journey-backup-section">
+    <section id="du-phong" class="journey-detail-module du-phong-module" journey-backup-section" hidden>
       <div class="eyebrow cyan">🛡 DỰ PHÒNG</div>
       <h3>Phương án dự phòng</h3>
       {% if result.plan_b %}
