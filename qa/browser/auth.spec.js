@@ -35,11 +35,18 @@ test.describe('HDVIA authentication smoke', () => {
     await expect(page.locator('input[name="email"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toBeVisible();
 
+    const role = page.locator('select[name="role"]');
+    await expect(role).toBeVisible();
+    await expect(role.locator('option')).toHaveCount(3);
+    await expect(role.locator('option[value=""]')).toHaveText('Người dùng HDVIA');
+    await expect(role.locator('option[value="guide"]')).toHaveText('Hướng dẫn viên');
+    await expect(role.locator('option[value="partner"]')).toHaveText('Đối tác');
+    await role.selectOption('');
+
     await page.locator('input[name="accept_policies"]').check();
     await page.locator('input[name="name"]').fill(qa.name);
     await page.locator('input[name="email"]').fill(qa.email);
     await page.locator('input[name="password"]').fill(qa.password);
-    await page.locator('select[name="role"]').selectOption('');
     await page.locator('button[type="submit"]').click();
 
     await page.waitForLoadState('domcontentloaded');
