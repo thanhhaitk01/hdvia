@@ -850,20 +850,22 @@ def oauth_callback(provider):
             if not known:
                 flash("Tài khoản chưa tồn tại. Nếu anh muốn tạo tài khoản mới, hãy chọn Đăng ký.")
                 return redirect(url_for("login", next=session.pop("oauth_next", "")))
-        requested_role=session.pop("oauth_requested_role", "") if mode == "register" else ""
+        # Quick OAuth registration always creates/uses a normal USER identity.
+        # HDV/Partner privileges are never granted from the provider button itself;
+        # the user can submit the existing verification form later from the profile.
+        session.pop("oauth_requested_role", None)
+        requested_role=""
         uid=social_login(provider,profile)
-        if requested_role in ("guide", "partner"):
-            account_type = "GUIDE" if requested_role == "guide" else "PARTNER"
-            c=db(); c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='UNVERIFIED',note=excluded.note", (uid,account_type,"UNVERIFIED","")); c.commit(); c.close()
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
         if u:
+            # Existing verified HDV/Partner identities keep their existing role;
+            # a new OAuth account remains USER until a separate verification flow
+            # is approved by an administrator.
             establish_session(u)
         else:
             session["uid"] = uid
             session.permanent = True
         log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
-        if requested_role == "guide": return redirect(url_for("guide_apply"))
-        if requested_role == "partner": return redirect(url_for("partner_apply"))
         return redirect(safe_next(session.pop("oauth_next","")))
     except ValueError as exc:
         flash(str(exc)); return redirect(url_for("login"))
