@@ -1,4 +1,4 @@
-import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib
+import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib, threading
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from functools import wraps
@@ -2283,6 +2283,22 @@ def ai_connect_knowledge_gap():
     if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
     return jsonify(self_update_engine.discover(question, place=str(payload.get("place","")), domain=str(payload.get("domain",""))))
 
+# Vercel-safe runtime initialization: do not open/migrate the database during
+# serverless module import. Cold-start initialization is performed once, on demand,
+# before the first request, preventing FUNCTION_INVOCATION_FAILED during import.
+_runtime_init_lock = threading.Lock()
+_runtime_initialized = False
+
+@app.before_request
+def _ensure_runtime_ready():
+    global _runtime_initialized
+    if _runtime_initialized:
+        return
+    with _runtime_init_lock:
+        if not _runtime_initialized:
+            init_db()
+            _runtime_initialized = True
+
 engine=JourneyIntelligenceEngine()
 conversation_engine=ConversationIntelligenceEngine()
 copilot_engine=CopilotEngine()
@@ -2300,5 +2316,4 @@ agent_tools=ToolRegistry()
 agent_tools.register("journey.summary", lambda journey=None: {"title": (journey or {}).get("title",""), "days": len((journey or {}).get("days",[])), "risk_count": len((journey or {}).get("risks",[]))})
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
 agent_engine=HDVIAAgent(agent_tools)
-init_db()
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")
