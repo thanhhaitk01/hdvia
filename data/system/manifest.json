@@ -1,45 +1,30 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-30T03:56:16Z",
+  "updated_at": "2026-11-29T06:30:33Z",
   "stores": {
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 174479,
-      "record_count": 109
+      "bytes": 82,
+      "record_count": 0
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 21710,
+      "bytes": 68,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
       "exists": true,
-      "bytes": 5670,
-      "record_count": 13
+      "bytes": 47,
+      "record_count": 0
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 1113,
-      "record_count": 0
-    },
-    "data/acquisition/knowledge_change_state.json": {
-      "exists": true,
-      "bytes": 44808,
-      "record_count": 0
-    },
-    "data/acquisition/smart_sync_state.json": {
-      "exists": true,
-      "bytes": 103,
+      "bytes": 111,
       "record_count": 0
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 154,
-      "record_count": 0
-    },
-    "data/destination_media.json": {
-      "exists": true,
-      "bytes": 667,
+      "bytes": 813,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
@@ -69,12 +54,12 @@
     },
     "data/system/workflow_state/self-update.json": {
       "exists": true,
-      "bytes": 306,
+      "bytes": 48,
       "record_count": 0
     },
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
-      "bytes": 320,
+      "bytes": 50,
       "record_count": 0
     },
     "data/tourist_profiles.json": {
@@ -89,13 +74,8 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 396770,
+      "bytes": 505,
       "record_count": 0
-    },
-    "data/warehouse/coordinate_index.json": {
-      "exists": true,
-      "bytes": 57737,
-      "record_count": 142
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
@@ -104,8 +84,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 9763,
-      "record_count": 10
+      "bytes": 141,
+      "record_count": 0
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -129,8 +109,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 3423,
-      "record_count": 1
+      "bytes": 161,
+      "record_count": 0
     }
   }
 }
