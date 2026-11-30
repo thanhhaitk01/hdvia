@@ -890,7 +890,14 @@ def oauth_callback(provider):
             session["uid"] = uid
             session.permanent = True
         log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
-        return redirect(safe_next(session.pop("oauth_next","")))
+        oauth_next = session.pop("oauth_next","")
+        # Registration and login have different safe landing pages:
+        # - OAuth registration must land on the authenticated profile so the
+        #   user can immediately see the newly created USER identity.
+        # - OAuth login keeps the existing safe-next/home behavior.
+        if mode == "register" and not oauth_next:
+            return redirect(url_for("profile"))
+        return redirect(safe_next(oauth_next))
     except ValueError as exc:
         flash(str(exc)); return redirect(url_for("login"))
     except Exception:
