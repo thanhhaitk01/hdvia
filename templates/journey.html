@@ -2,42 +2,28 @@
 {% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
-<div class="journey-ai-modebar"><div><span class="eyebrow">TRUNG TÂM TRÍ TUỆ DU LỊCH</span><strong>Nhập bất cứ điều gì liên quan đến du lịch</strong></div><span class="journey-ai-status">● Hành Trình AI sẵn sàng</span></div>
-<div class="page-hero">
-  <span class="eyebrow">HÀNH TRÌNH AI</span>
-  <h1>HÀNH TRÌNH AI</h1>
-  <p>Nhập địa điểm, điểm tham quan, câu hỏi hoặc cả lịch trình. HDVIA sẽ tự nhận diện yêu cầu và phân tích theo dữ liệu hiện có.</p>
-</div>
+<section class="ai-assistant-shell">
+  <div class="ai-assistant-header">
+    <div>
+      <div class="eyebrow cyan">✦ HƯỚNG DẪN VIÊN AI</div>
+      <h1>Hướng Dẫn Viên AI</h1>
+      <p>Trợ lý du lịch của anh — hỏi về lịch trình, điểm đến, lịch sử, nhân vật, thời tiết, tình huống hoặc bất kỳ vấn đề du lịch nào.</p>
+    </div>
+    <span class="journey-chatbox-badge">50.000 ký tự</span>
+  </div>
 
-<section class="journey-input card ai-query-card journey-chatbox">
-  <div class="journey-chatbox-head"><div><div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div><strong>Trợ lý du lịch của anh</strong><span>Nhập lịch trình, nhân vật, địa danh, lịch sử, thời tiết, tình huống hoặc bất kỳ yêu cầu du lịch nào.</span></div><span class="journey-chatbox-badge">50.000 ký tự</span></div>
-  <form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token}}">
-    <label for="query">Anh muốn hỏi hoặc yêu cầu gì?</label>
-    <textarea id="query" name="query" maxlength="50000" rows="6" autocomplete="off" placeholder="Ví dụ: Anh có tour xuyên Việt 20 ngày từ Hà Nội vào TP.HCM...">{{query or request.form.get('query','')}}</textarea>
-    <div class="journey-chatbox-tools"><div class="ai-query-hints">
-      <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 5 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
-      <button type="button" onclick="setJourneyQuery('Nguyễn Huệ')">🏛 Nhân vật lịch sử</button>
-      <button type="button" onclick="setJourneyQuery('Đại Nội Huế')">📍 Điểm đến</button>
-      <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🌧 Tình huống</button>
-    </div><div class="journey-input-limit"><span>Không giới hạn theo số ngày của tour</span><span id="journey-char-count">0 / 50.000</span></div></div>
-    <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
-  </form>
-</section>
-
-{% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
-{% if result %}
-<section class="analysis-result">
-  {% if result.get('answer') %}
-  <article class="result-card ai-answer-card">
-    <div class="eyebrow cyan">✦ HDVIA HIỂU YÊU CẦU</div>
-    <h3>{{result.get('answer')}}</h3>
-    <p class="ai-intent">Ý định: {{result.get('intent','GENERAL_QA')}} · {{result.get('places',[])|map(attribute='name')|join(' · ') if result.get('places') else ''}}</p>
+  {% if result and result.get('answer') %}
+  <div class="ai-live-answer">
+    <div class="eyebrow cyan">✦ CÂU TRẢ LỜI</div>
+    <div class="ai-live-answer-text">{{result.get('answer')}}</div>
+    <div class="ai-intent">Ý định: {{result.get('intent','GENERAL_QA')}}{% if result.get('places') %} · {{result.get('places',[])|map(attribute='name')|join(' · ')}}{% endif %}</div>
     <div class="ai-confidence">Độ tin cậy: <b>{{result.get('confidence','LOW')}}</b>{% if result.get('sources') %} · Nguồn: {{result.get('sources')|join(' · ')}}{% endif %}</div>
-  </article>
+  </div>
+
   {% if result.get('predicted_questions') %}
-  <article class="result-card ai-followup-card">
+  <div class="ai-followup-inline">
     <div class="eyebrow cyan">✦ CÂU HỎI GỢI Ý</div>
-    <h3>HDVIA dự đoán sếp có thể muốn hỏi tiếp</h3>
+    <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
     <div class="ai-predicted-list">
       {% for suggestion in result.get('predicted_questions',[]) %}
       <form method="post" class="ai-predicted-form">
@@ -47,9 +33,32 @@
       </form>
       {% endfor %}
     </div>
-  </article>
+  </div>
   {% endif %}
   {% endif %}
+
+  {% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
+
+  <form method="post" class="ai-assistant-input">
+    <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+    <label for="query">Anh muốn hỏi hoặc yêu cầu gì?</label>
+    <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập câu hỏi, địa điểm hoặc lịch trình...">{{query or request.form.get('query','')}}</textarea>
+    <div class="journey-chatbox-tools">
+      <div class="ai-query-hints">
+        <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 5 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
+        <button type="button" onclick="setJourneyQuery('Nguyễn Huệ')">🏛 Nhân vật lịch sử</button>
+        <button type="button" onclick="setJourneyQuery('Đại Nội Huế')">📍 Điểm đến</button>
+        <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🌧 Tình huống</button>
+      </div>
+      <div class="journey-input-limit"><span>Không giới hạn theo số ngày của tour</span><span id="journey-char-count">0 / 50.000</span></div>
+    </div>
+    <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
+  </form>
+</section>
+
+{% if journey_error %}<div class="alert danger">{{journey_error}}</div>{% endif %}
+{% if result %}
+<section class="analysis-result">
   <div class="section-head"><h2>▥ KẾT QUẢ PHÂN TÍCH</h2><small>Ngày phân tích: {{result.get('analyzed_at', result.get('generated_at',''))}}</small></div>
   <nav class="analysis-tabs" aria-label="Các phần phân tích hành trình">
     <a class="active" href="#tong-quan">🗺 Tổng quan</a>
