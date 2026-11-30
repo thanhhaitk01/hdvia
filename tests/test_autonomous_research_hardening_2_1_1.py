@@ -1,0 +1,35 @@
+import tempfile
+from pathlib import Path
+from intelligence_orchestrator import IntelligenceOrchestrator
+
+
+def test_single_source_stays_candidate_and_generates_followup():
+    with tempfile.TemporaryDirectory() as td:
+        orch=IntelligenceOrchestrator(Path(td))
+        task={"task_id":"r1","entity_id":"e1","entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
+        cycle={"research":{"tasks":[task]}}
+        fake={"ok":True,"observations":[{"claim_key":"e1|history","entity":"Hội An","question":"Lịch sử Hội An","source":"wikipedia","value":"Thông tin lịch sử","confidence":0.92}]}
+        orch.collector.collect=lambda *a,**k: fake
+        result=orch.execute_research_cycle(cycle,max_tasks=1,source_limit=2)
+        assert result["verified_claims"]==0
+        assert result["candidate_claims"]==1
+        assert result["followup_questions"]>0
+        assert result["next_research_tasks"]>0
+        assert result["promoted_claims"]==0
+
+
+def test_two_independent_agreeing_sources_are_verified_and_promoted():
+    with tempfile.TemporaryDirectory() as td:
+        orch=IntelligenceOrchestrator(Path(td))
+        task={"task_id":"r2","entity_id":"e2","entity":"Hội An","domain":"HISTORY","question":"Di sản Hội An"}
+        cycle={"research":{"tasks":[task]}}
+        fake={"ok":True,"observations":[
+            {"claim_key":"e2|heritage","entity":"Hội An","question":"Di sản Hội An","source":"wikipedia","source_family":"wikimedia","value":"Phố cổ Hội An","confidence":0.92},
+            {"claim_key":"e2|heritage","entity":"Hội An","question":"Di sản Hội An","source":"wikidata","source_family":"official","value":"Phố cổ Hội An","confidence":0.96},
+        ]}
+        orch.collector.collect=lambda *a,**k: fake
+        result=orch.execute_research_cycle(cycle,max_tasks=1,source_limit=3)
+        assert result["verified_claims"]==1
+        assert result["promoted_claims"]==1
+        assert result["next_research_tasks"]==0
+        assert (Path(td)/"data/warehouse/validated_knowledge.jsonl").exists()

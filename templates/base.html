@@ -70,7 +70,7 @@
     <a class="{% if request.path.startswith('/guide/apply') %}active{% endif %}" href="/guide/apply">🪪 <b>Xác minh HDV</b></a>
   </div>
   {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}
-  <div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>
+  <div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/doi-tac">🏢 <b>Duyệt đối tác</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/hoc-hoi-cap-nhat">🧠 <b>AI học hỏi & cập nhật</b></a><a href="/admin/connect">🔌 <b>Kết nối bên ngoài</b></a>{% if user.role == "SUPER_ADMIN" %}<a href="/admin/api-keys">🔑 <b>API Keys</b></a>{% endif %}<a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>
   {% endif %}
   <div class="side-footer">HDVIA © 2026<br><small>Bản thử nghiệm {{version}}</small></div>
 </aside>

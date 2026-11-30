@@ -6,7 +6,7 @@
   <div class="card" style="max-width:620px;margin:60px auto;">
     <div class="login-badge">HDVIA BETA 2.0</div>
     <h1>Đăng ký tài khoản HDVIA</h1>
-    <p>Chỉ cần xác nhận chính sách một lần, sau đó hệ thống sẽ đưa bạn tiếp tục đăng nhập nhanh bằng tài khoản mạng xã hội đã chọn.</p>
+    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Tài khoản được lưu trong kho dữ liệu bền vững khi HDVIA được cấu hình cơ sở dữ liệu production.</p>
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label style="display:flex;gap:10px;align-items:flex-start;margin:24px 0;line-height:1.6;cursor:pointer;">
@@ -20,8 +20,9 @@
           của HDVIA.
         </span>
       </label>
-      <input type="hidden" name="provider" value="{{ provider or '' }}"><input type="hidden" name="next" value="{{ next or '' }}"><button class="btn primary" type="submit">Xác nhận và tiếp tục</button>
+      <div class="form-grid"><div><label>Họ và tên *</label><input name="name" required placeholder="Họ và tên"></div><div><label>Số điện thoại</label><input name="phone" placeholder="Số điện thoại"></div><div><label>Email *</label><input name="email" type="email" required placeholder="Email"></div><div><label>Mật khẩu *</label><input name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value="{{ provider or '' }}"><input type="hidden" name="next" value="{{ next or '' }}"><button class="btn primary" type="submit">Tạo tài khoản</button>
     </form>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;"><a class="btn" href="{{ url_for('oauth_start',provider='google',next=next or '') }}">Đăng ký với Google</a><a class="btn" href="{{ url_for('oauth_start',provider='facebook',next=next or '') }}">Đăng ký với Facebook</a></div>
     <p style="margin-top:18px;font-size:13px;opacity:.8;">
       Việc xác nhận sẽ được hệ thống ghi nhận cùng phiên bản chính sách HDVIA BETA 2.0.
     </p>

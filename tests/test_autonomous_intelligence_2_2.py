@@ -1,0 +1,52 @@
+from pathlib import Path
+from evidence_engine import EvidenceEngine
+from knowledge_promotion_engine import KnowledgePromotionEngine
+from source_independence_engine import SourceIndependenceEngine
+from verification_policy_engine import VerificationPolicyEngine
+from intelligence_orchestrator import IntelligenceOrchestrator
+
+
+def test_same_family_is_not_independent():
+    e=EvidenceEngine()
+    obs=[{"claim_key":"x","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.8},
+         {"claim_key":"x","source":"wikidata","source_family":"wikimedia","value":"A","confidence":.9}]
+    r=e.assess(obs,"HISTORY")
+    assert r["source_families"]==1
+    assert r["status"]!="VERIFIED"
+
+
+def test_two_independent_families_verify():
+    e=EvidenceEngine()
+    obs=[{"claim_key":"x","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.8},
+         {"claim_key":"x","source":"openstreetmap","source_family":"osm","value":"A","confidence":.8}]
+    r=e.assess(obs,"GENERAL")
+    assert r["source_families"]==2
+    assert r["status"]=="VERIFIED"
+
+
+def test_promotion_keeps_full_provenance(tmp_path):
+    p=KnowledgePromotionEngine(tmp_path)
+    e={"status":"VERIFIED","confidence":.91,"evidence_grade":"MULTI_FAMILY","source_family_names":["wikimedia","official"],"selected":{"source":"wikipedia","value":"A"},"evidence":[{"source":"wikipedia","value":"A"},{"source":"official","value":"A"}]}
+    r=p.promote({"entity":"X","question":"Q"},e)
+    assert r["promoted"] and len(r["record"]["sources"])==2
+    assert len(r["record"]["provenance"])==2
+
+
+def test_policy_requires_more_for_history():
+    p=VerificationPolicyEngine()
+    assert p.decide("HISTORY",.9,1,0)["decision"]=="CANDIDATE"
+    assert p.decide("HISTORY",.9,2,0)["decision"]=="VERIFIED"
+
+
+def test_orchestrator_2_2_sync_loop(tmp_path):
+    o=IntelligenceOrchestrator(tmp_path)
+    cycle={"research":{"tasks":[{"task_id":"t1","entity":"Test","question":"Q","domain":"GENERAL"}]}}
+    o.collector.collect=lambda task,limit=5:{"ok":True,"observations":[
+      {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.9},
+      {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"openstreetmap","source_family":"osm","value":"A","confidence":.9}],"sources":[],"skipped_sources":[]}
+    r=o.execute_research_cycle(cycle,max_tasks=1)
+    assert r["version"]=="2.4.1"
+    assert r["verified_claims"]==1
+    assert r["promoted_claims"]==1
+    assert r["knowledge_sync_events"]==2
+    assert r["loop_state"].startswith("RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC")

@@ -2,7 +2,6 @@
 {% block title %}Kho dữ liệu HDVIA – Quản trị{% endblock %}
 {% block content %}
 <div class="page-head"><div><span class="eyebrow">DATA WAREHOUSE</span><h1>Kho dữ liệu HDVIA</h1><p>Nạp, kiểm soát và chuẩn hóa dữ liệu để các module HDVIA có thể sử dụng chung.</p></div></div>
-{% if db_error %}<div class="flash"><div>{{ db_error }} Dữ liệu chuẩn vẫn được hiển thị từ kho tệp.</div></div>{% endif %}
 <div class="warehouse-grid">
   <div class="card warehouse-stats">
     <div><b>{{ counts.destinations }}</b><span>Điểm đến</span></div>
@@ -37,11 +36,11 @@
 const fields={{ schema|tojson }};
 function warehouseFields(){
  const kind=document.getElementById('warehouse-kind').value, box=document.getElementById('warehouse-fields'); box.innerHTML='';
- (fields[kind] && fields[kind].fields || []).forEach(name=>{
+ (fields[kind].fields||[]).forEach(name=>{
    const label=name.replaceAll('_',' '); const wrap=document.createElement('div'); wrap.className='warehouse-field';
    const l=document.createElement('label'); l.textContent=label; wrap.appendChild(l);
    const el=(name==='content'||name==='overview'||name==='history'||name==='culture'||name==='food'||name==='guide_notes')?document.createElement('textarea'):document.createElement('input');
-   el.name=name; el.required=((fields[kind] && fields[kind].required) || []).includes(name); el.placeholder=label; if(el.tagName==='TEXTAREA') el.rows=5; wrap.appendChild(el); box.appendChild(wrap);
+   el.name=name; el.required=(fields[kind].required||[]).includes(name); el.placeholder=label; if(el.tagName==='TEXTAREA') el.rows=5; wrap.appendChild(el); box.appendChild(wrap);
  });
 }
 warehouseFields();

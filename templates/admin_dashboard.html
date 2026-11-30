@@ -1,6 +1,62 @@
-{% extends 'base.html' %}{% block title %}Quản trị hệ thống – HDVIA{% endblock %}{% block content %}
-<div class="admin-hero"><div><span class="eyebrow">SUPER ADMIN · HDVIA CONTROL CENTER</span><h1>Quản trị hệ sinh thái</h1><p>Quản lý người dùng, xác minh vai trò, phân quyền, nội dung và kho dữ liệu trong cùng một trung tâm.</p></div></div>
-<div class="admin-stat-grid">{% for label,value,href,cls in [('Thành viên',stats.users,'/admin/users','cyan'),('HDV chờ duyệt',stats.pending_guides,'/admin/guides','gold'),('Nội dung chờ duyệt',stats.pending_knowledge,'/admin/kinh-nghiem','pink'),('Kho dữ liệu',stats.warehouse,'/admin/kho-du-lieu','blue'),('Đã công bố',stats.published_knowledge,'/admin/kinh-nghiem','green'),('Nhật ký','Audit','/admin/audit','purple')] %}<a class="admin-stat {{cls}}" href="{{href}}"><span>{{label}}</span><strong>{{value}}</strong><small>Mở quản lý →</small></a>{% endfor %}</div>
-<div class="admin-control-grid"><a class="control-card" href="/admin/xac-minh"><b>✓ Xác minh & nhóm người dùng</b><span>Quyết định tài khoản là HDV, lữ hành, vận chuyển, khách sạn, nhà hàng, mua sắm hay khách du lịch.</span></a><a class="control-card" href="/admin/phan-quyen"><b>🔐 Ma trận phân quyền</b><span>Quyết định ai được xem, đánh giá, đăng, duyệt và quản trị.</span></a><a class="control-card" href="/admin/kinh-nghiem"><b>📝 Quản lý nội dung</b><span>Duyệt bài, đặt phạm vi hiển thị và quyết định bài nào được dùng làm nguồn tri thức AI.</span></a><a class="control-card" href="/admin/kho-du-lieu"><b>🗄️ Kho dữ liệu HDVIA</b><span>Quản lý dữ liệu, trạng thái, nguồn và lineage của hệ sinh thái.</span></a></div>
-<div class="admin-principle"><b>Nguyên tắc:</b> thay đổi giao diện không thay đổi luồng dữ liệu, session, Journey AI hay kho dữ liệu hiện hữu.</div>
+{% extends 'base.html' %}
+{% block title %}Trung tâm quản trị HDVIA{% endblock %}
+{% block body_class %}admin-mobile-app{% endblock %}
+{% block content %}
+<div class="admin-mobile-shell">
+  <section class="admin-mobile-top">
+    <div><span class="eyebrow">HDVIA · QUẢN TRỊ</span><h1>Trung tâm điều hành</h1><p>Toàn bộ thao tác quản trị, tối ưu cho điện thoại khi anh đang đi tour.</p></div>
+    <div class="admin-online"><i></i> Hệ thống</div>
+  </section>
+
+  <section class="admin-priority">
+    <div class="priority-head"><div><b>Việc cần xử lý</b><small>Ưu tiên các hồ sơ và nội dung đang chờ</small></div><a href="/admin/audit">Nhật ký →</a></div>
+    <div class="priority-grid">
+      <a href="/admin/xac-minh"><strong>{{stats.pending_verifications}}</strong><span>Xác minh tài khoản</span></a>
+      <a href="/admin/guides"><strong>{{stats.pending_guides}}</strong><span>Hồ sơ HDV</span></a>
+      <a href="/admin/doi-tac"><strong>{{stats.pending_partners}}</strong><span>Hồ sơ đối tác</span></a>
+      <a href="/admin/kinh-nghiem"><strong>{{stats.pending_knowledge}}</strong><span>Bài chờ duyệt</span></a>
+    </div>
+  </section>
+
+  <section class="admin-stat-grid admin-stat-grid-mobile">
+    <a class="admin-stat cyan" href="/admin/users"><span>Thành viên</span><strong>{{stats.users}}</strong><small>{{stats.active_users}} đang hoạt động</small></a>
+    <a class="admin-stat blue" href="/admin/kho-du-lieu"><span>Kho dữ liệu</span><strong>{{stats.warehouse}}</strong><small>Bản ghi</small></a>
+    <a class="admin-stat green" href="/admin/kinh-nghiem"><span>Đã công bố</span><strong>{{stats.published_knowledge}}</strong><small>Nội dung</small></a>
+    <a class="admin-stat purple" href="/admin/audit"><span>Nhật ký</span><strong>{{stats.audit}}</strong><small>Sự kiện</small></a>
+  </section>
+
+  <section class="admin-section"><div class="admin-section-head"><div><b>Thao tác nhanh</b><small>Chạm để mở thẳng chức năng</small></div></div>
+    <div class="admin-action-grid">
+      <a href="/admin/users"><span>👥</span><b>Người dùng</b><small>Tài khoản · trạng thái · quyền</small></a>
+      <a href="/admin/xac-minh"><span>✓</span><b>Xác minh</b><small>Nhóm nghiệp vụ · hồ sơ</small></a>
+      <a href="/admin/guides"><span>🪪</span><b>Duyệt HDV</b><small>Thẻ · hồ sơ · kết quả</small></a>
+      <a href="/admin/doi-tac"><span>🏢</span><b>Đối tác</b><small>Lữ hành · xe · KS · NH · shop</small></a>
+      <a href="/admin/phan-quyen"><span>🔐</span><b>Phân quyền</b><small>Ma trận quyền hệ thống</small></a>
+      <a href="/admin/kinh-nghiem"><span>📝</span><b>Nội dung</b><small>Duyệt · phạm vi · AI</small></a>
+      <a href="/admin/kho-du-lieu"><span>🗄️</span><b>Kho dữ liệu</b><small>Nạp · kiểm soát · xuất</small></a>
+      <a href="/admin/hoc-hoi-cap-nhat"><span>🧠</span><b>AI học hỏi</b><small>Workflow · candidate · manifest</small></a>
+      <a href="/admin/connect"><span>🔌</span><b>Kết nối</b><small>API · connector · nguồn</small></a>
+      {% if user.role == 'SUPER_ADMIN' %}<a href="/admin/api-keys"><span>🔑</span><b>API Keys</b><small>Chỉ Super Admin</small></a>{% endif %}
+      <a href="/admin/kho-du-lieu-8"><span>🧩</span><b>8 kho dữ liệu</b><small>Data Core</small></a>
+      <a href="/admin/audit"><span>📋</span><b>Nhật ký</b><small>Toàn bộ hoạt động quản trị</small></a>
+    </div>
+  </section>
+
+  <section class="admin-section admin-danger-zone">
+    <div class="admin-section-head"><div><b>Kiểm soát hệ thống</b><small>Các thao tác nhạy cảm vẫn yêu cầu quyền server</small></div></div>
+    <div class="admin-system-grid">
+      <div><b>Phiên quản trị</b><span>{{ 'SUPER ADMIN' if user.role=='SUPER_ADMIN' else 'ADMIN' }}</span></div>
+      <div><b>Quản lý tài khoản</b><span>Xoá · khoá · đổi vai trò</span></div>
+      <div><b>Dữ liệu</b><span>Ứng viên → xác thực → công bố</span></div>
+      <div><b>AI</b><span>Học hỏi · cập nhật · kiểm tra</span></div>
+    </div>
+  </section>
+</div>
+<nav class="admin-bottom-nav" aria-label="Điều hướng quản trị">
+  <a class="active" href="/admin">⌂<span>Tổng quan</span></a>
+  <a href="/admin/users">👥<span>Người dùng</span></a>
+  <a href="/admin/xac-minh">✓<span>Xác minh</span></a>
+  <a href="/admin/kho-du-lieu">🗄️<span>Dữ liệu</span></a>
+  <a href="/admin/audit">📋<span>Nhật ký</span></a>
+</nav>
 {% endblock %}

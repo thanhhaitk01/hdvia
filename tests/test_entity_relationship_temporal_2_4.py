@@ -1,0 +1,25 @@
+from entity_context_engine import EntityContextEngine
+from relationship_intelligence_engine import RelationshipIntelligenceEngine
+from temporal_entity_engine import TemporalEntityEngine
+from journey_intelligence_2_4 import JourneyIntelligence24
+
+def test_ba_na_context_and_ambiguity():
+    e=EntityContextEngine().classify("Bà Nà","Hôm nay Bà Nà có mưa không?")
+    assert "LIVE_WEATHER" in e["context"]
+    assert e["ambiguity"]["is_ambiguous"]
+
+def test_relationship_cable_car_and_tourism():
+    r=RelationshipIntelligenceEngine().infer([
+        {"entity":"Cáp treo Bà Nà","entity_type":"CABLE_CAR"},
+        {"entity":"Khu du lịch Bà Nà","entity_type":"TOURISM_COMPLEX"},
+    ])
+    assert r["edges"][0]["relation"]=="serves_access_to"
+
+def test_temporal_da_nang_and_hue():
+    e=TemporalEntityEngine().analyze("Đà Nẵng","Đà Nẵng bây giờ và trước kia có khác không?")
+    h=TemporalEntityEngine().analyze("Huế","Huế trước đây và bây giờ có khác không?")
+    assert len(e["timeline"])>=2 and len(h["timeline"])>=2
+
+def test_journey_scoring():
+    r=JourneyIntelligence24().plan("Nghệ An","Hà Nội",2,[{"name":"A","historical_relevance":1,"route_fit":1,"visitability":1,"weather_score":1,"status_score":1}])
+    assert r["ranked_stops"][0]["journey_score"]==1.0

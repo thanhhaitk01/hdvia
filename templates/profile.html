@@ -15,6 +15,6 @@
 <a href="#"><span>▱</span><div><b>Quyền truy cập</b><small>Vai trò, phạm vi sử dụng và các chức năng được phép.</small></div>›</a>
 <a href="/account/connections"><span>🔗</span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
 </div>
-<a class="logout-big" href="/logout">↪ &nbsp; Đăng xuất</a>
+<a class="logout-big" href="/logout">↪ &nbsp; Đăng xuất</a><form method="post" action="/account/delete" style="margin-top:12px;" onsubmit="return confirm('Xoá tài khoản HDVIA? Bạn có thể đăng ký lại bằng email/số điện thoại này nếu tài khoản không bị cấm vĩnh viễn.')"><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="btn" type="submit">Xoá tài khoản của tôi</button></form>
 </section>
 {% endblock %}
