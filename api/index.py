@@ -1,4 +1,4 @@
-"""Vercel entrypoint for HDVIA BETA 2.4.1."""
+"""Vercel entrypoint for HDVIA BETA 2.0.
 
 Keeps the application source in the project root while exposing a stable
 serverless Python Function entrypoint for Vercel.
