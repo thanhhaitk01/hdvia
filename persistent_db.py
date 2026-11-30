@@ -49,9 +49,21 @@ class PersistentConnection:
     def execute(self, sql, params=()):
         sql2=self._sql(sql)
         cur=self.raw.cursor()
-        # PostgreSQL needs RETURNING id for the handful of inserts that use
-        # SQLite lastrowid semantics.
-        needs_id=(self.backend=='postgres' and re.match(r'\s*INSERT\s+INTO\s+\w+\s*\(',sql2,re.I) and 'RETURNING' not in sql2.upper())
+        # PostgreSQL needs RETURNING id only for INSERTs into tables that
+        # actually expose an ``id`` column. Some HDVIA tables intentionally
+        # use a different primary key (for example user_identity_profiles
+        # uses user_id), so blindly appending RETURNING id crashes the whole
+        # Vercel function during init_db().
+        needs_id=False
+        if self.backend=='postgres' and re.match(r'\s*INSERT\s+INTO\s+\w+\s*\(',sql2,re.I) and 'RETURNING' not in sql2.upper():
+            m_table=re.match(r'\s*INSERT\s+INTO\s+(\w+)\s*\(',sql2,re.I)
+            table=m_table.group(1) if m_table else ''
+            if table:
+                meta=self.raw.execute(
+                    "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=%s AND column_name='id' LIMIT 1",
+                    (table,)
+                ).fetchone()
+                needs_id=bool(meta)
         if needs_id:
             sql2 += ' RETURNING id'
         cur.execute(sql2, params)
