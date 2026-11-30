@@ -391,3 +391,46 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   .ai-assistant-input textarea{min-height:92px}
   .journey-input-limit{justify-content:space-between}
 }
+
+/* HDVIA Beta 2.4.2.3 — Hướng Dẫn Viên AI kiểu hội thoại */
+.ai-assistant-shell{max-width:920px;margin:24px auto 28px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.ai-assistant-header{padding:24px 24px 18px;border:1px solid rgba(53,220,255,.38);border-radius:24px;background:linear-gradient(145deg,rgba(5,38,62,.94),rgba(3,25,43,.92))}
+.ai-assistant-header h1{font-size:30px;margin:6px 0 8px}
+.ai-assistant-header p{max-width:820px}
+.ai-live-answer{margin-top:16px;padding:22px 24px;border:1px solid rgba(53,220,255,.32);border-radius:22px;background:rgba(3,29,48,.88)}
+.ai-live-answer-text{font-size:18px;line-height:1.65;font-weight:500;white-space:pre-wrap}
+.ai-live-answer-text:first-letter{font-weight:700}
+.ai-knowledge-results{margin-top:18px;display:grid;gap:14px}
+.ai-knowledge-item{padding:17px;border:1px solid rgba(53,220,255,.22);border-radius:18px;background:rgba(2,19,32,.62)}
+.ai-knowledge-item-title{font-size:17px;font-weight:800;color:#f4fbff}
+.ai-knowledge-region{display:block;margin-top:3px;font-size:11px;color:#86adbd}
+.ai-knowledge-item p{margin:10px 0;font-size:14px;line-height:1.6}
+.ai-knowledge-item>div:not(.ai-knowledge-image-wrap){margin-top:7px;font-size:13px;line-height:1.5;color:#c8e0ea}
+.ai-knowledge-item b{color:#72e8ff}
+.ai-knowledge-image-wrap{margin-top:13px;overflow:hidden;border-radius:15px;min-height:0}
+.ai-knowledge-image-wrap img{display:block;width:100%;max-height:300px;object-fit:cover}
+.ai-followup-inline{margin-top:14px;padding:18px 20px;border:0;border-radius:20px;background:transparent}
+.ai-followup-inline .eyebrow{margin-bottom:7px}
+.ai-followup-title{font-size:14px;margin-bottom:10px}
+.ai-predicted-list{display:grid;gap:9px}
+.ai-predicted-question{transition:.15s}
+.ai-predicted-question:hover{transform:translateY(-1px)}
+.ai-assistant-input{margin-top:3px;padding:18px 20px 22px;border:1px solid rgba(53,220,255,.34);border-radius:22px;background:linear-gradient(145deg,rgba(5,35,57,.94),rgba(2,22,38,.94))}
+.ai-assistant-input textarea{min-height:78px;max-height:520px;padding:16px 17px;border-radius:17px}
+.ai-assistant-input label{display:block;margin-bottom:8px}
+.ai-query-hints{display:flex;flex-wrap:wrap;gap:8px}
+.ai-query-hints button{border:1px solid rgba(53,220,255,.25);border-radius:999px;padding:8px 12px;background:rgba(4,30,49,.65);color:#bfe4ef}
+.ai-query-hints button:hover{border-color:rgba(53,220,255,.7);color:#fff}
+.ai-assistant-input .journey-chatbox-tools{margin-top:9px}
+.ai-assistant-input .journey-chat-submit{margin-top:12px}
+.ai-itinerary-details{max-width:920px;margin:0 auto 30px}
+.ai-itinerary-details>.section-head h2{font-size:18px}
+@media(max-width:760px){
+  .ai-assistant-shell{margin:15px 0 22px}
+  .ai-assistant-header{padding:19px 18px 16px;border-radius:20px}
+  .ai-assistant-header h1{font-size:26px}
+  .ai-live-answer{padding:18px;border-radius:19px}
+  .ai-live-answer-text{font-size:17px}
+  .ai-assistant-input{padding:16px;border-radius:19px}
+  .ai-knowledge-item{padding:15px}
+}
