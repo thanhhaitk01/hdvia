@@ -16,7 +16,39 @@
       "score": 0.62,
       "priority": "NORMAL",
       "version": "1.0"
+    },
+    {
+      "task_type": "KNOWLEDGE_REFRESH",
+      "knowledge_key": "smart:Tháp Bà Ponagar",
+      "reason": "MATERIAL_CHANGE",
+      "domain": "DESTINATION",
+      "freshness_need": 0.9,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.8,
+      "gap_severity": 0.5,
+      "score": 0.62,
+      "priority": "NORMAL",
+      "version": "1.0"
+    },
+    {
+      "task_type": "KNOWLEDGE_REFRESH",
+      "knowledge_key": "smart:Tháp Bà Ponagar",
+      "reason": "MATERIAL_CHANGE",
+      "domain": "DESTINATION",
+      "freshness_need": 0.9,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.8,
+      "gap_severity": 0.5,
+      "score": 0.62,
+      "priority": "NORMAL",
+      "version": "1.0"
     }
   ],
-  "updated_at": "2026-11-30T15:04:09Z"
+  "updated_at": "2026-11-30T15:23:14Z"
 }
