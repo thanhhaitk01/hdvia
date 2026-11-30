@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Thông báo – HDVIA{% endblock %}
+{% block content %}
+<section class="profile-page"><div class="page-hero"><span class="eyebrow">TRUNG TÂM THÔNG BÁO</span><h1>Thông báo</h1><p>HDVIA lưu kết quả xét duyệt và các cập nhật quan trọng tại đây để bạn không bỏ sót.</p></div>
+<div class="card">
+{% if rows %}
+{% for n in rows %}<article style="padding:18px 0;border-bottom:1px solid rgba(120,150,180,.18);{% if not n.is_read %}background:rgba(22,135,229,.05);{% endif %}"><div style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow">{{n.category}}</span><h3 style="margin:5px 0">{{n.title}}</h3><p style="margin:0;line-height:1.6">{{n.message}}</p></div><small>{{n.created_at}}</small></div><a class="btn" style="margin-top:12px" href="{{n.link}}">Xem hồ sơ</a></article>{% endfor %}
+{% else %}<p>Hiện chưa có thông báo mới.</p>{% endif %}
+</div></section>
+{% endblock %}

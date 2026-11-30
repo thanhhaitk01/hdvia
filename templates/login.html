@@ -5,7 +5,7 @@
 <section class="login-screen">
   <div class="login-bg-scene" aria-hidden="true"></div>
   <div class="login-shell">
-    <div class="login-badge">HDVIA BETA 2.0 - Việt Nam</div>
+    <div class="login-badge">HDVIA BETA 2.4.2 - Việt Nam</div>
     <h1>Đăng nhập / <span>Đăng ký</span></h1>
     <p class="login-intro">Truy cập HDVIA để lập hành trình, tra cứu điểm đến, khai thác kho kinh nghiệm<br class="desktop-only"> và quản lý tài khoản HDV.</p>
 
@@ -42,8 +42,8 @@
 
         <div class="login-divider"><span>Hoặc đăng nhập nhanh với</span></div>
         <div class="social-login">
-          <a class="social-google" href="{{ url_for('oauth_start', provider='google', next=next or '') }}"><span class="google-g">G</span><b>Tiếp tục với Google</b></a>
-          <a class="social-facebook" href="{{ url_for('oauth_start', provider='facebook', next=next or '') }}"><span class="facebook-f">f</span><b>Tiếp tục với Facebook</b></a>
+          <a class="social-google" href="{{ url_for('oauth_start', provider='google', next=next or '', mode='login') }}"><span class="google-g">G</span><b>Tiếp tục với Google</b></a>
+          <a class="social-facebook" href="{{ url_for('oauth_start', provider='facebook', next=next or '', mode='login') }}"><span class="facebook-f">f</span><b>Tiếp tục với Facebook</b></a>
         </div>
 
         <div class="register-divider"><span>Bạn chưa có tài khoản?</span></div>

@@ -46,7 +46,7 @@
       {% if user %}<a href="/cong-dong">🤝 Cộng đồng / Đối tác</a>{% endif %}
       <a href="/profile">👤 Tài khoản & xác minh</a>
       {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">🛡️ Quản trị</a>{% endif %}
-      {% if user %}<a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
+      {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
     </div>
   </details>
 </header>

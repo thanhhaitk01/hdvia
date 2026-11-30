@@ -4,14 +4,20 @@
 <section class="profile-page">
 <div class="page-hero profile-hero"><span class="eyebrow">TÀI KHOẢN & XÁC MINH</span><h1>Quản lý tài khoản HDVIA</h1><p>Hồ sơ, xác minh HDV, quyền truy cập và kết nối tài khoản.<br>Duy trì một phiên đăng nhập duy nhất cho toàn bộ HDVIA.</p></div>
 <div class="profile-card card"><div class="profile-avatar">{{(u.name or 'H')[:1]|upper}}</div><div class="profile-main"><h2>{{u.name}}</h2>
-{% if u.role=='GUIDE' %}<span class="role-pill">🎫 Hướng dẫn viên du lịch (HDV) · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đã được duyệt</span><span>🏅 Cấp: HDV chính thức</span></div>
-{% elif u.role=='PARTNER' %}<span class="role-pill">🤝 Đối tác HDVIA · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đối tác đã được duyệt</span><span>🏅 Quyền đối tác đang hoạt động</span></div>
-{% else %}<span class="role-pill">👤 Người dùng HDVIA</span><div class="profile-badges"><span>○ Chưa được xác minh nghiệp vụ</span><span>Đăng ký HDV/Đối tác sẽ chờ quản trị viên duyệt<br><a class='btn' href='/guide/apply'>Đăng ký HDV</a> <a class='btn' href='/partner/apply'>Đăng ký Đối tác</a></span></div>{% endif %}
+{% set at = identity.account_type if identity else 'TRAVELER' %}{% set vs = identity.verification_status if identity else 'UNVERIFIED' %}
+{% if u.role=='GUIDE' and vs=='VERIFIED' %}<span class="role-pill">🎫 Hướng dẫn viên du lịch (HDV) · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đã được duyệt</span><span>🏅 Cấp: HDV chính thức</span></div>
+{% elif u.role=='PARTNER' and vs=='VERIFIED' %}<span class="role-pill">🤝 Đối tác HDVIA · Đã xác minh</span><div class="profile-badges"><span>✓ Hồ sơ đối tác đã được duyệt</span><span>🏅 Quyền đối tác đang hoạt động</span></div>
+{% elif at=='GUIDE' and vs=='PENDING' %}<span class="role-pill">🎫 Hồ sơ HDV · Đang chờ duyệt</span><div class="profile-badges"><span>🕐 Quản trị viên đang kiểm tra hồ sơ HDV</span><span>Quyền HDV chưa được kích hoạt.</span></div>
+{% elif at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' %}<span class="role-pill">🤝 Hồ sơ Đối tác · Đang chờ duyệt</span><div class="profile-badges"><span>🕐 Đang chờ quản trị viên xác minh</span><span>Loại đối tác: {{at}}</span></div>
+{% elif vs in ['REJECTED','SUSPENDED'] %}<span class="role-pill">⚠️ Hồ sơ nghiệp vụ · {{vs}}</span><div class="profile-badges"><span>Quyền nghiệp vụ chưa được kích hoạt.</span><span>Ghi chú: {{identity.note if identity and identity.note else 'Chưa có ghi chú.'}}</span></div>
+{% else %}<span class="role-pill">👤 Người dùng HDVIA</span><div class="profile-badges"><span>○ Chưa xác minh nghiệp vụ</span><span>Đăng ký HDV hoặc Đối tác khi sẵn sàng.</span></div>{% endif %}
 </div></div>
+<div class="card" style="margin-top:16px;border-left:4px solid #1687e5"><div style="display:flex;justify-content:space-between;gap:16px;align-items:center"><div><h3 style="margin:0">🔔 Thông báo HDVIA</h3><p style="margin:6px 0 0">Các kết quả duyệt hồ sơ và cập nhật quan trọng của tài khoản.</p></div><a class="btn" href="/thong-bao">Xem thông báo{% if notification_unread %} ({{notification_unread}}){% endif %}</a></div></div>
 <div class="session-card"><div class="session-icon">∞</div><div><h3>Phiên đăng nhập thống nhất HDVIA</h3><p>Đăng nhập 1 lần – sử dụng tất cả các module.</p><div class="session-links"><a href="/">⌂ Trang chủ</a><a href="/journey">📍 Hành trình</a><a href="/destinations">🏛 Điểm đến</a><a href="/kinh-nghiem">📖 Kinh nghiệm</a></div></div><span class="status">● Đang hoạt động</span></div>
 <div class="account-list">
 <a href="#"><span>👤</span><div><b>Hồ sơ cá nhân</b><small>Thông tin cá nhân, liên hệ, thẻ HDV, kinh nghiệm.</small></div>›</a>
-<a href="/guide/apply"><span class="green-icon">✓</span><div><b>Đăng ký / xác minh HDV</b><small>Hồ sơ HDV chỉ có hiệu lực sau khi quản trị viên kiểm tra và duyệt.</small></div><em>{{ 'Đã duyệt' if u.role=='GUIDE' else 'Chờ duyệt' }}</em>›</a>
+<a href="/guide/apply"><span class="green-icon">✓</span><div><b>Đăng ký / xác minh HDV</b><small>Hồ sơ HDV chỉ có hiệu lực sau khi quản trị viên kiểm tra và duyệt.</small></div><em>{{ 'Đã duyệt' if at=='GUIDE' and vs=='VERIFIED' else ('Đang chờ' if at=='GUIDE' and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
+<a href="/partner/apply"><span>🤝</span><div><b>Đăng ký / xác minh Đối tác</b><small>Chọn loại đối tác và gửi hồ sơ để quản trị viên xác minh.</small></div><em>{{ 'Đã duyệt' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='VERIFIED' else ('Đang chờ' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
 <a href="#"><span>▱</span><div><b>Quyền truy cập</b><small>Vai trò, phạm vi sử dụng và các chức năng được phép.</small></div>›</a>
 <a href="/account/connections"><span>🔗</span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
 </div>
