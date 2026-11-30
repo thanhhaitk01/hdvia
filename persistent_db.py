@@ -49,9 +49,23 @@ class PersistentConnection:
     def execute(self, sql, params=()):
         sql2=self._sql(sql)
         cur=self.raw.cursor()
-        # PostgreSQL needs RETURNING id for the handful of inserts that use
-        # SQLite lastrowid semantics.
-        needs_id=(self.backend=='postgres' and re.match(r'\s*INSERT\s+INTO\s+\w+\s*\(',sql2,re.I) and 'RETURNING' not in sql2.upper())
+        # PostgreSQL needs RETURNING id only for tables whose primary key is
+        # the conventional auto-generated id. Identity/profile tables use
+        # another primary key (for example user_id), so RETURNING id would fail.
+        id_tables = {
+            'users', 'account_tombstones', 'account_events', 'social_accounts',
+            'guide_applications', 'partner_applications', 'audit_logs',
+            'notifications', 'journeys', 'journey_feedback', 'knowledge_posts',
+            'warehouse_records', 'knowledge_update_jobs', 'knowledge_candidates',
+            'weather_watch_points', 'api_keys', 'auth_attempts'
+        }
+        insert_match = re.match(r'\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(', sql2, re.I)
+        table_name = insert_match.group(1).lower() if insert_match else ''
+        needs_id = (
+            self.backend == 'postgres'
+            and table_name in id_tables
+            and 'RETURNING' not in sql2.upper()
+        )
         if needs_id:
             sql2 += ' RETURNING id'
         cur.execute(sql2, params)
