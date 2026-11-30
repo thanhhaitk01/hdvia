@@ -434,3 +434,46 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   .ai-assistant-input{padding:16px;border-radius:19px}
   .ai-knowledge-item{padding:15px}
 }
+
+
+/* HDVIA Beta 2.4.2.4 — One-frame dynamic conversation presentation */
+.ai-assistant-shell{max-width:920px;margin:18px auto 32px;padding:20px;border:1px solid rgba(53,220,255,.42);border-radius:26px;background:linear-gradient(145deg,rgba(5,38,62,.94),rgba(2,22,38,.95));box-shadow:0 18px 55px rgba(0,0,0,.16),0 0 30px rgba(20,210,255,.08)}
+.ai-assistant-header{border:0;background:transparent;padding:4px 4px 10px}
+.ai-live-answer{margin-top:10px;border:0;border-top:1px solid rgba(53,220,255,.20);border-radius:0;background:transparent;padding:20px 4px 12px}
+.ai-live-answer .ai-intent,.ai-live-answer .ai-confidence{display:none}
+.ai-knowledge-item{border:0;border-top:1px solid rgba(53,220,255,.16);border-radius:0;background:transparent;padding:18px 0 4px}
+.ai-followup-inline{margin-top:4px;padding:18px 4px 12px;border:0;border-top:1px solid rgba(53,220,255,.20);border-radius:0;background:transparent}
+.ai-assistant-input{margin-top:4px;padding:20px 4px 4px;border:0;border-top:1px solid rgba(53,220,255,.20);border-radius:0;background:transparent}
+.ai-itinerary-details{max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.ai-itinerary-details .ai-context-divider{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:14px 4px 8px;padding-top:14px;border-top:1px solid rgba(53,220,255,.20);color:#72e8ff;font-size:11px;font-weight:900;letter-spacing:.12em}
+.ai-itinerary-details .ai-context-divider small{color:#7895a7;font-size:9px;font-weight:600;letter-spacing:0}
+.ai-itinerary-details .journey-overview-card,
+.ai-itinerary-details .journey-integrated-section,
+.ai-itinerary-details .journey-live-section,
+.ai-itinerary-details .journey-detail-module,
+.ai-itinerary-details .result-card{
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.ai-itinerary-details .journey-overview-card{padding:12px 4px 4px}
+.ai-itinerary-details .journey-integrated-section{padding:14px 4px 0}
+.ai-itinerary-details .journey-live-section{padding:14px 4px 0}
+.ai-itinerary-details .result-card{padding:14px 4px;border-top:1px solid rgba(53,220,255,.14)}
+.ai-itinerary-details .journey-place-intel{border-top:1px solid rgba(53,220,255,.13);padding:18px 0}
+.ai-itinerary-details .journey-day-intel{border-top:1px solid rgba(53,220,255,.13);padding:16px 0}
+.ai-itinerary-details .journey-day-intel:first-child{border-top:0}
+.ai-itinerary-details .journey-place-visual{border-radius:16px}
+.ai-itinerary-details .journey-fact-grid,
+.ai-itinerary-details .journey-live-strip,
+.ai-itinerary-details .journey-brain-strip,
+.ai-itinerary-details .journey-knowledge-pulse{border-radius:14px}
+@media(max-width:760px){
+  .ai-assistant-shell{margin:12px 0 24px;padding:16px;border-radius:22px}
+  .ai-assistant-header{padding:2px 2px 8px}
+  .ai-live-answer{padding:17px 2px 10px}
+  .ai-followup-inline{padding:16px 2px 10px}
+  .ai-assistant-input{padding:17px 2px 2px}
+  .ai-itinerary-details .ai-context-divider{margin-left:2px;margin-right:2px}
+  .ai-itinerary-details .journey-overview-card,
+  .ai-itinerary-details .journey-integrated-section,
+  .ai-itinerary-details .journey-live-section{padding-left:2px;padding-right:2px}
+}
