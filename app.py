@@ -228,7 +228,12 @@ def init_db():
         "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
         "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
     }
-    for uid, role in c.execute("SELECT id,role FROM users").fetchall():
+    for _user_row in c.execute("SELECT id,role FROM users").fetchall():
+        # PostgreSQL rows are mapping-like; unpacking a dict yields column names
+        # ("id", "role") instead of the actual values. Read by column name so
+        # user_identity_profiles.user_id receives the real numeric user id.
+        uid = _user_row["id"]
+        role = _user_row["role"]
         at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
         c.execute("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", (uid, at, vs))
     matrix = {
