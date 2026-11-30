@@ -1,0 +1,45 @@
+name: HDVIA Browser QA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        working-directory: qa/browser
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: qa/browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run HDVIA browser QA
+        working-directory: qa/browser
+        env:
+          HDVIA_BASE_URL: https://hdvia.vn
+        run: npx playwright test
+
+      - name: Upload Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-browser-qa-report
+          path: qa/browser/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
