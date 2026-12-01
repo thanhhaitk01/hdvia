@@ -1,0 +1,48 @@
+/* HDVIA — approved PC-wide background
+   Uses the existing repository PC background asset matching the approved artwork.
+   Mobile background remains controlled by hdvia-mobile-background.css.
+*/
+@media (min-width: 801px){
+  html, body{
+    background-color:#06263b !important;
+  }
+
+  body{
+    background-image:url("/static/backgrounds/hdvia-fixed-background.jpg") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:fixed !important;
+  }
+
+  /* Let the approved PC background remain visible behind page content. */
+  .app-shell,
+  .workspace,
+  .page{
+    background:transparent !important;
+  }
+
+  /* Keep readable navigation/sidebar surfaces while preserving the image. */
+  .topbar,
+  .sidebar{
+    background-color:rgba(2,22,38,.78) !important;
+    backdrop-filter:blur(10px);
+  }
+
+  /* Page-specific full-bleed backgrounds must not replace the global PC artwork. */
+  .auth-page,
+  .admin-page,
+  .admin-mobile-shell{
+    background-image:none !important;
+    background-color:transparent !important;
+  }
+
+  /* Cards/panels stay translucent instead of becoming opaque blocks. */
+  .card,
+  .panel,
+  .home-panel,
+  .auth-card,
+  .profile-card{
+    background-color:rgba(255,255,255,.78);
+  }
+}
