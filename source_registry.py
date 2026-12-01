@@ -54,6 +54,7 @@ DOMAIN_MAP = {
     "MEDIA": {"image","image_reference"},
     "GUIDE": {"knowledge","tourism","editorial"},
     "CURRENT": {"tourism","official_event","official_open_data","weather","editorial"},
+    "ENTITY_DISCOVERY": {"entity","history","culture","knowledge"},
 }
 
 def get_source(source_id: str) -> dict:
