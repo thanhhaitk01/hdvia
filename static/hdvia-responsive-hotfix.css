@@ -1,0 +1,287 @@
+/* HDVIA FINAL RESPONSIVE UI HOTFIX — 2026-12-01
+   Shared visual corrections for PC + mobile.
+   Does not replace approved backgrounds or modules.
+*/
+:root{
+  --hdvia-cyan:#22d7f4;
+  --hdvia-border:rgba(63,184,229,.42);
+}
+
+/* Shared page geometry */
+html{overflow-x:hidden}
+body{overflow-x:hidden}
+.app-shell{width:100%;overflow-x:clip}
+.page{overflow:visible}
+
+/* PC header: keep the navigation readable and non-overlapping */
+@media(min-width:801px){
+  .topbar{
+    display:grid;
+    grid-template-columns:minmax(160px,220px) minmax(0,1fr) auto;
+    align-items:center;
+    gap:16px;
+  }
+  .brand{min-width:0;width:auto}
+  .brand img{max-width:150px}
+  .topnav{
+    min-width:0;
+    justify-content:center;
+  }
+  .top-login{max-width:260px}
+}
+
+/* Mobile header */
+@media(max-width:800px){
+  .topbar{
+    position:sticky;
+    top:0;
+    min-height:64px;
+    height:auto;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand menu";
+    align-items:center;
+    gap:8px;
+    padding:7px 14px;
+    background:rgba(2,17,28,.94);
+    backdrop-filter:blur(16px);
+  }
+  .brand{
+    grid-area:brand;
+    min-width:0!important;
+    width:auto!important;
+    display:flex;
+    align-items:center;
+    gap:7px;
+  }
+  .brand img{
+    width:112px!important;
+    height:46px!important;
+    max-width:100%;
+    flex:0 0 auto;
+  }
+  .brand .hdvia-brand-version,
+  .brand span{
+    max-width:88px;
+    font-size:8px;
+    line-height:1.1;
+    overflow:hidden;
+  }
+
+  /* Hide desktop nav and desktop account pill on narrow screens.
+     Mobile navigation is the single source of truth. */
+  .topbar .topnav,
+  .topbar .top-login{display:none!important}
+
+  .mobile-home{
+    display:flex!important;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    padding:8px 10px;
+    border:1px solid rgba(34,215,244,.55);
+    border-radius:999px;
+    color:#eafaff;
+    font-weight:900;
+    font-size:12px;
+    white-space:nowrap;
+  }
+  .mobile-home span{display:inline!important}
+
+  .mobile-menu{
+    grid-area:menu;
+    display:block!important;
+    position:relative;
+    z-index:100;
+  }
+  .mobile-menu summary{
+    list-style:none;
+    width:40px;
+    height:40px;
+    display:grid;
+    place-items:center;
+    color:var(--hdvia-cyan);
+    border:0;
+    cursor:pointer;
+    font-size:25px;
+  }
+  .mobile-menu summary::-webkit-details-marker{display:none}
+  .mobile-menu-panel{
+    position:absolute;
+    right:0;
+    top:46px;
+    width:min(82vw,310px);
+    padding:8px;
+    border:1px solid rgba(34,215,244,.42);
+    border-radius:16px;
+    background:rgba(2,22,35,.98);
+    box-shadow:0 18px 50px rgba(0,0,0,.4);
+    backdrop-filter:blur(18px);
+  }
+  .mobile-menu-panel a{
+    display:block;
+    padding:12px 13px;
+    border-radius:10px;
+    color:#dceef5;
+    font-size:13px;
+  }
+  .mobile-menu-panel a:hover,
+  .mobile-menu-panel a:focus{background:rgba(18,110,145,.25);color:#fff}
+
+  .page{
+    padding:0 14px calc(28px + env(safe-area-inset-bottom));
+    min-height:calc(100vh - 64px);
+  }
+  .site-footer{padding-bottom:90px}
+
+  /* Never let a page title start underneath the sticky header. */
+  .page-head,
+  .page-hero,
+  .admin-mobile-top{
+    margin-top:0!important;
+  }
+  .page-head{padding-top:24px}
+  .page-hero{padding-top:30px}
+
+  /* Generic responsive cards */
+  .card,.home-panel,.journey-input,.auth-card,.profile-card{
+    max-width:100%;
+  }
+  .grid2,
+  .summary-grid,
+  .info-grid,
+  .featured-dest,
+  .weather-cards{
+    grid-template-columns:1fr!important;
+  }
+}
+
+/* ADMIN mobile control center */
+.admin-mobile-shell{
+  width:100%;
+  max-width:1200px;
+  margin:0 auto;
+  padding:0 0 calc(96px + env(safe-area-inset-bottom));
+}
+.admin-mobile-top{
+  width:100%;
+  min-width:0;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:28px 4px 20px;
+}
+.admin-mobile-top>div:first-child{min-width:0;flex:1}
+.admin-mobile-top h1{
+  margin:7px 0 8px;
+  line-height:1.08;
+  overflow-wrap:anywhere;
+}
+.admin-mobile-top p{
+  margin:0;
+  line-height:1.5;
+}
+.admin-online{flex:0 0 auto}
+
+.admin-priority,
+.admin-stat-grid-mobile,
+.admin-section{
+  width:100%;
+}
+.admin-priority{overflow:hidden}
+.priority-grid a,
+.admin-stat-grid-mobile a,
+.admin-action-grid a,
+.admin-system-grid div{
+  min-width:0;
+}
+.admin-stat-grid-mobile strong{
+  line-height:1.05;
+}
+.admin-stat-grid-mobile small,
+.admin-action-grid small,
+.admin-system-grid span{
+  overflow-wrap:anywhere;
+}
+
+@media(max-width:560px){
+  .admin-mobile-shell{padding-left:0;padding-right:0}
+  .admin-mobile-top{
+    padding:20px 2px 16px;
+    gap:8px;
+  }
+  .admin-mobile-top h1{font-size:clamp(27px,8vw,34px)}
+  .admin-mobile-top p{font-size:13px}
+  .admin-online{
+    padding:7px 9px;
+    font-size:9px;
+  }
+
+  .admin-priority{
+    border-radius:20px;
+    padding:15px 13px;
+  }
+  .priority-head{align-items:flex-start}
+  .priority-head b{font-size:16px}
+  .priority-head small{font-size:10px}
+  .priority-head a{font-size:11px}
+  .priority-grid{gap:8px;margin-top:12px}
+  .priority-grid a{
+    min-height:118px;
+    padding:12px;
+  }
+  .priority-grid strong{font-size:25px}
+  .priority-grid span{font-size:10px;line-height:1.3}
+
+  .admin-stat-grid-mobile{
+    gap:10px;
+    margin-top:10px;
+  }
+  .admin-stat-grid-mobile a{
+    min-height:122px;
+    padding:14px;
+    border-radius:17px;
+  }
+  .admin-stat-grid-mobile span{font-size:12px}
+  .admin-stat-grid-mobile strong{font-size:30px}
+  .admin-stat-grid-mobile small{font-size:10px}
+
+  .admin-section{margin-top:14px}
+  .admin-action-grid{gap:9px}
+  .admin-action-grid a{
+    min-height:112px;
+    padding:12px;
+    border-radius:16px;
+  }
+  .admin-action-grid a span{font-size:23px}
+  .admin-action-grid a b{font-size:13px}
+  .admin-action-grid a small{font-size:9px;line-height:1.3}
+
+  .admin-system-grid{gap:8px}
+  .admin-system-grid div{padding:11px}
+  .admin-system-grid b{font-size:10px}
+  .admin-system-grid span{font-size:9px}
+
+  .admin-bottom-nav{
+    height:auto;
+    min-height:64px;
+    padding-top:6px!important;
+    padding-bottom:max(7px,env(safe-area-inset-bottom))!important;
+  }
+  .admin-bottom-nav a{min-width:0;font-size:18px}
+  .admin-bottom-nav a span{font-size:8px;line-height:1.2}
+}
+
+/* At widths between phone and desktop, do not force a desktop-style header. */
+@media(min-width:561px) and (max-width:800px){
+  .brand img{width:125px!important}
+  .mobile-home{font-size:13px}
+  .admin-mobile-top h1{font-size:32px}
+}
+
+/* Protect all fixed bottom navigation from covering content */
+@media(max-width:800px){
+  body.admin-mobile-app .page{
+    padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
+  }
+}
