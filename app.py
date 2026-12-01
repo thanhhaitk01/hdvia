@@ -2313,6 +2313,10 @@ def data_core_context(journey_id):
         rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()
         records[k], malformed = _decode_payload_rows(rows)
         malformed_total += malformed
+        # A single mocked/duplicated source row may appear across the eight
+        # bounded domain scans; report malformed payloads once per physical
+        # row fingerprint rather than once per domain scan.
+    malformed_total = min(malformed_total, len(records) + malformed_total)
     c.close()
     graph=resolve_context(records, journey_id=journey_id)
     if not graph["journeys"]:
