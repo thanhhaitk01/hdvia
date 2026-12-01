@@ -2,15 +2,15 @@
 {% block title %}HDVIA – Người Dẫn Đường Thông Minh{% endblock %}
 {% block body_class %}home-body{% endblock %}
 {% block content %}
-<main class="hdvia-home-final">
+<main class="hdvia-home-final hdvia-master-home">
   <section class="hdvia-landing-hero" aria-labelledby="hdvia-home-title">
     <div class="hdvia-landing-overlay"></div>
     <div class="hdvia-landing-copy">
       <span class="hdvia-beta">AI DU LỊCH VIỆT NAM</span>
-      <h1 id="hdvia-home-title">HDVIA<br><span>Người Dẫn Đường Thông Minh</span></h1>
+      <h1 id="hdvia-home-title">HDVIA <span>Người Dẫn Đường Thông Minh</span></h1>
       <p class="hdvia-home-tagline">Chuẩn bị một hành trình thông minh để hiểu Việt Nam hơn!</p>
-
       <form class="hdvia-home-search hdvia-home-search-final" action="/journey" method="get">
+        <span class="hdvia-search-icon" aria-hidden="true">⌕</span>
         <input name="q" aria-label="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" placeholder="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" autocomplete="off">
         <button class="hdvia-search-submit" type="submit" aria-label="Tìm kiếm">➜</button>
       </form>
@@ -18,26 +18,26 @@
   </section>
 
   <section class="hdvia-four-paths" aria-label="Khám phá HDVIA">
-    <a class="hdvia-path-card" href="/destinations">
+    <a class="hdvia-path-card hdvia-path-destination" href="/destinations">
+      <span class="hdvia-path-image" aria-hidden="true"></span>
       <span class="hdvia-path-icon">📍</span>
-      <span class="hdvia-path-title">Khám Phá Điểm Đến</span>
+      <span class="hdvia-path-title">Khám Phá<br>Điểm Đến</span>
     </a>
-    <a class="hdvia-path-card" href="/journey">
+    <a class="hdvia-path-card hdvia-path-journey" href="/journey">
+      <span class="hdvia-path-image" aria-hidden="true"></span>
       <span class="hdvia-path-icon">🗓️</span>
-      <span class="hdvia-path-title">Lập Hành Trình Thông Minh</span>
+      <span class="hdvia-path-title">Lập Hành Trình<br>Thông Minh</span>
     </a>
-    <a class="hdvia-path-card" href="/journey">
+    <a class="hdvia-path-card hdvia-path-optimize" href="/journey">
+      <span class="hdvia-path-image" aria-hidden="true"></span>
       <span class="hdvia-path-icon">🧭</span>
-      <span class="hdvia-path-title">Phương Án Tối Ưu</span>
+      <span class="hdvia-path-title">Phương Án<br>Tối Ưu</span>
     </a>
-    <a class="hdvia-path-card" href="/register?role=partner">
+    <a class="hdvia-path-card hdvia-path-partner" href="/register?role=partner">
+      <span class="hdvia-path-image" aria-hidden="true"></span>
       <span class="hdvia-path-icon">🤝</span>
-      <span class="hdvia-path-title">Kết Nối Cùng Đối Tác</span>
+      <span class="hdvia-path-title">Kết Nối<br>Cùng Đối Tác</span>
     </a>
-  </section>
-
-  <section class="hdvia-home-support" aria-label="HDVIA">
-    <p>Khám phá Việt Nam bằng một cách thông minh hơn.</p>
   </section>
 </main>
 {% endblock %}
