@@ -27,7 +27,7 @@ class CopilotEngine:
         plan_b = context.get("plan_b") or route.get("plan_b") or route.get("plan_b_selection")
         knowledge = context.get("knowledge") or context.get("knowledge_evidence") or context.get("verified_facts") or []
         decision = "ANSWER"
-        if any(str(x).upper() in ("SEVERE", "CRITICAL", "SEVERE_STORM") for x in (context.get("risk_levels") or [])):
+        if any(str(x).upper().startswith(("SEVERE", "CRITICAL")) for x in (context.get("risk_levels") or [])) or any(str(r.get("level","")).upper().startswith(("SEVERE", "CRITICAL")) for r in (context.get("risks") or []) if isinstance(r, dict)):
             decision = "SAFETY_FIRST"
         elif risks or plan_b:
             decision = "ADJUST_PLAN"
