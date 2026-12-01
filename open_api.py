@@ -11,7 +11,7 @@ def utcnow(): return datetime.now(timezone.utc).isoformat().replace("+00:00","Z"
 OPEN_API_VERSION="v1"
 OPEN_API_CATALOG={
     "/api/v1/openapi/status":"GET",
-    "/api/v1/openapi/journey/analyze":"POST",
+    "/api/v1/journey/analyze":"POST",
     "/api/v1/openapi/copilot":"POST",
     "/api/v1/openapi/agent/inspect-tour":"POST",
     "/api/v1/openapi/connect/status":"GET",
