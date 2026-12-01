@@ -1733,6 +1733,9 @@ def _open_api_auth():
         if row:
             c.execute("UPDATE api_keys SET last_used_at=? WHERE id=?",(utcnow(),row["id"])); c.commit(); c.close(); return row["owner_id"]
         c.close()
+        # An explicitly supplied API key is an authentication attempt. Do not
+        # silently downgrade to a browser session when that key is invalid or inactive.
+        return None
     u=current_user()
     return u["id"] if u else None
 
