@@ -23,3 +23,16 @@ def test_temporal_da_nang_and_hue():
 def test_journey_scoring():
     r=JourneyIntelligence24().plan("Nghệ An","Hà Nội",2,[{"name":"A","historical_relevance":1,"route_fit":1,"visitability":1,"weather_score":1,"status_score":1}])
     assert r["ranked_stops"][0]["journey_score"]==1.0
+
+
+def test_journey_24_scoring_is_bounded_and_weather_aware():
+    r=JourneyIntelligence24().plan(
+        "Đà Nẵng","Huế",2,
+        [{"name":"Huế","historical_relevance":1,"route_fit":1,"visitability":1,"weather_score":0.5,"status_score":1}],
+        weather={"Huế":[{"weather_code":63}]},
+        status={"resolved_places":1},
+    )
+    assert r["candidate_count"]==1
+    assert 0 <= r["ranked_stops"][0]["journey_score"] <= 1
+    assert r["weather_checked"] is True
+    assert r["status_checked"] is True
