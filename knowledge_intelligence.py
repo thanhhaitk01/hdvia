@@ -40,7 +40,11 @@ def destination_card(name: str, *, live: Dict[str,Any]|None=None, guide_experien
     entries.sort(key=lambda x:(-x[0],x[1].get("id","")))
     layers={k:[] for k in LAYERS}
     sources=[]
-    for _,item in entries[:16]:
+    seen_content=set()
+    for _,item in entries[:32]:
+        _sig=norm(item.get("content") or item.get("summary") or item.get("title"))
+        if _sig and _sig in seen_content: continue
+        if _sig: seen_content.add(_sig)
         layer=_layer_for(item); layers[layer].append({"title":item.get("title"),"summary":item.get("summary"),"content":item.get("content"),"source":item.get("source","HDVIA curated KB")})
         sources.append(item.get("source","HDVIA curated KB"))
     live=live or {}
@@ -57,7 +61,7 @@ def destination_card(name: str, *, live: Dict[str,Any]|None=None, guide_experien
             if self_healing.get("ok"):
                 profile = self_healing.get("profile") or {}
                 blocks = profile.get("knowledge_blocks") or []
-                for block in blocks[:6]:
+                for block in blocks[:12]:
                     domain = str(block.get("domain") or "tourism")
                     layer = "culture_history" if domain in {"history", "culture", "people"} else "tourism" if domain in {"food", "tourism", "economy"} else "nature_operations" if domain in {"nature"} else "geography"
                     text = str(block.get("extract") or "").strip()
