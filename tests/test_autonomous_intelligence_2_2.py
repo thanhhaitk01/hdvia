@@ -75,3 +75,17 @@ def test_knowledge_event_publish_is_idempotent(tmp_path):
     second=bus.publish("KNOWLEDGE_VERIFIED",payload)
     assert first["event_id"]==second["event_id"]
     assert len((tmp_path/"data"/"warehouse"/"knowledge_events.jsonl").read_text().splitlines())==1
+
+
+def test_continuous_learning_candidate_dedupes_repeated_task(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    records=[{"question":"Q","answer":"","confidence":0.2,"domain":"HISTORY","user_demand":1.0}]
+    first=worker.run_once(records)
+    second=worker.run_once(records)
+    assert first["task_count"]==1
+    assert second["task_count"]==1
+    items=worker.load(worker.CAND, {}).get("items", [])
+    assert len(items)==1
+    assert items[0]["task_key"].startswith("gap:")
