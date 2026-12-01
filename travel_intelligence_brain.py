@@ -17,7 +17,7 @@ from travel_story_graph import build_story_graph
 from hdv_experience_brief import build_hdv_brief
 from guide_decision_engine import assess_and_act
 from source_freshness import assess_freshness
-from hdv_experience_memory import build_experience_memory
+from hdv_experience_memory import build_experience_memory, retrieve_experience_lessons
 from guide_route_decision import evaluate_route_time
 from source_conflict_resolution import detect_conflicts
 from intelligence_core import IntelligenceCore
@@ -223,7 +223,17 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
     freshness = assess_freshness(evidence_rows)
     conflict = detect_conflicts(evidence_rows)
     route_decision = evaluate_route_time(ontology["primary_type"], inferred["operational"], weather_signal, inferred["guest_profile"])
-    experience_memory = build_experience_memory(ontology["primary_type"], weather_signal, inferred["guest_profile"], inferred["operational"], profile.get("experience_lessons"))
+    field_lessons = retrieve_experience_lessons(
+        object_type=ontology["primary_type"],
+        weather=weather_signal,
+        guest_profile=inferred["guest_profile"],
+        operational=inferred["operational"],
+    )
+    prior_lessons = list(profile.get("experience_lessons") or []) + field_lessons
+    experience_memory = build_experience_memory(
+        ontology["primary_type"], weather_signal, inferred["guest_profile"], inferred["operational"], prior_lessons
+    )
+    experience_memory["field_retrieval_count"] = len(field_lessons)
 
     # A reasoning health layer makes the brain aware of what it can and cannot
     # safely conclude. It is a decision boundary, not a cosmetic score.
