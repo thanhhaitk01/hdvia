@@ -97,4 +97,70 @@ class LearningPipeline:
     def review(self,item,approved=False,reviewer=""):
         item["reviewed_by"]=reviewer; item["reviewed_at"]=now(); item["status"]="PUBLISHED" if approved else "REJECTED"; return item
 
-\n\ndef graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:\n    """Return deterministic integrity diagnostics for the linked 8-domain seed graph.\n\n    The report is intentionally read-only: it checks duplicate IDs, broken required\n    links, and missing lineage without changing or guessing any relationships.\n    """\n    counts = {k: len(records_by_kind.get(k, [])) for k in COLLECTIONS}\n    issues: List[Dict[str, Any]] = []\n\n    indexes = {}\n    for kind in COLLECTIONS:\n        field = ID_FIELDS[kind]\n        indexes[kind] = {}\n        for row in records_by_kind.get(kind, []):\n            rid = row.get(field)\n            if not rid:\n                issues.append({"kind": kind, "type": "MISSING_ID"})\n                continue\n            key = str(rid)\n            if key in indexes[kind]:\n                issues.append({"kind": kind, "type": "DUPLICATE_ID", "id": key})\n            indexes[kind][key] = row\n\n    def require_ref(kind: str, row: Dict[str, Any], field: str, target: str):\n        value = row.get(field)\n        if value is not None and str(value) not in indexes[target]:\n            issues.append({"kind": kind, "type": "BROKEN_REFERENCE", "field": field, "value": str(value), "target": target})\n\n    for row in records_by_kind.get("destinations", []):\n        require_ref("destinations", row, "admin_id", "administrative")\n    for kind in ("knowledge", "experiences", "weather_risk", "market"):\n        for row in records_by_kind.get(kind, []):\n            if row.get("destination_id"):\n                require_ref(kind, row, "destination_id", "destinations")\n            elif row.get("admin_id"):\n                require_ref(kind, row, "admin_id", "administrative")\n    for row in records_by_kind.get("journeys", []):\n        for destination_id in row.get("destination_ids", []) or []:\n            if str(destination_id) not in indexes["destinations"]:\n                issues.append({"kind": "journeys", "type": "BROKEN_REFERENCE", "field": "destination_ids", "value": str(destination_id), "target": "destinations"})\n    for row in records_by_kind.get("lineage", []):\n        ref = str(row.get("record_ref", ""))\n        if ref and ":" in ref:\n            target, record_id = ref.split(":", 1)\n            if target in ID_FIELDS and record_id not in indexes[target]:\n                issues.append({"kind": "lineage", "type": "BROKEN_RECORD_REF", "record_ref": ref, "target": target})\n        elif ref:\n            issues.append({"kind": "lineage", "type": "INVALID_RECORD_REF", "record_ref": ref})\n\n    linked_ids = {\n        f"{kind}:{row.get(ID_FIELDS[kind])}"\n        for kind in COLLECTIONS if kind != "lineage"\n        for row in records_by_kind.get(kind, [])\n        if row.get(ID_FIELDS[kind])\n    }\n    lineage_refs = {str(row.get("record_ref")) for row in records_by_kind.get("lineage", []) if row.get("record_ref")}\n    missing_lineage = sorted(linked_ids - lineage_refs)\n    for ref in missing_lineage:\n        issues.append({"kind": "lineage", "type": "MISSING_LINEAGE", "record_ref": ref})\n\n    return {\n        "ok": not issues,\n        "counts": counts,\n        "issues": issues,\n        "duplicate_ids": sum(1 for x in issues if x["type"] == "DUPLICATE_ID"),\n        "broken_references": sum(1 for x in issues if x["type"] in {"BROKEN_REFERENCE", "BROKEN_RECORD_REF", "INVALID_RECORD_REF"}),\n        "missing_lineage": len(missing_lineage),\n    }\n\ndef kind_requires_provenance(kind): return kind in {"administrative","knowledge","experiences","weather_risk","market","lineage"}
+
+
+def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Return deterministic integrity diagnostics for the linked 8-domain seed graph."""
+    counts = {k: len(records_by_kind.get(k, [])) for k in COLLECTIONS}
+    issues: List[Dict[str, Any]] = []
+
+    indexes = {}
+    for kind in COLLECTIONS:
+        field = ID_FIELDS[kind]
+        indexes[kind] = {}
+        for row in records_by_kind.get(kind, []):
+            rid = row.get(field)
+            if not rid:
+                issues.append({"kind": kind, "type": "MISSING_ID"})
+                continue
+            key = str(rid)
+            if key in indexes[kind]:
+                issues.append({"kind": kind, "type": "DUPLICATE_ID", "id": key})
+            indexes[kind][key] = row
+
+    def require_ref(kind: str, row: Dict[str, Any], field: str, target: str):
+        value = row.get(field)
+        if value is not None and str(value) not in indexes[target]:
+            issues.append({"kind": kind, "type": "BROKEN_REFERENCE", "field": field, "value": str(value), "target": target})
+
+    for row in records_by_kind.get("destinations", []):
+        require_ref("destinations", row, "admin_id", "administrative")
+    for kind in ("knowledge", "experiences", "weather_risk", "market"):
+        for row in records_by_kind.get(kind, []):
+            if row.get("destination_id"):
+                require_ref(kind, row, "destination_id", "destinations")
+            elif row.get("admin_id"):
+                require_ref(kind, row, "admin_id", "administrative")
+    for row in records_by_kind.get("journeys", []):
+        for destination_id in row.get("destination_ids", []) or []:
+            if str(destination_id) not in indexes["destinations"]:
+                issues.append({"kind": "journeys", "type": "BROKEN_REFERENCE", "field": "destination_ids", "value": str(destination_id), "target": "destinations"})
+    for row in records_by_kind.get("lineage", []):
+        ref = str(row.get("record_ref", ""))
+        if ref and ":" in ref:
+            target, record_id = ref.split(":", 1)
+            if target in ID_FIELDS and record_id not in indexes[target]:
+                issues.append({"kind": "lineage", "type": "BROKEN_RECORD_REF", "record_ref": ref, "target": target})
+        elif ref:
+            issues.append({"kind": "lineage", "type": "INVALID_RECORD_REF", "record_ref": ref})
+
+    linked_ids = {
+        f"{kind}:{row.get(ID_FIELDS[kind])}"
+        for kind in COLLECTIONS if kind != "lineage"
+        for row in records_by_kind.get(kind, [])
+        if row.get(ID_FIELDS[kind])
+    }
+    lineage_refs = {str(row.get("record_ref")) for row in records_by_kind.get("lineage", []) if row.get("record_ref")}
+    missing_lineage = sorted(linked_ids - lineage_refs)
+    for ref in missing_lineage:
+        issues.append({"kind": "lineage", "type": "MISSING_LINEAGE", "record_ref": ref})
+
+    return {
+        "ok": not issues,
+        "counts": counts,
+        "issues": issues,
+        "duplicate_ids": sum(1 for x in issues if x["type"] == "DUPLICATE_ID"),
+        "broken_references": sum(1 for x in issues if x["type"] in {"BROKEN_REFERENCE", "BROKEN_RECORD_REF", "INVALID_RECORD_REF"}),
+        "missing_lineage": len(missing_lineage),
+    }
+\ndef kind_requires_provenance(kind): return kind in {"administrative","knowledge","experiences","weather_risk","market","lineage"}
