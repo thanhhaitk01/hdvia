@@ -164,3 +164,14 @@ def test_route_decision_exposes_bounded_itinerary_ordering():
     assert ordering["status"]=="OPTIMIZED"
     assert ordering["order"]
     assert ordering["within_time"] is True
+
+
+def test_route_optimizer_does_not_treat_missing_legs_as_zero():
+    from guide_route_decision import optimize_stop_order
+    result=optimize_stop_order([
+        {"name":"A","priority":1,"visit_minutes":20,"travel_to":{"B":10}},
+        {"name":"B","priority":1,"visit_minutes":20,"travel_to":{"A":10}},
+        {"name":"C","priority":5,"visit_minutes":20},
+    ])
+    assert result["status"]=="OPTIMIZED"
+    assert result["within_time"] is False or result["total_minutes"] == float("inf")
