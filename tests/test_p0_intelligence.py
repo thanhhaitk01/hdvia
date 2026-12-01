@@ -1,5 +1,5 @@
 from decision_engine import DecisionEngine
-from guide_route_decision import optimize_stop_order, select_concrete_plan_b
+from guide_route_decision import optimize_stop_order, select_concrete_plan_b, evaluate_route_time
 
 
 def test_severe_risk_beats_conflict():
@@ -32,3 +32,52 @@ def test_concrete_plan_b_selects_indoor_alternative_in_heavy_rain():
     )
     assert result["status"] == "PLAN_B_READY"
     assert result["alternative"]["name"] == "Bảo tàng"
+
+def test_route_decision_wires_concrete_plan_b():
+    result = evaluate_route_time(
+        "ATTRACTION",
+        {
+            "time_remaining_minutes": 90,
+            "travel_minutes": 20,
+            "visit_minutes": 40,
+            "buffer_minutes": 10,
+            "current_name": "Ngoài trời",
+            "alternatives": [
+                {"name": "Ngoài trời", "travel_minutes": 5, "visit_minutes": 40, "priority": 3, "indoor": False, "rain_probability": 85},
+                {"name": "Bảo tàng Huế", "travel_minutes": 15, "visit_minutes": 45, "priority": 2, "indoor": True, "rain_probability": 20},
+            ],
+        },
+        {"max_rain_probability": 85},
+        {},
+    )
+    assert result["plan_b_selection"]["status"] == "PLAN_B_READY"
+    assert result["plan_b_selection"]["alternative"]["name"] == "Bảo tàng Huế"
+    assert any("Bảo tàng Huế" in item for item in result["plan_b"])
+
+
+def test_verified_knowledge_sync_materializes_all_downstream_targets(tmp_path):
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+
+    event_bus = KnowledgeEventBus(tmp_path)
+    event_bus.publish(
+        "KNOWLEDGE_VERIFIED",
+        {
+            "knowledge_id": "k:test-p0-5",
+            "entity": "Huế",
+            "domain": "history",
+            "value": "Huế là một trung tâm lịch sử và văn hóa của Việt Nam.",
+            "status": "VERIFIED",
+            "confidence": 0.92,
+            "sources": ["source-a", "source-b"],
+        },
+    )
+    result = KnowledgeSyncEngine(tmp_path).sync()
+    assert result["propagated"] == 1
+    for target in ("knowledge_graph", "rag", "journey", "media", "conversation"):
+        path = tmp_path / "data" / "warehouse" / "downstream_indexes" / (target + "_knowledge.jsonl")
+        assert path.exists()
+        assert "k:test-p0-5" in path.read_text(encoding="utf-8")
+    receipt = tmp_path / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
+    assert receipt.exists()
+    assert '"status": "PROPAGATED"' in receipt.read_text(encoding="utf-8")
