@@ -16,6 +16,7 @@ from learning_priority_engine import LearningPriorityEngine
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
 CAND = BASE/'data'/'acquisition'/'continuous_learning_candidates.json'
+VERIFIED = BASE/'data'/'warehouse'/'validated_knowledge.jsonl'
 
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
@@ -28,17 +29,62 @@ def save(p,data):
     p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8'); tmp.replace(p)
 
 
+def _is_temporal_question(question):
+    q = str(question or "").casefold()
+    return any(k in q for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
+
+
+def _verified_current_for_task(task, root=None):
+    """Suppress only exact static questions already promoted as VERIFIED."""
+    if _is_temporal_question(task.get("question")):
+        return False
+    path = (Path(root) if root is not None else BASE) / "data" / "warehouse" / "validated_knowledge.jsonl"
+    if not path.exists():
+        return False
+    question = str(task.get("question") or "").strip().casefold()
+    entity = str(task.get("entity") or task.get("place") or "").strip().casefold()
+    if not question:
+        return False
+    try:
+        for line in path.read_text(encoding="utf8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except Exception:
+                continue
+            if str(record.get("status") or "").upper() != "VERIFIED":
+                continue
+            if str(record.get("question") or "").strip().casefold() != question:
+                continue
+            verified_entity = str(record.get("entity") or record.get("place") or "").strip().casefold()
+            if entity and verified_entity != entity:
+                continue
+            if not entity and verified_entity:
+                continue
+            return True
+    except OSError:
+        return False
+    return False
+
+
 def run_once(records=None):
     records = list(records or [])
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine()
-    tasks = []; changed = 0
+    tasks = []; changed = 0; skipped_verified = 0
     for rec in records:
         gap_items = gaps.from_record(rec)
         for g in gap_items:
-            tasks.append({**g, "task_type":"KNOWLEDGE_GAP", "freshness_need": 1.0 if g["required_freshness_hours"] <= 24 else .4,
-                          "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
-                          "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
-                          "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]})
+            task = {**g, "task_type":"KNOWLEDGE_GAP",
+                    "entity":str(rec.get("entity") or rec.get("place") or "").strip(),
+                    "freshness_need": 1.0 if g["required_freshness_hours"] <= 24 else .4,
+                    "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
+                    "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
+                    "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
+            if _verified_current_for_task(task):
+                skipped_verified += 1
+                continue
+            tasks.append(task)
         if rec.get("knowledge_key"):
             obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")))
             kind = changes.classify(obs, max_age_hours=float(rec.get("max_age_hours", 168)))
@@ -52,14 +98,22 @@ def run_once(records=None):
     ranked = priority.rank(tasks)
     cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
     ranked = ranked[:cap]
-    payload = {"ok":True,"version":"1.0.0","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
-               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"updated_at":now(),
+    for task in ranked:
+        task["task_key"] = _task_key(task)
+    payload = {"ok":True,"version":"1.1.0","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
+               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
+               "skipped_verified_tasks":skipped_verified,"updated_at":now(),
                "policy":"CANDIDATE_ONLY"}
     save(STATE, payload)
     if ranked:
-        c=load(CAND,{"version":"1.0","items":[]}); c["items"] = (ranked + c.get("items",[]))[:5000]; c["updated_at"]=now(); save(CAND,c)
+        c=load(CAND,{"version":"1.0","items":[]})
+        existing = {str(item.get("task_key") or _task_key(item)): item for item in c.get("items", []) if isinstance(item, dict)}
+        for task in ranked:
+            existing[task["task_key"]] = task
+        c["items"] = list(existing.values())[-5000:]
+        c["updated_at"]=now()
+        save(CAND,c)
     return payload
-
 
 
 def _task_key(task):
