@@ -2254,7 +2254,7 @@ def admin_knowledge_action(post_id, action):
 def ai_assistant_alias(): return redirect(url_for("ai_assistant"))
 
 @app.get("/knowledge")
-def knowledge_alias(): return redirect(url_for("knowledge_hub"))
+def knowledge_alias(): return redirect(url_for("knowledge"))
 
 @app.get("/terms")
 def terms_alias(): return redirect(url_for("terms"))
