@@ -11,7 +11,7 @@ import hashlib
 import json
 
 class ResearchCompletionLedger:
-    VERSION = "2.4.0"
+    VERSION = "2.4.2"
 
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_completion_ledger.jsonl"
@@ -25,8 +25,27 @@ class ResearchCompletionLedger:
         ])
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
+    def _state_fingerprint(self, completion_id: str, decision: str, status: str,
+                           evidence: Dict[str, Any]) -> str:
+        payload = "|".join([
+            completion_id,
+            decision,
+            status,
+            str(evidence.get("independent_sources", evidence.get("source_count", 0))),
+            json.dumps(evidence.get("source_families", 0), ensure_ascii=False, sort_keys=True),
+            str(evidence.get("status") or ""),
+        ])
+        return "state:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+
+    def _record_id(self, completion_id: str, state_fingerprint: str) -> str:
+        return "rcr:" + hashlib.sha256(
+            f"{completion_id}|{state_fingerprint}".encode("utf-8")
+        ).hexdigest()[:24]
+
     def get(self, task: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Return the latest state for a task, not the first historical transition."""
         cid = self._completion_id(task)
+        latest = None
         if not self.path.exists():
             return None
         try:
@@ -38,10 +57,10 @@ class ResearchCompletionLedger:
                 except Exception:
                     continue
                 if isinstance(row, dict) and row.get("completion_id") == cid:
-                    return row
+                    latest = row
         except OSError:
             return None
-        return None
+        return latest
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
@@ -53,8 +72,11 @@ class ResearchCompletionLedger:
         cid = self._completion_id(task)
         decision = str(evaluation.get("decision") or "ESCALATE").upper()
         status = "COMPLETED" if decision == "DONE" else "OPEN"
+        state_fingerprint = self._state_fingerprint(cid, decision, status, evidence)
         record = {
             "completion_id": cid,
+            "record_id": self._record_id(cid, state_fingerprint),
+            "state_fingerprint": state_fingerprint,
             "task_id": task.get("task_id"),
             "entity_id": task.get("entity_id"),
             "entity": task.get("entity") or task.get("place"),
@@ -70,7 +92,7 @@ class ResearchCompletionLedger:
         }
         existing = self.get(task)
         if existing:
-            if (existing.get("decision"), existing.get("status")) == (decision, status):
+            if existing.get("record_id") == record["record_id"]:
                 return {**existing, "idempotent": True}
         with self.path.open("a", encoding="utf8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
