@@ -28,6 +28,8 @@ from historical_context_engine import HistoricalContextEngine
 from journey_intelligence_2_4 import JourneyIntelligence24
 from knowledge_depth_engine import KnowledgeDepthEngine
 from internet_acquisition_pipeline import run as run_internet_pipeline
+import json
+from pathlib import Path
 VERSION="2.4.1"
 class IntelligenceOrchestrator:
  VERSION=VERSION
@@ -84,8 +86,43 @@ class IntelligenceOrchestrator:
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in tasks])
   for t in ranked:self.memory.remember_task(t)
   return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"queued":len(ranked),"tasks":ranked},"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED","source_registry":source_registry_status(),"source_discovery":self.source_discovery.discover(),"source_expansion":self.source_expansion.plan()}
+ def _verified_current_for_task(self,task:Dict[str,Any])->bool:
+  """Suppress repeat research for static questions already verified.
+  Time-sensitive questions remain eligible for refresh on every cycle.
+  """
+  q=str(task.get("question") or "").strip()
+  entity=str(task.get("entity") or "").strip()
+  if not q or not entity:
+   return False
+  temporal=self.temporal.analyze(entity,q)
+  if temporal.get("is_temporal") or temporal.get("time_sensitive"):
+   return False
+  path=Path(self.promoter.path)
+  if not path.exists():
+   return False
+  try:
+   with path.open("r",encoding="utf-8") as fh:
+    for line in fh:
+     line=line.strip()
+     if not line: continue
+     try: row=json.loads(line)
+     except json.JSONDecodeError: continue
+     if str(row.get("entity") or "").strip()==entity and str(row.get("question") or "").strip()==q and row.get("status")=="VERIFIED":
+      return True
+  except OSError:
+   return False
+  return False
+
  def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5)->Dict[str,Any]:
-  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0
+  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_verified=0
+  runnable=[]
+  for task in tasks:
+   if self._verified_current_for_task(task):
+    skipped_verified += 1
+    collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"status":"SKIPPED_ALREADY_VERIFIED","evaluation":{"decision":"DONE","reason":"ALREADY_VERIFIED_CURRENT"}})
+   else:
+    runnable.append(task)
+  for task in runnable:
   for task in tasks:
    cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
    result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
@@ -100,6 +137,6 @@ class IntelligenceOrchestrator:
   if followup_tasks:
    next_tasks=self.research.plan(followup_tasks,max_tasks=max(1,min(100,len(followup_tasks))))
    for t in next_tasks:self.memory.remember_task(t)
-  return {"ok":True,"version":VERSION,"executed_tasks":len(tasks),"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"executed_tasks":len(runnable),"scheduled_tasks":len(tasks),"skipped_verified_tasks":skipped_verified,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
