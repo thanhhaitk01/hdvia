@@ -428,3 +428,145 @@
 .journey-page .journey-image-source[hidden]{
   display:none!important;
 }
+
+/* HDVIA ONE-SURFACE JOURNEY OVERRIDE — 2026-12-01
+   The journey result itself is one continuous surface. Internal elements are
+   layout/content only, not nested cards. This is shared by PC + mobile.
+*/
+.journey-page .journey-overview-card{
+  background:rgba(3,34,52,.88)!important;
+  border:1px solid rgba(37,217,245,.62)!important;
+  color:#f4fcff!important;
+  padding:24px!important;
+  box-shadow:0 14px 36px rgba(0,25,40,.16)!important;
+}
+.journey-page .journey-overview-head h3,
+.journey-page .journey-overview-head p,
+.journey-page .journey-overview-head .eyebrow{
+  color:#f4fcff!important;
+}
+.journey-page .journey-overview-head p{color:#b9dce6!important}
+.journey-page .journey-summary-metrics{
+  min-width:0!important;
+  margin:0!important;
+  gap:22px!important;
+}
+.journey-page .journey-summary-metrics>div{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.journey-page .journey-summary-metrics span{color:#8edce9!important}
+.journey-page .journey-summary-metrics b{color:#fff!important}
+
+.journey-page .journey-day-intel{
+  grid-template-columns:70px minmax(0,1fr)!important;
+  gap:12px!important;
+  margin:0!important;
+}
+.journey-page .journey-day-marker{
+  position:relative!important;
+  top:auto!important;
+  background:transparent!important;
+  border:0!important;
+  border-right:1px solid rgba(90,194,220,.28)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  min-height:0!important;
+  padding:8px 10px 8px 0!important;
+}
+.journey-page .journey-day-body{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:16px 0 22px!important;
+}
+.journey-page .journey-day-route{
+  margin-bottom:8px!important;
+}
+.journey-page .journey-place-intel{
+  grid-template-columns:minmax(150px,190px) minmax(0,1fr)!important;
+  border-bottom:1px solid rgba(90,194,220,.25)!important;
+}
+.journey-page .journey-place-visual{
+  background:rgba(5,55,82,.35)!important;
+  border:1px solid rgba(37,217,245,.42)!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-place-visual,
+.journey-page .journey-place-image{
+  min-height:128px!important;
+}
+.journey-page .journey-fact-grid>div,
+.journey-page .weather-destination-card,
+.journey-page .journey-risk-card,
+.journey-page .journey-backup-card{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-integrated-section,
+.journey-page .journey-risk-list,
+.journey-page .journey-backup-list,
+.journey-page .journey-briefing-section{
+  padding-left:0!important;
+  padding-right:0!important;
+}
+
+/* Compact mobile: same single surface, no nested grey/white frame. */
+@media(max-width:800px){
+  .journey-page .journey-overview-card{
+    margin-top:14px!important;
+    padding:16px 17px!important;
+    border-radius:20px!important;
+  }
+  .journey-page .journey-overview-head{
+    display:block!important;
+  }
+  .journey-page .journey-overview-head h3{
+    color:#fff!important;
+    font-size:32px!important;
+  }
+  .journey-page .journey-summary-metrics{
+    margin-top:10px!important;
+    padding:9px 0!important;
+    border-top:1px solid rgba(90,194,220,.25)!important;
+    border-bottom:1px solid rgba(90,194,220,.25)!important;
+    gap:18px!important;
+  }
+  .journey-page .journey-summary-metrics>div{
+    padding:0!important;
+  }
+  .journey-page .journey-day-intel{
+    grid-template-columns:54px minmax(0,1fr)!important;
+    gap:8px!important;
+  }
+  .journey-page .journey-day-marker{
+    padding-right:7px!important;
+  }
+  .journey-page .journey-day-marker span{
+    color:#fff!important;
+  }
+  .journey-page .journey-day-body{
+    padding:12px 0 18px!important;
+  }
+  .journey-page .journey-place-intel{
+    grid-template-columns:1fr!important;
+    gap:8px!important;
+    padding:10px 0!important;
+  }
+  .journey-page .journey-place-visual{
+    min-height:104px!important;
+    height:104px!important;
+  }
+  .journey-page .journey-place-image{
+    min-height:104px!important;
+  }
+  .journey-page .journey-fact-grid{
+    grid-template-columns:1fr!important;
+  }
+}
