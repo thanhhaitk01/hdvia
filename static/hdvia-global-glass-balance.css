@@ -1,0 +1,177 @@
+/* HDVIA — GLOBAL GLASS BALANCE v2026-12-01
+   Final shared visual layer. Loaded last.
+   Goal: more transparent modules while preserving text contrast.
+   No layout/function/data changes.
+*/
+:root{
+  --hdvia-glass-pc:rgba(4,43,67,.50);
+  --hdvia-glass-mobile:rgba(4,43,67,.56);
+  --hdvia-glass-strong-pc:rgba(3,34,52,.58);
+  --hdvia-glass-strong-mobile:rgba(3,34,52,.62);
+  --hdvia-glass-light-pc:rgba(248,253,255,.70);
+  --hdvia-glass-light-mobile:rgba(248,253,255,.74);
+  --hdvia-glass-border:rgba(43,220,246,.48);
+  --hdvia-text:#f7fdff;
+  --hdvia-text-soft:#c9e4ec;
+}
+
+/* Shared dark modules across routes */
+.page > .card,
+.page > .panel,
+.page > .module,
+.page > .post,
+.page > .dest-card,
+.page > .cta,
+.page > .article,
+.page > .result,
+.page > .narrow,
+.page > .detail > div,
+.page > .grid2 > *,
+.page > .grid2 .card,
+.page > .summary-grid > .metric,
+.community-hero,
+.knowledge-hero,
+.dest-hero,
+.location-hero,
+.community-grid .member-card,
+.knowledge-list .knowledge-post,
+.post-list .post,
+.dest-section .dest-tile,
+.dest-section .info-card,
+.dest-section .province-card{
+  background:var(--hdvia-glass-pc)!important;
+  color:var(--hdvia-text)!important;
+  border-color:var(--hdvia-glass-border)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.13)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+
+/* Dark glass typography always stays bright */
+.page > .card h1,.page > .card h2,.page > .card h3,.page > .card strong,.page > .card b,
+.page > .panel h1,.page > .panel h2,.page > .panel h3,.page > .panel strong,.page > .panel b,
+.page > .module h1,.page > .module h2,.page > .module h3,.page > .module strong,.page > .module b,
+.community-hero h1,.knowledge-hero h1,.dest-hero h1,.location-hero h1,
+.community-grid .member-card h3,.community-grid .member-card strong,.community-grid .member-card b,
+.knowledge-list .knowledge-post h2,.knowledge-list .knowledge-post h2 a,.knowledge-list .knowledge-post h3,
+.dest-section .dest-tile b,.dest-section .dest-tile strong,.dest-section .info-card h3,.dest-section .province-card strong{
+  color:var(--hdvia-text)!important;
+}
+.page > .card p,.page > .card li,.page > .card small,
+.page > .panel p,.page > .panel li,.page > .panel small,
+.page > .module p,.page > .module li,.page > .module small,
+.community-hero p,.knowledge-hero p,.dest-hero p,.location-hero p,
+.community-grid .member-card p,.knowledge-list .knowledge-post p,.knowledge-list .knowledge-post small,
+.dest-section .section-sub,.dest-section .dest-tile small,.dest-section .info-card p,.dest-section .province-card small{
+  color:var(--hdvia-text-soft)!important;
+  opacity:1!important;
+}
+
+/* Journey: one readable glass surface, but lighter than the previous dark version */
+.journey-page .ai-assistant-shell,
+.journey-page .journey-overview-card{
+  background:var(--hdvia-glass-strong-pc)!important;
+  color:var(--hdvia-text)!important;
+  border-color:rgba(43,220,246,.54)!important;
+  box-shadow:0 12px 34px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.journey-page .ai-assistant-shell h1,.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b,.journey-page .journey-overview-card h1,
+.journey-page .journey-overview-card h2,.journey-page .journey-overview-card h3,
+.journey-page .journey-overview-card strong,.journey-page .journey-overview-card b{
+  color:#f7fdff!important;
+}
+.journey-page .ai-assistant-shell p,.journey-page .ai-assistant-shell li,
+.journey-page .ai-assistant-shell small,.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li,.journey-page .journey-overview-card small{
+  color:#c9e4ec!important;
+}
+
+/* Admin: preserve the successful dashboard treatment, only slightly more transparent */
+.admin-mobile-shell{
+  background:rgba(3,34,52,.54)!important;
+}
+.admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+  background:rgba(4,43,67,.50)!important;
+  color:#f7fdff!important;
+  border-color:rgba(43,220,246,.48)!important;
+}
+.admin-priority .priority-head b,.admin-section-head b,.admin-action-grid a b,
+.admin-system-grid b,.admin-mobile-top h1{
+  color:#fff!important;
+}
+.admin-priority .priority-head small,.admin-section-head small,.admin-action-grid a small,
+.admin-system-grid span,.admin-mobile-top p{
+  color:#c9e4ec!important;
+}
+
+/* Light glass: transparent enough to keep artwork visible, dark text retained */
+.auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+  background:var(--hdvia-glass-light-pc)!important;
+  color:#073b5c!important;
+  border-color:rgba(37,217,245,.52)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.auth-card h1,.auth-card h2,.auth-card h3,.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:#073b5c!important;
+}
+.auth-card p,.profile-card p,.glass-light p,.auth-card small,.profile-card small,.glass-light small{
+  color:#466a7f!important;
+}
+
+/* Controls remain intentionally stronger than surrounding modules */
+.page .searchbar input,.page .searchbar select,.page .dest-toolbar select{
+  background:rgba(4,26,42,.78)!important;
+  color:#f5fcff!important;
+}
+.journey-page .ai-assistant-input textarea{
+  background:rgba(248,253,255,.86)!important;
+  color:#073b5c!important;
+}
+
+/* Header/nav keep their existing readable translucent treatment */
+.topbar{
+  background:rgba(2,25,42,.78)!important;
+}
+.admin-bottom-nav{
+  background:rgba(1,22,36,.82)!important;
+}
+
+@media(max-width:800px){
+  .page > .card,.page > .panel,.page > .module,.page > .post,.page > .dest-card,
+  .page > .cta,.page > .article,.page > .result,.page > .narrow,.page > .detail > div,
+  .page > .grid2 > *,.page > .grid2 .card,.page > .summary-grid > .metric,
+  .community-hero,.knowledge-hero,.dest-hero,.location-hero,
+  .community-grid .member-card,.knowledge-list .knowledge-post,.post-list .post,
+  .dest-section .dest-tile,.dest-section .info-card,.dest-section .province-card{
+    background:var(--hdvia-glass-mobile)!important;
+  }
+
+  .journey-page .ai-assistant-shell,.journey-page .journey-overview-card{
+    background:var(--hdvia-glass-strong-mobile)!important;
+  }
+
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.58)!important;
+  }
+  .admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+    background:rgba(4,43,67,.54)!important;
+  }
+
+  .auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+    background:var(--hdvia-glass-light-mobile)!important;
+  }
+
+  .topbar{background:rgba(2,25,42,.80)!important}
+  .admin-bottom-nav{background:rgba(1,22,36,.84)!important}
+}
+
+/* Accessibility floor: opacity is never reduced on readable text */
+.page p,.page li,.page small,.page .muted,.page .secondary{
+  opacity:1!important;
+}
