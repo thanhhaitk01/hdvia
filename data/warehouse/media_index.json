@@ -1,6 +1,240 @@
 {
   "version": "1.0.0",
-  "records": [],
-  "updated_at": null,
+  "records": [
+    {
+      "media_id": "media-ed3d025b7e4c0ad51aeb",
+      "entity_id": "Q1091054",
+      "entity_name": "Chùa Cầu Hội An",
+      "media_type": "image",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg/1280px-2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "source": "wikidata_p18",
+      "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+      "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
+      "description": "",
+      "license": "CC BY 4.0",
+      "artist": "",
+      "score": 100.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "wikidata_p18",
+          "source_trust_wikidata_p18",
+          "license_metadata_present"
+        ],
+        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:21Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-0dee69132c7a055d5b52",
+      "entity_id": "Q5965459",
+      "entity_name": "Phố cổ Hội An",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/ed871ecc-1fc2-4f55-b5cd-cebbfa1ccf5f/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hoi_An_ancient_town",
+      "title": "Hoi An ancient town",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hoi An ancient town"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:22Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-40f673e8808597bfe558",
+      "entity_id": "",
+      "entity_name": "Mỹ Sơn",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/11ef91de-0d0b-49cb-b020-1979ff1c26a4/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/2024_-_Mỹ_Sơn_Sanctuary_Temple_E7_-_img_01",
+      "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:23Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-ae7480fe451330131f71",
+      "entity_id": "",
+      "entity_name": "Bà Nà Hills",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/ee2e5f56-5e8d-400f-a8ca-e2dbb3142331/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Ba_Na_Hills",
+      "title": "Ba Na Hills",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Ba Na Hills"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:25Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-de31c63df7e5014ef647",
+      "entity_id": "",
+      "entity_name": "Sơn Trà",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/6b45041a-9439-459c-bddb-8a96f2765b18/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Day_3:_Sơn_Trà_banyan_tree",
+      "title": "Day 3: Sơn Trà banyan tree",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Day 3: Sơn Trà banyan tree"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:26Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-6023082baf90cbd014ce",
+      "entity_id": "",
+      "entity_name": "Huế",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/4d6c1619-e619-4dc9-9b2a-460362e2c46d/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Huế",
+      "title": "Huế",
+      "description": "",
+      "license": "by-sa",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Huế"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:28Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-254bfba7534ba367380c",
+      "entity_id": "",
+      "entity_name": "Hạ Long",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/3b5fafc9-a162-4491-bd7c-850ea99c2d9e/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hạ_Long_bay,_5/2014",
+      "title": "Hạ Long bay, 5/2014",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hạ Long bay, 5/2014"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:30Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-99e6916ac339df6215bb",
+      "entity_id": "",
+      "entity_name": "Phong Nha",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/5e94f8de-01f6-48d7-8dab-cc664904e52c/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Hang_Bi_-_Phong_Nha_-_Quảng_Bình",
+      "title": "Hang Bi - Phong Nha - Quảng Bình",
+      "description": "",
+      "license": "by",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Hang Bi - Phong Nha - Quảng Bình"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-01T16:29:31Z",
+      "status": "VERIFIED"
+    }
+  ],
+  "updated_at": "2026-12-01T16:29:31Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }
