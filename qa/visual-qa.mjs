@@ -80,7 +80,7 @@ for (const [deviceName, viewport] of Object.entries(devices)) {
 
       const lowContrast = await page.evaluate(() => {
         const luminance = c => {
-          const m = c.match(/rgba?\\(([^)]+)\\)/);
+          const m = c.match(/rgba?\(([^)]+)\)/);
           if (!m) return null;
           const v = m[1].split(',').slice(0,3).map(x=>Number(x.trim())/255);
           const f = x => x<=0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055,2.4);
