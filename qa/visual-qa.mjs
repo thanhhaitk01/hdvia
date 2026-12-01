@@ -134,4 +134,4 @@ console.log(JSON.stringify({
   contrastWarnings: contrastWarnings.length
 }, null, 2));
 
-if (failures.length || consoleErrors.length) process.exit(1);
+if (failures.length || consoleErrors.length || networkErrors.length) process.exit(1);
