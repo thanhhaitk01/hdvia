@@ -1713,13 +1713,40 @@ def public_api_sources():
 def public_api_sources_status():
     return jsonify(source_registry_status())
 
+def _public_api_coords():
+    """Parse and validate geographic query parameters for public data endpoints."""
+    try:
+        lat = float(request.args.get("lat", ""))
+        lon = float(request.args.get("lon", ""))
+    except (TypeError, ValueError):
+        return None, None, (jsonify({"ok": False, "error": "Tọa độ không hợp lệ.", "code": "INVALID_COORDINATES"}), 400)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None, None, (jsonify({"ok": False, "error": "Tọa độ ngoài phạm vi.", "code": "INVALID_COORDINATES"}), 400)
+    return lat, lon, None
+
+def _public_api_query(name):
+    value = (request.args.get(name, "") or "").strip()
+    if not value:
+        return None, (jsonify({"ok": False, "error": f"Thiếu tham số {name}.", "code": f"MISSING_{name.upper()}"}), 400)
+    return value, None
+
 @app.get("/api/v1/public-api/weather")
 def public_api_weather():
-    return jsonify(OPEN_API_ADAPTER.weather(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("days", 7))))
+    lat, lon, error = _public_api_coords()
+    if error: return error
+    try:
+        days = int(request.args.get("days", 7))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "days không hợp lệ.", "code": "INVALID_DAYS"}), 400
+    if not 1 <= days <= 16:
+        return jsonify({"ok": False, "error": "days phải từ 1 đến 16.", "code": "INVALID_DAYS"}), 400
+    return jsonify(OPEN_API_ADAPTER.weather(lat, lon, days))
 
 @app.get("/api/v1/public-api/geocode")
 def public_api_geocode():
-    return jsonify(OPEN_API_ADAPTER.geocode(request.args.get("q", "")))
+    q, error = _public_api_query("q")
+    if error: return error
+    return jsonify(OPEN_API_ADAPTER.geocode(q))
 
 @app.get("/api/v1/public-api/air-quality")
 def public_api_air_quality():
@@ -1735,7 +1762,24 @@ def public_api_search_place():
 
 @app.get("/api/v1/public-api/route")
 def public_api_route():
-    return jsonify(OPEN_API_ADAPTER.route(request.args.get("coords", ""), request.args.get("profile", "driving")))
+    coords, error = _public_api_query("coords")
+    if error: return error
+    profile = (request.args.get("profile", "driving") or "").strip().lower()
+    if profile not in ("driving", "walking", "cycling"):
+        return jsonify({"ok": False, "error": "profile không hợp lệ.", "code": "INVALID_PROFILE"}), 400
+    # Validate the OSRM coordinate grammar before reaching the provider.
+    parts = [p.strip() for p in coords.split(";") if p.strip()]
+    if len(parts) < 2:
+        return jsonify({"ok": False, "error": "coords cần ít nhất 2 điểm.", "code": "INVALID_COORDS"}), 400
+    try:
+        for part in parts:
+            lon_s, lat_s = [x.strip() for x in part.split(",", 1)]
+            lon, lat = float(lon_s), float(lat_s)
+            if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+                raise ValueError
+    except (ValueError, TypeError):
+        return jsonify({"ok": False, "error": "coords phải theo dạng lon,lat;lon,lat.", "code": "INVALID_COORDS"}), 400
+    return jsonify(OPEN_API_ADAPTER.route(coords, profile))
 
 @app.get("/api/v1/public-api/sun")
 def public_api_sun():
