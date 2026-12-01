@@ -29,3 +29,37 @@ def test_journey_engine_uses_live_route_when_enabled(monkeypatch):
     r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
     assert r["days"][0]["routing_source"] == "osrm-live"
     assert r["days"][0]["estimated_drive_minutes"] == 185
+
+def test_journey_route_provider_error_keeps_distance_contract(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
+        "ok": False, "provider": "osrm", "error": "simulated route outage",
+        "freshness": {"state": "ERROR"}
+    })
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.weather", lambda *args: {"ok":False})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.live_routing", True)
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
+    r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
+    day=r["days"][0]
+    assert day["routing_source"] == "hdvia-haversine-estimate"
+    assert day["routing_confidence"] == "ESTIMATE"
+    assert isinstance(day["distance_km"], (int,float)) and day["distance_km"] > 0
+    assert day["estimated_drive_minutes"] is not None
+    assert r["feasibility"]["estimated_routing_days"] == 1
+
+def test_journey_weather_provider_error_keeps_seven_day_contract(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.weather", lambda *args: {
+        "ok": False, "provider": "open_meteo", "error": "simulated weather outage",
+        "freshness": {"state": "ERROR"}
+    })
+    e=JourneyIntelligenceEngine(weather_provider=None, geocoder=lambda n: None)
+    r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
+    assert set(r["weather"]) == {"Đà Nẵng", "Hội An"}
+    assert all(len(r["weather"][name]) == 7 for name in r["weather"])
+    assert all(item["code"] == -1 for name in r["weather"] for item in r["weather"][name])
+    assert all(risk["level"] == "UNKNOWN" for risk in r["risk_map"].values())
+    assert all(item["level"] == "UNKNOWN" for item in r["weather_impact"])
+    assert all("action" in item for item in r["plan_b"])
