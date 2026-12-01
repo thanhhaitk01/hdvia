@@ -31,6 +31,36 @@ pass('geocode-contract', geocode.status === 200 && geocode.body?.ok === true && 
   provider: geocode.body?.provider
 });
 
+const badWeather = await get('/api/v1/public-api/weather?lat=999&lon=108.2&days=3');
+pass('weather-invalid-coordinates', badWeather.status === 400 && badWeather.body?.ok === false && badWeather.body?.code === 'INVALID_COORDINATES', {
+  status: badWeather.status,
+  code: badWeather.body?.code
+});
+
+const badDays = await get('/api/v1/public-api/weather?lat=16.0544&lon=108.2022&days=99');
+pass('weather-invalid-days', badDays.status === 400 && badDays.body?.ok === false && badDays.body?.code === 'INVALID_DAYS', {
+  status: badDays.status,
+  code: badDays.body?.code
+});
+
+const badGeocode = await get('/api/v1/public-api/geocode?q=');
+pass('geocode-missing-query', badGeocode.status === 400 && badGeocode.body?.ok === false && badGeocode.body?.code === 'MISSING_Q', {
+  status: badGeocode.status,
+  code: badGeocode.body?.code
+});
+
+const badRoute = await get('/api/v1/public-api/route?coords=invalid');
+pass('route-invalid-coords', badRoute.status === 400 && badRoute.body?.ok === false && badRoute.body?.code === 'INVALID_COORDS', {
+  status: badRoute.status,
+  code: badRoute.body?.code
+});
+
+const badProfile = await get('/api/v1/public-api/route?coords=108.2022,16.0544;108.3350,16.0678&profile=teleport');
+pass('route-invalid-profile', badProfile.status === 400 && badProfile.body?.ok === false && badProfile.body?.code === 'INVALID_PROFILE', {
+  status: badProfile.status,
+  code: badProfile.body?.code
+});
+
 const route = await get('/api/v1/public-api/route?coords=108.2022,16.0544;108.3350,16.0678&profile=driving');
 pass('route-contract', route.status === 200 && route.body?.ok === true && route.body?.data?.routes, {
   status: route.status,
