@@ -21,6 +21,7 @@ jobs:
           HDVIA_SELF_UPDATE_CRON_TOKEN: ${{ secrets.HDVIA_SELF_UPDATE_CRON_TOKEN }}
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 5
       - name: Commit workflow state
+        if: always()
         run: |
           git config user.name 'HDVIA Self-Update Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
