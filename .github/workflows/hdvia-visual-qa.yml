@@ -42,6 +42,11 @@ jobs:
           HDVIA_QA_BASE: http://127.0.0.1:8000
         run: node qa/api-contract.mjs
 
+      - name: Run API platform + AI contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-platform-contract.mjs
+
       - name: Run full PC + mobile visual QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
