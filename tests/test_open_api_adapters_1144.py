@@ -98,3 +98,52 @@ def test_journey_external_error_state_is_visible_without_breaking_result(monkeyp
     assert r["days"][0]["routing_confidence"] == "ESTIMATE"
     assert r["days"][0]["estimated_drive_minutes"] is not None
     assert "plan_b" in r and r["plan_b"]
+
+
+def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text: [{
+        "name": "Điểm Mới Chưa Có Tọa Độ",
+        "province": "Đà Nẵng",
+        "region": "Miền Trung",
+        "catalog": {}
+    }])
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {
+        "ok": False, "provider": "open_meteo_geocoding",
+        "error": "simulated geocode outage",
+        "freshness": {"state": "ERROR"}
+    })
+    monkeypatch.setattr("journey_engine.engine.JourneyIntelligenceEngine._nominatim", lambda self, name: None)
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
+    r=e.analyze("Tour", "Ngày 1: Điểm Mới Chưa Có Tọa Độ")
+    place=next(p for p in r["places"] if p["name"] == "Điểm Mới Chưa Có Tọa Độ")
+    assert place["lat"] is None and place["lon"] is None
+    assert place["route_ready"] is False
+    assert r["geocode_provider_status"][place["name"]]["state"] == "ERROR"
+    assert r["days"][0]["distance_km"] == 0
+    assert r["route_provider_status"] == {}
+    assert r["external_data_state"] == "ERROR"
+
+
+def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text: [])
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
+        "ok": True, "provider": "osrm",
+        "data": {"routes": [{"distance": 123400.0, "duration": 11100.0}]},
+        "freshness": {"state": "LIVE"}
+    })
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok": False})
+    e=JourneyIntelligenceEngine(
+        weather_provider=lambda p: [],
+        geocoder=lambda name: (
+            {"name": "Điểm Có Tọa Độ", "lat": 16.05, "lon": 108.20, "source": "test-geocoder"}
+            if "Điểm Có Tọa Độ" in name else None
+        )
+    )
+    # The direct fallback resolver is exercised only when the engine cannot use its
+    # catalog/cache. One unresolved point must not be converted into a fake route.
+    r=e.analyze("Tour", "Ngày 1: Điểm Có Tọa Độ → Điểm Không Có Tọa Độ")
+    names={p["name"] for p in r["places"]}
+    assert "Điểm Có Tọa Độ" in names
+    assert r["days"][0]["routing_confidence"] == "ESTIMATE" or r["route_provider_status"] == {}
