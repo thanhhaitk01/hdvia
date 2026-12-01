@@ -49,3 +49,88 @@ def test_expensive_knowledge_enrichment_has_tighter_quota(monkeypatch):
     for _ in range(6):
         assert client.get("/api/v1/knowledge/enrich?q=Hue").status_code == 200
     assert client.get("/api/v1/knowledge/enrich?q=Hue").status_code == 429
+
+
+def test_open_api_active_key_authorizes_and_updates_last_used(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    client = hdvia_app.app.test_client()
+    raw_key = "hdvia_test_active_key"
+    owner_id = 321
+    class FakeCursor:
+        def __init__(self, row):
+            self.row = row
+        def fetchone(self):
+            return self.row
+    class FakeConnection:
+        def __init__(self):
+            self.last_used_at = None
+        def execute(self, sql, params):
+            if "SELECT id,owner_id FROM api_keys" in sql:
+                return FakeCursor({"id": 7, "owner_id": owner_id})
+            if "UPDATE api_keys SET last_used_at" in sql:
+                self.last_used_at = params[0]
+                return FakeCursor(None)
+            raise AssertionError(f"Unexpected SQL: {sql}")
+        def commit(self):
+            pass
+        def close(self):
+            pass
+    fake_db = FakeConnection()
+    monkeypatch.setattr(hdvia_app, "db", lambda: fake_db)
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: None)
+    monkeypatch.setattr(hdvia_app, "hash_key", lambda raw: "digest")
+    response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": raw_key})
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+    assert fake_db.last_used_at
+
+def test_open_api_invalid_key_returns_401(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    client = hdvia_app.app.test_client()
+    class FakeConnection:
+        def execute(self, sql, params):
+            return type("Cursor", (), {"fetchone": lambda self: None})()
+        def close(self):
+            pass
+    monkeypatch.setattr(hdvia_app, "db", lambda: FakeConnection())
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: None)
+    response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": "hdvia_invalid"})
+    assert response.status_code == 401
+    assert response.get_json()["ok"] is False
+
+def test_open_api_inactive_key_returns_401(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    client = hdvia_app.app.test_client()
+    class FakeConnection:
+        def execute(self, sql, params):
+            assert "status='ACTIVE'" in sql
+            return type("Cursor", (), {"fetchone": lambda self: None})()
+        def close(self):
+            pass
+    monkeypatch.setattr(hdvia_app, "db", lambda: FakeConnection())
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: None)
+    response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": "hdvia_inactive"})
+    assert response.status_code == 401
+    assert response.get_json()["ok"] is False
+
+def test_open_api_session_fallback_works_without_key(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    client = hdvia_app.app.test_client()
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: {"id": 654, "role": "USER"})
+    response = client.get("/api/v1/openapi/status")
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+
+def test_open_api_invalid_key_does_not_fall_back_to_session(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    client = hdvia_app.app.test_client()
+    class FakeConnection:
+        def execute(self, sql, params):
+            return type("Cursor", (), {"fetchone": lambda self: None})()
+        def close(self):
+            pass
+    monkeypatch.setattr(hdvia_app, "db", lambda: FakeConnection())
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: {"id": 654, "role": "USER"})
+    response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": "hdvia_invalid"})
+    assert response.status_code == 401
+    assert response.get_json()["ok"] is False
