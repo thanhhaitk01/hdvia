@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-mobile-background.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-responsive-hotfix.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-pc-background.css')}}">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
