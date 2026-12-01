@@ -21,6 +21,7 @@ jobs:
           HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
         run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
       - name: Commit workflow state
+        if: always()
         run: |
           git config user.name 'HDVIA Weather Watch Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
