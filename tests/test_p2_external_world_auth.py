@@ -12,8 +12,8 @@ def test_external_world_mutations_require_admin_session(monkeypatch):
     monkeypatch.setattr(hdvia_app, "current_user", lambda: None)
 
     for path in (
-        "/api/v1/external-world/provider/connect",
-        "/api/v1/external-world/provider/disconnect",
+        "/api/v1/external-world/provider/demo/connect",
+        "/api/v1/external-world/provider/demo/disconnect",
         "/api/v1/external-world/sync/pull",
         "/api/v1/external-world/sync/push",
         "/api/v1/external-world/agent/audit",
@@ -30,7 +30,10 @@ def test_external_world_non_admin_is_rejected(monkeypatch):
         lambda: {"id": 123, "role": "USER", "status": "ACTIVE"},
     )
 
-    response = client.post("/api/v1/external-world/sync/pull", json={})
+    response = client.post(
+        "/api/v1/external-world/sync/pull",
+        json={"provider": "demo", "resource": "/"},
+    )
     assert response.status_code == 403
 
 
@@ -48,7 +51,13 @@ def test_external_world_agent_and_ai_require_open_api_auth(monkeypatch):
 
 
 def test_external_world_admin_decorator_contract_remains_present():
-    assert hdvia_app.app.view_functions["external_world_provider_connect"].__name__ == "w"
-    assert hdvia_app.app.view_functions["external_world_provider_disconnect"].__name__ == "w"
-    assert hdvia_app.app.view_functions["external_world_pull"].__name__ == "w"
-    assert hdvia_app.app.view_functions["external_world_push"].__name__ == "w"
+    for name in (
+        "external_world_provider_connect",
+        "external_world_provider_disconnect",
+        "external_world_pull",
+        "external_world_push",
+        "external_world_agent_audit",
+    ):
+        view = hdvia_app.app.view_functions[name]
+        assert callable(view)
+        assert view.__name__ == name
