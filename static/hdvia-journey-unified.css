@@ -421,3 +421,10 @@
     margin-right:auto;
   }
 }
+
+
+/* Respect semantic hidden state while image/data is loading. */
+.journey-page img[hidden],
+.journey-page .journey-image-source[hidden]{
+  display:none!important;
+}
