@@ -36,7 +36,8 @@ jobs:
             --jq '.[] | select(.event == "schedule") | .databaseId' | \
             awk -v current="$GITHUB_RUN_ID" '$1 > current { print $1; exit }')
           if [ -n "$newer_scheduled_runs" ]; then
-            echo "STALE_SCHEDULED_RUN: newer scheduled run $newer_scheduled_runs is already queued; skipping this run."
+            echo "STALE_SCHEDULED_RUN: newer scheduled run $newer_scheduled_runs is already queued; cancelling this stale run."
+            gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
             exit 0
           fi
           echo "ACTIVE_SCHEDULED_RUN: no newer scheduled run is queued; continuing."
