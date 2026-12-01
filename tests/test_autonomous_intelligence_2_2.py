@@ -32,6 +32,21 @@ def test_promotion_keeps_full_provenance(tmp_path):
     assert len(r["record"]["provenance"])==2
 
 
+def test_verified_promotion_is_idempotent(tmp_path):
+    p=KnowledgePromotionEngine(tmp_path)
+    task={"entity":"X","question":"Q"}
+    e={"status":"VERIFIED","confidence":.91,"evidence_grade":"MULTI_FAMILY",
+       "source_family_names":["wikimedia","official"],
+       "selected":{"source":"wikipedia","value":"A"},
+       "evidence":[{"source":"wikipedia","value":"A"},{"source":"official","value":"A"}]}
+    first=p.promote(task,e)
+    second=p.promote(task,e)
+    assert first["reason"]=="CREATED"
+    assert second["promoted"] is False
+    assert second["reason"]=="ALREADY_CURRENT"
+    assert len(list((tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl").read_text().splitlines()))==1
+
+
 def test_policy_requires_more_for_history():
     p=VerificationPolicyEngine()
     assert p.decide("HISTORY",.9,1,0)["decision"]=="CANDIDATE"
