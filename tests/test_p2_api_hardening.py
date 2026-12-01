@@ -153,3 +153,66 @@ def test_open_api_catalog_matches_registered_routes():
         if method not in registered.get(path, set())
     ]
     assert not missing, f"Open API catalog routes are not registered: {missing}"
+
+
+def test_journey_api_requires_browser_session():
+    client = hdvia_app.app.test_client()
+    monkeypatch = None
+    response = client.post(
+        "/api/v1/journey/analyze",
+        json={"itinerary": "Đà Nẵng - Hội An - Huế"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_open_api_copilot_accepts_authenticated_session(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: {"id": 654, "role": "USER"})
+    monkeypatch.setattr(
+        hdvia_app.copilot_engine,
+        "compose",
+        lambda **kwargs: {"ok": True, "mode": "copilot", "has_journey": bool(kwargs.get("journey"))},
+    )
+    client = hdvia_app.app.test_client()
+    response = client.post(
+        "/api/v1/openapi/copilot",
+        json={"journey": {"title": "Đà Nẵng - Hội An"}, "question": "Kiểm tra hành trình"},
+    )
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["ok"] is True
+    assert body["mode"] == "copilot"
+    assert body["has_journey"] is True
+
+
+def test_open_api_agent_accepts_authenticated_session(monkeypatch):
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: {"id": 654, "role": "USER"})
+    monkeypatch.setattr(
+        hdvia_app.agent_engine,
+        "inspect_tour",
+        lambda **kwargs: {"ok": True, "mode": "agent", "has_journey": bool(kwargs.get("journey"))},
+    )
+    client = hdvia_app.app.test_client()
+    response = client.post(
+        "/api/v1/openapi/agent/inspect-tour",
+        json={"journey": {"title": "Đà Nẵng - Hội An"}},
+    )
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["ok"] is True
+    assert body["mode"] == "agent"
+    assert body["has_journey"] is True
+
+
+def test_open_api_protected_post_routes_reject_anonymous():
+    client = hdvia_app.app.test_client()
+    for path, payload in (
+        ("/api/v1/openapi/copilot", {"question": "test"}),
+        ("/api/v1/openapi/agent/inspect-tour", {"journey": {}}),
+    ):
+        response = client.post(path, json=payload)
+        assert response.status_code == 401
+        assert response.get_json()["ok"] is False
