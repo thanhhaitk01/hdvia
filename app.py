@@ -107,6 +107,21 @@ PERMISSIONS={
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def db(): return persistent_db_connect(DB)
 
+def _decode_payload_rows(rows):
+    """Decode bounded warehouse payloads without allowing one corrupt row to 500."""
+    records = []
+    malformed = 0
+    for row in rows:
+        try:
+            payload = json.loads(row["payload_json"])
+            if isinstance(payload, dict):
+                records.append(payload)
+            else:
+                malformed += 1
+        except (TypeError, ValueError, json.JSONDecodeError):
+            malformed += 1
+    return records, malformed
+
 def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
 def nearest_destination(lat, lon):
@@ -2269,7 +2284,8 @@ def data_acquisition_google_search():
 def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(kind,)).fetchall(); c.close()
-    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows],"bounded":True,"max_records":500})
+    records, malformed = _decode_payload_rows(rows)
+    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(records),"records":records,"bounded":True,"max_records":500,"malformed_skipped":malformed})
 
 @app.get("/api/v1/data-core/context/<journey_id>")
 @public_api_guard(max_requests=30)
@@ -2280,12 +2296,17 @@ def data_core_context(journey_id):
         return jsonify({"ok":False,"error":"Mã hành trình không hợp lệ."}),400
     c=db()
     pattern=f"%{journey_id}%"
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()] for k in CORE_COLLECTIONS}
+    records={}
+    malformed_total=0
+    for k in CORE_COLLECTIONS:
+        rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()
+        records[k], malformed = _decode_payload_rows(rows)
+        malformed_total += malformed
     c.close()
     graph=resolve_context(records, journey_id=journey_id)
     if not graph["journeys"]:
         return jsonify({"ok":False,"error":"Không tìm thấy hành trình trong kho dữ liệu.","journey_id":journey_id}),404
-    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500})
+    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500,"malformed_skipped":malformed_total})
 
 @app.get("/api/v1/data-core/context/destination/<destination_id>")
 @public_api_guard(max_requests=30)
@@ -2295,11 +2316,17 @@ def data_core_destination_context(destination_id):
     if not destination_id or len(destination_id)>160 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-." for ch in destination_id):
         return jsonify({"ok":False,"error":"Mã điểm đến không hợp lệ."}),400
     c=db(); pattern=f"%{destination_id}%"
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    records={}
+    malformed_total=0
+    for k in CORE_COLLECTIONS:
+        rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()
+        records[k], malformed = _decode_payload_rows(rows)
+        malformed_total += malformed
+    c.close()
     graph=resolve_context(records, destination_id=destination_id)
     if not graph["destinations"]:
         return jsonify({"ok":False,"error":"Không tìm thấy điểm đến trong kho dữ liệu.","destination_id":destination_id}),404
-    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500})
+    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500,"malformed_skipped":malformed_total})
 
 @app.get("/admin/guides")
 @role_required("ADMIN","SUPER_ADMIN")
