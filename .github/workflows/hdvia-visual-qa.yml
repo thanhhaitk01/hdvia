@@ -52,6 +52,9 @@ jobs:
           HDVIA_QA_BASE: http://127.0.0.1:8000
         run: node qa/journey-external-contract.mjs
 
+      - name: Run Journey intelligence wiring contract QA
+        run: node qa/journey-intelligence-contract.mjs
+
       - name: Run full PC + mobile visual QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
