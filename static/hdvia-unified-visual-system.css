@@ -10,9 +10,10 @@
   --ui-white-soft:#dff1f7;
   --ui-cyan:#25d9f5;
   --ui-cyan-soft:#a7eff8;
-  --ui-blue-glass:rgba(5,55,82,.58);
-  --ui-blue-glass-strong:rgba(4,45,69,.72);
-  --ui-light-glass:rgba(248,253,255,.78);
+  /* Slightly lighter glass: preserve the approved background as a visible layer. */
+  --ui-blue-glass:rgba(5,55,82,.50);
+  --ui-blue-glass-strong:rgba(4,45,69,.64);
+  --ui-light-glass:rgba(248,253,255,.72);
   --ui-border:rgba(47,218,246,.58);
   --ui-shadow:0 10px 32px rgba(0,35,55,.16);
 }
@@ -108,7 +109,7 @@ a:hover,button:hover,.btn:hover{
 
 /* Header: translucent, readable, never competing with page content. */
 .topbar{
-  background:rgba(2,25,42,.86)!important;
+  background:rgba(2,25,42,.82)!important;
   border-bottom:1px solid rgba(37,217,245,.38)!important;
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
@@ -122,7 +123,7 @@ a:hover,button:hover,.btn:hover{
 
 /* Admin bottom navigation */
 .admin-bottom-nav{
-  background:rgba(1,22,36,.90)!important;
+  background:rgba(1,22,36,.86)!important;
   border-top:1px solid rgba(37,217,245,.34)!important;
   backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);
@@ -140,12 +141,12 @@ a:hover,button:hover,.btn:hover{
    closer together; still visibly translucent. */
 @media(max-width:800px){
   .admin-priority{
-    background:rgba(4,43,67,.66)!important;
+    background:rgba(4,43,67,.59)!important;
   }
   .admin-stat-grid-mobile a,
   .admin-action-grid a,
   .admin-system-grid div{
-    background:rgba(4,48,73,.62)!important;
+    background:rgba(4,48,73,.55)!important;
   }
   .priority-grid a span,
   .admin-stat-grid-mobile a span{
@@ -166,7 +167,7 @@ a:hover,button:hover,.btn:hover{
 
   /* Light modules stay lighter, but never opaque. */
   .auth-card,.profile-card{
-    background:rgba(248,253,255,.80)!important;
+    background:rgba(248,253,255,.74)!important;
   }
 }
 
@@ -176,10 +177,10 @@ a:hover,button:hover,.btn:hover{
   .admin-stat-grid-mobile a,
   .admin-action-grid a,
   .admin-system-grid div{
-    background:rgba(4,43,67,.54)!important;
+    background:rgba(4,43,67,.46)!important;
   }
   .auth-card,.profile-card{
-    background:rgba(248,253,255,.76)!important;
+    background:rgba(248,253,255,.70)!important;
   }
 }
 
