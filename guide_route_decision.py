@@ -62,8 +62,9 @@ def optimize_stop_order(
         algorithm = "GREEDY_BOUNDED"
 
     quality, total = evaluate(list(best))
+    status = "OPTIMIZED" if total != float("inf") else "ROUTE_DATA_INCOMPLETE"
     return {
-        "status": "OPTIMIZED",
+        "status": status,
         "order": [s["name"] for s in best],
         "total_minutes": round(total, 1),
         "available_minutes": available_minutes,
