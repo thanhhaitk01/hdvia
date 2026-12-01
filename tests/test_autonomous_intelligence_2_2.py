@@ -89,3 +89,32 @@ def test_continuous_learning_candidate_dedupes_repeated_task(tmp_path, monkeypat
     items=worker.load(worker.CAND, {}).get("items", [])
     assert len(items)==1
     assert items[0]["task_key"].startswith("gap:")
+
+
+def test_knowledge_sync_receipt_is_idempotent(tmp_path):
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    bus_event={"event_id":"evt:test","type":"KNOWLEDGE_VERIFIED",
+               "payload":{"knowledge_id":"k1","entity":"X","domain":"GENERAL"},
+               "created_at":"2026-01-01T00:00:00Z"}
+    engine=KnowledgeSyncEngine(tmp_path)
+    engine._propagate(bus_event)
+    engine._propagate(bus_event)
+    out=tmp_path/"data"/"warehouse"/"downstream_propagation_receipts.jsonl"
+    assert len(out.read_text().splitlines())==1
+    assert json.loads(out.read_text().splitlines()[0])["receipt_id"]=="rcpt:evt:test"
+
+
+def test_self_qa_detects_duplicate_ids(tmp_path):
+    import json
+    import self_qa_engine as qa
+    path=tmp_path/"data"/"warehouse"/"knowledge_events.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"event_id":"evt:1"})+"\n"+json.dumps({"event_id":"evt:1"})+"\n")
+    original=qa.ROOT
+    qa.ROOT=tmp_path
+    try:
+        result=qa.audit_unique_ids(path,"event_id")
+    finally:
+        qa.ROOT=original
+    assert result["duplicates"]==1
+    assert result["passed"] is False
