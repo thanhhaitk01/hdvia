@@ -25,10 +25,20 @@ def optimize_stop_order(
         return {"status": "NO_STOPS", "order": [], "total_minutes": 0, "reason": "Thiếu điểm dừng."}
 
     def travel(a: Dict[str, Any], b: Dict[str, Any]) -> float:
-        mapping = a.get("travel_to") or a.get("travel_from") or {}
-        value = mapping.get(b.get("name")) if isinstance(mapping, dict) else None
-        # Missing pairwise travel data must not look like zero minutes.
-        return float(value) if isinstance(value, (int, float)) and value >= 0 else float("inf")
+        target = b.get("name")
+        # Accept either direction of a supplied pairwise route. A route may be
+        # stored as A -> B or as B <- A; never synthesize missing legs as zero.
+        candidates = []
+        for mapping in (a.get("travel_to"), a.get("travel_from")):
+            if isinstance(mapping, dict):
+                candidates.append(mapping.get(target))
+        for mapping in (b.get("travel_from"), b.get("travel_to")):
+            if isinstance(mapping, dict):
+                candidates.append(mapping.get(a.get("name")))
+        for value in candidates:
+            if isinstance(value, (int, float)) and value >= 0:
+                return float(value)
+        return float("inf")
 
     def evaluate(order: List[Dict[str, Any]]) -> tuple[float, float]:
         total = 0.0
