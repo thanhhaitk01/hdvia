@@ -1,68 +1,43 @@
 {% extends 'base.html' %}
-{% block title %}HDVIA – Trợ lý du lịch thông minh hiểu Việt Nam{% endblock %}
+{% block title %}HDVIA – Người Dẫn Đường Thông Minh{% endblock %}
 {% block body_class %}home-body{% endblock %}
 {% block content %}
-<main class="home-vietnam hdvia-home-v2">
-  <section class="hv-hero hv-hero-v2">
-    <div class="hv-hero-copy">
+<main class="hdvia-home-final">
+  <section class="hdvia-landing-hero" aria-labelledby="hdvia-home-title">
+    <div class="hdvia-landing-overlay"></div>
+    <div class="hdvia-landing-copy">
       <span class="hdvia-beta">AI DU LỊCH VIỆT NAM</span>
-      <h1>Đi Việt Nam thông minh hơn<br><span>với HDVIA</span></h1>
-      <p>Hành trình, điểm đến, văn hoá, thời tiết và kinh nghiệm thực tế — được AI kết nối thành một trải nghiệm du lịch riêng cho bạn.</p>
+      <h1 id="hdvia-home-title">HDVIA<br><span>Người Dẫn Đường Thông Minh</span></h1>
+      <p class="hdvia-home-tagline">Chuẩn bị một hành trình thông minh để hiểu Việt Nam hơn!</p>
 
-      <form class="hdvia-home-search" action="/journey" method="get">
-        <input name="q" aria-label="Bạn muốn đi đâu hoặc muốn biết gì?" placeholder="Bạn muốn đi đâu hoặc muốn biết gì về Việt Nam?" autocomplete="off">
-        <button class="btn primary" type="submit">Khám phá cùng AI</button>
+      <form class="hdvia-home-search hdvia-home-search-final" action="/journey" method="get">
+        <input name="q" aria-label="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" placeholder="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" autocomplete="off">
+        <button class="hdvia-search-submit" type="submit" aria-label="Tìm kiếm">➜</button>
       </form>
-
-      <div class="hdvia-suggestions" aria-label="Gợi ý">
-        <a href="/journey?q=Lập%20hành%20trình%20Đà%20Nẵng%20Hội%20An%20Huế">Đà Nẵng – Hội An – Huế</a>
-        <a href="/journey?q=Cuối%20tuần%20này%20đi%20đâu%20ở%20Việt%20Nam">Cuối tuần này đi đâu?</a>
-        <a href="/journey?q=Thời%20tiết%20và%20cảnh%20báo%20du%20lịch">Thời tiết & cảnh báo</a>
-      </div>
     </div>
   </section>
 
-  <section class="hv-role-switch hv-role-switch-v2" aria-label="Chọn trải nghiệm">
-    <a class="hv-role active" href="/journey">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v38M9 20h30M12 13l12-8 12 8M12 35l12 8 12-8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Dành cho Người dùng</span>
+  <section class="hdvia-four-paths" aria-label="Khám phá HDVIA">
+    <a class="hdvia-path-card" href="/destinations">
+      <span class="hdvia-path-icon">📍</span>
+      <span class="hdvia-path-title">Khám Phá Điểm Đến</span>
     </a>
-    <a class="hv-role" href="/register?role=guide">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 35v-7c0-5 4-9 9-9s9 4 9 9v7M21 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-      <span>Dành cho HDV</span>
+    <a class="hdvia-path-card" href="/journey">
+      <span class="hdvia-path-icon">🗓️</span>
+      <span class="hdvia-path-title">Lập Hành Trình Thông Minh</span>
     </a>
-    <a class="hv-role" href="/register?role=partner">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 24h34M18 14l-7 7 7 7M30 34l7-7-7-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Dành cho Đối tác</span>
+    <a class="hdvia-path-card" href="/journey">
+      <span class="hdvia-path-icon">🧭</span>
+      <span class="hdvia-path-title">Phương Án Tối Ưu</span>
     </a>
-  </section>
-
-  <section class="hdvia-home-features" aria-label="HDVIA có thể giúp bạn">
-    <a class="hdvia-home-feature" href="/journey">
-      <span class="feature-symbol">⌁</span><div><b>Lập hành trình</b><p>Đi đâu, đi lúc nào, đi thế nào.</p></div>
-    </a>
-    <a class="hdvia-home-feature" href="/destinations">
-      <span class="feature-symbol">◎</span><div><b>Khám phá điểm đến</b><p>Hiểu nơi bạn sắp đến.</p></div>
-    </a>
-    <a class="hdvia-home-feature" href="/journey">
-      <span class="feature-symbol">◷</span><div><b>Thông tin trực tiếp</b><p>Thời tiết, lộ trình và cảnh báo.</p></div>
-    </a>
-    <a class="hdvia-home-feature" href="/kinh-nghiem">
-      <span class="feature-symbol">✦</span><div><b>Hiểu Việt Nam</b><p>Văn hoá, lịch sử, ẩm thực và con người.</p></div>
+    <a class="hdvia-path-card" href="/register?role=partner">
+      <span class="hdvia-path-icon">🤝</span>
+      <span class="hdvia-path-title">Kết Nối Cùng Đối Tác</span>
     </a>
   </section>
 
-  <section class="hdvia-home-roles">
-    <div class="hdvia-role-intro">
-      <span class="hdvia-small-label">MỘT NỀN TẢNG — NHIỀU CÁCH SỬ DỤNG</span>
-      <h2>Ai cũng có một lý do để dùng HDVIA</h2>
-      <p>Khách du lịch dùng để khám phá. HDV dùng để dẫn tour tốt hơn. Đối tác dùng để kết nối với hệ sinh thái du lịch.</p>
-    </div>
-    <div class="hdvia-role-cards">
-      <a href="/journey"><b>Khách du lịch</b><span>Trợ lý đồng hành trong suốt chuyến đi →</span></a>
-      <a href="/register?role=guide"><b>Hướng dẫn viên</b><span>AI HDV và kho tri thức chuyên sâu →</span></a>
-      <a href="/register?role=partner"><b>Đối tác du lịch</b><span>Kết nối dịch vụ và cơ hội kinh doanh →</span></a>
-    </div>
+  <section class="hdvia-home-support" aria-label="HDVIA">
+    <p>Khám phá Việt Nam bằng một cách thông minh hơn.</p>
   </section>
 </main>
 {% endblock %}
