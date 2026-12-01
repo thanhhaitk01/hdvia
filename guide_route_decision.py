@@ -1,31 +1,111 @@
-"""HDVIA 1.30.1 route/time decision layer."""
+"""HDVIA 2.4 route/time decision and bounded route ordering."""
 from __future__ import annotations
+from itertools import permutations
+from math import factorial
 from typing import Any, Dict, List
 
-def evaluate_route_time(object_type:str, operational:Dict[str,Any]|None=None, weather:Dict[str,Any]|None=None, guest_profile:Dict[str,Any]|None=None)->Dict[str,Any]:
-    o=operational or {}; w=weather or {}; g=guest_profile or {}
-    reasons=[]; actions=[]; plan_b=[]
-    remaining=o.get("time_remaining_minutes"); travel=o.get("travel_minutes"); visit=o.get("visit_minutes"); buffer=o.get("buffer_minutes",15)
-    if all(isinstance(x,(int,float)) for x in (remaining,travel,visit)):
-        total=travel+visit+buffer
-        if total>remaining:
+
+def _score_stop(stop: Dict[str, Any]) -> float:
+    priority = float(stop.get("priority", 0) or 0)
+    visit = float(stop.get("visit_minutes", 0) or 0)
+    weather_penalty = float(stop.get("weather_penalty", 0) or 0)
+    risk_penalty = float(stop.get("risk_penalty", 0) or 0)
+    return priority * 10.0 - weather_penalty - risk_penalty - max(0.0, visit - 120.0) * 0.1
+
+
+def optimize_stop_order(
+    stops: List[Dict[str, Any]],
+    *,
+    available_minutes: float | None = None,
+    max_permutations: int = 720,
+) -> Dict[str, Any]:
+    """Choose the best bounded ordering when pairwise travel data is supplied."""
+    candidates = [s for s in stops if isinstance(s, dict) and str(s.get("name", "")).strip()]
+    if not candidates:
+        return {"status": "NO_STOPS", "order": [], "total_minutes": 0, "reason": "Thiếu điểm dừng."}
+
+    def travel(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+        mapping = a.get("travel_to") or a.get("travel_from") or {}
+        value = mapping.get(b.get("name")) if isinstance(mapping, dict) else None
+        return float(value) if isinstance(value, (int, float)) else 0.0
+
+    def evaluate(order: List[Dict[str, Any]]) -> tuple[float, float]:
+        total = 0.0
+        quality = 0.0
+        for i, stop in enumerate(order):
+            if i:
+                total += travel(order[i - 1], stop)
+            total += float(stop.get("visit_minutes", 0) or 0)
+            quality += _score_stop(stop)
+        if available_minutes is not None and total > float(available_minutes):
+            quality -= (total - float(available_minutes)) * 5.0
+        return quality, total
+
+    if len(candidates) <= 8 and factorial(len(candidates)) <= max_permutations:
+        best = max(permutations(candidates), key=lambda order: evaluate(list(order)))
+        algorithm = "BOUNDED_PERMUTATION"
+    else:
+        remaining = candidates[:]
+        best_list = [remaining.pop(0)]
+        while remaining:
+            nxt = min(
+                remaining,
+                key=lambda s: travel(best_list[-1], s) - _score_stop(s) * 0.05,
+            )
+            best_list.append(nxt)
+            remaining.remove(nxt)
+        best = tuple(best_list)
+        algorithm = "GREEDY_BOUNDED"
+
+    quality, total = evaluate(list(best))
+    return {
+        "status": "OPTIMIZED",
+        "order": [s["name"] for s in best],
+        "total_minutes": round(total, 1),
+        "available_minutes": available_minutes,
+        "within_time": available_minutes is None or total <= float(available_minutes),
+        "score": round(quality, 3),
+        "algorithm": algorithm,
+    }
+
+
+def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = None,
+                        weather: Dict[str, Any] | None = None,
+                        guest_profile: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    o = operational or {}
+    w = weather or {}
+    g = guest_profile or {}
+    reasons, actions, plan_b = [], [], []
+    remaining = o.get("time_remaining_minutes")
+    travel = o.get("travel_minutes")
+    visit = o.get("visit_minutes")
+    buffer = o.get("buffer_minutes", 15)
+    if all(isinstance(x, (int, float)) for x in (remaining, travel, visit)):
+        total = travel + visit + buffer
+        if total > remaining:
             reasons.append("Không đủ quỹ thời gian theo dữ liệu hành trình.")
             actions.append("Rút ngắn thời gian tại điểm hoặc bỏ điểm ít ưu tiên.")
             plan_b.append("Chuyển sang điểm gần hơn hoặc hoạt động ngắn hơn.")
         else:
             reasons.append(f"Quỹ thời gian dự kiến còn đủ: cần khoảng {int(total)} phút, còn {int(remaining)} phút.")
-    if isinstance(travel,(int,float)) and travel>=45 and (g.get("elderly") or g.get("children") or g.get("mobility_limit")):
+    if isinstance(travel, (int, float)) and travel >= 45 and (g.get("elderly") or g.get("children") or g.get("mobility_limit")):
         actions.append("Kiểm tra điểm nghỉ và khả năng tiếp cận trước đoạn di chuyển dài.")
-    if (w.get("max_rain_probability") or 0)>=70:
+    if (w.get("max_rain_probability") or 0) >= 70:
         actions.append("Tính thời gian trú mưa vào kế hoạch thay vì chỉ tính thời gian tham quan.")
         plan_b.append("Đổi thứ tự sang điểm trong nhà/ít phụ thuộc thời tiết nếu có dữ liệu phù hợp.")
-    if o.get("crowd_level") in {"HIGH", "VERY_HIGH"} and isinstance(remaining,(int,float)) and isinstance(travel,(int,float)):
+    if o.get("crowd_level") in {"HIGH", "VERY_HIGH"} and isinstance(remaining, (int, float)) and isinstance(travel, (int, float)):
         actions.append("Tính thêm thời gian xếp hàng, tập kết và quay lại xe; không dùng thời gian tham quan danh nghĩa làm thời gian thực tế.")
     if o.get("current_status") in {"CLOSED", "RESTRICTED"}:
         reasons.append("Điểm có trạng thái đóng cửa/hạn chế theo dữ liệu vận hành.")
         plan_b.append("Không đưa điểm vào phương án chính cho đến khi trạng thái được xác minh lại.")
     if g.get("elderly") or g.get("mobility_limit"):
-        if isinstance(travel,(int,float)) and travel >= 30:
+        if isinstance(travel, (int, float)) and travel >= 30:
             actions.append("Đánh giá lại quãng đi bộ thực tế và bố trí điểm nghỉ/điểm đón phù hợp.")
-    status = "ROUTE_DECISION_READY" if reasons or actions else "ROUTE_NEEDS_CONTEXT"
-    return {"status":status,"object_type":object_type,"assessment":{"reasons":reasons,"estimated_total_minutes":(travel+visit+buffer if all(isinstance(x,(int,float)) for x in (travel,visit)) else None)},"actions":list(dict.fromkeys(actions)),"plan_b":list(dict.fromkeys(plan_b))}
+    return {
+        "status": "ROUTE_DECISION_READY" if reasons or actions else "ROUTE_NEEDS_CONTEXT",
+        "object_type": object_type,
+        "assessment": {"reasons": reasons, "estimated_total_minutes": (
+            travel + visit + buffer if all(isinstance(x, (int, float)) for x in (travel, visit)) else None)},
+        "actions": list(dict.fromkeys(actions)),
+        "plan_b": list(dict.fromkeys(plan_b)),
+    }
