@@ -19,35 +19,31 @@
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
-<header class="topbar">
-  <a class="brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
-  <div class="desktop-brand-title">HDVIA – Người Dẫn Đường Thông Minh <span>AI DU LỊCH VIỆT NAM</span></div>
-  <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
-  <nav class="topnav" aria-label="Điều hướng chính">
-    <a class="{% if request.path == '/' %}active{% endif %}" href="/">⌂ <span>Trang chủ</span></a>
-    <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations">⌖ <span>Khám phá</span></a>
-    <a class="{% if request.path.startswith('/journey') %}active{% endif %}" href="/journey">✦ <span>Hành trình</span></a>
-    <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem">📚 <span>Kiến thức</span></a>
-    {% if user %}<a class="{% if request.path.startswith('/cong-dong') %}active{% endif %}" href="/cong-dong">🤝 <span>Đối tác</span></a>{% else %}<a href="/cong-dong">🤝 <span>Đối tác</span></a>{% endif %}
-    <a class="{% if request.path.startswith('/profile') or request.path.startswith('/guide/apply') or request.path.startswith('/account') %}active{% endif %}" href="/profile">👤 <span>Tài khoản</span></a>
-    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin">🛡️ <span>Quản trị</span></a>{% endif %}
+<header class="topbar hdvia-reference-header">
+  <a class="brand hdvia-reference-brand" href="/">
+    <img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA">
+    <span class="hdvia-brand-version">Beta 1.9 Việt Nam</span>
+  </a>
+  <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
+    <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico">⌂</span><span>Trang chủ</span></a>
+    <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations"><span class="nav-ico">◈</span><span>Khám phá</span></a>
+    <a class="{% if request.path.startswith('/journey') %}active{% endif %}" href="/journey"><span class="nav-ico">▣</span><span>Hành trình</span></a>
+    <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem"><span class="nav-ico">▤</span><span>Kiến thức</span></a>
+    <a href="/cong-dong"><span class="nav-ico">♢</span><span>Đối tác</span></a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
   </nav>
   {% if user %}
-    <a class="top-login top-login-user" href="/profile">👤 <span>Xin chào, {{user['name']}}</span></a>
-    <a class="mobile-login" href="/logout">Đăng xuất</a>
+    <a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>
   {% else %}
-    <a class="top-login" href="/login">👤 <span>Đăng nhập</span></a>
+    <a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập</span></a>
   {% endif %}
+  <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <details class="mobile-menu">
     <summary aria-label="Mở menu">☰</summary>
     <div class="mobile-menu-panel">
-      <a href="/">⌂ Trang chủ</a>
-      <a href="/destinations">⌖ Khám phá</a>
-      <a href="/journey">✦ Hành trình</a>
-      <a href="/kinh-nghiem">📚 Kiến thức</a>
-      <a href="/cong-dong">🤝 Đối tác</a>
-      <a href="/profile">👤 Tài khoản</a>
-      {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">🛡️ Quản trị</a>{% endif %}
+      <a href="/">⌂ Trang chủ</a><a href="/destinations">◈ Khám phá</a><a href="/journey">▣ Hành trình</a>
+      <a href="/kinh-nghiem">▤ Kiến thức</a><a href="/cong-dong">♢ Đối tác</a><a href="/profile">♙ Tài khoản</a>
+      {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
       {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
     </div>
   </details>
