@@ -22,6 +22,7 @@ def test_data_core_context_queries_are_bounded():
 
 
 def test_data_core_context_returns_404_for_missing_journey():
+    hdvia_app.init_db()
     client = hdvia_app.app.test_client()
     r = client.get("/api/v1/data-core/context/not-found-journey")
     assert r.status_code == 404
@@ -31,6 +32,7 @@ def test_data_core_context_returns_404_for_missing_journey():
 
 
 def test_data_core_destination_context_returns_404_for_missing_destination():
+    hdvia_app.init_db()
     client = hdvia_app.app.test_client()
     r = client.get("/api/v1/data-core/context/destination/not-found-destination")
     assert r.status_code == 404
