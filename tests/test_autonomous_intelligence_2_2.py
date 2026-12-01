@@ -118,3 +118,58 @@ def test_self_qa_detects_duplicate_ids(tmp_path):
         qa.ROOT=original
     assert result["duplicates"]==1
     assert result["passed"] is False
+
+
+
+def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkeypatch):
+    import json
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
+    verified.parent.mkdir(parents=True)
+    verified.write_text(json.dumps({
+        "status":"VERIFIED","entity":"Hue","question":"Hue có những điểm tham quan nào?"
+    }) + "\n")
+    result = worker.run_once([{
+        "entity":"Hue","question":"Hue có những điểm tham quan nào?",
+        "answer":"","confidence":0.2,"domain":"TOURISM"
+    }])
+    assert result["task_count"] == 0
+    assert result["skipped_verified_tasks"] == 1
+
+
+def test_continuous_learning_keeps_temporal_gap_refreshable(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
+    verified.parent.mkdir(parents=True)
+    verified.write_text('{"status":"VERIFIED","entity":"Hue","question":"Thời tiết Huế hôm nay thế nào?"}\n')
+    result = worker.run_once([{
+        "entity":"Hue","question":"Thời tiết Huế hôm nay thế nào?",
+        "answer":"","confidence":0.2,"domain":"WEATHER"
+    }])
+    assert result["task_count"] == 1
+    assert result["skipped_verified_tasks"] == 0
+
+
+def test_continuous_learning_does_not_cross_entity_suppress_verified_gap(tmp_path, monkeypatch):
+    import json
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
+    verified.parent.mkdir(parents=True)
+    verified.write_text(json.dumps({
+        "status":"VERIFIED","entity":"Hue","question":"Có những điểm tham quan nổi bật nào?"
+    }) + "\n")
+    result = worker.run_once([{
+        "entity":"Da Nang","question":"Có những điểm tham quan nổi bật nào?",
+        "answer":"","confidence":0.2,"domain":"TOURISM"
+    }])
+    assert result["task_count"] == 1
+    assert result["skipped_verified_tasks"] == 0
