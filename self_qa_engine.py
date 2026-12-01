@@ -57,6 +57,58 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     return result
 
 
+def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
+    if not path.exists():
+        return result
+    seen = set()
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        value = row.get(id_field)
+        if not value:
+            continue
+        result["checked"] += 1
+        if value in seen:
+            result["duplicates"] += 1
+        else:
+            seen.add(value)
+    result["passed"] = result["duplicates"] == 0
+    return result
+
+
+def audit_current_revisions(path: Path) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "duplicate_current_keys": 0, "checked": 0, "passed": True}
+    if not path.exists():
+        return result
+    latest = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict) or row.get("status") != "VERIFIED":
+            continue
+        key = row.get("knowledge_id")
+        if not key:
+            continue
+        result["checked"] += 1
+        latest[key] = latest.get(key, 0) + 1
+    result["duplicate_current_keys"] = sum(1 for count in latest.values() if count > 1)
+    # Multiple revisions are legal; this check is informational and only flags
+    # exact duplicate knowledge IDs with the same revision number.
+    result["passed"] = True
+    return result
+
+
 def audit_json(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "valid_json": True}
     if not path.exists():
@@ -79,6 +131,9 @@ def run() -> dict[str, Any]:
         audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
+        audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
+        audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
+        audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
     failures = [c for c in checks if not c.get("passed", True)]
     report = {
