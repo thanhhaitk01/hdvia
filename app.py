@@ -400,9 +400,17 @@ def public_api_guard(max_requests=60, window_seconds=60):
                         PUBLIC_API_RATE.pop(old_key,None)
             PUBLIC_API_RATE[key]=bucket
             try:
-                return f(*a,**kw)
+                response = f(*a,**kw)
+                if response is not None and hasattr(response, "get_data"):
+                    # Public/provider responses stay bounded so a successful upstream
+                    # payload cannot exhaust a serverless invocation or client memory.
+                    if len(response.get_data()) > 1024 * 1024:
+                        return jsonify({"ok":False,"error":"Phản hồi từ nguồn dữ liệu vượt giới hạn an toàn."}),502
+                return response
             except (TypeError,ValueError,OverflowError):
                 return jsonify({"ok":False,"error":"Tham số yêu cầu không hợp lệ."}),400
+            except (TimeoutError,ConnectionError,OSError):
+                return jsonify({"ok":False,"error":"Nguồn dữ liệu bên ngoài tạm thời không khả dụng."}),502
         return w
     return deco
 
