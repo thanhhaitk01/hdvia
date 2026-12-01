@@ -17,9 +17,16 @@ class HDVIAAgent:
     VERSION = "1.0.0-foundation"
     def __init__(self, registry: ToolRegistry): self.registry = registry
     def inspect_tour(self, *, user: Dict[str, Any], journey: Dict[str, Any] | None, data_context: Dict[str, Any] | None = None):
-        allowed = {"journey.summary", "weather.summary"}
+        allowed = {"journey.summary", "weather.summary", "risk.summary", "route.plan_b", "knowledge.summary"}
         data_context = data_context or (journey or {}).get("data_context") or {}
         trace=[]
         summary=self.registry.execute("journey.summary", allowed=allowed, journey=journey); trace.append("journey.summary")
         weather=self.registry.execute("weather.summary", allowed=allowed, journey=journey); trace.append("weather.summary")
-        return {"ok":True,"agent":"HDVIA Tour Agent","version":self.VERSION,"summary":summary,"weather":weather,"trace":trace,"actions": ["prepare_plan_b"] if (weather.get("risk_count",0)>0) else [], "data_core": {"linked": bool(data_context), "counts": {k:len(v) for k,v in data_context.items() if isinstance(v,list)}}}
+        risk=self.registry.execute("risk.summary", allowed=allowed, journey=journey); trace.append("risk.summary")
+        route=self.registry.execute("route.plan_b", allowed=allowed, journey=journey); trace.append("route.plan_b")
+        knowledge=self.registry.execute("knowledge.summary", allowed=allowed, journey=journey); trace.append("knowledge.summary")
+        actions=[]
+        if risk.get("severe"): actions.append("safety_first")
+        elif route.get("plan_b"): actions.append("prepare_plan_b")
+        elif knowledge.get("count",0)==0: actions.append("research_knowledge")
+        return {"ok":True,"agent":"HDVIA Tour Agent","version":self.VERSION,"summary":summary,"weather":weather,"risk":risk,"route":route,"knowledge":knowledge,"trace":trace,"actions":actions,"decision":("SAFETY_FIRST" if risk.get("severe") else "ADJUST_PLAN" if route.get("plan_b") else "RESEARCH" if knowledge.get("count",0)==0 else "ANSWER"),"data_core":{"linked":bool(data_context),"counts":{k:len(v) for k,v in data_context.items() if isinstance(v,list)}}}
