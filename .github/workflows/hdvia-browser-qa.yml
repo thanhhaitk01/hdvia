@@ -31,11 +31,11 @@ jobs:
 
       - name: Wait for production deployment
         env:
-          HDVIA_EXPECTED_VERSION: 2.4.2.3
           HDVIA_BASE_URL: https://hdvia.vn
         run: |
           node - <<'NODE'
-          const expected = process.env.HDVIA_EXPECTED_VERSION;
+          const fs = require("fs");
+          const expected = fs.readFileSync("VERSION", "utf8").trim();
           const base = process.env.HDVIA_BASE_URL.replace(/\/$/, "");
           const healthUrl = base + "/health";
           const sleep = ms => new Promise(r => setTimeout(r, ms));
