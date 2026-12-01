@@ -6,10 +6,12 @@ verified status by graph construction alone.
 """
 from __future__ import annotations
 import json, os, re
+from pathlib import Path
 from typing import Any, Dict
 
 BASE=os.path.dirname(__file__)
 KB=os.path.join(BASE,"data","knowledge_base.json")
+VERIFIED_INDEX=Path(BASE)/"data"/"warehouse"/"downstream_indexes"/"knowledge_graph_knowledge.jsonl"
 
 def norm(s): return " ".join(re.findall(r"[\wÀ-ỹĐđ]+",str(s or "").lower(),flags=re.UNICODE))
 
@@ -18,9 +20,49 @@ def _load():
         with open(KB,encoding="utf-8") as f: return json.load(f).get("entries",[])
     except Exception: return []
 
+def _verified_rows(name: str) -> list[dict]:
+    target = norm(name)
+    out = []
+    if not VERIFIED_INDEX.exists():
+        return out
+    for line in VERIFIED_INDEX.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if str(row.get("status", "")).upper() != "VERIFIED":
+            continue
+        hay = norm(" ".join([str(row.get("entity") or ""), str(row.get("domain") or ""), str(row.get("content") or "")]))
+        if target and target in hay:
+            out.append(row)
+    return out
+
+
 def build(name: str, live: Dict[str,Any]|None=None) -> Dict[str,Any]:
     live=live or {}; target=norm(name)
     nodes={"destination":[],"topic":[],"place":[],"source":[]}; edges=[]; seen=set()
+    for row in _verified_rows(name):
+        kid = str(row.get("knowledge_id") or "")
+        if not kid:
+            continue
+        tid = f"verified-knowledge:{kid}"
+        nodes["topic"].append({
+            "id": tid,
+            "label": row.get("domain") or row.get("entity") or kid,
+            "domain": row.get("domain"),
+            "verified": True,
+            "status": "VERIFIED",
+            "content": row.get("content", ""),
+        })
+        edges.append({"from": f"destination:{target}", "to": tid, "type": "HAS_VERIFIED_KNOWLEDGE", "verified": True})
+        sources = row.get("source") if isinstance(row.get("source"), list) else [row.get("source")]
+        for source in sources:
+            if not source:
+                continue
+            sid=f"source:{norm(source)}"
+            if sid not in {x["id"] for x in nodes["source"]}:
+                nodes["source"].append({"id":sid,"label":source,"verified":True})
+            edges.append({"from":tid,"to":sid,"type":"SUPPORTED_BY","verified":True})
     did=f"destination:{target}"
     nodes["destination"].append({"id":did,"label":name,"verified":True})
     for item in _load():
