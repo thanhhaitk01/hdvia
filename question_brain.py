@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib, re
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
+from knowledge_depth_engine import KnowledgeDepthEngine
 
 VERSION = "2.4.0"
 DOMAINS = {
@@ -43,6 +44,14 @@ class QuestionBrain:
         chosen = list(domains) if domains else list(DOMAINS)
         existing = {_norm(x) for x in existing_questions}
         out=[]
+        depth=KnowledgeDepthEngine()
+        depth_rows=depth.questions(entity, existing=list(existing), limit=max(1,int(limit)))
+        depth_seen=set()
+        for row in depth_rows:
+            key=_norm(row.get("question"))
+            if key in existing or key in depth_seen: continue
+            depth_seen.add(key)
+            out.append({**row, "question_id": qid(entity_id, row.get("domain","GENERAL"), row.get("question","")), "freshness_need": 0.8 if row.get("domain") in {"CURRENT","EVENT"} else .45, "generated_at": now()})
         for domain in chosen:
             for template in DOMAINS.get(str(domain).upper(), []):
                 question = template.replace("địa điểm này", name)
