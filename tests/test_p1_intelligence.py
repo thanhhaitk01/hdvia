@@ -191,3 +191,20 @@ def test_experience_memory_identity_ignores_unrelated_operational_fields_and_zer
     assert a["memory_id"] == b["memory_id"]
     assert retrieve_experience_lessons(object_type="ATTRACTION", weather={"max_rain_probability":80},
         guest_profile={"elderly":True}, operational={"crowd_level":"HIGH"}, limit=0) == []
+
+
+def test_copilot_and_agent_use_severe_risk_prefixes():
+    from copilot import CopilotEngine
+    c=CopilotEngine().compose(user={"role":"GUIDE"}, journey={"risk_levels":["SEVERE_WEATHER"]})
+    assert c["decision"]=="SAFETY_FIRST"
+
+    from agent import ToolRegistry, HDVIAAgent
+    reg=ToolRegistry()
+    reg.register("journey.summary", lambda journey=None: {})
+    reg.register("weather.summary", lambda journey=None: {})
+    reg.register("risk.summary", lambda journey=None: {"severe":False,"risk_levels":["CRITICAL_FLOOD"]})
+    reg.register("route.plan_b", lambda journey=None: {"plan_b":[]})
+    reg.register("knowledge.summary", lambda journey=None: {"count":1})
+    a=HDVIAAgent(reg).inspect_tour(user={"role":"GUIDE"},journey={})
+    assert a["decision"]=="SAFETY_FIRST"
+    assert "safety_first" in a["actions"]
