@@ -38,6 +38,36 @@ def test_external_world_non_admin_is_rejected(monkeypatch):
     assert response.status_code == 403
 
 
+def test_external_world_agent_cannot_self_grant_live_tool(monkeypatch):
+    client = hdvia_app.app.test_client()
+    monkeypatch.setattr(hdvia_app, "_open_api_auth", lambda: "api-owner")
+    monkeypatch.setenv("HDVIA_AGENT_LIVE_EXECUTION", "1")
+    monkeypatch.delenv("HDVIA_AGENT_ALLOWED_TOOLS", raising=False)
+    response = client.post(
+        "/api/v1/external-world/agent/execute",
+        json={"tool": "arbitrary.write", "provider": "demo", "resource": "/", "allowed_tools": ["arbitrary.write"], "dry_run": False},
+    )
+    assert response.status_code == 403
+    assert response.get_json()["ok"] is False
+    assert "cấp quyền" in response.get_json()["error"]
+
+def test_external_world_agent_uses_server_allowlist(monkeypatch):
+    client = hdvia_app.app.test_client()
+    monkeypatch.setattr(hdvia_app, "_open_api_auth", lambda: "api-owner")
+    monkeypatch.setenv("HDVIA_AGENT_LIVE_EXECUTION", "1")
+    monkeypatch.setenv("HDVIA_AGENT_ALLOWED_TOOLS", "safe.write")
+    monkeypatch.setattr(
+        hdvia_app.external_agent,
+        "execute",
+        lambda **kwargs: {"ok": True, "dry_run": False, "tool": kwargs["tool"]},
+    )
+    response = client.post(
+        "/api/v1/external-world/agent/execute",
+        json={"tool": "safe.write", "provider": "demo", "resource": "/", "allowed_tools": ["safe.write"], "dry_run": False},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+
 def test_external_world_agent_and_ai_require_open_api_auth(monkeypatch):
     client = hdvia_app.app.test_client()
     monkeypatch.setattr(hdvia_app, "_open_api_auth", lambda: None)
