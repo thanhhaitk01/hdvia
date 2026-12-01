@@ -2240,8 +2240,12 @@ def data_warehouse_api(kind):
 @app.get("/api/v1/data-core/context/<journey_id>")\n@public_api_guard(max_requests=30)
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
+    journey_id=(journey_id or "").strip()
+    if not journey_id or len(journey_id)>160 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-." for ch in journey_id):
+        return jsonify({"ok":False,"error":"Mã hành trình không hợp lệ."}),400
     c=db()
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}
+    pattern=f"%{journey_id}%"
+    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()] for k in CORE_COLLECTIONS}
     c.close()
     graph=resolve_context(records, journey_id=journey_id)
     if not graph["journeys"]:
@@ -2251,7 +2255,11 @@ def data_core_context(journey_id):
 @app.get("/api/v1/data-core/context/destination/<destination_id>")\n@public_api_guard(max_requests=30)
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
-    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    destination_id=(destination_id or "").strip()
+    if not destination_id or len(destination_id)>160 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-." for ch in destination_id):
+        return jsonify({"ok":False,"error":"Mã điểm đến không hợp lệ."}),400
+    c=db(); pattern=f"%{destination_id}%"
+    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
     graph=resolve_context(records, destination_id=destination_id)
     if not graph["destinations"]:
         return jsonify({"ok":False,"error":"Không tìm thấy điểm đến trong kho dữ liệu.","destination_id":destination_id}),404
