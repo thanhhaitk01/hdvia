@@ -123,6 +123,6 @@ class HDVIA2Intelligence:
         if not answer["enrichment"]["media"]: answer["next_actions"].append("enrich_media")
         qa=self.evaluator.evaluate(json.dumps(answer,ensure_ascii=False),evidence)
         for e in evidence:self.ledger.record({"timestamp":now(),"event":"ANALYZE","observation":e})
-        return {"ok":qa["passed"],"version":RELEASE_VERSION,"answer":answer,"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
+        return {"ok":qa["passed"],"version":RELEASE_VERSION,"answer":answer,"next_actions":list(answer["next_actions"]),"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
 
 def build_hdvia2_intelligence(root=ROOT): return HDVIA2Intelligence(root)
