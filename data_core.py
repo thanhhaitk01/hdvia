@@ -163,4 +163,5 @@ def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> 
         "broken_references": sum(1 for x in issues if x["type"] in {"BROKEN_REFERENCE", "BROKEN_RECORD_REF", "INVALID_RECORD_REF"}),
         "missing_lineage": len(missing_lineage),
     }
-\ndef kind_requires_provenance(kind): return kind in {"administrative","knowledge","experiences","weather_risk","market","lineage"}
+
+def kind_requires_provenance(kind): return kind in {"administrative","knowledge","experiences","weather_risk","market","lineage"}
