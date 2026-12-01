@@ -1918,7 +1918,18 @@ def external_world_agent_execute():
     requested_dry=body.get("dry_run", True)
     # Production execution is opt-in at both request and environment level.
     dry_run=bool(requested_dry) or os.environ.get("HDVIA_AGENT_LIVE_EXECUTION", "0") != "1"
-    policy=AgentExecutionPolicy(allowed_tools=set(body.get("allowed_tools") or []), dry_run=dry_run)
+    # A caller may request a subset of server-approved tools, but can never grant
+    # itself a new live tool by echoing it through the API payload.
+    configured_tools={
+        item.strip() for item in os.environ.get("HDVIA_AGENT_ALLOWED_TOOLS", "").split(",")
+        if item.strip()
+    }
+    requested_tools={str(item).strip() for item in (body.get("allowed_tools") or []) if str(item).strip()}
+    allowed_tools=requested_tools & configured_tools
+    requested_tool=(body.get("tool") or "").strip()
+    if not dry_run and requested_tool not in configured_tools:
+        return jsonify({"ok":False,"error":"Tool chưa được HDVIA cấp quyền thực thi trực tiếp."}),403
+    policy=AgentExecutionPolicy(allowed_tools=allowed_tools, dry_run=dry_run)
     try:
         result=external_agent.execute(tool=(body.get("tool") or "").strip(), provider=(body.get("provider") or "").strip(), resource=(body.get("resource") or "/").strip(), payload=body.get("payload") or {}, policy=policy)
     except Exception as exc:
