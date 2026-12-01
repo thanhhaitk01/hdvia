@@ -2394,5 +2394,17 @@ conversation_engine.set_external_enricher(self_update_engine.enrich)
 agent_tools=ToolRegistry()
 agent_tools.register("journey.summary", lambda journey=None: {"title": (journey or {}).get("title",""), "days": len((journey or {}).get("days",[])), "risk_count": len((journey or {}).get("risks",[]))})
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
+agent_tools.register("risk.summary", lambda journey=None: {
+    "severe": any(str(x.get("level","")).upper() in ("SEVERE","CRITICAL") or "SEVERE" in str(x.get("reason","")).upper() for x in ((journey or {}).get("risks") or [])),
+    "levels": [x.get("level") for x in ((journey or {}).get("risks") or [])],
+    "count": len((journey or {}).get("risks") or []),
+})
+agent_tools.register("route.plan_b", lambda journey=None: {
+    "plan_b": (journey or {}).get("plan_b") or [],
+    "selected": ((journey or {}).get("route_decision") or {}).get("plan_b_selection"),
+})
+agent_tools.register("knowledge.summary", lambda journey=None: {
+    "count": len((journey or {}).get("knowledge_evidence") or (journey or {}).get("verified_facts") or []),
+})
 agent_engine=HDVIAAgent(agent_tools)
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")
