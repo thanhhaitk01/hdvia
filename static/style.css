@@ -1357,3 +1357,136 @@ body:not(.home-body) .page .back,.body:not(.home-body) .page .text-link{color:#0
   .hdvia-master-home .hdvia-path-title{font-size:12px!important}
 }
 
+
+
+/* =========================================================
+   HDVIA APPROVED VISUAL LOCK v2
+   Homepage must follow the approved reference composition.
+   ========================================================= */
+body.home-body{
+  background:#0476c7!important;
+  color:#fff!important;
+}
+body.home-body .topbar{
+  background:rgba(3,76,132,.88)!important;
+  border-bottom:2px solid #27e4ff!important;
+}
+body.home-body .hdvia-master-home .hdvia-landing-hero{
+  min-height:760px!important;
+  padding:54px 24px 190px!important;
+  background:
+    linear-gradient(180deg,rgba(0,42,83,.02) 0%,rgba(0,73,133,.02) 45%,rgba(0,49,103,.48) 100%),
+    url('https://xa6zemg4r8.cloudimg.io/_images_/g/halong-bay-cruise-heritage-bin-hBJVlX5UfAIHFcPdoWuR.jpg') center top/cover no-repeat!important;
+}
+body.home-body .hdvia-master-home .hdvia-landing-overlay{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(0,100,180,.02) 38%,rgba(0,58,112,.34) 100%)!important;
+}
+body.home-body .hdvia-master-home .hdvia-landing-copy{
+  width:min(1000px,100%)!important;
+  margin-top:48px!important;
+}
+body.home-body .hdvia-master-home .hdvia-beta{
+  font-size:12px!important;
+  padding:7px 18px!important;
+}
+body.home-body .hdvia-master-home .hdvia-landing-copy h1{
+  font-size:clamp(64px,7vw,86px)!important;
+  margin:18px 0 8px!important;
+}
+body.home-body .hdvia-master-home .hdvia-landing-copy h1 span{
+  font-size:clamp(34px,4vw,49px)!important;
+  margin-top:10px!important;
+}
+body.home-body .hdvia-master-home .hdvia-home-tagline{
+  font-size:clamp(17px,2vw,22px)!important;
+  margin:22px 0 28px!important;
+}
+body.home-body .hdvia-master-home .hdvia-home-search{
+  width:min(900px,100%)!important;
+  background:rgba(255,255,255,.92)!important;
+  border:2px solid #65efff!important;
+}
+body.home-body .hdvia-master-home .hdvia-four-paths{
+  width:min(1120px,calc(100% - 48px))!important;
+  margin:-118px auto 28px!important;
+  gap:18px!important;
+}
+body.home-body .hdvia-master-home .hdvia-path-card{
+  min-height:230px!important;
+  border:2px solid #35e7ff!important;
+  border-radius:24px!important;
+  background:rgba(4,106,181,.45)!important;
+  box-shadow:0 12px 38px rgba(0,66,126,.28),0 0 24px rgba(26,220,249,.10)!important;
+}
+body.home-body .hdvia-master-home .hdvia-path-card:before{
+  background:linear-gradient(180deg,rgba(0,36,69,.03),rgba(0,38,72,.06) 45%,rgba(0,29,58,.42) 100%)!important;
+}
+body.home-body .hdvia-master-home .hdvia-path-icon{
+  width:62px!important;height:62px!important;
+  display:grid!important;place-items:center!important;
+  margin-bottom:8px!important;
+  filter:drop-shadow(0 5px 10px rgba(0,35,75,.25))!important;
+}
+body.home-body .hdvia-master-home .hdvia-path-icon svg{
+  width:58px!important;height:58px!important;
+}
+body.home-body .hdvia-master-home .hdvia-path-title{
+  font-size:19px!important;
+  line-height:1.15!important;
+  margin-bottom:2px!important;
+}
+body.home-body .hdvia-da-nang-scene{
+  height:360px;
+  margin-top:0;
+  background:
+    linear-gradient(180deg,rgba(0,43,82,.02),rgba(0,36,75,.20)),
+    url('https://upload.wikimedia.org/wikipedia/commons/2/27/Da_Nang_Dragon_Bridge_%28II%29.jpg') center/cover no-repeat;
+  border-top:0;
+  position:relative;
+}
+body.home-body .hdvia-da-nang-scene:after{
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,56,105,.05),rgba(0,24,58,.20));
+}
+body.home-body .site-footer{
+  background:rgba(3,47,88,.88)!important;
+}
+
+/* All pages: same bright blue scenic language, no dark dashboard shell. */
+body:not(.home-body){
+  background:
+    linear-gradient(180deg,rgba(229,248,255,.10),rgba(203,239,255,.18)),
+    url('https://xa6zemg4r8.cloudimg.io/_images_/g/halong-bay-cruise-heritage-bin-hBJVlX5UfAIHFcPdoWuR.jpg') center top/cover fixed no-repeat!important;
+}
+body:not(.home-body) .topbar{
+  background:rgba(3,76,132,.88)!important;
+  border-bottom:2px solid #27e4ff!important;
+}
+body:not(.home-body) .page{
+  min-height:calc(100vh - 76px)!important;
+}
+body:not(.home-body) .page-hero,
+body:not(.home-body) .knowledge-hero,
+body:not(.home-body) .dest-hero{
+  background:
+    linear-gradient(90deg,rgba(2,66,120,.55),rgba(9,147,211,.22)),
+    url('https://xa6zemg4r8.cloudimg.io/_images_/g/halong-bay-cruise-heritage-bin-hBJVlX5UfAIHFcPdoWuR.jpg') center/cover!important;
+}
+@media(max-width:900px){
+  body.home-body .hdvia-master-home .hdvia-landing-hero{min-height:650px!important;padding-bottom:165px!important}
+  body.home-body .hdvia-master-home .hdvia-four-paths{margin-top:-92px!important}
+  body.home-body .hdvia-master-home .hdvia-path-card{min-height:205px!important}
+  body.home-body .hdvia-da-nang-scene{height:300px}
+}
+@media(max-width:560px){
+  body.home-body .hdvia-master-home .hdvia-landing-hero{min-height:590px!important;padding:34px 12px 135px!important}
+  body.home-body .hdvia-master-home .hdvia-landing-copy{margin-top:20px!important}
+  body.home-body .hdvia-master-home .hdvia-four-paths{margin-top:-74px!important}
+  body.home-body .hdvia-master-home .hdvia-path-card{min-height:165px!important}
+  body.home-body .hdvia-master-home .hdvia-path-icon{width:46px!important;height:46px!important}
+  body.home-body .hdvia-master-home .hdvia-path-icon svg{width:44px!important;height:44px!important}
+  body.home-body .hdvia-master-home .hdvia-path-title{font-size:13px!important}
+  body.home-body .hdvia-da-nang-scene{height:240px}
+}
