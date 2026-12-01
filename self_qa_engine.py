@@ -1,6 +1,103 @@
-"""Pre-publication QA for learned tourism records."""
-def validate(record):
-    required=("entity_id","source","confidence")
-    missing=[k for k in required if not record.get(k)]
-    conf=float(record.get("confidence",0) or 0)
-    return {"passed":not missing and 0<=conf<=1,"missing":missing,"confidence":conf}
+"""HDVIA 2.4 learned-record self QA.
+
+Runs as a real workflow step instead of being an import-only helper.
+It audits learned JSON/JSONL artifacts, reports malformed or incomplete
+records, and writes a deterministic QA report for the next learning cycle.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent
+REPORT = ROOT / "data" / "system" / "self_qa_report.json"
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def validate(record: dict[str, Any]) -> dict[str, Any]:
+    required = ("entity_id", "source", "confidence")
+    missing = [k for k in required if not record.get(k)]
+    try:
+        confidence = float(record.get("confidence", 0) or 0)
+    except (TypeError, ValueError):
+        confidence = -1.0
+    passed = not missing and 0 <= confidence <= 1
+    return {"passed": passed, "missing": missing, "confidence": confidence}
+
+
+def audit_jsonl(path: Path) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
+              "invalid_json": 0, "failed_records": 0, "errors": []}
+    if not path.exists():
+        return result
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        result["records"] += 1
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            result["invalid_json"] += 1
+            result["errors"].append({"line": line_no, "error": str(exc)[:200]})
+            continue
+        if not isinstance(row, dict):
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "error": "record_not_object"})
+            continue
+        check = validate(row)
+        if not check["passed"]:
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, **check})
+    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+    return result
+
+
+def audit_json(path: Path) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "valid_json": True}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        result["top_level_type"] = type(data).__name__
+        result["passed"] = True
+    except json.JSONDecodeError as exc:
+        result["valid_json"] = False
+        result["passed"] = False
+        result["error"] = str(exc)[:300]
+    return result
+
+
+def run() -> dict[str, Any]:
+    checks = [
+        audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
+        audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
+        audit_json(ROOT / "data" / "system" / "manifest.json"),
+    ]
+    failures = [c for c in checks if not c.get("passed", True)]
+    report = {
+        "version": "2.4.1",
+        "checked_at": now(),
+        "passed": not failures,
+        "checks": checks,
+        "failure_count": len(failures),
+        "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
+    }
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def main() -> None:
+    report = run()
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
