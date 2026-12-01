@@ -173,5 +173,5 @@ def test_route_optimizer_does_not_treat_missing_legs_as_zero():
         {"name":"B","priority":1,"visit_minutes":20,"travel_to":{"A":10}},
         {"name":"C","priority":5,"visit_minutes":20},
     ])
-    assert result["status"]=="OPTIMIZED"
-    assert result["within_time"] is False or result["total_minutes"] == float("inf")
+    assert result["status"]=="ROUTE_DATA_INCOMPLETE"
+    assert result["within_time"] is False
