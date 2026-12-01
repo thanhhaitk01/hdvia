@@ -1771,59 +1771,73 @@ def public_api_sources():
 def public_api_sources_status():
     return jsonify(source_registry_status())
 
-@app.get("/api/v1/public-api/weather")\n@public_api_guard()
+@app.get("/api/v1/public-api/weather")
+@public_api_guard()
 def public_api_weather():
     return jsonify(OPEN_API_ADAPTER.weather(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("days", 7))))
 
-@app.get("/api/v1/public-api/geocode")\n@public_api_guard()
+@app.get("/api/v1/public-api/geocode")
+@public_api_guard()
 def public_api_geocode():
     return jsonify(OPEN_API_ADAPTER.geocode(request.args.get("q", "")))
 
-@app.get("/api/v1/public-api/air-quality")\n@public_api_guard()
+@app.get("/api/v1/public-api/air-quality")
+@public_api_guard()
 def public_api_air_quality():
     return jsonify(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon"))))
 
-@app.get("/api/v1/public-api/marine")\n@public_api_guard()
+@app.get("/api/v1/public-api/marine")
+@public_api_guard()
 def public_api_marine():
     return jsonify(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon"))))
 
-@app.get("/api/v1/public-api/search-place")\n@public_api_guard()
+@app.get("/api/v1/public-api/search-place")
+@public_api_guard()
 def public_api_search_place():
     return jsonify(search_place(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/route")\n@public_api_guard()
+@app.get("/api/v1/public-api/route")
+@public_api_guard()
 def public_api_route():
     return jsonify(OPEN_API_ADAPTER.route(request.args.get("coords", ""), request.args.get("profile", "driving")))
 
-@app.get("/api/v1/public-api/sun")\n@public_api_guard()
+@app.get("/api/v1/public-api/sun")
+@public_api_guard()
 def public_api_sun():
     return jsonify(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date")))
 
-@app.get("/api/v1/public-api/osm")\n@public_api_guard()
+@app.get("/api/v1/public-api/osm")
+@public_api_guard()
 def public_api_osm():
     return jsonify(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/opentripmap/places")\n@public_api_guard()
+@app.get("/api/v1/public-api/opentripmap/places")
+@public_api_guard()
 def public_api_opentripmap_places():
     return jsonify(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places")))
 
-@app.get("/api/v1/public-api/opentripmap/details")\n@public_api_guard()
+@app.get("/api/v1/public-api/opentripmap/details")
+@public_api_guard()
 def public_api_opentripmap_details():
     return jsonify(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", "")))
 
-@app.get("/api/v1/public-api/destination/enrich")\n@public_api_guard(max_requests=20)
+@app.get("/api/v1/public-api/destination/enrich")
+@public_api_guard(max_requests=20)
 def public_api_destination_enrich():
     return jsonify(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float)))
 
-@app.get("/api/v1/public-api/wikipedia")\n@public_api_guard()
+@app.get("/api/v1/public-api/wikipedia")
+@public_api_guard()
 def public_api_wikipedia():
     return jsonify(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/wikidata")\n@public_api_guard()
+@app.get("/api/v1/public-api/wikidata")
+@public_api_guard()
 def public_api_wikidata():
     return jsonify(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/country")\n@public_api_guard()
+@app.get("/api/v1/public-api/country")
+@public_api_guard()
 def public_api_country():
     return jsonify(country(request.args.get("q", "")))
 
@@ -1833,25 +1847,30 @@ def external_world_status():
         "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
-@app.post("/api/v1/external-world/provider/<provider>/connect")\n@role_required("ADMIN","SUPER_ADMIN")
+@app.post("/api/v1/external-world/provider/<provider>/connect")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
-@app.post("/api/v1/external-world/provider/<provider>/disconnect")\n@role_required("ADMIN","SUPER_ADMIN")
+@app.post("/api/v1/external-world/provider/<provider>/disconnect")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
-@app.get("/api/v1/external-world/agent/audit")\n@role_required("ADMIN","SUPER_ADMIN")
+@app.get("/api/v1/external-world/agent/audit")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
-@app.post("/api/v1/external-world/sync/pull")\n@role_required("ADMIN","SUPER_ADMIN")
+@app.post("/api/v1/external-world/sync/pull")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
-@app.post("/api/v1/external-world/sync/push")\n@role_required("ADMIN","SUPER_ADMIN")
+@app.post("/api/v1/external-world/sync/push")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -1859,13 +1878,15 @@ def external_world_push():
     result=external_sync.push((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records)
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
-@app.post("/api/v1/external-world/ai/orchestrate")\n@_open_api_required
+@app.post("/api/v1/external-world/ai/orchestrate")
+@_open_api_required
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
-@app.post("/api/v1/external-world/agent/execute")\n@_open_api_required
+@app.post("/api/v1/external-world/agent/execute")
+@_open_api_required
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
     requested_dry=body.get("dry_run", True)
@@ -2232,13 +2253,15 @@ def data_acquisition_google_search():
     except (ValueError,RuntimeError) as exc:
         return jsonify({"ok":False,"error":str(exc)}),400
 
-@app.get("/api/v1/data-warehouse/<kind>")\n@public_api_guard(max_requests=30)
+@app.get("/api/v1/data-warehouse/<kind>")
+@public_api_guard(max_requests=30)
 def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(kind,)).fetchall(); c.close()
     return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows],"bounded":True,"max_records":500})
 
-@app.get("/api/v1/data-core/context/<journey_id>")\n@public_api_guard(max_requests=30)
+@app.get("/api/v1/data-core/context/<journey_id>")
+@public_api_guard(max_requests=30)
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
     journey_id=(journey_id or "").strip()
@@ -2253,7 +2276,8 @@ def data_core_context(journey_id):
         return jsonify({"ok":False,"error":"Không tìm thấy hành trình trong kho dữ liệu.","journey_id":journey_id}),404
     return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500})
 
-@app.get("/api/v1/data-core/context/destination/<destination_id>")\n@public_api_guard(max_requests=30)
+@app.get("/api/v1/data-core/context/destination/<destination_id>")
+@public_api_guard(max_requests=30)
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
     destination_id=(destination_id or "").strip()
