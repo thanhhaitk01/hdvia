@@ -934,3 +934,213 @@ body:has(.journey-page){
   .hdvia-path-icon{font-size:27px;margin-bottom:10px}
   .hdvia-path-title{font-size:12px}
 }
+
+
+/* =========================================================
+   HDVIA — UNIFIED LIGHT TRAVEL VISUAL SYSTEM
+   Approved reference: HDVIA Người Dẫn Đường Thông Minh
+   Applies to every public/app page without changing business logic.
+   ========================================================= */
+:root{
+  --hdv-sky:#079eea;--hdv-cyan:#16d9f5;--hdv-deep:#063c72;
+  --hdv-glass:rgba(255,255,255,.72);--hdv-glass-dark:rgba(4,40,72,.60);
+  --hdv-border:rgba(43,210,247,.58);--hdv-ink:#07345d;--hdv-muted:#4d6c82;
+}
+html,body{background:#dff5ff!important}
+body{
+  color:#07345d!important;
+  background:
+    linear-gradient(180deg,rgba(238,250,255,.16),rgba(226,246,255,.78)),
+    url('/static/backgrounds/vietnam-travel.svg') center top/cover fixed no-repeat!important;
+  background-color:#dff5ff!important;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.34) 45%,rgba(255,255,255,.58))}
+.app-shell{background:transparent!important}
+.topbar{
+  min-height:76px!important;padding:9px 34px!important;
+  background:rgba(5,73,126,.72)!important;
+  border-bottom:2px solid rgba(30,220,249,.78)!important;
+  box-shadow:0 8px 30px rgba(3,76,128,.15)!important;
+  backdrop-filter:blur(18px)!important;
+}
+.brand img{filter:drop-shadow(0 3px 8px rgba(0,0,0,.18))}
+.desktop-brand-title{color:#eefaff!important;font-weight:800!important}
+.topnav a{color:#f1fbff!important;border-color:transparent!important;background:transparent!important}
+.topnav a:hover,.topnav a.active{
+  color:#fff!important;background:rgba(18,188,239,.28)!important;
+  border-color:rgba(81,231,255,.78)!important;
+  box-shadow:0 0 22px rgba(24,217,248,.16)!important;
+}
+.top-login{
+  color:#fff!important;background:rgba(4,52,91,.36)!important;border-color:#50e8ff!important;
+  box-shadow:0 0 18px rgba(31,218,247,.12)!important;
+}
+.workspace{background:transparent!important}
+.page{background:transparent!important}
+.page>.card,.page>.grid2,.page>.dest-toolbar,.page>.dest-grid,.page>.searchbar,.page>.post-list,.page>.narrow,.page>.auth,.page>.journey-layout{
+  color:var(--hdv-ink);
+}
+.page h1,.page h2,.page h3,.page h4,.page strong,.page b{color:inherit}
+.page p,.page small{color:var(--hdv-muted)}
+.card,.home-panel,.journey-input,.auth-card,.profile-card,.result-card,.info-card,.knowledge-post,.post,.dest-tile,.article,.session-card,.account-list>a{
+  background:var(--hdv-glass)!important;
+  border:1px solid rgba(43,178,224,.48)!important;
+  box-shadow:0 14px 42px rgba(3,82,128,.14)!important;
+  backdrop-filter:blur(16px)!important;
+}
+input,textarea,select{
+  color:#07345d!important;background:rgba(255,255,255,.78)!important;
+  border-color:rgba(35,155,204,.50)!important;
+}
+input::placeholder,textarea::placeholder{color:#628198!important}
+.btn{color:#07345d!important;background:rgba(255,255,255,.70)!important;border-color:#39b9e7!important}
+.btn.primary,.login-submit,.share-experience{
+  color:#fff!important;background:linear-gradient(100deg,#078de8,#17d9ef)!important;
+  box-shadow:0 10px 28px rgba(0,154,222,.24)!important;
+}
+.site-footer{
+  color:#eafaff!important;background:rgba(4,55,96,.72)!important;
+  border-top:1px solid rgba(44,214,246,.55)!important;backdrop-filter:blur(14px)!important;
+}
+.site-footer a{color:#fff!important}
+
+/* Shared scenic hero language */
+.page-hero,.knowledge-hero,.dest-hero,.auth-page{
+  position:relative;overflow:hidden;
+  background:
+    linear-gradient(90deg,rgba(4,57,105,.78),rgba(12,144,211,.34) 58%,rgba(255,255,255,.10)),
+    url('/static/backgrounds/vietnam-travel.svg') center/cover!important;
+  border:1px solid rgba(51,214,245,.45)!important;
+  box-shadow:0 15px 50px rgba(0,92,149,.16)!important;
+}
+.page-hero h1,.knowledge-hero h1,.dest-hero h1,.page-hero p,.knowledge-hero p,.dest-hero p{color:#fff!important;text-shadow:0 2px 12px rgba(0,44,76,.30)}
+.eyebrow{color:#bff8ff!important}
+.knowledge-search,.destination-search{
+  background:rgba(255,255,255,.80)!important;
+  border-color:#20cfee!important;box-shadow:0 8px 28px rgba(0,125,184,.16)!important;
+  backdrop-filter:blur(14px)!important;
+}
+.knowledge-search input,.destination-search input{color:#07345d!important}
+.knowledge-search input::placeholder,.destination-search input::placeholder{color:#527188!important}
+.chips a{background:rgba(255,255,255,.66)!important;color:#073d67!important;border-color:rgba(35,167,211,.48)!important}
+.chips a.active{background:#16cfe9!important;color:#07345d!important}
+
+/* Home: match approved generated reference */
+body.home-body{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.08),rgba(221,246,255,.20)),
+    url('/static/backgrounds/vietnam-travel.svg') center/cover fixed no-repeat!important;
+}
+.home-body .page{padding:0!important;max-width:none!important}
+.hdvia-home-final{min-height:calc(100vh - 76px);overflow:hidden}
+.hdvia-landing-hero{
+  min-height:650px;position:relative;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:54px 24px 38px;
+  background:
+    linear-gradient(180deg,rgba(4,56,102,.06) 0%,rgba(4,75,132,.18) 45%,rgba(3,67,120,.50) 100%),
+    url('/static/backgrounds/vietnam-travel.svg') center/cover!important;
+}
+.hdvia-landing-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(2,78,140,.16) 52%,rgba(2,55,106,.42));pointer-events:none}
+.hdvia-landing-copy{position:relative;z-index:1;width:min(1000px,100%)}
+.hdvia-beta{
+  display:inline-flex;padding:8px 18px;border:2px solid #2de1f8;border-radius:999px;
+  color:#fff;background:rgba(4,92,148,.32);font-weight:900;letter-spacing:.04em;
+  box-shadow:0 0 25px rgba(20,218,249,.18);backdrop-filter:blur(10px)
+}
+.hdvia-landing-copy h1{
+  margin:16px 0 8px;font-size:76px;line-height:.98;letter-spacing:-.055em;
+  color:#fff!important;text-shadow:0 5px 24px rgba(0,45,83,.38)
+}
+.hdvia-landing-copy h1 span{
+  display:block;color:#16dff5!important;font-size:45px;line-height:1.08;
+  text-shadow:0 3px 18px rgba(0,55,95,.28)
+}
+.hdvia-home-tagline{font-size:20px!important;font-weight:600;color:#fff!important;margin:22px 0 28px!important;text-shadow:0 2px 12px rgba(0,42,74,.35)}
+.hdvia-home-search{
+  width:min(900px,100%);margin:0 auto;display:flex;align-items:center;padding:7px 9px 7px 22px;
+  border:2px solid #4eeaff;border-radius:999px;background:rgba(255,255,255,.80)!important;
+  box-shadow:0 0 28px rgba(13,216,247,.25),0 15px 45px rgba(0,71,122,.15);
+  backdrop-filter:blur(15px)
+}
+.hdvia-home-search input{background:transparent!important;border:0!important;color:#07345d!important;font-size:18px!important;font-weight:700;outline:0}
+.hdvia-home-search input::placeholder{color:#164f74!important;opacity:1}
+.hdvia-search-submit{width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,#12bde9,#168cf0);color:#fff;font-size:28px;font-weight:900;box-shadow:0 5px 20px rgba(0,143,220,.32);cursor:pointer}
+.hdvia-four-paths{
+  position:relative;z-index:2;width:min(1120px,calc(100% - 48px));margin:-8px auto 0;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-bottom:48px
+}
+.hdvia-path-card{
+  min-height:205px;padding:20px 16px;border:2px solid rgba(42,224,250,.80);border-radius:24px;
+  background:linear-gradient(155deg,rgba(14,139,202,.60),rgba(3,62,113,.48))!important;
+  box-shadow:0 10px 35px rgba(0,73,126,.20),inset 0 0 28px rgba(30,219,248,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  backdrop-filter:blur(14px);transition:.18s ease
+}
+.hdvia-path-card:hover{transform:translateY(-6px);box-shadow:0 16px 42px rgba(0,105,176,.25),0 0 30px rgba(25,218,248,.16)}
+.hdvia-path-icon{font-size:48px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,40,80,.22))}
+.hdvia-path-title{margin-top:13px;font-size:19px;font-weight:950;color:#fff!important;text-shadow:0 2px 9px rgba(0,38,69,.35)}
+.hdvia-home-support{max-width:900px;margin:0 auto;padding:0 20px 35px;text-align:center}
+.hdvia-home-support p{color:#fff!important;font-weight:800;text-shadow:0 2px 10px rgba(0,40,72,.35)}
+
+/* Destination / knowledge cards become image-forward glass cards */
+.dest-tile,.knowledge-post{overflow:hidden}
+.dest-photo,.post-thumb{
+  background:
+    linear-gradient(135deg,rgba(10,128,188,.25),rgba(3,55,99,.18)),
+    url('/static/backgrounds/vietnam-travel.svg') center/cover!important;
+}
+.dest-tile>div:last-child{background:rgba(255,255,255,.28)}
+.info-card{color:#07345d!important}
+
+/* Journey is a bright planning workspace, not a dark dashboard */
+.journey-page{max-width:1180px}
+.journey-input{background:rgba(255,255,255,.78)!important}
+.journey-input .cyan{color:#079bd8!important}
+.journey-input input,.journey-input textarea{background:rgba(255,255,255,.82)!important;color:#07345d!important}
+.analysis-tabs{border-color:rgba(35,170,214,.52)!important}
+.analysis-tabs a{background:rgba(255,255,255,.68)!important;color:#174d70!important;border-color:rgba(35,160,205,.34)!important}
+.analysis-tabs a.active{background:#13cde9!important;color:#06375a!important}
+.result-card{background:rgba(255,255,255,.78)!important}
+.weather-destination-card,.journey-risk-card,.journey-route-card,.journey-backup-card{
+  background:rgba(255,255,255,.72)!important;border-color:rgba(35,160,205,.45)!important;
+}
+.forecast-day,.weather-mini>div{background:rgba(255,255,255,.68)!important;border-color:rgba(35,160,205,.35)!important}
+.forecast-temp b,.weather-place-head>div,.weather-section-head h3,.journey-alert-section h3,.journey-route-section h3,.journey-backup-section h3{color:#073d65!important}
+.risk-content strong,.route-content strong,.journey-backup-card strong{color:#073d65!important}
+.risk-content p,.route-content p,.journey-backup-card p{color:#557488!important}
+
+/* Login/profile remain in the same bright visual family */
+.login-screen{background:transparent!important}
+.login-bg-scene{opacity:.82!important;background-image:linear-gradient(90deg,rgba(4,58,102,.26),rgba(4,58,102,.08)),url('/static/backgrounds/vietnam-travel.svg')!important}
+.login-card{background:rgba(255,255,255,.76)!important;border-color:#24d9f2!important}
+.login-form-panel{color:#07345d}
+.login-form label{color:#073d65!important}
+.login-input{background:rgba(255,255,255,.72)!important;border-color:rgba(31,153,204,.55)!important}
+.login-input input{color:#07345d!important}
+.login-shell>h1,.login-intro{color:#fff!important}
+.login-visual{background:linear-gradient(160deg,rgba(0,106,171,.55),rgba(0,54,100,.38))!important}
+
+/* Unified responsive behavior */
+@media(max-width:900px){
+  .topbar{padding:8px 16px!important}
+  .hdvia-landing-hero{min-height:590px;padding:42px 16px 30px}
+  .hdvia-landing-copy h1{font-size:54px}.hdvia-landing-copy h1 span{font-size:31px}
+  .hdvia-home-tagline{font-size:16px!important}
+  .hdvia-home-search input{font-size:14px!important}.hdvia-search-submit{width:50px;height:50px;font-size:23px}
+  .hdvia-four-paths{width:min(700px,calc(100% - 28px));grid-template-columns:repeat(2,1fr);gap:12px}
+  .hdvia-path-card{min-height:165px}.hdvia-path-title{font-size:15px}.hdvia-path-icon{font-size:39px}
+}
+@media(max-width:560px){
+  body{background-attachment:scroll!important}
+  .topbar{background:rgba(4,68,116,.86)!important}
+  .hdvia-landing-hero{min-height:560px;padding:36px 12px 25px;background-position:center!important}
+  .hdvia-beta{font-size:10px;padding:7px 13px}
+  .hdvia-landing-copy h1{font-size:43px}.hdvia-landing-copy h1 span{font-size:25px}
+  .hdvia-home-tagline{font-size:14px!important;margin:17px 0 22px!important}
+  .hdvia-home-search{padding-left:13px}.hdvia-home-search input{font-size:12px!important}
+  .hdvia-search-submit{width:45px;height:45px;font-size:20px}
+  .hdvia-four-paths{width:calc(100% - 22px);grid-template-columns:1fr 1fr;gap:9px;margin-top:-2px}
+  .hdvia-path-card{min-height:145px;padding:13px 8px;border-radius:19px}.hdvia-path-icon{font-size:32px}.hdvia-path-title{font-size:13px;line-height:1.25}
+  .page-hero,.knowledge-hero,.dest-hero{border-radius:0!important}
+  .page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:31px}
+}
