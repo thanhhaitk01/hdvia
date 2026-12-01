@@ -135,6 +135,10 @@ def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = N
     if isinstance(travel, (int, float)) and travel >= 45 and (g.get("elderly") or g.get("children") or g.get("mobility_limit")):
         actions.append("Kiểm tra điểm nghỉ và khả năng tiếp cận trước đoạn di chuyển dài.")
     plan_b_selection = None
+    route_ordering = None
+    itinerary_stops = o.get("itinerary_stops") or o.get("stops") or []
+    if isinstance(itinerary_stops, list) and len(itinerary_stops) >= 2:
+        route_ordering = optimize_stop_order(itinerary_stops, available_minutes=remaining if isinstance(remaining, (int, float)) else None)
     alternatives = o.get("alternatives") or []
     if isinstance(alternatives, list) and alternatives:
         plan_b_selection = select_concrete_plan_b(
@@ -173,4 +177,5 @@ def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = N
         "actions": list(dict.fromkeys(actions)),
         "plan_b": list(dict.fromkeys(plan_b)),
         "plan_b_selection": plan_b_selection,
+        "route_ordering": route_ordering,
     }
