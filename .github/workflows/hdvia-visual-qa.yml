@@ -47,6 +47,11 @@ jobs:
           HDVIA_QA_BASE: http://127.0.0.1:8000
         run: node qa/api-platform-contract.mjs
 
+      - name: Run Journey external data contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/journey-external-contract.mjs
+
       - name: Run full PC + mobile visual QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
