@@ -113,9 +113,12 @@ def nearest_destination(lat, lon):
     from math import radians, sin, cos, sqrt, atan2
     best=None; best_d=None
     for d in DESTINATIONS:
-        if d.get("lat") is None or d.get("lon") is None:
+        try:
+            dlat_value=float(d.get("lat"))
+            dlon_value=float(d.get("lon"))
+        except (TypeError, ValueError):
             continue
-        dlat=radians(float(d["lat"])-float(lat)); dlon=radians(float(d["lon"])-float(lon))
+        dlat=radians(dlat_value-float(lat)); dlon=radians(dlon_value-float(lon))
         a=sin(dlat/2)**2+cos(radians(float(lat)))*cos(radians(float(d["lat"])))*sin(dlon/2)**2
         km=6371.0*2*atan2(sqrt(a),sqrt(max(0,1-a)))
         if best_d is None or km<best_d: best,best_d=d,km
