@@ -1610,3 +1610,47 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .home-body .brand{position:relative!important}
 .home-body .brand:after{display:none!important}
 .hdvia-reference-brand .hdvia-brand-version{display:inline-block!important}
+
+
+/* HDVIA REFERENCE LOCK — visual geometry follows approved home artwork */
+.hdvia-landing-hero{
+  min-height:650px!important;padding:58px 24px 145px!important;
+  background:linear-gradient(180deg,rgba(0,55,110,.04),rgba(0,73,135,.12) 48%,rgba(0,52,110,.28)),url('/static/backgrounds/home-hero-reference.svg') center/cover no-repeat!important;
+}
+.hdvia-landing-overlay{background:linear-gradient(180deg,rgba(0,80,150,.02),rgba(0,70,135,.08) 45%,rgba(0,38,85,.30))!important}
+.hdvia-landing-copy{width:min(1000px,100%)!important;margin-top:26px!important}
+.hdvia-beta{padding:8px 20px!important;font-size:13px!important;background:rgba(0,99,164,.35)!important;border:2px solid #42e8ff!important}
+.hdvia-landing-copy h1{font-size:78px!important;margin:15px 0 7px!important;letter-spacing:-.04em!important}
+.hdvia-landing-copy h1 span{font-size:46px!important;color:#13e2f4!important;margin-top:12px!important}
+.hdvia-home-tagline{font-size:20px!important;margin:18px auto 26px!important;font-style:italic!important}
+.hdvia-home-search-final{width:min(900px,100%)!important;height:76px!important;padding:7px 9px 7px 24px!important;background:rgba(255,255,255,.94)!important;border:2px solid #54ecff!important;box-shadow:0 0 30px rgba(26,219,248,.35)!important}
+.hdvia-home-search-final input{height:58px!important;font-size:18px!important;color:#073d67!important}
+.hdvia-home-search-final input::placeholder{color:#123f67!important}
+.hdvia-search-submit{width:58px!important;height:58px!important;font-size:29px!important}
+.hdvia-four-paths{width:min(1120px,calc(100% - 72px))!important;margin:-62px auto 42px!important;gap:16px!important}
+.hdvia-path-card{min-height:245px!important;padding:0!important;overflow:hidden!important;position:relative!important;justify-content:flex-end!important;border:2px solid rgba(77,235,255,.95)!important;border-radius:27px!important;background:#0879b9!important;box-shadow:0 10px 35px rgba(0,60,115,.28),0 0 26px rgba(24,215,247,.18)!important}
+.hdvia-path-card:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.03) 35%,rgba(0,38,75,.72) 100%);z-index:1}
+.hdvia-path-image{position:absolute!important;inset:0!important;display:block!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;z-index:0!important}
+.hdvia-path-destination .hdvia-path-image{background-image:url('/static/backgrounds/home-card-destination.svg')!important}
+.hdvia-path-journey .hdvia-path-image{background-image:url('/static/backgrounds/home-card-journey.svg')!important}
+.hdvia-path-optimize .hdvia-path-image{background-image:url('/static/backgrounds/home-card-optimize.svg')!important}
+.hdvia-path-partner .hdvia-path-image{background-image:url('/static/backgrounds/home-card-partner.svg')!important}
+.hdvia-path-icon{position:relative!important;z-index:2!important;margin:0 0 5px!important;font-size:42px!important;filter:drop-shadow(0 3px 8px rgba(0,30,60,.45))!important}
+.hdvia-path-title{position:relative!important;z-index:2!important;margin:0 0 22px!important;font-size:19px!important;line-height:1.18!important;text-shadow:0 2px 8px rgba(0,20,45,.65)!important}
+.hdvia-da-nang-scene{height:300px!important;margin-top:0!important;background:url('/static/backgrounds/home-danang-reference.svg') center/cover no-repeat!important;border-top:2px solid rgba(38,225,249,.65)!important}
+@media(max-width:900px){
+ .hdvia-landing-hero{min-height:590px!important;padding:48px 18px 125px!important}
+ .hdvia-landing-copy h1{font-size:58px!important}.hdvia-landing-copy h1 span{font-size:34px!important}
+ .hdvia-four-paths{width:calc(100% - 34px)!important;grid-template-columns:repeat(2,1fr)!important;margin-top:-55px!important;gap:12px!important}
+ .hdvia-path-card{min-height:205px!important}.hdvia-da-nang-scene{height:240px!important}
+}
+@media(max-width:560px){
+ .hdvia-landing-hero{min-height:545px!important;padding:35px 11px 105px!important}
+ .hdvia-landing-copy{margin-top:14px!important}.hdvia-beta{font-size:10px!important;padding:6px 13px!important}
+ .hdvia-landing-copy h1{font-size:43px!important}.hdvia-landing-copy h1 span{font-size:25px!important}
+ .hdvia-home-tagline{font-size:13px!important;margin:15px auto 20px!important}
+ .hdvia-home-search-final{height:58px!important;padding:5px 7px 5px 14px!important}.hdvia-home-search-final input{height:46px!important;font-size:11px!important}.hdvia-search-submit{width:46px!important;height:46px!important;font-size:22px!important}
+ .hdvia-four-paths{width:calc(100% - 20px)!important;grid-template-columns:repeat(2,1fr)!important;gap:8px!important;margin-top:-46px!important}
+ .hdvia-path-card{min-height:175px!important;border-radius:19px!important}.hdvia-path-title{font-size:13px!important;margin-bottom:14px!important}.hdvia-path-icon{font-size:31px!important}
+ .hdvia-da-nang-scene{height:180px!important}
+}
