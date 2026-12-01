@@ -92,7 +92,7 @@ def test_journey_external_error_state_is_visible_without_breaking_result(monkeyp
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
     r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
-    assert r["external_data_state"] == "ERROR"
+    assert r["external_data_state"] == "MIXED_DEGRADED"
     assert r["route_provider_status"][1]["state"] == "ERROR"
     assert r["days"][0]["distance_km"] > 0
     assert r["days"][0]["routing_confidence"] == "ESTIMATE"
