@@ -54,7 +54,7 @@ jobs:
 
       - name: Run Journey intelligence wiring contract QA
         run: node qa/journey-intelligence-contract.mjs
-\n      - name: Run provider freshness + Journey resilience QA
+      - name: Run provider freshness + Journey resilience QA
         run: python qa/provider-state-contract.py
 
       - name: Run Journey route + weather degradation tests
