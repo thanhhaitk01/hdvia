@@ -1428,3 +1428,167 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
 /* RESPONSIVE */
 @media(max-width:900px){.topbar{padding:8px 16px!important}.brand{min-width:150px!important;width:150px!important}.brand img{width:128px!important}.home-body .topnav{display:none!important}.home-body .mobile-home{display:flex!important}.hdvia-landing-hero{min-height:570px!important;padding:40px 15px 125px!important}.hdvia-landing-copy{margin-top:34px!important}.hdvia-landing-copy h1{font-size:56px!important}.hdvia-four-paths{width:calc(100% - 28px)!important;grid-template-columns:repeat(2,1fr)!important;gap:11px!important;margin-top:-68px!important}.hdvia-path-card{min-height:225px!important}.hdvia-path-title{font-size:16px!important}.hdvia-da-nang-scene{height:220px!important}}
 @media(max-width:560px){.topbar{min-height:68px!important;padding:7px 11px!important}.brand{min-width:120px!important;width:120px!important}.brand img{width:112px!important;height:46px!important}.home-body .top-login{padding:8px 12px!important;font-size:11px!important}.hdvia-landing-hero{min-height:535px!important;padding:32px 11px 110px!important}.hdvia-landing-copy{margin-top:24px!important}.hdvia-landing-copy h1{font-size:42px!important}.hdvia-landing-copy h1 span{font-size:24px!important}.hdvia-home-tagline{font-size:13px!important}.hdvia-home-search-final{height:58px!important;padding:5px 7px 5px 13px!important}.hdvia-home-search-final input{height:46px!important;font-size:11px!important}.hdvia-search-submit{width:46px!important;height:46px!important;font-size:21px!important}.hdvia-four-paths{width:calc(100% - 20px)!important;gap:8px!important;margin-top:-50px!important}.hdvia-path-card{min-height:190px!important;border-radius:18px!important;padding:15px 8px 0!important}.hdvia-path-icon{font-size:36px!important}.hdvia-path-title{font-size:13px!important}.hdvia-da-nang-scene{height:160px!important}.page-hero,.knowledge-hero,.dest-hero{margin:10px 10px 0!important;padding:32px 22px 25px!important;border-radius:22px!important;min-height:220px!important}.page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:31px!important}}
+
+/* =========================================================
+   HDVIA REFERENCE DESIGN FREEZE — 2026-12-01
+   Source: approved reference artwork supplied by product owner.
+   Visual layer only: routes, business logic and data engines remain unchanged.
+   ========================================================= */
+.hdvia-reference-header{
+  height:78px!important; min-height:78px!important; padding:8px 28px!important;
+  background:linear-gradient(180deg,rgba(0,45,94,.96),rgba(0,70,132,.86))!important;
+  border-bottom:2px solid #22d9f5!important; box-shadow:0 5px 22px rgba(0,210,255,.20)!important;
+}
+.hdvia-reference-brand{
+  width:245px!important; min-width:245px!important; height:64px!important;
+  display:flex!important; flex-direction:column!important; align-items:flex-start!important;
+  justify-content:center!important; gap:0!important;
+}
+.hdvia-reference-brand img{width:178px!important;height:47px!important;object-fit:contain!important}
+.hdvia-brand-version{
+  display:inline-block!important; margin-left:2px!important; margin-top:-2px!important;
+  padding:2px 10px!important; border:1px solid #27d9f4!important; border-radius:999px!important;
+  color:#27e0f5!important; background:rgba(0,91,155,.40)!important;
+  font-size:9px!important; line-height:1.25!important; font-weight:900!important;
+}
+.hdvia-reference-nav{margin-left:auto!important;justify-content:center!important;gap:8px!important}
+.hdvia-reference-nav a{
+  min-width:92px!important; padding:8px 12px!important; border-radius:14px!important;
+  display:flex!important; flex-direction:column!important; align-items:center!important; gap:1px!important;
+  color:#fff!important; font-size:12px!important; font-weight:800!important;
+}
+.hdvia-reference-nav a .nav-ico{
+  font-size:25px!important; line-height:1!important; color:#fff!important;
+  text-shadow:0 0 12px rgba(89,230,255,.28)!important;
+}
+.hdvia-reference-nav a.active{
+  background:linear-gradient(180deg,rgba(11,123,208,.72),rgba(4,71,132,.78))!important;
+  border:1px solid rgba(41,219,249,.85)!important;
+  box-shadow:0 0 25px rgba(18,205,247,.30),inset 0 0 18px rgba(18,205,247,.12)!important;
+}
+.hdvia-reference-nav a:hover{background:rgba(19,147,220,.42)!important;border-color:#39ddf5!important}
+.hdvia-reference-header .top-login{
+  min-width:143px!important; justify-content:center!important; padding:9px 18px!important;
+  border:1.5px solid #52e6ff!important; background:rgba(1,52,98,.58)!important;
+}
+.hdvia-reference-header .top-login .nav-ico{font-size:22px!important}
+.hdvia-reference-header .mobile-home{display:none!important}
+
+.home-body{
+  background:#007dcc!important;
+}
+.home-body .site-footer{display:none!important}
+.home-body .page{padding:0!important;max-width:none!important}
+.home-body .app-shell{min-height:100vh!important}
+.hdvia-home-final{
+  min-height:calc(100vh - 78px)!important;
+  background:#087fca url('/static/backgrounds/hdvia-home-reference.svg') center top/cover no-repeat!important;
+}
+.hdvia-landing-hero{
+  min-height:710px!important; padding:52px 24px 145px!important;
+  background:transparent!important;
+}
+.hdvia-landing-overlay{
+  background:
+    linear-gradient(180deg,rgba(0,45,95,.06) 0%,rgba(0,69,135,.08) 50%,rgba(0,53,117,.22) 100%)!important;
+}
+.hdvia-landing-copy{width:min(1060px,100%)!important;margin-top:8px!important}
+.hdvia-landing-copy .hdvia-beta{
+  padding:7px 18px!important; font-size:13px!important;
+  background:rgba(0,83,150,.38)!important;
+}
+.hdvia-landing-copy h1{
+  margin:18px 0 5px!important; font-size:clamp(58px,7.2vw,92px)!important;
+  text-shadow:0 5px 20px rgba(0,50,100,.32)!important;
+}
+.hdvia-landing-copy h1 span{
+  font-size:.60em!important; margin-top:9px!important; color:#14e1f6!important;
+}
+.hdvia-home-tagline{
+  margin:18px auto 0!important; font-size:clamp(16px,2vw,22px)!important;
+  font-style:italic!important; text-shadow:0 3px 12px rgba(0,50,100,.34)!important;
+}
+.hdvia-home-search-final{
+  width:min(900px,100%)!important; height:76px!important; margin:27px auto 0!important;
+  padding:8px 10px 8px 24px!important; border:2px solid rgba(255,255,255,.88)!important;
+  border-radius:40px!important; background:rgba(255,255,255,.91)!important;
+  box-shadow:0 8px 34px rgba(0,50,110,.24)!important; backdrop-filter:none!important;
+}
+.hdvia-home-search-final input{
+  height:58px!important;color:#073d72!important;font-size:19px!important;font-weight:600!important;
+}
+.hdvia-home-search-final input::placeholder{color:#174c78!important;opacity:1!important}
+.hdvia-search-icon{font-size:34px!important;color:#073d72!important}
+.hdvia-search-submit{
+  width:58px!important;height:58px!important;flex:0 0 58px!important;
+  background:linear-gradient(135deg,#11b9ef,#118de8)!important;
+  box-shadow:0 4px 16px rgba(0,105,190,.25)!important;
+}
+.hdvia-four-paths{
+  width:min(1160px,92%)!important; margin:-55px auto 38px!important; gap:16px!important;
+}
+.hdvia-path-card{
+  min-height:245px!important; padding:18px 12px 12px!important;
+  border:2px solid rgba(102,235,255,.95)!important; border-radius:27px!important;
+  background:linear-gradient(180deg,rgba(7,111,184,.62),rgba(0,60,120,.68))!important;
+  box-shadow:0 9px 30px rgba(0,40,100,.25),0 0 25px rgba(21,216,247,.20)!important;
+  overflow:hidden!important;
+}
+.hdvia-path-card:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,78,150,.10) 0%,rgba(0,33,82,.04) 45%,rgba(0,32,74,.32) 100%);
+}
+.hdvia-path-image{
+  position:absolute!important;inset:auto 0 0 0!important;height:58%!important;
+  background:var(--card-image) center/cover no-repeat!important;z-index:0!important;
+}
+.hdvia-path-card .hdvia-path-icon{font-size:48px!important;margin:0 0 10px!important;z-index:4!important}
+.hdvia-path-card .hdvia-path-title{
+  font-size:20px!important;line-height:1.13!important;z-index:4!important;
+}
+.hdvia-path-destination{--card-image:url('/static/backgrounds/hdvia-card-destination.svg')!important}
+.hdvia-path-journey{--card-image:url('/static/backgrounds/hdvia-card-journey.svg')!important}
+.hdvia-path-optimize{--card-image:url('/static/backgrounds/hdvia-card-optimize.svg')!important}
+.hdvia-path-partner{--card-image:url('/static/backgrounds/hdvia-card-partner.svg')!important}
+.hdvia-da-nang-scene{
+  height:300px!important;margin:0!important;border:0!important;
+  background:url('/static/backgrounds/hdvia-danang-reference.svg') center/cover no-repeat!important;
+  border-top:2px solid rgba(54,229,252,.7)!important;
+}
+@media(max-width:900px){
+ .hdvia-reference-header{height:70px!important;min-height:70px!important;padding:7px 14px!important}
+ .hdvia-reference-brand{width:150px!important;min-width:150px!important}
+ .hdvia-reference-brand img{width:128px!important;height:40px!important}
+ .hdvia-brand-version{font-size:8px!important}
+ .hdvia-reference-nav a{min-width:64px!important;padding:6px 5px!important;font-size:9px!important}
+ .hdvia-reference-nav a .nav-ico{font-size:20px!important}
+ .hdvia-reference-header .top-login{min-width:auto!important;padding:8px 12px!important;font-size:10px!important}
+ .hdvia-landing-hero{min-height:600px!important;padding:35px 14px 125px!important}
+ .hdvia-landing-copy h1{font-size:56px!important}
+ .hdvia-home-search-final{height:68px!important}
+ .hdvia-home-search-final input{font-size:15px!important}
+ .hdvia-four-paths{grid-template-columns:repeat(2,1fr)!important;width:calc(100% - 28px)!important;margin-top:-48px!important}
+ .hdvia-path-card{min-height:220px!important}
+ .hdvia-da-nang-scene{height:240px!important}
+}
+@media(max-width:560px){
+ .hdvia-reference-header{height:64px!important;min-height:64px!important}
+ .hdvia-reference-brand{width:118px!important;min-width:118px!important}
+ .hdvia-reference-brand img{width:106px!important;height:36px!important}
+ .hdvia-brand-version{font-size:7px!important;padding:2px 7px!important}
+ .hdvia-reference-nav{display:none!important}
+ .hdvia-reference-header .top-login{margin-left:auto!important}
+ .hdvia-reference-header .mobile-home{display:flex!important}
+ .hdvia-landing-hero{min-height:535px!important;padding:28px 10px 105px!important}
+ .hdvia-landing-copy h1{font-size:42px!important}
+ .hdvia-landing-copy h1 span{font-size:23px!important}
+ .hdvia-home-tagline{font-size:13px!important}
+ .hdvia-home-search-final{height:58px!important;border-radius:32px!important;padding:5px 7px 5px 15px!important}
+ .hdvia-home-search-final input{height:46px!important;font-size:11px!important}
+ .hdvia-search-submit{width:46px!important;height:46px!important;flex-basis:46px!important}
+ .hdvia-four-paths{grid-template-columns:repeat(2,1fr)!important;gap:8px!important;width:calc(100% - 18px)!important;margin-top:-42px!important}
+ .hdvia-path-card{min-height:165px!important;border-radius:20px!important}
+ .hdvia-path-card .hdvia-path-icon{font-size:34px!important}
+ .hdvia-path-card .hdvia-path-title{font-size:13px!important}
+ .hdvia-da-nang-scene{height:180px!important}
+}
