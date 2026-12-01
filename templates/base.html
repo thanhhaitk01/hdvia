@@ -25,17 +25,17 @@
     <span class="hdvia-brand-version">Beta 1.9 Việt Nam</span>
   </a>
   <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
-    <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico">⌂</span><span>Trang chủ</span></a>
-    <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations"><span class="nav-ico">◈</span><span>Khám phá</span></a>
-    <a class="{% if request.path.startswith('/journey') %}active{% endif %}" href="/journey"><span class="nav-ico">▣</span><span>Hành trình</span></a>
-    <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem"><span class="nav-ico">▤</span><span>Kiến thức</span></a>
-    <a href="/cong-dong"><span class="nav-ico">♢</span><span>Đối tác</span></a>
+    <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><span>Trang chủ</span></a>
+    <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.2 5-5 2.2 2.2-5z"/></svg></span><span>Khám phá</span></a>
+    <a class="{% if request.path.startswith('/journey') %}active{% endif %}" href="/journey"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h5"/></svg></span><span>Hành trình</span></a>
+    <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Kiến thức</span></a>
+    <a href="/cong-dong"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11 4.5 7.5 8 4l4 4-4 4zM16 13l3.5 3.5L16 20l-4-4 4-4zM11 8h5M8 16h-1"/></svg></span><span>Đối tác</span></a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
   </nav>
   {% if user %}
-    <a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>
+    <a class="top-login top-login-user" href="/profile"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 21c.7-4.2 2.9-6.3 6.5-6.3s5.8 2.1 6.5 6.3z"/></svg></span><span>{{user['name']}}</span></a>
   {% else %}
-    <a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập</span></a>
+    <a class="top-login" href="/login"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 21c.7-4.2 2.9-6.3 6.5-6.3s5.8 2.1 6.5 6.3z"/></svg></span><span>Đăng nhập</span></a>
   {% endif %}
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <details class="mobile-menu">
