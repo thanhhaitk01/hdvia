@@ -3,6 +3,9 @@ name: HDVIA 2.1 Self QA
   push:
     branches:
       - "fix/p0-*"
+  pull_request:
+    branches:
+      - main
   schedule:
     - cron: '47 * * * *'
   workflow_dispatch:
