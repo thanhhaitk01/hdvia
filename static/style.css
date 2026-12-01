@@ -1654,3 +1654,159 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
  .hdvia-path-card{min-height:175px!important;border-radius:19px!important}.hdvia-path-title{font-size:13px!important;margin-bottom:14px!important}.hdvia-path-icon{font-size:31px!important}
  .hdvia-da-nang-scene{height:180px!important}
 }
+
+
+/* HDVIA APPROVED REFERENCE — FINAL VISUAL OVERRIDE
+   Reference: product-owner approved homepage artwork.
+   Keep existing application structure; override only presentation.
+*/
+.hdvia-home-final{
+  background:
+    linear-gradient(180deg,rgba(0,45,92,.10) 0%,rgba(0,73,139,.08) 48%,rgba(0,35,78,.24) 100%),
+    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1600px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg")
+    center top/cover no-repeat !important;
+}
+.hdvia-landing-hero{
+  min-height:650px !important;
+  padding:56px 24px 145px !important;
+  background:transparent !important;
+}
+.hdvia-landing-copy{
+  width:min(1000px,100%) !important;
+  margin:20px auto 0 !important;
+  text-align:center !important;
+}
+.hdvia-landing-copy h1{
+  font-size:78px !important;
+  line-height:1 !important;
+  margin:16px 0 8px !important;
+  letter-spacing:-.045em !important;
+  color:#fff !important;
+  text-shadow:0 4px 18px rgba(0,45,90,.45) !important;
+}
+.hdvia-landing-copy h1 span{
+  display:block !important;
+  font-size:46px !important;
+  line-height:1.05 !important;
+  margin-top:12px !important;
+  color:#13e2f4 !important;
+}
+.hdvia-home-tagline{
+  color:#fff !important;
+  font-size:20px !important;
+  margin:18px auto 25px !important;
+  text-shadow:0 3px 12px rgba(0,40,80,.45) !important;
+}
+.hdvia-home-search-final{
+  width:min(900px,100%) !important;
+  height:76px !important;
+  margin:25px auto 0 !important;
+  padding:7px 9px 7px 24px !important;
+  border:2px solid rgba(255,255,255,.95) !important;
+  border-radius:40px !important;
+  background:rgba(255,255,255,.96) !important;
+  box-shadow:0 8px 34px rgba(0,40,100,.28),0 0 26px rgba(20,214,246,.22) !important;
+}
+.hdvia-home-search-final input{
+  height:58px !important;
+  color:#073d72 !important;
+  font-size:18px !important;
+  font-weight:600 !important;
+}
+.hdvia-home-search-final input::placeholder{color:#174c78 !important;opacity:1 !important}
+.hdvia-search-icon{color:#073d72 !important;font-size:33px !important}
+.hdvia-search-submit{
+  width:58px !important;height:58px !important;flex:0 0 58px !important;
+  background:linear-gradient(135deg,#12c2f1,#138ce8) !important;
+  box-shadow:0 4px 16px rgba(0,105,190,.28) !important;
+}
+.hdvia-four-paths{
+  width:min(1120px,calc(100% - 72px)) !important;
+  margin:-62px auto 42px !important;
+  gap:16px !important;
+}
+.hdvia-path-card{
+  min-height:245px !important;
+  padding:0 !important;
+  border:2px solid rgba(77,235,255,.95) !important;
+  border-radius:27px !important;
+  overflow:hidden !important;
+  position:relative !important;
+  background:#0879b9 !important;
+  box-shadow:0 10px 35px rgba(0,60,115,.28),0 0 26px rgba(24,215,247,.18) !important;
+}
+.hdvia-path-card:after{
+  content:"" !important;
+  position:absolute !important;
+  inset:0 !important;
+  z-index:1 !important;
+  background:linear-gradient(180deg,rgba(0,30,70,0) 20%,rgba(0,28,65,.10) 45%,rgba(0,30,70,.72) 100%) !important;
+}
+.hdvia-path-image{
+  position:absolute !important;
+  inset:0 !important;
+  z-index:0 !important;
+  display:block !important;
+  background-position:center !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+}
+.hdvia-path-destination .hdvia-path-image{
+  background-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90") !important;
+}
+.hdvia-path-journey .hdvia-path-image{
+  background-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90") !important;
+}
+.hdvia-path-optimize .hdvia-path-image{
+  background-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90") !important;
+}
+.hdvia-path-partner .hdvia-path-image{
+  background-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90") !important;
+}
+.hdvia-path-icon{
+  position:relative !important;
+  z-index:3 !important;
+  margin:0 0 5px !important;
+  font-size:42px !important;
+  filter:drop-shadow(0 3px 8px rgba(0,30,60,.55)) !important;
+}
+.hdvia-path-title{
+  position:relative !important;
+  z-index:3 !important;
+  margin:0 0 22px !important;
+  font-size:19px !important;
+  line-height:1.18 !important;
+  text-shadow:0 2px 8px rgba(0,20,45,.75) !important;
+}
+.hdvia-da-nang-scene{
+  height:300px !important;
+  margin:0 !important;
+  border-top:2px solid rgba(38,225,249,.65) !important;
+  background:
+    linear-gradient(180deg,rgba(0,20,55,.02),rgba(0,20,55,.08)),
+    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1600px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG")
+    center/cover no-repeat !important;
+}
+@media(max-width:900px){
+  .hdvia-landing-hero{min-height:590px !important;padding:45px 18px 125px !important}
+  .hdvia-landing-copy h1{font-size:58px !important}
+  .hdvia-landing-copy h1 span{font-size:34px !important}
+  .hdvia-four-paths{width:calc(100% - 34px) !important;grid-template-columns:repeat(2,1fr) !important;margin-top:-55px !important;gap:12px !important}
+  .hdvia-path-card{min-height:205px !important}
+  .hdvia-da-nang-scene{height:240px !important}
+}
+@media(max-width:560px){
+  .hdvia-landing-hero{min-height:545px !important;padding:32px 11px 105px !important}
+  .hdvia-landing-copy{margin-top:12px !important}
+  .hdvia-landing-copy h1{font-size:43px !important}
+  .hdvia-landing-copy h1 span{font-size:25px !important}
+  .hdvia-home-tagline{font-size:13px !important;margin:15px auto 20px !important}
+  .hdvia-home-search-final{height:58px !important;border-radius:32px !important;padding:5px 7px 5px 14px !important}
+  .hdvia-home-search-final input{height:46px !important;font-size:11px !important}
+  .hdvia-search-submit{width:46px !important;height:46px !important;flex-basis:46px !important;font-size:22px !important}
+  .hdvia-four-paths{width:calc(100% - 20px) !important;grid-template-columns:repeat(2,1fr) !important;gap:8px !important;margin-top:-46px !important}
+  .hdvia-path-card{min-height:175px !important;border-radius:19px !important}
+  .hdvia-path-title{font-size:13px !important;margin-bottom:14px !important}
+  .hdvia-path-icon{font-size:31px !important}
+  .hdvia-da-nang-scene{height:180px !important}
+}
