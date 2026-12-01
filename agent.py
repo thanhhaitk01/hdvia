@@ -26,7 +26,8 @@ class HDVIAAgent:
         route=self.registry.execute("route.plan_b", allowed=allowed, journey=journey); trace.append("route.plan_b")
         knowledge=self.registry.execute("knowledge.summary", allowed=allowed, journey=journey); trace.append("knowledge.summary")
         actions=[]
-        if risk.get("severe"): actions.append("safety_first")
+        severe = bool(risk.get("severe")) or any(str(x).upper().startswith(("SEVERE","CRITICAL")) for x in (risk.get("levels") or risk.get("risk_levels") or []))
+        if severe: actions.append("safety_first")
         elif route.get("plan_b"): actions.append("prepare_plan_b")
         elif knowledge.get("count",0)==0: actions.append("research_knowledge")
-        return {"ok":True,"agent":"HDVIA Tour Agent","version":self.VERSION,"summary":summary,"weather":weather,"risk":risk,"route":route,"knowledge":knowledge,"trace":trace,"actions":actions,"decision":("SAFETY_FIRST" if risk.get("severe") else "ADJUST_PLAN" if route.get("plan_b") else "RESEARCH" if knowledge.get("count",0)==0 else "ANSWER"),"data_core":{"linked":bool(data_context),"counts":{k:len(v) for k,v in data_context.items() if isinstance(v,list)}}}
+        return {"ok":True,"agent":"HDVIA Tour Agent","version":self.VERSION,"summary":summary,"weather":weather,"risk":risk,"route":route,"knowledge":knowledge,"trace":trace,"actions":actions,"decision":("SAFETY_FIRST" if severe else "ADJUST_PLAN" if route.get("plan_b") else "RESEARCH" if knowledge.get("count",0)==0 else "ANSWER"),"data_core":{"linked":bool(data_context),"counts":{k:len(v) for k,v in data_context.items() if isinstance(v,list)}}}
