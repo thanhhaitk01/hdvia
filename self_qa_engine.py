@@ -87,7 +87,7 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "duplicate_current_keys": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
-    latest = {}
+    seen = set()
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -101,11 +101,14 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
         if not key:
             continue
         result["checked"] += 1
-        latest[key] = latest.get(key, 0) + 1
-    result["duplicate_current_keys"] = sum(1 for count in latest.values() if count > 1)
-    # Multiple revisions are legal; this check is informational and only flags
-    # exact duplicate knowledge IDs with the same revision number.
-    result["passed"] = True
+        revision = row.get("revision", 1)
+        identity = (str(key), str(revision))
+        if identity in seen:
+            result["duplicate_current_keys"] += 1
+        else:
+            seen.add(identity)
+    # Different revisions of the same knowledge_id are legal.
+    result["passed"] = result["duplicate_current_keys"] == 0
     return result
 
 
