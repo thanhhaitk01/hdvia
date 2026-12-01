@@ -173,3 +173,28 @@ def test_continuous_learning_does_not_cross_entity_suppress_verified_gap(tmp_pat
     }])
     assert result["task_count"] == 1
     assert result["skipped_verified_tasks"] == 0
+
+
+
+def test_autonomous_learning_memory_is_idempotent(tmp_path):
+    from autonomous_learning_memory import AutonomousLearningMemory
+    memory=AutonomousLearningMemory(tmp_path)
+    task={"entity":"Hue","question":"Hue có những điểm tham quan nào?","domain":"TOURISM"}
+    evaluation={"decision":"DONE"}
+    stats={"source_count":2,"source_families":2,"status":"VERIFIED"}
+    first=memory.remember(task,evaluation,stats)
+    second=memory.remember(task,evaluation,stats)
+    assert first["memory_id"] == second["memory_id"]
+    assert second.get("idempotent") is True
+    path=tmp_path/"data"/"warehouse"/"research_memory.jsonl"
+    assert len(path.read_text(encoding="utf8").splitlines()) == 1
+
+
+def test_autonomous_learning_memory_allows_decision_transition(tmp_path):
+    from autonomous_learning_memory import AutonomousLearningMemory
+    memory=AutonomousLearningMemory(tmp_path)
+    task={"entity":"Hue","question":"Hue có những điểm tham quan nào?","domain":"TOURISM"}
+    first=memory.remember(task,{"decision":"RESEARCH_AGAIN"},{"source_count":1})
+    second=memory.remember(task,{"decision":"DONE"},{"source_count":2})
+    assert first["memory_id"] != second["memory_id"]
+    assert len((tmp_path/"data"/"warehouse"/"research_memory.jsonl").read_text(encoding="utf8").splitlines()) == 2
