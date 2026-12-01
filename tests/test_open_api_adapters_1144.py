@@ -63,3 +63,38 @@ def test_journey_weather_provider_error_keeps_seven_day_contract(monkeypatch):
     assert all(risk["level"] == "UNKNOWN" for risk in r["risk_map"].values())
     assert all(item["level"] == "UNKNOWN" for item in r["weather_impact"])
     assert all("action" in item for item in r["plan_b"])
+
+def test_journey_exposes_external_provider_states(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
+        "ok": True, "provider": "osrm",
+        "data": {"routes": [{"distance": 123400.0, "duration": 11100.0}]},
+        "freshness": {"state": "LIVE"}
+    })
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.weather", lambda *args: {
+        "ok": True, "provider": "open_meteo", "freshness": {"state": "LIVE"},
+        "data": {"daily": {}}
+    })
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
+    r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
+    assert r["external_data_state"] == "LIVE"
+    assert set(r["weather_provider_status"]) == {"Đà Nẵng", "Hội An"}
+    assert all(v == "LIVE" for v in r["weather_provider_status"].values())
+    assert r["route_provider_status"][1]["state"] == "LIVE"
+
+def test_journey_external_error_state_is_visible_without_breaking_result(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
+        "ok": False, "provider": "osrm", "error": "route outage",
+        "freshness": {"state": "ERROR"}
+    })
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
+    r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
+    assert r["external_data_state"] == "ERROR"
+    assert r["route_provider_status"][1]["state"] == "ERROR"
+    assert r["days"][0]["distance_km"] > 0
+    assert r["days"][0]["routing_confidence"] == "ESTIMATE"
+    assert r["days"][0]["estimated_drive_minutes"] is not None
+    assert "plan_b" in r and r["plan_b"]
