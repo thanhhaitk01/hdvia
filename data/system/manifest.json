@@ -1,7 +1,12 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-29T06:30:33Z",
+  "updated_at": "2026-12-01T06:51:56Z",
   "stores": {
+    "data/acquisition/autonomous_learning_loop.json": {
+      "exists": true,
+      "bytes": 214966,
+      "record_count": 0
+    },
     "data/acquisition/candidates.json": {
       "exists": true,
       "bytes": 82,
@@ -19,12 +24,27 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 111,
+      "bytes": 251,
+      "record_count": 0
+    },
+    "data/acquisition/knowledge_change_state.json": {
+      "exists": true,
+      "bytes": 44230,
+      "record_count": 0
+    },
+    "data/acquisition/smart_sync_state.json": {
+      "exists": true,
+      "bytes": 103,
       "record_count": 0
     },
     "data/acquisition/state.json": {
       "exists": true,
       "bytes": 813,
+      "record_count": 0
+    },
+    "data/destination_media.json": {
+      "exists": true,
+      "bytes": 667,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
@@ -76,6 +96,16 @@
       "exists": true,
       "bytes": 505,
       "record_count": 0
+    },
+    "data/warehouse/autonomous_learning_memory.json": {
+      "exists": true,
+      "bytes": 38799,
+      "record_count": 0
+    },
+    "data/warehouse/coordinate_index.json": {
+      "exists": true,
+      "bytes": 57737,
+      "record_count": 142
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
