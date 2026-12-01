@@ -61,6 +61,15 @@ def run_once(records=None):
     return payload
 
 
+
+def _task_key(task):
+    """Stable identity for a learning task across 3-minute cycles."""
+    if task.get("task_type") == "KNOWLEDGE_REFRESH":
+        return "refresh:" + str(task.get("knowledge_key", ""))
+    if task.get("task_type") == "KNOWLEDGE_GAP":
+        return "gap:" + str(task.get("id") or "|".join([str(task.get("question", "")), str(task.get("place", "")), str(task.get("domain", "GENERAL"))]))
+    return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
+
 def main():
     # Learn from auditable observations already produced by acquisition/sync.
     observations = []
