@@ -208,3 +208,14 @@ def test_copilot_and_agent_use_severe_risk_prefixes():
     a=HDVIAAgent(reg).inspect_tour(user={"role":"GUIDE"},journey={})
     assert a["decision"]=="SAFETY_FIRST"
     assert "safety_first" in a["actions"]
+
+
+def test_route_optimizer_accepts_reverse_direction_pairwise_data():
+    from guide_route_decision import optimize_stop_order
+    result=optimize_stop_order([
+        {"name":"A","priority":2,"visit_minutes":20},
+        {"name":"B","priority":1,"visit_minutes":20,"travel_from":{"A":15}},
+    ])
+    assert result["status"]=="OPTIMIZED"
+    assert result["total_minutes"]==55.0
+    assert result["within_time"] is True
