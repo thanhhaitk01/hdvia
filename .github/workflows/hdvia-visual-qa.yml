@@ -38,7 +38,30 @@ jobs:
           curl -fsS http://127.0.0.1:8000/ >/dev/null
 
       - name: Run full PC + mobile visual QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
         run: node qa/visual-qa.mjs
+
+      - name: Publish QA gate summary
+        if: always()
+        run: |
+          if [ -f qa-results/report.json ]; then
+            python - <<'PY'
+import json
+from pathlib import Path
+p=Path('qa-results/report.json')
+r=json.loads(p.read_text())
+print('HDVIA QA GATE')
+print('routes=',r.get('routesDiscovered',0))
+print('failures=',len(r.get('failures',[])))
+print('console_errors=',len(r.get('consoleErrors',[])))
+print('network_errors=',len(r.get('networkErrors',[])))
+print('contrast_warnings=',len(r.get('contrastWarnings',[])))
+PY
+          else
+            echo 'QA report missing'
+            exit 1
+          fi
 
       - name: Upload QA artifacts
         if: always()
