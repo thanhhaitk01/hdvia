@@ -135,12 +135,13 @@ def run() -> dict[str, Any]:
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
+        audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
     failures = [c for c in checks if not c.get("passed", True)]
     report = {
-        "version": "2.4.1",
+        "version": "2.4.2",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
