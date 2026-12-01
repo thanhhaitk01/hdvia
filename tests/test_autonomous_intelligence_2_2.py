@@ -198,3 +198,71 @@ def test_autonomous_learning_memory_allows_decision_transition(tmp_path):
     second=memory.remember(task,{"decision":"DONE"},{"source_count":2})
     assert first["memory_id"] != second["memory_id"]
     assert len((tmp_path/"data"/"warehouse"/"research_memory.jsonl").read_text(encoding="utf8").splitlines()) == 2
+
+
+def test_research_completion_ledger_is_idempotent(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    ledger=ResearchCompletionLedger(tmp_path)
+    task={"task_id":"t1","entity":"Hue","question":"Hue có những điểm tham quan nào?","domain":"TOURISM"}
+    evidence={"status":"VERIFIED","independent_sources":2,"source_families":2}
+    first=ledger.mark(task,{"decision":"DONE"},evidence)
+    second=ledger.mark(task,{"decision":"DONE"},evidence)
+    assert first["completion_id"] == second["completion_id"]
+    assert second.get("idempotent") is True
+    path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
+    assert len(path.read_text(encoding="utf8").splitlines()) == 1
+    assert ledger.is_completed(task) is True
+
+
+def test_orchestrator_writes_completion_ledger_for_done_task(tmp_path):
+    o=IntelligenceOrchestrator(tmp_path)
+    cycle={"research":{"tasks":[{"task_id":"t1","entity":"Test","question":"Q","domain":"GENERAL"}]}}
+    o.collector.collect=lambda task,limit=5:{"ok":True,"observations":[
+      {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.9},
+      {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"openstreetmap","source_family":"osm","value":"A","confidence":.9}],"sources":[],"skipped_sources":[]}
+    r=o.execute_research_cycle(cycle,max_tasks=1)
+    assert r["verified_claims"] == 1
+    path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
+    rows=[json.loads(line) for line in path.read_text(encoding="utf8").splitlines() if line.strip()]
+    assert len(rows) == 1
+    assert rows[0]["decision"] == "DONE"
+    assert rows[0]["status"] == "COMPLETED"
+
+
+def test_continuous_learning_suppresses_completed_research_task(tmp_path, monkeypatch):
+    import json
+    import continuous_learning_worker as worker
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    task={"entity":"Hue","question":"Hue có những điểm tham quan nào?","domain":"TOURISM"}
+    ResearchCompletionLedger(tmp_path).mark(task,{"decision":"DONE"},{"status":"VERIFIED","independent_sources":2,"source_families":2})
+    result=worker.run_once([{**task,"answer":"","confidence":0.2}])
+    assert result["task_count"] == 0
+    assert result["skipped_verified_tasks"] == 1
+
+
+def test_research_again_is_not_marked_completed(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    ledger=ResearchCompletionLedger(tmp_path)
+    task={"entity":"Hue","question":"Q","domain":"HISTORY"}
+    row=ledger.mark(task,{"decision":"RESEARCH_AGAIN"},{"status":"CONFLICT"})
+    assert row["status"] == "OPEN"
+    assert ledger.is_completed(task) is False
+
+
+def test_self_qa_detects_duplicate_completion_ids(tmp_path):
+    import json
+    import self_qa_engine as qa
+    path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"completion_id":"rc:1"})+"\\n"+json.dumps({"completion_id":"rc:1"})+"\\n")
+    original=qa.ROOT
+    qa.ROOT=tmp_path
+    try:
+        result=qa.audit_unique_ids(path,"completion_id")
+    finally:
+        qa.ROOT=original
+    assert result["duplicates"] == 1
+    assert result["passed"] is False
