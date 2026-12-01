@@ -17,49 +17,78 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Refresh canonical coordinates and place geolocation
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
           HDVIA_OPEN_API_TIMEOUT: '8'
           HDVIA_COORDINATE_MAX_TARGETS: '500'
         run: python coordinate_acquisition.py
+
       - name: Discover and collect external open data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-ContinuousKnowledgeMedia/1.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
+
       - name: Refresh verified representative media
         env:
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python media_acquisition.py
+
       - name: Refresh bounded destination knowledge references
         env:
           HDVIA_SMART_SYNC_BATCH: '12'
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python scripts_smart_knowledge_sync.py
+
       - name: Select, fingerprint and sync knowledge/media warehouse
         run: python continuous_knowledge_media_engine.py
+
       - name: Run continuous-learning prioritization
         run: python continuous_learning_worker.py
+
       - name: Run BETA 2.1 autonomous question and research brain
         env:
           HDVIA_LEARNING_TASK_CAP: '300'
           HDVIA_RESEARCH_EXECUTION_CAP: '12'
           HDVIA_RESEARCH_SOURCE_LIMIT: '5'
         run: python autonomous_learning_loop.py
+
       - name: Run HDVIA 2.0 self-QA on learned records
         run: python self_qa_engine.py
+
       - name: Refresh 2.0 data manifest
         run: python scripts/refresh_data_manifest.py
+
       - name: Record autonomous learning heartbeat
         if: always()
-        run: python -c "import json,os; from datetime import datetime,timezone; p='data/system/workflow_state/continuous-learning.json'; d={'workflow':'continuous-learning'}; d.update({'status':'completed','last_run_at':datetime.now(timezone.utc).isoformat(),'run_id':os.environ.get('GITHUB_RUN_ID'),'sha':os.environ.get('GITHUB_SHA')}); open(p,'w',encoding='utf-8').write(json.dumps(d,ensure_ascii=False,indent=2)+'\\n')"\n      - name: Commit additive knowledge/media state
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          p = 'data/system/workflow_state/continuous-learning.json'
+          d = {
+              'workflow': 'continuous-learning',
+              'status': os.environ.get('JOB_STATUS', 'unknown'),
+              'last_run_at': datetime.now(timezone.utc).isoformat(),
+              'run_id': os.environ.get('GITHUB_RUN_ID'),
+              'sha': os.environ.get('GITHUB_SHA'),
+          }
+          os.makedirs(os.path.dirname(p), exist_ok=True)
+          with open(p, 'w', encoding='utf-8') as f:
+              json.dump(d, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          PY
+
+      - name: Commit additive knowledge/media state
+        if: always()
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/acquisition data/warehouse data/system/manifest.json data/system/workflow_state/continuous-learning.json data/system/workflow_state/continuous-learning-candidates.json 2>/dev/null || true
-          git add data/acquisition/autonomous_learning_loop.json 2>/dev/null || true
-          git add data/acquisition/continuous_learning_state.json data/acquisition/continuous_learning_candidates.json 2>/dev/null || true
+          git add data/acquisition data/warehouse data/system/manifest.json data/system/workflow_state/continuous-learning.json
           if [ -d data/lineage ]; then git add data/lineage; fi
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
