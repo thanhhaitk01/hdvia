@@ -1,0 +1,348 @@
+/* HDVIA — GLOBAL CONTRAST + GLASS FINAL
+   2026-12-01
+   Final visual consistency layer. Loaded after every existing visual layer.
+   Goals:
+   1) Bright readable text on dark/translucent tourism surfaces.
+   2) Dark navy/cyan glass modules with controlled opacity.
+   3) Light glass only for forms/account inputs.
+   4) No page-specific dark-text leakage through shared .page inheritance.
+*/
+
+/* ---------- Global dark-surface typography ---------- */
+.page,
+.page > *,
+.journey-page,
+.journey-page * {
+  --hdvia-fg: #f5fcff;
+  --hdvia-fg-soft: #c9e4ec;
+  --hdvia-accent: #2bdcf6;
+}
+
+.page {
+  color: #f5fcff !important;
+}
+
+.page h1,
+.page h2,
+.page h3,
+.page h4,
+.page h5,
+.page h6,
+.page strong,
+.page b {
+  color: #f7fdff !important;
+}
+
+.page p,
+.page li,
+.page dd,
+.page dt,
+.page .muted,
+.page .secondary,
+.page small {
+  color: #c9e4ec !important;
+  opacity: 1 !important;
+}
+
+.page a {
+  color: #8feeff;
+}
+
+.page a:hover,
+.page a:focus {
+  color: #c9f8ff;
+}
+
+/* ---------- Shared dark glass ---------- */
+.page > .card,
+.page > .panel,
+.page > .module,
+.page > .post,
+.page > .dest-card,
+.page > .cta,
+.page > .article,
+.page > .detail > div,
+.page > .result,
+.page > .narrow,
+.page > .journey-layout,
+.page > .journey-layout > *,
+.page > .grid2 > *,
+.page > .grid2 .card,
+.page > .summary-grid > .metric {
+  background: rgba(4, 43, 67, .60) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .46) !important;
+  box-shadow: 0 10px 30px rgba(0, 25, 40, .14) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Keep the page-level journey assistant as one surface. */
+.journey-page .ai-assistant-shell {
+  background: rgba(3, 34, 52, .68) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .55) !important;
+}
+
+.journey-page .ai-assistant-shell,
+.journey-page .ai-assistant-shell * {
+  color: inherit;
+}
+
+.journey-page .ai-assistant-shell h1,
+.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,
+.journey-page .ai-assistant-shell h4,
+.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b {
+  color: #f7fdff !important;
+}
+
+.journey-page .ai-assistant-shell p,
+.journey-page .ai-assistant-shell li,
+.journey-page .ai-assistant-shell small {
+  color: #c9e4ec !important;
+}
+
+/* Journey result must remain a single readable glass surface, not a dark-text
+   block leaking from the generic .page color rule. */
+.journey-page .journey-overview-card {
+  background: rgba(3, 34, 52, .68) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .58) !important;
+}
+
+.journey-page .journey-overview-card h1,
+.journey-page .journey-overview-card h2,
+.journey-page .journey-overview-card h3,
+.journey-page .journey-overview-card h4,
+.journey-page .journey-overview-card strong,
+.journey-page .journey-overview-card b,
+.journey-page .journey-overview-card .journey-day-marker span {
+  color: #f7fdff !important;
+}
+
+.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li,
+.journey-page .journey-overview-card small,
+.journey-page .journey-overview-card .journey-fact-grid span {
+  color: #c9e4ec !important;
+}
+
+.journey-page .journey-overview-card .journey-summary-metrics span {
+  color: #8fe8f4 !important;
+}
+
+.journey-page .journey-overview-card .journey-summary-metrics b {
+  color: #fff !important;
+}
+
+/* ---------- Community / knowledge / destination pages ---------- */
+.page .page-head h1,
+.page .page-head h2,
+.page .page-head h3,
+.page .section-title h1,
+.page .section-title h2,
+.page .section-title h3,
+.page .hero-copy h1,
+.page .hero-copy h2 {
+  color: #f7fdff !important;
+}
+
+.page .page-head p,
+.page .section-title p,
+.page .hero-copy p {
+  color: #c9e4ec !important;
+}
+
+.dest-card .dest-body h2,
+.dest-card .dest-body h3,
+.post h2,
+.post h3,
+.article h1,
+.article h2,
+.article h3 {
+  color: #f7fdff !important;
+}
+
+.dest-card .dest-body p,
+.post p,
+.article p,
+.article-body,
+.detail p,
+.detail li {
+  color: #c9e4ec !important;
+}
+
+/* Search / filter controls on dark pages. */
+.page .dest-toolbar select,
+.page .searchbar input,
+.page .searchbar select {
+  color: #f5fcff !important;
+  background: rgba(4, 26, 42, .82) !important;
+  border-color: rgba(43, 220, 246, .48) !important;
+}
+
+.page input::placeholder,
+.page textarea::placeholder {
+  color: #7899aa !important;
+}
+
+/* ---------- Light glass is deliberately scoped ---------- */
+.auth-card,
+.profile-card,
+.page .glass-light,
+.page .card.glass-light,
+.page .panel.glass-light {
+  background: rgba(248, 253, 255, .78) !important;
+  color: #073b5c !important;
+  border-color: rgba(37, 217, 245, .52) !important;
+}
+
+.auth-card h1,
+.auth-card h2,
+.auth-card h3,
+.profile-card h1,
+.profile-card h2,
+.profile-card h3,
+.glass-light h1,
+.glass-light h2,
+.glass-light h3 {
+  color: #073b5c !important;
+}
+
+.auth-card p,
+.profile-card p,
+.glass-light p,
+.auth-card small,
+.profile-card small,
+.glass-light small {
+  color: #466a7f !important;
+}
+
+/* Actual form controls stay light only when the page already uses a light
+   account/auth surface. */
+.auth-card input,
+.auth-card textarea,
+.auth-card select,
+.profile-card input,
+.profile-card textarea,
+.profile-card select {
+  background: rgba(255,255,255,.88) !important;
+  color: #073b5c !important;
+  border-color: rgba(37, 183, 225, .55) !important;
+}
+
+/* Journey input is intentionally light for user entry, while its surrounding
+   module remains dark glass. */
+.journey-page .ai-assistant-input textarea {
+  background: rgba(248,253,255,.86) !important;
+  color: #073b5c !important;
+}
+
+/* ---------- Buttons / pills ---------- */
+.page .btn,
+.page button,
+.page a.btn,
+.page .primary-btn,
+.page .btn-primary {
+  font-weight: 800 !important;
+}
+
+.page .primary-btn,
+.page .btn-primary,
+.page .btn.primary {
+  color: #042e48 !important;
+  background: linear-gradient(100deg,#18a8ee,#2bdcf6) !important;
+  border-color: rgba(7,69,91,.35) !important;
+}
+
+.page .journey-page,
+.page .ai-query-hints button,
+.journey-page .ai-query-hints button {
+  border-color: rgba(43,220,246,.52);
+}
+
+.journey-page .ai-query-hints button {
+  color: #f5fcff !important;
+  background: rgba(5,55,82,.52) !important;
+}
+
+/* ---------- Remove accidental opaque white/black descendants ---------- */
+.page .journey-overview-card,
+.page .journey-overview-card *,
+.page .ai-live-answer,
+.page .ai-followup-inline,
+.page .journey-day-body,
+.page .journey-place-main,
+.page .journey-integrated-section,
+.page .journey-risk-list,
+.page .journey-backup-list,
+.page .journey-briefing-section {
+  box-shadow: none !important;
+}
+
+@media(max-width:800px){
+  /* Phone needs slightly stronger glass than PC, but still visibly translucent. */
+  .page > .card,
+  .page > .panel,
+  .page > .module,
+  .page > .post,
+  .page > .dest-card,
+  .page > .cta,
+  .page > .article,
+  .page > .detail > div,
+  .page > .grid2 > *,
+  .page > .grid2 .card {
+    background: rgba(4, 43, 67, .64) !important;
+  }
+
+  .journey-page .ai-assistant-shell,
+  .journey-page .journey-overview-card {
+    background: rgba(3,34,52,.68) !important;
+  }
+
+  .page .page-head h1 {
+    font-size: clamp(30px, 9vw, 46px) !important;
+  }
+
+  .page p,
+  .page li {
+    line-height: 1.55;
+  }
+
+  .auth-card,
+  .profile-card {
+    background: rgba(248,253,255,.80) !important;
+  }
+}
+
+@media(min-width:801px){
+  .page > .card,
+  .page > .panel,
+  .page > .module,
+  .page > .post,
+  .page > .dest-card,
+  .page > .cta,
+  .page > .article,
+  .page > .detail > div,
+  .page > .grid2 > *,
+  .page > .grid2 .card {
+    background: rgba(4,43,67,.54) !important;
+  }
+
+  .journey-page .ai-assistant-shell,
+  .journey-page .journey-overview-card {
+    background: rgba(3,34,52,.64) !important;
+  }
+
+  .auth-card,
+  .profile-card {
+    background: rgba(248,253,255,.76) !important;
+  }
+}
+
+/* Do not hide the approved artwork behind a generic page background. */
+html,body,.app-shell,.workspace,.page {
+  background-color: transparent !important;
+}
