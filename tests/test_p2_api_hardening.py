@@ -84,6 +84,7 @@ def test_open_api_active_key_authorizes_and_updates_last_used(monkeypatch):
     assert response.get_json()["ok"] is True
     assert fake_db.last_used_at
 
+
 def test_open_api_invalid_key_returns_401(monkeypatch):
     hdvia_app._runtime_initialized = True
     client = hdvia_app.app.test_client()
@@ -97,6 +98,7 @@ def test_open_api_invalid_key_returns_401(monkeypatch):
     response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": "hdvia_invalid"})
     assert response.status_code == 401
     assert response.get_json()["ok"] is False
+
 
 def test_open_api_inactive_key_returns_401(monkeypatch):
     hdvia_app._runtime_initialized = True
@@ -113,6 +115,7 @@ def test_open_api_inactive_key_returns_401(monkeypatch):
     assert response.status_code == 401
     assert response.get_json()["ok"] is False
 
+
 def test_open_api_session_fallback_works_without_key(monkeypatch):
     hdvia_app._runtime_initialized = True
     client = hdvia_app.app.test_client()
@@ -120,6 +123,7 @@ def test_open_api_session_fallback_works_without_key(monkeypatch):
     response = client.get("/api/v1/openapi/status")
     assert response.status_code == 200
     assert response.get_json()["ok"] is True
+
 
 def test_open_api_invalid_key_does_not_fall_back_to_session(monkeypatch):
     hdvia_app._runtime_initialized = True
@@ -134,3 +138,18 @@ def test_open_api_invalid_key_does_not_fall_back_to_session(monkeypatch):
     response = client.get("/api/v1/openapi/status", headers={"X-HDVia-Key": "hdvia_invalid"})
     assert response.status_code == 401
     assert response.get_json()["ok"] is False
+
+
+def test_open_api_catalog_matches_registered_routes():
+    catalog = hdvia_app.OPEN_API_CATALOG
+    registered = {}
+    for rule in hdvia_app.app.url_map.iter_rules():
+        methods = sorted(method for method in rule.methods if method not in {"HEAD", "OPTIONS"})
+        registered.setdefault(rule.rule, set()).update(methods)
+
+    missing = [
+        f"{method} {path}"
+        for path, method in catalog.items()
+        if method not in registered.get(path, set())
+    ]
+    assert not missing, f"Open API catalog routes are not registered: {missing}"
