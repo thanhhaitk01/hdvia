@@ -199,20 +199,23 @@ def search_knowledge(query, limit=5, intent=None):
     if len(result) < limit:
         seen={item.get("id") for item in result}
         for item in load_verified_knowledge():
-        hay = _tokens(" ".join([item.get("title",""), item.get("destination",""), item.get("topic",""), item.get("content","")]))
-        if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
-            result.append(item); seen.add(item.get("knowledge_id"))
-            if len(result) >= limit: break
-    for item in load_reference_warehouse():
+            hay = _tokens(" ".join([item.get("title",""), item.get("destination",""), item.get("topic",""), item.get("content","")]))
+            if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
+                result.append(item); seen.add(item.get("knowledge_id"))
+                if len(result) >= limit:
+                    break
+        for item in load_reference_warehouse():
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
                 seen.add(item.get("knowledge_id"))
-                if len(result)>=limit: break
+                if len(result) >= limit:
+                    break
         for item in catalog_hits:
             if item.get("id") not in seen:
                 result.append(item); seen.add(item.get("id"))
-                if len(result)>=limit: break
+                if len(result) >= limit:
+                    break
     return result
 
 
