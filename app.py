@@ -2250,6 +2250,18 @@ def admin_knowledge_action(post_id, action):
     flash("Đã cập nhật bài viết.")
     return redirect(url_for("admin_knowledge"))
 
+@app.get("/ai-assistant")
+def ai_assistant_alias(): return redirect(url_for("ai_assistant"))
+
+@app.get("/knowledge")
+def knowledge_alias(): return redirect(url_for("knowledge_hub"))
+
+@app.get("/terms")
+def terms_alias(): return redirect(url_for("terms"))
+
+@app.get("/privacy")
+def privacy_alias(): return redirect(url_for("privacy"))
+
 @app.get("/dieu-khoan")
 def terms(): return render_template("terms.html")
 
