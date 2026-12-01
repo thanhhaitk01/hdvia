@@ -1,0 +1,191 @@
+/* HDVIA — ONE SURFACE FINAL v2026-12-01
+   Final layer cleanup. Mobile only.
+   Principle: one page presentation surface; descendants are content, separators,
+   controls or media — never nested page panels.
+*/
+@media (max-width:800px){
+
+  /* Global page shell: background artwork is the only page-level backdrop. */
+  html, body, .app-shell, .workspace, .page, .main, .content, .site-main,
+  .journey-page, .journey-layout, .admin-page{
+    background-color:transparent!important;
+    background-image:none!important;
+    box-shadow:none!important;
+  }
+
+  /* JOURNEY: one continuous glass surface for the whole assistant + result. */
+  .journey-page .ai-assistant-shell{
+    background:rgba(3,34,52,.72)!important;
+    border:1px solid rgba(37,217,245,.55)!important;
+    border-radius:24px!important;
+    box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+    backdrop-filter:blur(5px)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+    overflow:hidden!important;
+  }
+
+  .journey-page .ai-assistant-shell > *,
+  .journey-page .ai-assistant-header,
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .analysis-result,
+  .journey-page .journey-overview-card,
+  .journey-page .journey-day-body,
+  .journey-page .journey-place-main,
+  .journey-page .journey-integrated-section,
+  .journey-page .journey-risk-list,
+  .journey-page .journey-backup-list,
+  .journey-page .journey-briefing-section{
+    background:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+
+  .journey-page .ai-assistant-header,
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .analysis-result,
+  .journey-page .journey-overview-card{
+    border-left:0!important;
+    border-right:0!important;
+    border-radius:0!important;
+  }
+
+  .journey-page .ai-assistant-header{
+    border-top:0!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input{
+    border-top:0!important;
+    border-bottom:1px solid rgba(132,222,237,.22)!important;
+  }
+  .journey-page .journey-overview-card{
+    border-top:0!important;
+    border-bottom:0!important;
+  }
+
+  /* The form is content, not another white panel. Only the actual textarea stays light. */
+  .journey-page .ai-assistant-input{
+    margin:0!important;
+    padding:18px 16px!important;
+  }
+  .journey-page .ai-assistant-input textarea{
+    background:rgba(248,253,255,.86)!important;
+    color:#073b5c!important;
+    border:1px solid rgba(37,217,245,.58)!important;
+    border-radius:18px!important;
+  }
+  .journey-page .ai-query-hints button{
+    background:rgba(5,55,82,.52)!important;
+    border:1px solid rgba(37,217,245,.52)!important;
+    color:#f4fcff!important;
+  }
+
+  /* Result: no second dark card inside the main glass surface. */
+  .journey-page .journey-overview-card{
+    width:100%!important;
+    margin:0!important;
+    padding:18px 16px 22px!important;
+  }
+  .journey-page .journey-summary-metrics > div{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-day-intel{
+    margin:0!important;
+  }
+  .journey-page .journey-day-marker{
+    background:transparent!important;
+    border:0!important;
+    border-right:1px solid rgba(90,194,220,.28)!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-day-body{
+    border:0!important;
+    border-radius:0!important;
+    padding:12px 0 18px!important;
+  }
+  .journey-page .journey-place-visual{
+    background:rgba(5,55,82,.30)!important;
+    border:1px solid rgba(37,217,245,.42)!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-place-visual > span{
+    background:rgba(2,16,27,.62)!important;
+  }
+
+  /* ADMIN: one continuous dashboard surface. */
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.68)!important;
+    border:1px solid rgba(37,217,245,.50)!important;
+    border-radius:24px!important;
+    box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+    backdrop-filter:blur(5px)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+    overflow:hidden!important;
+  }
+
+  .admin-mobile-shell > .admin-mobile-top,
+  .admin-mobile-shell > .admin-priority,
+  .admin-mobile-shell > .admin-stat-grid-mobile,
+  .admin-mobile-shell > .admin-section,
+  .admin-mobile-shell .admin-action-grid,
+  .admin-mobile-shell .admin-system-grid{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+
+  .admin-mobile-shell .admin-priority,
+  .admin-mobile-shell .admin-section{
+    border-top:1px solid rgba(132,222,237,.22)!important;
+    border-radius:0!important;
+  }
+  .admin-mobile-shell .admin-priority{
+    border-bottom:1px solid rgba(132,222,237,.20)!important;
+  }
+  .admin-mobile-shell .admin-stat-grid-mobile,
+  .admin-mobile-shell .admin-action-grid,
+  .admin-mobile-shell .admin-system-grid{
+    gap:0!important;
+  }
+
+  .admin-mobile-shell .priority-grid a,
+  .admin-mobile-shell .admin-stat-grid-mobile a,
+  .admin-mobile-shell .admin-action-grid a,
+  .admin-mobile-shell .admin-system-grid div{
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+  }
+
+  .admin-mobile-shell .priority-grid a,
+  .admin-mobile-shell .admin-stat-grid-mobile a,
+  .admin-mobile-shell .admin-action-grid a,
+  .admin-mobile-shell .admin-system-grid div{
+    border-bottom:1px solid rgba(132,222,237,.15)!important;
+  }
+
+  /* Keep the fixed navigation as a single navigation surface. */
+  .admin-bottom-nav{
+    background:rgba(1,22,36,.82)!important;
+    backdrop-filter:blur(12px)!important;
+    -webkit-backdrop-filter:blur(12px)!important;
+  }
+
+  /* Footer is also transparent to the approved artwork. */
+  .site-footer{
+    background:rgba(2,35,53,.58)!important;
+    border-top:1px solid rgba(37,217,245,.30)!important;
+  }
+}
