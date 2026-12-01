@@ -1,0 +1,191 @@
+/* HDVIA MOBILE ONE-SURFACE SYSTEM — 2026-12-01
+   Goal: on phones, keep each page's information in one continuous presentation
+   surface. Child cards become content blocks/separators, not nested panels.
+   No functional markup or data is changed.
+*/
+@media (max-width:800px){
+
+  /* JOURNEY: one continuous surface for the complete AI conversation + result. */
+  .journey-page .ai-assistant-shell{
+    width:100%!important;
+    margin:0!important;
+    padding:14px 14px 24px!important;
+    background:rgba(3,34,52,.82)!important;
+    border:1px solid rgba(37,217,245,.52)!important;
+    border-radius:22px!important;
+    box-shadow:0 14px 36px rgba(0,25,40,.16)!important;
+    backdrop-filter:blur(8px)!important;
+    -webkit-backdrop-filter:blur(8px)!important;
+  }
+
+  .journey-page .ai-assistant-header,
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .analysis-result,
+  .journey-page .journey-overview-card{
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    margin-left:0!important;
+    margin-right:0!important;
+  }
+
+  .journey-page .ai-assistant-header{
+    padding:10px 4px 18px!important;
+    border-bottom:1px solid rgba(132,222,237,.26)!important;
+  }
+  .journey-page .ai-live-answer{
+    padding:16px 4px!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .ai-followup-inline{
+    padding:14px 4px 16px!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .ai-assistant-input{
+    padding:16px 4px 18px!important;
+    margin-top:0!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .ai-assistant-input textarea{
+    background:rgba(248,253,255,.10)!important;
+    color:#f4fcff!important;
+    border:1px solid rgba(37,217,245,.55)!important;
+  }
+  .journey-page .ai-assistant-input label,
+  .journey-page .ai-live-answer-text,
+  .journey-page .ai-followup-title{
+    color:#f4fcff!important;
+  }
+  .journey-page .ai-query-hints button{
+    background:rgba(5,55,82,.52)!important;
+    color:#f4fcff!important;
+    border-color:rgba(37,217,245,.55)!important;
+  }
+
+  .journey-page .analysis-result{
+    padding:0!important;
+    margin:0!important;
+  }
+  .journey-page .journey-overview-card{
+    width:100%!important;
+    padding:18px 4px 6px!important;
+  }
+  .journey-page .journey-overview-head h3{
+    color:#fff!important;
+  }
+  .journey-page .journey-overview-head p{
+    color:#c7e1e8!important;
+  }
+  .journey-page .journey-summary-metrics{
+    padding:12px 0!important;
+    margin-top:12px!important;
+    border-top:1px solid rgba(132,222,237,.24)!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .journey-timeline{
+    margin-top:0!important;
+  }
+
+  /* Remove the last nested dark panel: day content is text inside the same surface. */
+  .journey-page .journey-day-body,
+  .journey-page .journey-place-visual{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-day-body{
+    padding:8px 0 16px!important;
+  }
+  .journey-page .journey-place-visual{
+    min-height:150px!important;
+    height:150px!important;
+    border:1px solid rgba(37,217,245,.40)!important;
+    border-radius:14px!important;
+  }
+  .journey-page .journey-place-image{
+    min-height:150px!important;
+    height:150px!important;
+  }
+
+  /* ADMIN: one continuous glass surface; KPI/action items are content blocks. */
+  .admin-mobile-shell{
+    padding:0 14px calc(104px + env(safe-area-inset-bottom))!important;
+  }
+  .admin-mobile-shell > .admin-mobile-top{
+    margin:0!important;
+    padding:20px 4px 14px!important;
+  }
+  .admin-mobile-shell > .admin-priority,
+  .admin-mobile-shell > .admin-stat-grid-mobile,
+  .admin-mobile-shell > .admin-section{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.76)!important;
+    border:1px solid rgba(37,217,245,.48)!important;
+    border-radius:22px!important;
+    box-shadow:0 14px 36px rgba(0,25,40,.16)!important;
+    backdrop-filter:blur(8px)!important;
+    -webkit-backdrop-filter:blur(8px)!important;
+  }
+  .admin-mobile-shell .admin-priority{
+    padding:14px 4px 16px!important;
+    border-top:1px solid rgba(132,222,237,.22)!important;
+    border-bottom:1px solid rgba(132,222,237,.22)!important;
+    border-radius:0!important;
+  }
+  .admin-mobile-shell .priority-grid{
+    gap:0!important;
+    margin-top:10px!important;
+  }
+  .admin-mobile-shell .priority-grid a,
+  .admin-mobile-shell .admin-stat-grid-mobile a,
+  .admin-mobile-shell .admin-action-grid a,
+  .admin-mobile-shell .admin-system-grid div{
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  .admin-mobile-shell .priority-grid a{
+    min-height:88px!important;
+    border-bottom:1px solid rgba(132,222,237,.18)!important;
+  }
+  .admin-mobile-shell .admin-stat-grid-mobile{
+    gap:0!important;
+    margin-top:0!important;
+    padding:4px 0!important;
+  }
+  .admin-mobile-shell .admin-stat-grid-mobile a{
+    min-height:92px!important;
+    border-bottom:1px solid rgba(132,222,237,.18)!important;
+  }
+  .admin-mobile-shell .admin-section{
+    margin-top:0!important;
+    padding:8px 4px!important;
+    border-bottom:1px solid rgba(132,222,237,.22)!important;
+  }
+  .admin-mobile-shell .admin-action-grid{
+    gap:0!important;
+  }
+  .admin-mobile-shell .admin-action-grid a{
+    min-height:86px!important;
+    border-bottom:1px solid rgba(132,222,237,.16)!important;
+  }
+  .admin-mobile-shell .admin-system-grid{
+    gap:0!important;
+  }
+  .admin-mobile-shell .admin-system-grid div{
+    padding:12px 0!important;
+    border-bottom:1px solid rgba(132,222,237,.16)!important;
+  }
+}
+
+/* Keep desktop presentation unchanged. */
