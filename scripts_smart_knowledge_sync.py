@@ -23,7 +23,7 @@ def targets():
 
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=int(os.getenv("HDVIA_SMART_SYNC_BATCH","12")))
+    ap.add_argument("--limit", type=int, default=int(os.getenv("HDVIA_SMART_SYNC_BATCH","4")))
     args=ap.parse_args()
     all_targets=targets(); limit=max(1,min(args.limit,len(all_targets)))
     state={}
@@ -38,18 +38,19 @@ def main():
         except Exception: existing={}
     profiles=existing.get("profiles",{}) if isinstance(existing,dict) else {}
     acq=SmartKnowledgeAcquirer()
-    stats={"requested":len(batch),"ok":0,"errors":0,"cursor":cursor,"next_cursor":(cursor+len(batch))%len(all_targets),"targets":batch}
+    stats={"requested":len(batch),"ok":0,"errors":0,"cursor":cursor,"next_cursor":(cursor+len(batch))%len(all_targets),"targets":batch,"error_details":[],"partial_profiles":0}
     for name in batch:
         try:
             result=acq.acquire(name, domains=["history","culture","food","tourism"])
             if result.get("ok"):
                 key=" ".join(name.lower().split())
-                profiles[key]=result["profile"]; stats["ok"]+=1
-            else: stats["errors"]+=1
-        except Exception: stats["errors"]+=1
+                profiles[key]=result["profile"]; stats["ok"]+=1; stats["partial_profiles"] += int(bool(result["profile"].get("knowledge_blocks") or result["profile"].get("related_entities") or result["profile"].get("web_sources") or result["profile"].get("coordinates")))
+            else: stats["errors"]+=1; stats["error_details"].append({"target":name,"error":str(result.get("error") or "unknown_acquisition_error")[:500]})
+        except Exception as exc: stats["errors"]+=1; stats["error_details"].append({"target":name,"error":f"{type(exc).__name__}: {str(exc)[:500]}"})
     payload={"version":"2.0.0","updated_at":now(),"profiles":profiles,"last_run":stats,"publication_policy":"REFERENCE_ONLY","target_count":len(all_targets)}
     OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
     STATE.parent.mkdir(parents=True,exist_ok=True); STATE.write_text(json.dumps({"version":"1.0.0","cursor":stats["next_cursor"],"updated_at":now(),"target_count":len(all_targets)},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    stats["error_details"]=stats["error_details"][:20]
     print(json.dumps(stats,ensure_ascii=False))
 
 if __name__=="__main__": main()
