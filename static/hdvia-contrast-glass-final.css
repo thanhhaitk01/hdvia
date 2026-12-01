@@ -346,3 +346,172 @@
 html,body,.app-shell,.workspace,.page {
   background-color: transparent !important;
 }
+
+
+/* ---------- Route-specific final surfaces: community / knowledge / destinations ---------- */
+/* These selectors match the actual page markup, so no generic inheritance can
+   leave dark text on the approved dark tourism background. */
+.community-hero,
+.knowledge-hero,
+.dest-hero,
+.location-hero{
+  background:rgba(4,43,67,.60)!important;
+  border:1px solid rgba(43,220,246,.46)!important;
+  border-radius:24px!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.community-hero h1,
+.knowledge-hero h1,
+.dest-hero h1,
+.location-hero h1{
+  color:#f7fdff!important;
+}
+.community-hero p,
+.knowledge-hero p,
+.dest-hero p,
+.location-hero p{
+  color:#c9e4ec!important;
+}
+.community-hero .eyebrow,
+.knowledge-hero .eyebrow,
+.dest-hero .eyebrow,
+.location-hero .eyebrow{
+  color:#8feeff!important;
+}
+
+/* Community member cards. */
+.community-grid .member-card{
+  background:rgba(4,43,67,.64)!important;
+  color:#f5fcff!important;
+  border:1px solid rgba(43,220,246,.46)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+.community-grid .member-card h3,
+.community-grid .member-card strong,
+.community-grid .member-card b{
+  color:#f7fdff!important;
+}
+.community-grid .member-card p{
+  color:#c9e4ec!important;
+}
+.community-grid .member-type{
+  color:#8feeff!important;
+  border-color:rgba(43,220,246,.58)!important;
+}
+.community-grid .member-card .btn{
+  color:#073b5c!important;
+}
+
+/* Knowledge posts. */
+.knowledge-list .knowledge-post,
+.post-list .post{
+  background:rgba(4,43,67,.60)!important;
+  color:#f5fcff!important;
+  border-color:rgba(43,220,246,.46)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+}
+.knowledge-list .knowledge-post h2,
+.knowledge-list .knowledge-post h2 a,
+.knowledge-list .knowledge-post h3{
+  color:#f7fdff!important;
+}
+.knowledge-list .knowledge-post p,
+.knowledge-list .knowledge-post small{
+  color:#c9e4ec!important;
+}
+.knowledge-list .knowledge-post .tag{
+  color:#8feeff!important;
+}
+
+/* Destination information cards and province cards. */
+.dest-section .section-head h2,
+.dest-section>h2{
+  color:#f7fdff!important;
+}
+.dest-section .section-head a{
+  color:#8feeff!important;
+}
+.dest-section .section-sub{
+  color:#c9e4ec!important;
+}
+.dest-section .dest-tile,
+.dest-section .info-card,
+.dest-section .province-card{
+  background:rgba(4,43,67,.58)!important;
+  color:#f5fcff!important;
+  border:1px solid rgba(43,220,246,.44)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.12)!important;
+  backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+.dest-section .dest-tile b,
+.dest-section .dest-tile strong,
+.dest-section .info-card h3,
+.dest-section .province-card strong{
+  color:#f7fdff!important;
+}
+.dest-section .dest-tile small,
+.dest-section .info-card p,
+.dest-section .province-card small{
+  color:#c9e4ec!important;
+}
+.dest-section .info-card>span,
+.dest-section .province-code{
+  color:#8feeff!important;
+}
+
+/* Dark-page search/filter controls stay readable. */
+.community-filter select,
+.community-filter input,
+.knowledge-search input,
+.destination-search input{
+  color:#073b5c!important;
+  background:rgba(248,253,255,.84)!important;
+  border:1px solid rgba(37,217,245,.52)!important;
+}
+.community-filter input::placeholder,
+.knowledge-search input::placeholder,
+.destination-search input::placeholder{
+  color:#607f90!important;
+}
+
+/* Keep the one-surface mobile treatment: the route hero/card remains glass,
+   controls remain light, and there are no opaque nested blocks. */
+@media(max-width:800px){
+  .community-hero,
+  .knowledge-hero,
+  .dest-hero,
+  .location-hero{
+    background:rgba(4,43,67,.64)!important;
+    border-radius:22px!important;
+  }
+  .community-grid .member-card,
+  .knowledge-list .knowledge-post,
+  .dest-section .dest-tile,
+  .dest-section .info-card,
+  .dest-section .province-card{
+    background:rgba(4,43,67,.64)!important;
+  }
+  .community-hero h1,
+  .knowledge-hero h1,
+  .dest-hero h1,
+  .location-hero h1{
+    color:#fff!important;
+  }
+  .community-hero p,
+  .knowledge-hero p,
+  .dest-hero p,
+  .location-hero p,
+  .community-grid .member-card p,
+  .knowledge-list .knowledge-post p,
+  .knowledge-list .knowledge-post small,
+  .dest-section .dest-tile small,
+  .dest-section .info-card p,
+  .dest-section .province-card small{
+    color:#d3e9ef!important;
+  }
+}
