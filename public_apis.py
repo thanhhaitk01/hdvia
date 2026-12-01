@@ -118,7 +118,7 @@ def wikidata_search(q: str, limit: int = 5) -> Dict[str, Any]:
 def wikidata_entity(entity_id: str) -> Dict[str, Any]:
     """Fetch a small, read-only Wikidata entity envelope including P18."""
     entity_id = str(entity_id or "").strip().upper()
-    if not re.fullmatch(r"Q\\d+", entity_id):
+    if not re.fullmatch(r"Q\d+", entity_id):
         return {"ok": False, "provider": "wikidata", "error": "invalid_entity_id"}
     return PROVIDERS["wikidata"].get("/w/api.php", {
         "action": "wbgetentities", "ids": entity_id, "props": "claims|labels|descriptions|sitelinks",
