@@ -6,20 +6,9 @@ from typing import Any, Dict
 class DecisionEngine:
     VERSION = "2.4.2"
 
-    def decide(
-        self,
-        *,
-        confidence: float,
-        conflicts: int = 0,
-        critical_gaps: int = 0,
-        risks: list[str] | None = None,
-    ) -> Dict[str, Any]:
-        """Return a safety-first decision.
-
-        Safety is deliberately evaluated before evidence-verification or research:
-        a severe operational risk must never be downgraded to VERIFY merely because
-        the evidence also conflicts.
-        """
+    def decide(self, *, confidence: float, conflicts: int = 0,
+               critical_gaps: int = 0, risks: list[str] | None = None) -> Dict[str, Any]:
+        """Safety-first decision: severe operational risk always wins."""
         risks = risks or []
         severe = any(str(r).upper().startswith("SEVERE") for r in risks)
         if severe:
@@ -32,7 +21,6 @@ class DecisionEngine:
             action = "ADJUST_PLAN"
         else:
             action = "ANSWER"
-
         return {
             "version": self.VERSION,
             "action": action,
