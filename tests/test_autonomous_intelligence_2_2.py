@@ -89,3 +89,29 @@ def test_continuous_learning_candidate_dedupes_repeated_task(tmp_path, monkeypat
     items=worker.load(worker.CAND, {}).get("items", [])
     assert len(items)==1
     assert items[0]["task_key"].startswith("gap:")
+
+
+def test_orchestrator_skips_already_verified_static_task(tmp_path):
+    o=IntelligenceOrchestrator(tmp_path)
+    task={"task_id":"t1","entity":"Test","question":"Who founded Test?","domain":"HISTORY"}
+    o.promoter.promote(task, {
+        "status":"VERIFIED","confidence":.95,"evidence_grade":"MULTI_FAMILY",
+        "source_family_names":["wikimedia","official"],
+        "selected":{"source":"wikipedia","value":"Founder A"},
+        "evidence":[{"source":"wikipedia","value":"Founder A"},{"source":"official","value":"Founder A"}]
+    })
+    called={"n":0}
+    def fail_pipeline(*args,**kwargs):
+        called["n"] += 1
+        raise AssertionError("verified static task must not be researched again")
+    import intelligence_orchestrator as module
+    original=module.run_internet_pipeline
+    module.run_internet_pipeline=fail_pipeline
+    try:
+        r=o.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1)
+    finally:
+        module.run_internet_pipeline=original
+    assert r["executed_tasks"]==0
+    assert r["scheduled_tasks"]==1
+    assert r["skipped_verified_tasks"]==1
+    assert called["n"]==0
