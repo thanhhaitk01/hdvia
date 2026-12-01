@@ -161,7 +161,7 @@
                       {% set aq = live.get('air_quality',{}).get('summary',{}) %}
                       {% set sun = live.get('sun',{}).get('summary',{}) %}
                       {% set marine = live.get('marine',{}).get('summary',{}) %}
-                      {% if aq %}<span>🌫 {{aq.get('metric')}}: {{aq.get('value')}}</span>{% endif %}
+                      {% if aq %}<span>🌫 Chất lượng không khí: {{aq.get('value')}}</span>{% endif %}
                       {% if sun.get('sunrise') or sun.get('sunset') %}<span>☀ {{sun.get('sunrise','—')}} → {{sun.get('sunset','—')}}</span>{% endif %}
                       {% if marine.get('wave_height') is not none %}<span>🌊 Sóng {{marine.get('wave_height')}} m</span>{% endif %}
                     </div>
@@ -267,7 +267,22 @@
         if(r.ok) applyImage(await r.json());
       }catch(_e){}
     };
-    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) fetchLive();
+    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
+      fetchLive();
+      const slug=(q||'').toLowerCase()
+        .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
+        .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      const localFallback=slug ? '/static/destinations/'+slug+'.svg' : '';
+      if(localFallback){
+        const img=node.querySelector('img');
+        if(img){
+          img.addEventListener('error',()=>{img.hidden=true; const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=false;},{once:true});
+          img.src=localFallback;
+          img.hidden=false;
+          const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
+        }
+      }
+    }
   });
 })();
 function setJourneyQuery(v){
