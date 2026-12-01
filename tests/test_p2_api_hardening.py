@@ -216,3 +216,38 @@ def test_open_api_protected_post_routes_reject_anonymous():
         response = client.post(path, json=payload)
         assert response.status_code == 401
         assert response.get_json()["ok"] is False
+
+
+def test_public_api_provider_failure_returns_502_instead_of_500(monkeypatch):
+    hdvia_app.PUBLIC_API_RATE.clear()
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app.OPEN_API_ADAPTER, "weather", lambda *args, **kwargs: (_ for _ in ()).throw(ConnectionError("provider down")))
+    monkeypatch.setattr(hdvia_app.OPEN_API_ADAPTER, "geocode", lambda *args, **kwargs: (_ for _ in ()).throw(TimeoutError("timeout")))
+    client = hdvia_app.app.test_client()
+    weather = client.get("/api/v1/public-api/weather?lat=16&lon=108&days=7")
+    geocode = client.get("/api/v1/public-api/geocode?q=Hue")
+    assert weather.status_code == 502
+    assert geocode.status_code == 502
+    assert weather.get_json()["ok"] is False
+    assert geocode.get_json()["ok"] is False
+
+
+def test_public_api_response_size_is_bounded(monkeypatch):
+    hdvia_app.PUBLIC_API_RATE.clear()
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app.OPEN_API_ADAPTER, "geocode", lambda *args, **kwargs: {"ok": True, "data": "x" * (1024 * 1024 + 1)})
+    client = hdvia_app.app.test_client()
+    response = client.get("/api/v1/public-api/geocode?q=Da%20Nang")
+    assert response.status_code == 502
+    assert response.get_json()["ok"] is False
+
+
+def test_open_api_catalog_covers_all_public_provider_routes():
+    catalog = hdvia_app.OPEN_API_CATALOG
+    public_routes = {
+        rule.rule: next(iter(method for method in rule.methods if method not in {"HEAD", "OPTIONS"}))
+        for rule in hdvia_app.app.url_map.iter_rules()
+        if rule.rule.startswith("/api/v1/public-api/") and rule.rule != "/api/v1/public-api/connectivity/"
+    }
+    missing = [f"{method} {path}" for path, method in public_routes.items() if catalog.get(path) != method]
+    assert not missing, f"Public provider routes missing from Open API catalog: {missing}"
