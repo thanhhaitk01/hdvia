@@ -738,19 +738,30 @@ class JourneyIntelligenceEngine:
             for p in d["places"]:
                 if p["name"] not in seen:
                     places.append(p); seen.add(p["name"])
-        weather={}; risk_map={}; risks=[]
+        weather={}; weather_provider_status={}; risk_map={}; risks=[]
+        route_provider_status={}
         # Weather is an external call. Run independent locations concurrently so a multi-stop
         # itinerary does not exceed a serverless request timeout merely because calls are serial.
         def fetch_weather(p):
             try:
-                return p["name"], self.weather_provider(p)
+                raw=self.weather_provider(p)
+                state="LIVE"
+                if isinstance(raw, dict):
+                    state=str((raw.get("freshness") or {}).get("state") or ("LIVE" if raw.get("ok") else "ERROR")).upper()
+                    payload=raw.get("data") or raw.get("weather") or raw.get("forecast") or []
+                    raw=payload
+                else:
+                    payload=raw
+                if not isinstance(payload, list):
+                    payload=[]
+                return p["name"], payload, state
             except Exception:
-                return p["name"], self._fallback_weather()
+                return p["name"], self._fallback_weather(), "ERROR"
         if places:
             with ThreadPoolExecutor(max_workers=min(4, len(places))) as pool:
                 futures=[pool.submit(fetch_weather,p) for p in places]
                 for fut in as_completed(futures):
-                    name,w=fut.result(); weather[name]=self._normalize_weather(w)
+                    name,w,state=fut.result(); weather[name]=self._normalize_weather(w); weather_provider_status[name]=state
         for p in places:
             w=self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
             weather[p["name"]]=w
@@ -767,9 +778,17 @@ class JourneyIntelligenceEngine:
             if route_ready and len(d.get("places",[]))>1:
                 coords=";".join(f'{p["lon"]},{p["lat"]}' for p in d["places"])
                 live=OPEN_API_ADAPTER.route(coords)
+                route_state=str((live.get("freshness") or {}).get("state") or ("LIVE" if live.get("ok") else "ERROR")).upper()
+                route_provider_status[d["day"]]={
+                    "state":route_state,
+                    "provider":live.get("provider","osrm"),
+                    "error":live.get("error") if not live.get("ok") else None
+                }
                 if live.get("ok"):
                     rr=(live.get("data") or {}).get("routes") or []
                     if rr: live_route=rr[0]
+            elif route_ready:
+                route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
             drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
@@ -872,6 +891,13 @@ class JourneyIntelligenceEngine:
         decision_trace=[]
         for item in explainability:
             decision_trace.append({"decision":item.get("action"),"reason":item.get("reason"),"evidence":item.get("evidence"),"source":"deterministic_journey_engine"})
+        states=[str(v).upper() for v in weather_provider_status.values() if v]
+        states += [str(v.get("state") or "").upper() for v in route_provider_status.values()]
+        states=[s for s in states if s in {"LIVE","CACHE","ERROR","MIXED_DEGRADED"}]
+        external_data_state=("ERROR" if states and all(s=="ERROR" for s in states)
+                              else ("MIXED_DEGRADED" if "ERROR" in states
+                              else ("CACHE" if states and all(s=="CACHE" for s in states) else
+                              ("LIVE" if states else "UNKNOWN"))))
         feasibility={"status":"PASS" if not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
                      "live_routing_days":sum(1 for x in route if x.get("routing_source")=="osrm-live"),
                      "estimated_routing_days":sum(1 for x in route if x.get("routing_source")!="osrm-live"),
@@ -893,4 +919,7 @@ class JourneyIntelligenceEngine:
                 "validation":validation_flags,"place_resolution":raw_resolution,
                 "pending_clarification":pending_clarification,"decision_trace":decision_trace,"feasibility":feasibility,"start_date":str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None,
                 "calendar_weather":calendar_weather,"explainability":explainability,
+                "external_data_state":external_data_state,
+                "weather_provider_status":weather_provider_status,
+                "route_provider_status":route_provider_status,
                 "tour_intelligence":tour_intelligence,"pre_tour_brief":pre_tour_brief,"tour_quality":tour_quality}
