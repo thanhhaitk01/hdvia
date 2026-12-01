@@ -65,3 +65,13 @@ def test_orchestrator_2_2_sync_loop(tmp_path):
     assert r["promoted_claims"]==1
     assert r["knowledge_sync_events"]==2
     assert r["loop_state"].startswith("RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC")
+
+
+def test_knowledge_event_publish_is_idempotent(tmp_path):
+    from knowledge_event_bus import KnowledgeEventBus
+    bus=KnowledgeEventBus(tmp_path)
+    payload={"knowledge_id":"k1","entity":"X","claim":"A"}
+    first=bus.publish("KNOWLEDGE_VERIFIED",payload)
+    second=bus.publish("KNOWLEDGE_VERIFIED",payload)
+    assert first["event_id"]==second["event_id"]
+    assert len((tmp_path/"data"/"warehouse"/"knowledge_events.jsonl").read_text().splitlines())==1
