@@ -12,6 +12,7 @@ from typing import Any, Dict
 from knowledge_gap_engine import KnowledgeGapEngine
 from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
+from research_completion_ledger import ResearchCompletionLedger
 
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
@@ -70,7 +71,7 @@ def _verified_current_for_task(task, root=None):
 
 def run_once(records=None):
     records = list(records or [])
-    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine()
+    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(BASE)
     tasks = []; changed = 0; skipped_verified = 0
     for rec in records:
         gap_items = gaps.from_record(rec)
@@ -81,6 +82,9 @@ def run_once(records=None):
                     "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
+            if ledger.is_completed(task):
+                skipped_verified += 1
+                continue
             if _verified_current_for_task(task):
                 skipped_verified += 1
                 continue
