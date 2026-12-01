@@ -11,7 +11,7 @@ permissions:
 jobs:
   browser-qa:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,6 +28,40 @@ jobs:
       - name: Install Chromium
         working-directory: qa/browser
         run: npx playwright install --with-deps chromium
+
+      - name: Wait for production deployment
+        env:
+          HDVIA_EXPECTED_VERSION: 2.4.2.3
+          HDVIA_BASE_URL: https://hdvia.vn
+        run: |
+          node - <<'NODE'
+          const expected = process.env.HDVIA_EXPECTED_VERSION;
+          const base = process.env.HDVIA_BASE_URL.replace(/\/$/, "");
+          const healthUrl = base + "/health";
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          async function check() {
+            for (let i = 1; i <= 24; i++) {
+              try {
+                const res = await fetch(healthUrl, { cache: "no-store" });
+                const body = await res.text();
+                let data = {};
+                try { data = JSON.parse(body); } catch {}
+                const version = String(data.version || "");
+                console.log(`attempt=${i} status=${res.status} version=${version || "<missing>"}`);
+                if (res.ok && version === `HDVIA BETA ${expected}`) {
+                  console.log("PRODUCTION_READY");
+                  return;
+                }
+              } catch (err) {
+                console.log(`attempt=${i} request_error=${err.message}`);
+              }
+              await sleep(15000);
+            }
+            console.error("DEPLOYMENT_NOT_READY: production did not expose the expected release version within 6 minutes.");
+            process.exit(1);
+          }
+          check();
+          NODE
 
       - name: Run HDVIA browser QA
         working-directory: qa/browser
