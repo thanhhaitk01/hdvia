@@ -72,7 +72,7 @@ def _verified_current_for_task(task, root=None):
 def run_once(records=None):
     records = list(records or [])
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(BASE)
-    tasks = []; changed = 0; skipped_verified = 0
+    tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     for rec in records:
         gap_items = gaps.from_record(rec)
         for g in gap_items:
@@ -83,7 +83,7 @@ def run_once(records=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             if ledger.is_completed(task):
-                skipped_verified += 1
+                skipped_completed += 1
                 continue
             if _verified_current_for_task(task):
                 skipped_verified += 1
@@ -104,9 +104,9 @@ def run_once(records=None):
     ranked = ranked[:cap]
     for task in ranked:
         task["task_key"] = _task_key(task)
-    payload = {"ok":True,"version":"1.1.0","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
+    payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
-               "skipped_verified_tasks":skipped_verified,"updated_at":now(),
+               "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY"}
     save(STATE, payload)
     if ranked:
