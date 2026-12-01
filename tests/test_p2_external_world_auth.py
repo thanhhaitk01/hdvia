@@ -11,14 +11,15 @@ def test_external_world_mutations_require_admin_session(monkeypatch):
     client = hdvia_app.app.test_client()
     monkeypatch.setattr(hdvia_app, "current_user", lambda: None)
 
-    for path in (
-        "/api/v1/external-world/provider/demo/connect",
-        "/api/v1/external-world/provider/demo/disconnect",
-        "/api/v1/external-world/sync/pull",
-        "/api/v1/external-world/sync/push",
-        "/api/v1/external-world/agent/audit",
-    ):
-        response = client.post(path, json={})
+    routes = (
+        ("POST", "/api/v1/external-world/provider/demo/connect"),
+        ("POST", "/api/v1/external-world/provider/demo/disconnect"),
+        ("POST", "/api/v1/external-world/sync/pull"),
+        ("POST", "/api/v1/external-world/sync/push"),
+        ("GET", "/api/v1/external-world/agent/audit"),
+    )
+    for method, path in routes:
+        response = client.open(path, method=method, json={} if method == "POST" else None)
         assert response.status_code == 403
 
 
