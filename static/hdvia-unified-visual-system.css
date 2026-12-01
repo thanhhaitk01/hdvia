@@ -1,0 +1,189 @@
+/* HDVIA — UNIFIED VISUAL SYSTEM v1
+   Same visual language on PC + mobile; responsive opacity/typography.
+   Principle: preserve approved tourism background while keeping every interactive
+   surface, label and number immediately readable.
+*/
+:root{
+  --ui-ink:#073b5c;
+  --ui-ink-strong:#052f4d;
+  --ui-white:#f7fcff;
+  --ui-white-soft:#dff1f7;
+  --ui-cyan:#25d9f5;
+  --ui-cyan-soft:#a7eff8;
+  --ui-blue-glass:rgba(5,55,82,.58);
+  --ui-blue-glass-strong:rgba(4,45,69,.72);
+  --ui-light-glass:rgba(248,253,255,.78);
+  --ui-border:rgba(47,218,246,.58);
+  --ui-shadow:0 10px 32px rgba(0,35,55,.16);
+}
+
+/* Shared typography */
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important;
+  -webkit-font-smoothing:antialiased!important;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4,b,strong,button,a{
+  font-weight:700;
+}
+.page{
+  color:var(--ui-ink-strong);
+}
+
+/* Shared dark glass: used where the image behind is bright/complex. */
+.admin-priority,
+.admin-stat-grid-mobile a,
+.admin-action-grid a,
+.admin-system-grid div,
+.card.glass-dark,
+.panel.glass-dark,
+.glass-dark{
+  background:var(--ui-blue-glass)!important;
+  border:1px solid var(--ui-border)!important;
+  box-shadow:var(--ui-shadow);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+  color:var(--ui-white);
+}
+.admin-priority .priority-head b,
+.admin-section-head b,
+.admin-action-grid a b,
+.admin-system-grid b{
+  color:#fff!important;
+}
+.admin-priority .priority-head small,
+.admin-section-head small,
+.admin-action-grid a small,
+.admin-system-grid span{
+  color:var(--ui-white-soft)!important;
+}
+.admin-priority .priority-head a{
+  color:var(--ui-cyan)!important;
+  font-weight:850;
+}
+.priority-grid strong,
+.admin-stat-grid-mobile strong{
+  color:var(--ui-cyan)!important;
+  font-weight:900;
+}
+
+/* Shared light glass: used where the content is form/account oriented. */
+.auth-card,
+.profile-card,
+.card.glass-light,
+.panel.glass-light,
+.glass-light{
+  background:var(--ui-light-glass)!important;
+  border:1px solid rgba(36,192,229,.52)!important;
+  box-shadow:0 10px 32px rgba(0,45,65,.13);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+  color:var(--ui-ink);
+}
+.auth-card h1,.auth-card h2,.auth-card h3,
+.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:var(--ui-ink-strong)!important;
+}
+.auth-card p,.profile-card p,.glass-light p{
+  color:#466a7f!important;
+}
+
+/* Buttons/links: one interaction color across both platforms. */
+button,
+.btn,
+.button,
+.primary-btn,
+a.btn{
+  font-weight:800;
+}
+.primary-btn,.btn-primary{
+  color:#042e48!important;
+  background:linear-gradient(180deg,#65e8f8,#22d7f4)!important;
+  border:1px solid rgba(7,69,91,.35)!important;
+}
+a:hover,button:hover,.btn:hover{
+  filter:brightness(1.04);
+}
+
+/* Header: translucent, readable, never competing with page content. */
+.topbar{
+  background:rgba(2,25,42,.86)!important;
+  border-bottom:1px solid rgba(37,217,245,.38)!important;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.topbar a{color:#effaff!important;}
+.topbar .active,.mobile-home{
+  color:#fff!important;
+  border-color:rgba(37,217,245,.62)!important;
+}
+.mobile-menu summary{color:var(--ui-cyan)!important;}
+
+/* Admin bottom navigation */
+.admin-bottom-nav{
+  background:rgba(1,22,36,.90)!important;
+  border-top:1px solid rgba(37,217,245,.34)!important;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.admin-bottom-nav a,
+.admin-bottom-nav a span{
+  color:#c9dce4!important;
+}
+.admin-bottom-nav a.active,
+.admin-bottom-nav a.active span{
+  color:var(--ui-cyan)!important;
+}
+
+/* Mobile: slightly stronger glass because the phone viewport puts image and text
+   closer together; still visibly translucent. */
+@media(max-width:800px){
+  .admin-priority{
+    background:rgba(4,43,67,.66)!important;
+  }
+  .admin-stat-grid-mobile a,
+  .admin-action-grid a,
+  .admin-system-grid div{
+    background:rgba(4,48,73,.62)!important;
+  }
+  .priority-grid a span,
+  .admin-stat-grid-mobile a span{
+    color:#e7f6fa!important;
+    font-weight:650;
+  }
+  .priority-grid strong,
+  .admin-stat-grid-mobile strong{
+    font-size:clamp(27px,8vw,35px)!important;
+    color:#31ddf7!important;
+  }
+  .admin-action-grid a b{
+    color:#fff!important;
+  }
+  .admin-action-grid a small{
+    color:#d4e9ef!important;
+  }
+
+  /* Light modules stay lighter, but never opaque. */
+  .auth-card,.profile-card{
+    background:rgba(248,253,255,.80)!important;
+  }
+}
+
+/* PC: let more of the approved background breathe through. */
+@media(min-width:801px){
+  .admin-priority,
+  .admin-stat-grid-mobile a,
+  .admin-action-grid a,
+  .admin-system-grid div{
+    background:rgba(4,43,67,.54)!important;
+  }
+  .auth-card,.profile-card{
+    background:rgba(248,253,255,.76)!important;
+  }
+}
+
+/* Accessibility floor: do not let secondary text fall below readable contrast. */
+small,.muted,.secondary{
+  opacity:1!important;
+}
