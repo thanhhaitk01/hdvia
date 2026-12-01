@@ -62,3 +62,111 @@ def test_external_world_admin_decorator_contract_remains_present():
         view = hdvia_app.app.view_functions[name]
         assert callable(view)
         assert view.__name__ == name
+
+
+def test_external_world_admin_session_can_reach_protected_routes(monkeypatch):
+    client = hdvia_app.app.test_client()
+    monkeypatch.setattr(
+        hdvia_app,
+        "current_user",
+        lambda: {"id": 1, "role": "ADMIN", "status": "ACTIVE"},
+    )
+    monkeypatch.setattr(
+        hdvia_app.external_world,
+        "connect",
+        lambda provider: {"ok": True, "provider": provider},
+    )
+    monkeypatch.setattr(
+        hdvia_app.external_world,
+        "disconnect",
+        lambda provider: {"ok": True, "provider": provider},
+    )
+
+    class PullResult:
+        ok = True
+        provider = "demo"
+        direction = "pull"
+        records_read = 1
+        records_written = 1
+        skipped = 0
+        error = None
+        trace_id = "test-pull"
+
+    class PushResult:
+        ok = True
+        provider = "demo"
+        direction = "push"
+        records_written = 1
+        error = None
+        trace_id = "test-push"
+
+    monkeypatch.setattr(hdvia_app.external_sync, "pull", lambda *args, **kwargs: PullResult())
+    monkeypatch.setattr(hdvia_app.external_sync, "push", lambda *args, **kwargs: PushResult())
+
+    responses = (
+        client.post("/api/v1/external-world/provider/demo/connect"),
+        client.post("/api/v1/external-world/provider/demo/disconnect"),
+        client.get("/api/v1/external-world/agent/audit"),
+        client.post(
+            "/api/v1/external-world/sync/pull",
+            json={"provider": "demo", "resource": "/"},
+        ),
+        client.post(
+            "/api/v1/external-world/sync/push",
+            json={"provider": "demo", "resource": "/", "records": []},
+        ),
+    )
+    assert [response.status_code for response in responses] == [200, 200, 200, 200, 200]
+    assert all(response.get_json().get("ok") is True for response in responses)
+
+
+def test_super_admin_session_can_reach_external_world_protected_routes(monkeypatch):
+    client = hdvia_app.app.test_client()
+    monkeypatch.setattr(
+        hdvia_app,
+        "current_user",
+        lambda: {"id": 2, "role": "SUPER_ADMIN", "status": "ACTIVE"},
+    )
+    monkeypatch.setattr(
+        hdvia_app.external_world,
+        "connect",
+        lambda provider: {"ok": True, "provider": provider},
+    )
+    monkeypatch.setattr(
+        hdvia_app.external_world,
+        "disconnect",
+        lambda provider: {"ok": True, "provider": provider},
+    )
+
+    class PullResult:
+        ok = True
+        provider = "demo"
+        direction = "pull"
+        records_read = 0
+        records_written = 0
+        skipped = 0
+        error = None
+        trace_id = "test-super-pull"
+
+    class PushResult:
+        ok = True
+        provider = "demo"
+        direction = "push"
+        records_written = 0
+        error = None
+        trace_id = "test-super-push"
+
+    monkeypatch.setattr(hdvia_app.external_sync, "pull", lambda *args, **kwargs: PullResult())
+    monkeypatch.setattr(hdvia_app.external_sync, "push", lambda *args, **kwargs: PushResult())
+
+    assert client.post("/api/v1/external-world/provider/demo/connect").status_code == 200
+    assert client.post("/api/v1/external-world/provider/demo/disconnect").status_code == 200
+    assert client.get("/api/v1/external-world/agent/audit").status_code == 200
+    assert client.post(
+        "/api/v1/external-world/sync/pull",
+        json={"provider": "demo", "resource": "/"},
+    ).status_code == 200
+    assert client.post(
+        "/api/v1/external-world/sync/push",
+        json={"provider": "demo", "resource": "/", "records": []},
+    ).status_code == 200
