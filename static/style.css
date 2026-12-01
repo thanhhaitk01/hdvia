@@ -818,3 +818,119 @@ body:has(.journey-page){
  .hdvia-home-features{width:95%}
  .hdvia-home-feature{min-height:100px}
 }
+
+
+/* HDVIA FINAL HOME — smart Vietnam gateway */
+.home-body{
+  background:
+    linear-gradient(180deg,rgba(2,16,30,.84),rgba(2,18,34,.94)),
+    url('/static/backgrounds/vietnam-travel.svg') center top/cover fixed no-repeat !important;
+}
+.home-body .topbar{
+  background:rgba(1,14,27,.88)!important;
+  backdrop-filter:blur(18px);
+}
+.home-body .site-footer{
+  background:rgba(1,16,29,.94)!important;
+}
+.hdvia-home-final{
+  min-height:calc(100vh - 74px);
+  overflow:hidden;
+  position:relative;
+  background:
+    linear-gradient(180deg,rgba(1,13,26,.12),rgba(1,16,29,.92) 86%),
+    url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90') center top/cover no-repeat;
+}
+.hdvia-landing-hero{
+  min-height:610px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  position:relative;
+  padding:76px 20px 150px;
+}
+.hdvia-landing-overlay{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 50% 35%,rgba(18,200,240,.13),transparent 34%),
+    linear-gradient(180deg,rgba(1,15,28,.18) 0%,rgba(1,15,28,.24) 55%,rgba(1,15,28,.92) 100%);
+}
+.hdvia-landing-copy{position:relative;z-index:2;width:min(1000px,100%);margin-top:-20px}
+.hdvia-landing-copy .hdvia-beta{
+  display:inline-flex;padding:7px 16px;border:1px solid #22d8f4;border-radius:999px;
+  background:rgba(2,31,48,.62);color:#25e0f5;font-weight:900;font-size:12px;
+  box-shadow:0 0 28px rgba(22,214,244,.18)
+}
+.hdvia-landing-copy h1{
+  margin:20px 0 10px;font-size:clamp(48px,7vw,84px);line-height:.98;letter-spacing:-.055em;
+  color:#fff;text-shadow:0 7px 32px rgba(0,0,0,.62)
+}
+.hdvia-landing-copy h1 span{
+  display:block;margin-top:12px;color:#1ee1f5;font-size:.63em;letter-spacing:-.025em;
+  text-shadow:0 0 28px rgba(24,219,245,.28)
+}
+.hdvia-home-tagline{
+  color:#fff!important;font-size:clamp(15px,2vw,21px)!important;
+  margin:20px auto 0!important;text-shadow:0 3px 16px rgba(0,0,0,.8)
+}
+.hdvia-home-search-final{
+  width:min(860px,100%);margin:30px auto 0!important;padding:7px!important;
+  display:flex!important;align-items:center;gap:8px;border:1.5px solid #20d9f5!important;
+  border-radius:22px!important;background:rgba(2,25,42,.76)!important;
+  box-shadow:0 0 35px rgba(19,213,245,.16),0 18px 55px rgba(0,0,0,.32)!important;
+  backdrop-filter:blur(16px)
+}
+.hdvia-home-search-final input{
+  height:54px!important;flex:1!important;min-width:0;border:0!important;background:transparent!important;
+  font-size:15px!important;color:#fff!important;outline:0!important
+}
+.hdvia-home-search-final input::placeholder{color:#c0d6df}
+.hdvia-search-submit{
+  width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(135deg,#0bb9ef,#28d7f3);
+  color:#fff;font-size:27px;font-weight:900;cursor:pointer;box-shadow:0 0 22px rgba(25,214,245,.32)
+}
+.hdvia-four-paths{
+  position:relative;z-index:5;width:min(1120px,94%);margin:-74px auto 38px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px
+}
+.hdvia-path-card{
+  min-height:168px;padding:22px 16px;border:1.5px solid #18d5f2;border-radius:24px;
+  background:linear-gradient(145deg,rgba(6,48,73,.94),rgba(2,25,43,.94));
+  box-shadow:0 10px 35px rgba(0,0,0,.28),0 0 22px rgba(19,209,241,.11);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease
+}
+.hdvia-path-card:hover{
+  transform:translateY(-5px);border-color:#5beaff;
+  box-shadow:0 18px 45px rgba(0,0,0,.35),0 0 32px rgba(20,219,246,.25)
+}
+.hdvia-path-icon{font-size:35px;line-height:1;margin-bottom:16px;filter:drop-shadow(0 0 9px rgba(38,218,245,.3))}
+.hdvia-path-title{font-size:15px;font-weight:950;color:#fff;line-height:1.25}
+.hdvia-home-support{
+  width:min(1120px,94%);margin:0 auto 60px;padding:8px;text-align:center;
+}
+.hdvia-home-support p{
+  margin:0;color:#8fb4c5;font-size:11px;letter-spacing:.08em
+}
+@media(max-width:900px){
+  .hdvia-landing-hero{min-height:570px;padding:56px 16px 130px}
+  .hdvia-landing-copy h1{font-size:50px}
+  .hdvia-four-paths{grid-template-columns:repeat(2,1fr);margin-top:-55px}
+  .hdvia-path-card{min-height:145px}
+}
+@media(max-width:600px){
+  .home-body{background:#031b2d!important}
+  .hdvia-home-final{background-position:center top}
+  .hdvia-landing-hero{min-height:540px;padding:42px 12px 115px}
+  .hdvia-landing-copy h1{font-size:36px}
+  .hdvia-landing-copy h1 span{font-size:.64em;margin-top:9px}
+  .hdvia-home-tagline{font-size:13px!important}
+  .hdvia-home-search-final{margin-top:23px!important;border-radius:18px!important}
+  .hdvia-home-search-final input{height:48px!important;font-size:12px!important;padding:0 10px!important}
+  .hdvia-search-submit{width:48px;height:48px;font-size:23px}
+  .hdvia-four-paths{width:94%;gap:9px;margin-top:-45px}
+  .hdvia-path-card{min-height:125px;padding:15px 8px;border-radius:18px}
+  .hdvia-path-icon{font-size:27px;margin-bottom:10px}
+  .hdvia-path-title{font-size:12px}
+}
