@@ -34,6 +34,7 @@ jobs:
             autonomous_learning_loop.py \
             self_qa_engine.py \
             intelligence_orchestrator.py \
+            knowledge_depth_engine.py \
             source_research_engine.py \
             internet_acquisition_pipeline.py
 
@@ -46,7 +47,7 @@ jobs:
               "scripts_smart_knowledge_sync", "continuous_knowledge_media_engine",
               "continuous_learning_worker", "autonomous_learning_loop",
               "self_qa_engine", "intelligence_orchestrator",
-              "source_research_engine", "internet_acquisition_pipeline",
+              "knowledge_depth_engine", "source_research_engine", "internet_acquisition_pipeline",
           ]
           for name in modules:
               importlib.import_module(name)
@@ -88,7 +89,7 @@ jobs:
       - name: Run BETA 2.1 autonomous question and research brain
         env:
           HDVIA_LEARNING_TASK_CAP: '300'
-          HDVIA_RESEARCH_EXECUTION_CAP: '12'
+          HDVIA_RESEARCH_EXECUTION_CAP: '24'
           HDVIA_RESEARCH_SOURCE_LIMIT: '5'
         run: python autonomous_learning_loop.py
 
