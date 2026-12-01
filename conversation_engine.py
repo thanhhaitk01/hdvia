@@ -483,10 +483,20 @@ class ConversationIntelligenceEngine:
                 lines.append("Lưu ý: đây là mô tả trong catalog; thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần nguồn LIVE/nguồn chính thức.")
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
-        hits=search_knowledge(q, limit=5, intent=primary)
+        hits=search_knowledge(q, limit=12, intent=primary)
         if places:
             place_names={_norm(p.get("name")) for p in places}
             hits=[h for h in hits if _norm(h.get("destination")) in place_names or any(_norm(p.get("name")) in _norm(h.get("content","")) for p in places)]
+        # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
+        if hits:
+            _seen_claims=set(); _deduped=[]
+            for _h in hits:
+                _raw_claim=str((_h.get("summary") or (_h.get("catalog") or {}).get(primary.lower()) or _h.get("content") or "")).strip()
+                _claim_key=_norm(_raw_claim)[:500]
+                if _claim_key and _claim_key in _seen_claims: continue
+                if _claim_key: _seen_claims.add(_claim_key)
+                _deduped.append(_h)
+            hits=_deduped
         if hits and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
             reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
