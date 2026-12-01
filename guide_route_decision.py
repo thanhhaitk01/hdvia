@@ -134,9 +134,29 @@ def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = N
             reasons.append(f"Quỹ thời gian dự kiến còn đủ: cần khoảng {int(total)} phút, còn {int(remaining)} phút.")
     if isinstance(travel, (int, float)) and travel >= 45 and (g.get("elderly") or g.get("children") or g.get("mobility_limit")):
         actions.append("Kiểm tra điểm nghỉ và khả năng tiếp cận trước đoạn di chuyển dài.")
+    plan_b_selection = None
+    alternatives = o.get("alternatives") or []
+    if isinstance(alternatives, list) and alternatives:
+        plan_b_selection = select_concrete_plan_b(
+            alternatives,
+            current_name=str(o.get("current_name") or ""),
+            max_travel_minutes=remaining if isinstance(remaining, (int, float)) else None,
+            rain_probability=w.get("max_rain_probability"),
+        )
+        if plan_b_selection.get("status") == "PLAN_B_READY":
+            alt = plan_b_selection["alternative"]
+            plan_b.append(
+                "Đổi sang {} — di chuyển khoảng {} phút; tham quan khoảng {} phút; lý do: {}".format(
+                    alt.get("name"),
+                    alt.get("travel_minutes", "—"),
+                    alt.get("visit_minutes", "—"),
+                    alt.get("reason"),
+                )
+            )
     if (w.get("max_rain_probability") or 0) >= 70:
         actions.append("Tính thời gian trú mưa vào kế hoạch thay vì chỉ tính thời gian tham quan.")
-        plan_b.append("Đổi thứ tự sang điểm trong nhà/ít phụ thuộc thời tiết nếu có dữ liệu phù hợp.")
+        if not plan_b_selection or plan_b_selection.get("status") != "PLAN_B_READY":
+            plan_b.append("Chưa có điểm thay thế đủ dữ liệu; đổi sang điểm trong nhà/ít phụ thuộc thời tiết sau khi xác minh.")
     if o.get("crowd_level") in {"HIGH", "VERY_HIGH"} and isinstance(remaining, (int, float)) and isinstance(travel, (int, float)):
         actions.append("Tính thêm thời gian xếp hàng, tập kết và quay lại xe; không dùng thời gian tham quan danh nghĩa làm thời gian thực tế.")
     if o.get("current_status") in {"CLOSED", "RESTRICTED"}:
@@ -152,4 +172,5 @@ def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = N
             travel + visit + buffer if all(isinstance(x, (int, float)) for x in (travel, visit)) else None)},
         "actions": list(dict.fromkeys(actions)),
         "plan_b": list(dict.fromkeys(plan_b)),
+        "plan_b_selection": plan_b_selection,
     }
