@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT=Path(__file__).resolve().parent
+RELEASE_VERSION=(ROOT/"VERSION").read_text(encoding="utf-8").strip() if (ROOT/"VERSION").exists() else "2.4.2"
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def norm(s): return re.sub(r"\s+"," ",str(s or "").strip()).lower()
@@ -38,7 +39,7 @@ class EntityRegistry:
                 return json.loads(candidate.read_text(encoding="utf-8"))
             except Exception:
                 continue
-        return {"version":"2.4.0","entities":[]}
+        return {"version":RELEASE_VERSION,"entities":[]}
     def resolve(self, name, entity_type="place", province="", lat=None, lon=None):
         key=norm(name)
         for e in self.data["entities"]:
@@ -92,7 +93,7 @@ class HDVIA2Intelligence:
         self.root=Path(root); self.entities=EntityRegistry(self.root); self.ledger=ProvenanceLedger(self.root)
         self.conflicts=ConflictEngine(); self.evaluator=SelfEvaluator()
     def health(self):
-        return {"ok":True,"version":"2.4.0","layers":{
+        return {"ok":True,"version":RELEASE_VERSION,"layers":{
           "entity_registry":"READY","knowledge_fusion":"READY","provenance":"READY",
           "conflict_resolution":"READY","self_evaluation":"READY","memory":"READY",
           "journey_reasoning":"READY","media_intelligence":"READY"},"updated_at":now()}
@@ -106,11 +107,22 @@ class HDVIA2Intelligence:
             evidence.append({"entity_id":ent["entity_id"],"claim_key":"place:"+norm(name),
                              "value":ent["name"],"confidence":1.0,"source":"entity_registry"})
         conflicts=self.conflicts.compare(evidence)
+        enrichment=payload.get("enrichment_results") or {}
         answer={"itinerary_points":[e["value"] for e in evidence],
                 "entity_count":len(evidence),"conflicts":conflicts,
-                "next_actions":["enrich_weather","enrich_route","enrich_knowledge","enrich_media"]}
+                "enrichment":{
+                    "weather": enrichment.get("weather") or {},
+                    "route": enrichment.get("route") or {},
+                    "knowledge": enrichment.get("knowledge") or [],
+                    "media": enrichment.get("media") or [],
+                },
+                "next_actions":[]}
+        if not answer["enrichment"]["weather"]: answer["next_actions"].append("enrich_weather")
+        if not answer["enrichment"]["route"]: answer["next_actions"].append("enrich_route")
+        if not answer["enrichment"]["knowledge"]: answer["next_actions"].append("enrich_knowledge")
+        if not answer["enrichment"]["media"]: answer["next_actions"].append("enrich_media")
         qa=self.evaluator.evaluate(json.dumps(answer,ensure_ascii=False),evidence)
         for e in evidence:self.ledger.record({"timestamp":now(),"event":"ANALYZE","observation":e})
-        return {"ok":qa["passed"],"version":"2.4.0","answer":answer,"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
+        return {"ok":qa["passed"],"version":RELEASE_VERSION,"answer":answer,"next_actions":list(answer["next_actions"]),"self_evaluation":qa,"provenance":"data/lineage/provenance_ledger.jsonl"}
 
 def build_hdvia2_intelligence(root=ROOT): return HDVIA2Intelligence(root)

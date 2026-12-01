@@ -1,5 +1,11 @@
 name: HDVIA 2.1 Self QA
 "on":
+  push:
+    branches:
+      - "fix/p0-*"
+  pull_request:
+    branches:
+      - main
   schedule:
     - cron: '47 * * * *'
   workflow_dispatch:
@@ -16,14 +22,23 @@ jobs:
           python-version: '3.12'
       - name: Release contract
         run: python release_qa.py
+      - name: Install application and test dependencies
+        run: python -m pip install -q -r requirements.txt pytest
       - name: Compile Python modules
         run: python -m compileall -q .
+      - name: P0 regression tests
+        run: pytest -q tests/test_p0_intelligence.py
+      - name: P1 regression tests
+        run: pytest -q tests/test_p1_intelligence.py
+      - name: P2 API hardening regression tests
+        run: pytest -q tests/test_p2_api_hardening.py tests/test_p2_external_world_auth.py tests/test_p2_data_core_bounds.py
+
       - name: 2.1 intelligence smoke
         run: |
           python - <<'PY'
           from hdvia2_intelligence import build_hdvia2_intelligence
           x=build_hdvia2_intelligence('.')
-          assert x.health()['version']=='2.4.0'
+          assert x.health()['version']=='2.4.2.3'
           r=x.analyze({'itinerary':[{'name':'Đà Nẵng'},{'name':'Hội An'},{'name':'Huế'}]})
           assert r['self_evaluation']['passed']
           print('HDVIA_2_1_SELF_QA_PASS')

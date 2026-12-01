@@ -43,6 +43,7 @@ from entity_context_engine import EntityContextEngine
 from relationship_intelligence_engine import RelationshipIntelligenceEngine
 from temporal_entity_engine import TemporalEntityEngine
 from journey_intelligence_2_4 import JourneyIntelligence24
+from guide_route_decision import optimize_stop_order
 from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
@@ -105,6 +106,21 @@ PERMISSIONS={
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def db(): return persistent_db_connect(DB)
+
+def _decode_payload_rows(rows):
+    """Decode bounded warehouse payloads without allowing one corrupt row to 500."""
+    records = []
+    malformed = 0
+    for row in rows:
+        try:
+            payload = json.loads(row["payload_json"])
+            if isinstance(payload, dict):
+                records.append(payload)
+            else:
+                malformed += 1
+        except (TypeError, ValueError, json.JSONDecodeError):
+            malformed += 1
+    return records, malformed
 
 def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
@@ -375,6 +391,43 @@ def role_required(*roles):
     return deco
 
 AI_CONNECT_RATE={}
+PUBLIC_API_RATE={}
+
+def public_api_guard(max_requests=60, window_seconds=60):
+    """Bound public API traffic before it can fan out to external providers."""
+    def deco(f):
+        @wraps(f)
+        def w(*a,**kw):
+            key=f"{request.remote_addr or 'unknown'}:{request.path}"
+            now_ts=time.time()
+            bucket=PUBLIC_API_RATE.get(key,[])
+            bucket=[x for x in bucket if now_ts-x < window_seconds]
+            if len(bucket) >= max_requests:
+                response=jsonify({"ok":False,"error":"API đang giới hạn tần suất. Vui lòng thử lại sau."})
+                response.status_code=429
+                response.headers["Retry-After"]=str(window_seconds)
+                return response
+            bucket.append(now_ts)
+            # Bound the in-memory map so a busy public endpoint cannot grow it forever.
+            if len(PUBLIC_API_RATE) > 5000:
+                for old_key, old_bucket in list(PUBLIC_API_RATE.items())[:1000]:
+                    if not old_bucket or now_ts-old_bucket[-1] >= window_seconds:
+                        PUBLIC_API_RATE.pop(old_key,None)
+            PUBLIC_API_RATE[key]=bucket
+            try:
+                response = f(*a,**kw)
+                if response is not None and hasattr(response, "get_data"):
+                    # Public/provider responses stay bounded so a successful upstream
+                    # payload cannot exhaust a serverless invocation or client memory.
+                    if len(response.get_data()) > 1024 * 1024:
+                        return jsonify({"ok":False,"error":"Phản hồi từ nguồn dữ liệu vượt giới hạn an toàn."}),502
+                return response
+            except (TypeError,ValueError,OverflowError):
+                return jsonify({"ok":False,"error":"Tham số yêu cầu không hợp lệ."}),400
+            except (TimeoutError,ConnectionError,OSError):
+                return jsonify({"ok":False,"error":"Nguồn dữ liệu bên ngoài tạm thời không khả dụng."}),502
+        return w
+    return deco
 
 def ai_connect_guard(f):
     """Authenticated, permissioned, bounded AI-provider access."""
@@ -1365,6 +1418,26 @@ def _ai_query_analyze(query):
     def _attach_cns(payload):
         if isinstance(payload, dict):
             payload["central_nervous_system"] = cns
+            # HDVIA 2.1 is now a real fusion stage: it consumes the specialist
+            # result already collected by Journey AI and performs entity,
+            # provenance/conflict and self-evaluation over that result.
+            try:
+                itinerary = []
+                for p in payload.get("places") or []:
+                    if isinstance(p, dict):
+                        itinerary.append({"name": p.get("name") or "", "entity_type": p.get("entity_type") or p.get("type")})
+                if itinerary:
+                    payload["hdvia21_fusion"] = hdvia2_intelligence.analyze({
+                        "itinerary": itinerary,
+                        "enrichment_results": {
+                            "weather": payload.get("weather") or {},
+                            "route": payload.get("route") or payload.get("route_summary") or {},
+                            "knowledge": payload.get("knowledge_evidence") or payload.get("evidence") or [],
+                            "media": payload.get("media") or [],
+                        },
+                    })
+            except Exception as exc:
+                payload["hdvia21_fusion"] = {"ok": False, "stage": "FUSION_DEGRADED", "error": type(exc).__name__}
         return payload
     journey_like = any(x in intents for x in ("ITINERARY", "ROUTE", "RISK", "PLAN_B"))
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
@@ -1541,7 +1614,7 @@ def journey():
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template
         # receives an unexpected/partial result from the engine.
-        fallback = """<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>HDVIA — Phân tích hành trình</title><style>body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;color:#172033}textarea,input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccd3df;border-radius:8px}textarea{min-height:180px}button{padding:12px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font-weight:600}.alert{padding:12px;border-radius:8px;background:#fff3cd;margin-bottom:16px}.back{display:inline-block;margin-bottom:20px}</style></head><body><a class='back' href='/'>← Về HDVIA</a><h1>Phân tích hành trình</h1><div class='alert'>HDVIA chưa thể hiển thị đầy đủ kết quả ở lần này. Sếp có thể giữ nguyên lịch trình và bấm phân tích lại.</div><form method='post'><input name='title' value='Hành trình mới' required><textarea name='itinerary' required placeholder='Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An'>{{ request.form.get('itinerary','Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An') }}</textarea><button type='submit'>Phân tích lại</button></form></body></html>"""
+        fallback = """<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>HDVIA — Phân tích hành trình</title><style>body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;color:#172033}textarea,input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccd3df;border-radius:8px}textarea{min-height:180px}button{padding:12px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font-weight:600}.alert{padding:12px;border-radius:8px;background:#fff3cd;margin-bottom:16px}.back{display:inline-block;margin-bottom:20px}</style></head><body><a class='back' href='/'>← Về HDVIA</a><h1>Phân tích hành trình</h1><div class='alert'>HDVIA chưa thể hiển thị đầy đủ kết quả ở lần này. Sếp có thể giữ nguyên lịch trình và bấm phân tích lại.</div><form method='post'><input type='hidden' name='csrf_token' value='{{ csrf_token() }}'><input name='title' value='Hành trình mới' required><textarea name='itinerary' required placeholder='Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An'>{{ request.form.get('itinerary','Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An') }}</textarea><button type='submit'>Phân tích lại</button></form></body></html>"""
         return render_template_string(fallback), 200
 
 
@@ -1549,9 +1622,16 @@ def journey():
 @login_required
 @permission_required("journey.analyze")
 def journey_api():
+    """Use the same CNS/specialist/fusion path as the web Journey UI."""
     data=request.get_json(silent=True) or {}
-    result, error = _safe_journey_analyze(data.get("title","Hành trình mới"), data.get("itinerary",""), data.get("start_date"))
-    if error:
+    itinerary=str(data.get("itinerary","")).strip()
+    title=str(data.get("title","Hành trình mới")).strip() or "Hành trình mới"
+    query=itinerary or title
+    result, error = _ai_query_analyze(query)
+    if result is not None:
+        result["title"] = result.get("title") or title
+        result["source_api"] = "journey.analyze"
+    if error or result is None:
         return jsonify({"error":"Không thể phân tích hành trình.","detail":"Dữ liệu hoặc nguồn phân tích tạm thời không khả dụng."}), 422
     try:
         log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY",None,result.get("title",""))
@@ -1592,6 +1672,7 @@ def weather_watch_refresh():
     return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
 
 @app.get("/api/v1/knowledge/enrich")
+@public_api_guard(max_requests=6)
 def knowledge_enrich_api():
     """Bounded read-only destination knowledge acquisition endpoint."""
     name=request.args.get("q", "").strip()
@@ -1675,6 +1756,9 @@ def _open_api_auth():
         if row:
             c.execute("UPDATE api_keys SET last_used_at=? WHERE id=?",(utcnow(),row["id"])); c.commit(); c.close(); return row["owner_id"]
         c.close()
+        # An explicitly supplied API key is an authentication attempt. Do not
+        # silently downgrade to a browser session when that key is invalid or inactive.
+        return None
     u=current_user()
     return u["id"] if u else None
 
@@ -1714,58 +1798,72 @@ def public_api_sources_status():
     return jsonify(source_registry_status())
 
 @app.get("/api/v1/public-api/weather")
+@public_api_guard()
 def public_api_weather():
     return jsonify(OPEN_API_ADAPTER.weather(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("days", 7))))
 
 @app.get("/api/v1/public-api/geocode")
+@public_api_guard()
 def public_api_geocode():
     return jsonify(OPEN_API_ADAPTER.geocode(request.args.get("q", "")))
 
 @app.get("/api/v1/public-api/air-quality")
+@public_api_guard()
 def public_api_air_quality():
     return jsonify(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon"))))
 
 @app.get("/api/v1/public-api/marine")
+@public_api_guard()
 def public_api_marine():
     return jsonify(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon"))))
 
 @app.get("/api/v1/public-api/search-place")
+@public_api_guard()
 def public_api_search_place():
     return jsonify(search_place(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
 @app.get("/api/v1/public-api/route")
+@public_api_guard()
 def public_api_route():
     return jsonify(OPEN_API_ADAPTER.route(request.args.get("coords", ""), request.args.get("profile", "driving")))
 
 @app.get("/api/v1/public-api/sun")
+@public_api_guard()
 def public_api_sun():
     return jsonify(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date")))
 
 @app.get("/api/v1/public-api/osm")
+@public_api_guard()
 def public_api_osm():
     return jsonify(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
 @app.get("/api/v1/public-api/opentripmap/places")
+@public_api_guard()
 def public_api_opentripmap_places():
     return jsonify(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places")))
 
 @app.get("/api/v1/public-api/opentripmap/details")
+@public_api_guard()
 def public_api_opentripmap_details():
     return jsonify(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", "")))
 
 @app.get("/api/v1/public-api/destination/enrich")
+@public_api_guard(max_requests=20)
 def public_api_destination_enrich():
     return jsonify(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float)))
 
 @app.get("/api/v1/public-api/wikipedia")
+@public_api_guard()
 def public_api_wikipedia():
     return jsonify(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5))))
 
 @app.get("/api/v1/public-api/wikidata")
+@public_api_guard()
 def public_api_wikidata():
     return jsonify(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
 @app.get("/api/v1/public-api/country")
+@public_api_guard()
 def public_api_country():
     return jsonify(country(request.args.get("q", "")))
 
@@ -1776,24 +1874,29 @@ def external_world_status():
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
 @app.post("/api/v1/external-world/provider/<provider>/connect")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
 @app.post("/api/v1/external-world/provider/<provider>/disconnect")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
 @app.get("/api/v1/external-world/agent/audit")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
 @app.post("/api/v1/external-world/sync/pull")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/sync/push")
+@role_required("ADMIN","SUPER_ADMIN")
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -1802,18 +1905,31 @@ def external_world_push():
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/ai/orchestrate")
+@_open_api_required
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
 @app.post("/api/v1/external-world/agent/execute")
+@_open_api_required
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
     requested_dry=body.get("dry_run", True)
     # Production execution is opt-in at both request and environment level.
     dry_run=bool(requested_dry) or os.environ.get("HDVIA_AGENT_LIVE_EXECUTION", "0") != "1"
-    policy=AgentExecutionPolicy(allowed_tools=set(body.get("allowed_tools") or []), dry_run=dry_run)
+    # A caller may request a subset of server-approved tools, but can never grant
+    # itself a new live tool by echoing it through the API payload.
+    configured_tools={
+        item.strip() for item in os.environ.get("HDVIA_AGENT_ALLOWED_TOOLS", "").split(",")
+        if item.strip()
+    }
+    requested_tools={str(item).strip() for item in (body.get("allowed_tools") or []) if str(item).strip()}
+    allowed_tools=requested_tools & configured_tools
+    requested_tool=(body.get("tool") or "").strip()
+    if not dry_run and requested_tool not in configured_tools:
+        return jsonify({"ok":False,"error":"Tool chưa được HDVIA cấp quyền thực thi trực tiếp."}),403
+    policy=AgentExecutionPolicy(allowed_tools=allowed_tools, dry_run=dry_run)
     try:
         result=external_agent.execute(tool=(body.get("tool") or "").strip(), provider=(body.get("provider") or "").strip(), resource=(body.get("resource") or "/").strip(), payload=body.get("payload") or {}, policy=policy)
     except Exception as exc:
@@ -2175,26 +2291,63 @@ def data_acquisition_google_search():
         return jsonify({"ok":False,"error":str(exc)}),400
 
 @app.get("/api/v1/data-warehouse/<kind>")
+@public_api_guard(max_requests=30)
 def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
-    c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(kind,)).fetchall(); c.close()
-    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows]})
+    c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(kind,)).fetchall(); c.close()
+    records, malformed = _decode_payload_rows(rows)
+    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(records),"records":records,"bounded":True,"max_records":500,"malformed_skipped":malformed})
 
 @app.get("/api/v1/data-core/context/<journey_id>")
+@public_api_guard(max_requests=30)
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
+    journey_id=(journey_id or "").strip()
+    if not journey_id or len(journey_id)>160 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-." for ch in journey_id):
+        return jsonify({"ok":False,"error":"Mã hành trình không hợp lệ."}),400
     c=db()
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}
+    pattern=f"%{journey_id}%"
+    records={}
+    malformed_total=0
+    malformed_payloads=set()
+    for k in CORE_COLLECTIONS:
+        rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()
+        records[k], malformed = _decode_payload_rows(rows)
+        malformed_total += malformed
+        for row in rows:
+            raw=row["payload_json"]
+            try:
+                payload=json.loads(raw)
+                if not isinstance(payload, dict):
+                    malformed_payloads.add(str(raw))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                malformed_payloads.add(str(raw))
+    malformed_total = len(malformed_payloads)
     c.close()
     graph=resolve_context(records, journey_id=journey_id)
-    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
+    if not graph["journeys"]:
+        return jsonify({"ok":False,"error":"Không tìm thấy hành trình trong kho dữ liệu.","journey_id":journey_id}),404
+    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500,"malformed_skipped":malformed_total})
 
 @app.get("/api/v1/data-core/context/destination/<destination_id>")
+@public_api_guard(max_requests=30)
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
-    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    destination_id=(destination_id or "").strip()
+    if not destination_id or len(destination_id)>160 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-." for ch in destination_id):
+        return jsonify({"ok":False,"error":"Mã điểm đến không hợp lệ."}),400
+    c=db(); pattern=f"%{destination_id}%"
+    records={}
+    malformed_total=0
+    for k in CORE_COLLECTIONS:
+        rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') AND payload_json LIKE ? ORDER BY id LIMIT 500",(k,pattern)).fetchall()
+        records[k], malformed = _decode_payload_rows(rows)
+        malformed_total += malformed
+    c.close()
     graph=resolve_context(records, destination_id=destination_id)
-    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
+    if not graph["destinations"]:
+        return jsonify({"ok":False,"error":"Không tìm thấy điểm đến trong kho dữ liệu.","destination_id":destination_id}),404
+    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500,"malformed_skipped":malformed_total})
 
 @app.get("/admin/guides")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -2366,5 +2519,17 @@ conversation_engine.set_external_enricher(self_update_engine.enrich)
 agent_tools=ToolRegistry()
 agent_tools.register("journey.summary", lambda journey=None: {"title": (journey or {}).get("title",""), "days": len((journey or {}).get("days",[])), "risk_count": len((journey or {}).get("risks",[]))})
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
+agent_tools.register("risk.summary", lambda journey=None: {
+    "severe": any(str(x.get("level","")).upper() in ("SEVERE","CRITICAL") or "SEVERE" in str(x.get("reason","")).upper() for x in ((journey or {}).get("risks") or [])),
+    "levels": [x.get("level") for x in ((journey or {}).get("risks") or [])],
+    "count": len((journey or {}).get("risks") or []),
+})
+agent_tools.register("route.plan_b", lambda journey=None: {
+    "plan_b": (journey or {}).get("plan_b") or [],
+    "selected": ((journey or {}).get("route_decision") or {}).get("plan_b_selection"),
+})
+agent_tools.register("knowledge.summary", lambda journey=None: {
+    "count": len((journey or {}).get("knowledge_evidence") or (journey or {}).get("verified_facts") or []),
+})
 agent_engine=HDVIAAgent(agent_tools)
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")

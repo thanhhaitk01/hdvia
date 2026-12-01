@@ -14,6 +14,7 @@ from province_data import PROVINCES_2025
 BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
+VERIFIED_INDEX_FILE = os.path.join(BASE, "data", "warehouse", "downstream_indexes", "rag_knowledge.jsonl")
 
 
 
@@ -30,6 +31,36 @@ def load_reference_warehouse():
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
+
+def load_verified_knowledge():
+    """Load only knowledge explicitly promoted to VERIFIED and propagated."""
+    rows = []
+    try:
+        with open(VERIFIED_INDEX_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if str(item.get("status", "")).upper() != "VERIFIED":
+                    continue
+                rows.append({
+                    "id": item.get("knowledge_id"),
+                    "knowledge_id": item.get("knowledge_id"),
+                    "title": item.get("entity") or item.get("knowledge_id"),
+                    "destination": item.get("entity", ""),
+                    "category": item.get("domain", ""),
+                    "topic": item.get("domain", ""),
+                    "summary": str(item.get("content") or "")[:900],
+                    "content": item.get("content") or "",
+                    "keywords": [item.get("entity", ""), item.get("domain", "")],
+                    "source": item.get("source") or "HDVIA Verified Knowledge",
+                    "status": "VERIFIED",
+                    "propagation_version": item.get("propagation_version"),
+                })
+    except (FileNotFoundError, OSError):
+        pass
+    return rows
 
 def _tokens(text):
     return set(re.findall(r"[\wÀ-ỹĐđ]+", (text or "").lower(), flags=re.UNICODE))
@@ -50,7 +81,7 @@ def _knowledge_index():
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse():
+    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse() + load_verified_knowledge():
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -167,16 +198,24 @@ def search_knowledge(query, limit=5, intent=None):
 
     if len(result) < limit:
         seen={item.get("id") for item in result}
+        for item in load_verified_knowledge():
+            hay = _tokens(" ".join([item.get("title",""), item.get("destination",""), item.get("topic",""), item.get("content","")]))
+            if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
+                result.append(item); seen.add(item.get("knowledge_id"))
+                if len(result) >= limit:
+                    break
         for item in load_reference_warehouse():
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
                 seen.add(item.get("knowledge_id"))
-                if len(result)>=limit: break
+                if len(result) >= limit:
+                    break
         for item in catalog_hits:
             if item.get("id") not in seen:
                 result.append(item); seen.add(item.get("id"))
-                if len(result)>=limit: break
+                if len(result) >= limit:
+                    break
     return result
 
 
