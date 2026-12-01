@@ -1648,7 +1648,8 @@ def weather_watch_refresh():
             updated.append({"name":row["name"],"error":str(exc)[:160]})
     return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
 
-@app.get("/api/v1/knowledge/enrich")\n@public_api_guard(max_requests=6)
+@app.get("/api/v1/knowledge/enrich")
+@public_api_guard(max_requests=6)
 def knowledge_enrich_api():
     """Bounded read-only destination knowledge acquisition endpoint."""
     name=request.args.get("q", "").strip()
