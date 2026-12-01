@@ -22,6 +22,24 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Skip stale scheduled learning runs
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newer_scheduled_runs=$(gh run list \
+            --workflow "$GITHUB_WORKFLOW" \
+            --status queued \
+            --limit 50 \
+            --json databaseId,event \
+            --jq '.[] | select(.event == "schedule") | .databaseId' | \
+            awk -v current="$GITHUB_RUN_ID" '$1 > current { print $1; exit }')
+          if [ -n "$newer_scheduled_runs" ]; then
+            echo "STALE_SCHEDULED_RUN: newer scheduled run $newer_scheduled_runs is already queued; skipping this run."
+            exit 0
+          fi
+          echo "ACTIVE_SCHEDULED_RUN: no newer scheduled run is queued; continuing."
+
       - name: Validate Python syntax before autonomous learning
         run: |
           python -m compileall -q \
