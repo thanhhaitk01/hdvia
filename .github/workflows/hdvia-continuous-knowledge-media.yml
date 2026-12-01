@@ -73,6 +73,9 @@ jobs:
       - name: Run HDVIA 2.0 self-QA on learned records
         run: python self_qa_engine.py
 
+      - name: Run HDVIA 2.0 self-QA on learned records
+        run: python self_qa_engine.py
+
       - name: Refresh 2.0 data manifest
         run: python scripts/refresh_data_manifest.py
 
@@ -103,7 +106,7 @@ jobs:
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/acquisition data/warehouse data/system/manifest.json data/system/workflow_state/continuous-learning.json
+          git add -A data/acquisition data/warehouse data/system/manifest.json data/system/self_qa_report.json data/system/workflow_state/continuous-learning.json
           if [ -d data/lineage ]; then git add data/lineage; fi
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
