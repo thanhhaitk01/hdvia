@@ -1832,25 +1832,25 @@ def external_world_status():
         "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
-@app.post("/api/v1/external-world/provider/<provider>/connect")
+@app.post("/api/v1/external-world/provider/<provider>/connect")\n@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
-@app.post("/api/v1/external-world/provider/<provider>/disconnect")
+@app.post("/api/v1/external-world/provider/<provider>/disconnect")\n@role_required("ADMIN","SUPER_ADMIN")
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
-@app.get("/api/v1/external-world/agent/audit")
+@app.get("/api/v1/external-world/agent/audit")\n@role_required("ADMIN","SUPER_ADMIN")
 def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
-@app.post("/api/v1/external-world/sync/pull")
+@app.post("/api/v1/external-world/sync/pull")\n@role_required("ADMIN","SUPER_ADMIN")
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
-@app.post("/api/v1/external-world/sync/push")
+@app.post("/api/v1/external-world/sync/push")\n@role_required("ADMIN","SUPER_ADMIN")
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -1858,13 +1858,13 @@ def external_world_push():
     result=external_sync.push((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records)
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
-@app.post("/api/v1/external-world/ai/orchestrate")
+@app.post("/api/v1/external-world/ai/orchestrate")\n@_open_api_required
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
-@app.post("/api/v1/external-world/agent/execute")
+@app.post("/api/v1/external-world/agent/execute")\n@_open_api_required
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
     requested_dry=body.get("dry_run", True)
