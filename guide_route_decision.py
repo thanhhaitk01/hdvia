@@ -68,6 +68,50 @@ def optimize_stop_order(
         "algorithm": algorithm,
     }
 
+def select_concrete_plan_b(
+    alternatives: List[Dict[str, Any]],
+    *,
+    current_name: str = "",
+    max_travel_minutes: float | None = None,
+    rain_probability: float | None = None,
+) -> Dict[str, Any]:
+    """Select a concrete alternative instead of returning a generic Plan B sentence."""
+    rows = [x for x in alternatives if isinstance(x, dict) and str(x.get("name", "")).strip()]
+    if not rows:
+        return {"status": "NO_ALTERNATIVE", "reason": "Chưa có điểm thay thế đủ dữ liệu."}
+    scored = []
+    for row in rows:
+        if str(row.get("name")).strip().lower() == current_name.strip().lower():
+            continue
+        travel = row.get("travel_minutes")
+        rain = row.get("rain_probability")
+        indoor = bool(row.get("indoor"))
+        score = float(row.get("priority", 0) or 0) * 10.0
+        if isinstance(travel, (int, float)):
+            score -= float(travel)
+            if max_travel_minutes is not None and travel > max_travel_minutes:
+                score -= (travel - max_travel_minutes) * 5.0
+        if rain_probability is not None and isinstance(rain, (int, float)):
+            score += max(0.0, float(rain_probability) - float(rain)) * 0.5
+        if rain_probability is not None and float(rain_probability) >= 70 and indoor:
+            score += 15.0
+        scored.append((score, row))
+    if not scored:
+        return {"status": "NO_ALTERNATIVE", "reason": "Không có điểm thay thế khác điểm hiện tại."}
+    _, best = max(scored, key=lambda item: item[0])
+    return {
+        "status": "PLAN_B_READY",
+        "alternative": {
+            "name": best.get("name"),
+            "travel_minutes": best.get("travel_minutes"),
+            "visit_minutes": best.get("visit_minutes"),
+            "rain_probability": best.get("rain_probability"),
+            "indoor": bool(best.get("indoor")),
+            "reason": best.get("reason") or "Phù hợp hơn với điều kiện thời tiết/thời gian hiện tại.",
+        },
+        "source": "route_decision",
+    }
+
 
 def evaluate_route_time(object_type: str, operational: Dict[str, Any] | None = None,
                         weather: Dict[str, Any] | None = None,
