@@ -1152,6 +1152,41 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         result = enrich_tourism_depth(result)
         # 2.4 Unified Tourism Intelligence View: one presentation contract fed by all specialist engines.
         result["unified_intelligence"] = build_unified_view(result, result.get("query", itinerary))
+        # 2.4 Journey Intelligence: rank resolved stops only after live enrichment.
+        # This is additive and leaves the existing Journey/UI contract unchanged.
+        try:
+            _ji_candidates=[]
+            _weather_map=result.get("weather") or {}
+            for _p in result.get("places") or []:
+                if not isinstance(_p, dict) or not _p.get("name"):
+                    continue
+                _w=_weather_map.get(_p.get("name")) or []
+                _risk=result.get("risk_map", {}).get(_p.get("name"), {}) or {}
+                _ji_candidates.append({
+                    "name": _p.get("name"),
+                    "historical_relevance": 1.0 if _p.get("name") in {c.get("name") for c in result.get("destination_context") or [] if str(c.get("type","")).lower() in {"di tích","di sản","địa danh lịch sử"}} else 0.5,
+                    "route_fit": 1.0 if _p.get("lat") is not None and _p.get("lon") is not None else 0.4,
+                    "visitability": 0.7 if _risk.get("level") not in ("HIGH",) else 0.2,
+                    "weather_score": 0.9 if not _risk or _risk.get("level") in ("LOW","INFO") else 0.4,
+                    "status_score": 1.0 if _p.get("source") else 0.7,
+                    "weather_days": len(_w) if isinstance(_w, list) else 0,
+                })
+            _ji_origin=str(result.get("origin") or (result.get("places") or [{}])[0].get("name") or "").strip()
+            _ji_destination=str(result.get("destination") or (result.get("places") or [{}])[-1].get("name") or "").strip()
+            _ji_days=max(1, len(result.get("days") or []))
+            result["journey_intelligence_24"]=JourneyIntelligence24().plan(
+                _ji_origin, _ji_destination, _ji_days, _ji_candidates,
+                weather=_weather_map,
+                status={"resolved_places":len(_ji_candidates)}
+            )
+            result["intelligence_orchestration"]=hdvia21_orchestrator.plan_user_query(
+                str(result.get("query") or result.get("itinerary") or _ji_destination),
+                [{"entity":n,"name":n,"question":n} for n in [_ji_origin,_ji_destination] if n]
+            )
+        except Exception as _ji_exc:
+            # Specialist intelligence is additive; a provider/parser gap must not
+            # make an otherwise usable Journey response fail.
+            result["journey_intelligence_24"]={"version":JourneyIntelligence24.VERSION,"status":"DEGRADED","error":type(_ji_exc).__name__}
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
