@@ -376,6 +376,35 @@ def role_required(*roles):
     return deco
 
 AI_CONNECT_RATE={}
+PUBLIC_API_RATE={}
+
+def public_api_guard(max_requests=60, window_seconds=60):
+    """Bound public API traffic before it can fan out to external providers."""
+    def deco(f):
+        @wraps(f)
+        def w(*a,**kw):
+            key=f"{request.remote_addr or 'unknown'}:{request.path}"
+            now_ts=time.time()
+            bucket=PUBLIC_API_RATE.get(key,[])
+            bucket=[x for x in bucket if now_ts-x < window_seconds]
+            if len(bucket) >= max_requests:
+                response=jsonify({"ok":False,"error":"API đang giới hạn tần suất. Vui lòng thử lại sau."})
+                response.status_code=429
+                response.headers["Retry-After"]=str(window_seconds)
+                return response
+            bucket.append(now_ts)
+            # Bound the in-memory map so a busy public endpoint cannot grow it forever.
+            if len(PUBLIC_API_RATE) > 5000:
+                for old_key, old_bucket in list(PUBLIC_API_RATE.items())[:1000]:
+                    if not old_bucket or now_ts-old_bucket[-1] >= window_seconds:
+                        PUBLIC_API_RATE.pop(old_key,None)
+            PUBLIC_API_RATE[key]=bucket
+            try:
+                return f(*a,**kw)
+            except (TypeError,ValueError,OverflowError):
+                return jsonify({"ok":False,"error":"Tham số yêu cầu không hợp lệ."}),400
+        return w
+    return deco
 
 def ai_connect_guard(f):
     """Authenticated, permissioned, bounded AI-provider access."""
@@ -1619,7 +1648,7 @@ def weather_watch_refresh():
             updated.append({"name":row["name"],"error":str(exc)[:160]})
     return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
 
-@app.get("/api/v1/knowledge/enrich")
+@app.get("/api/v1/knowledge/enrich")\n@public_api_guard(max_requests=6)
 def knowledge_enrich_api():
     """Bounded read-only destination knowledge acquisition endpoint."""
     name=request.args.get("q", "").strip()
@@ -1741,59 +1770,59 @@ def public_api_sources():
 def public_api_sources_status():
     return jsonify(source_registry_status())
 
-@app.get("/api/v1/public-api/weather")
+@app.get("/api/v1/public-api/weather")\n@public_api_guard()
 def public_api_weather():
     return jsonify(OPEN_API_ADAPTER.weather(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("days", 7))))
 
-@app.get("/api/v1/public-api/geocode")
+@app.get("/api/v1/public-api/geocode")\n@public_api_guard()
 def public_api_geocode():
     return jsonify(OPEN_API_ADAPTER.geocode(request.args.get("q", "")))
 
-@app.get("/api/v1/public-api/air-quality")
+@app.get("/api/v1/public-api/air-quality")\n@public_api_guard()
 def public_api_air_quality():
     return jsonify(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon"))))
 
-@app.get("/api/v1/public-api/marine")
+@app.get("/api/v1/public-api/marine")\n@public_api_guard()
 def public_api_marine():
     return jsonify(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon"))))
 
-@app.get("/api/v1/public-api/search-place")
+@app.get("/api/v1/public-api/search-place")\n@public_api_guard()
 def public_api_search_place():
     return jsonify(search_place(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/route")
+@app.get("/api/v1/public-api/route")\n@public_api_guard()
 def public_api_route():
     return jsonify(OPEN_API_ADAPTER.route(request.args.get("coords", ""), request.args.get("profile", "driving")))
 
-@app.get("/api/v1/public-api/sun")
+@app.get("/api/v1/public-api/sun")\n@public_api_guard()
 def public_api_sun():
     return jsonify(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date")))
 
-@app.get("/api/v1/public-api/osm")
+@app.get("/api/v1/public-api/osm")\n@public_api_guard()
 def public_api_osm():
     return jsonify(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/opentripmap/places")
+@app.get("/api/v1/public-api/opentripmap/places")\n@public_api_guard()
 def public_api_opentripmap_places():
     return jsonify(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places")))
 
-@app.get("/api/v1/public-api/opentripmap/details")
+@app.get("/api/v1/public-api/opentripmap/details")\n@public_api_guard()
 def public_api_opentripmap_details():
     return jsonify(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", "")))
 
-@app.get("/api/v1/public-api/destination/enrich")
+@app.get("/api/v1/public-api/destination/enrich")\n@public_api_guard(max_requests=20)
 def public_api_destination_enrich():
     return jsonify(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float)))
 
-@app.get("/api/v1/public-api/wikipedia")
+@app.get("/api/v1/public-api/wikipedia")\n@public_api_guard()
 def public_api_wikipedia():
     return jsonify(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/wikidata")
+@app.get("/api/v1/public-api/wikidata")\n@public_api_guard()
 def public_api_wikidata():
     return jsonify(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
 
-@app.get("/api/v1/public-api/country")
+@app.get("/api/v1/public-api/country")\n@public_api_guard()
 def public_api_country():
     return jsonify(country(request.args.get("q", "")))
 
@@ -2202,27 +2231,31 @@ def data_acquisition_google_search():
     except (ValueError,RuntimeError) as exc:
         return jsonify({"ok":False,"error":str(exc)}),400
 
-@app.get("/api/v1/data-warehouse/<kind>")
+@app.get("/api/v1/data-warehouse/<kind>")\n@public_api_guard(max_requests=30)
 def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
-    c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(kind,)).fetchall(); c.close()
-    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows]})
+    c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(kind,)).fetchall(); c.close()
+    return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows],"bounded":True,"max_records":500})
 
-@app.get("/api/v1/data-core/context/<journey_id>")
+@app.get("/api/v1/data-core/context/<journey_id>")\n@public_api_guard(max_requests=30)
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
     c=db()
     records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}
     c.close()
     graph=resolve_context(records, journey_id=journey_id)
-    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
+    if not graph["journeys"]:
+        return jsonify({"ok":False,"error":"Không tìm thấy hành trình trong kho dữ liệu.","journey_id":journey_id}),404
+    return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500})
 
-@app.get("/api/v1/data-core/context/destination/<destination_id>")
+@app.get("/api/v1/data-core/context/destination/<destination_id>")\n@public_api_guard(max_requests=30)
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
-    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id LIMIT 500",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
     graph=resolve_context(records, destination_id=destination_id)
-    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
+    if not graph["destinations"]:
+        return jsonify({"ok":False,"error":"Không tìm thấy điểm đến trong kho dữ liệu.","destination_id":destination_id}),404
+    return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()},"bounded":True,"max_records_per_domain":500})
 
 @app.get("/admin/guides")
 @role_required("ADMIN","SUPER_ADMIN")
