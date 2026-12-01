@@ -27,14 +27,12 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-one-surface-final.css')}}?v=20261201">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-background-final.css')}}?v=20261201b">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-contrast-glass-final.css')}}?v=20261201c">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-global-glass-balance.css')}}?v=20261201d">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
 <header class="topbar hdvia-reference-header">
-  <a class="brand hdvia-reference-brand" href="/">
-    <img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA">
-    <span class="hdvia-brand-version">Beta 1.9 Việt Nam</span>
-  </a>
+  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"><span class="hdvia-brand-version">Beta 1.9 Việt Nam</span></a>
   <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
     <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><span>Trang chủ</span></a>
     <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.2 5-5 2.2 2.2-5z"/></svg></span><span>Khám phá</span></a>
@@ -43,64 +41,28 @@
     <a href="/cong-dong"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11 4.5 7.5 8 4l4 4-4 4zM16 13l3.5 3.5L16 20l-4-4 4-4zM11 8h5M8 16h-1"/></svg></span><span>Đối tác</span></a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
   </nav>
-  {% if user %}
-    <a class="top-login top-login-user" href="/profile"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 21c.7-4.2 2.9-6.3 6.5-6.3s5.8 2.1 6.5 6.3z"/></svg></span><span>{{user['name']}}</span></a>
-  {% else %}
-    <a class="top-login" href="/login"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 21c.7-4.2 2.9-6.3 6.5-6.3s5.8 2.1 6.5 6.3z"/></svg></span><span>Đăng nhập</span></a>
-  {% endif %}
+  {% if user %}<a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập</span></a>{% endif %}
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
-  <details class="mobile-menu">
-    <summary aria-label="Mở menu">☰</summary>
-    <div class="mobile-menu-panel">
-      <a href="/">⌂ Trang chủ</a><a href="/destinations">◈ Khám phá</a><a href="/journey">▣ Hành trình</a>
-      <a href="/kinh-nghiem">▤ Kiến thức</a><a href="/cong-dong">♢ Đối tác</a><a href="/profile">♙ Tài khoản</a>
-      {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
-      {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
-    </div>
-  </details>
+  <details class="mobile-menu"><summary aria-label="Mở menu">☰</summary><div class="mobile-menu-panel">
+    <a href="/">⌂ Trang chủ</a><a href="/destinations">◈ Khám phá</a><a href="/journey">▣ Hành trình</a><a href="/kinh-nghiem">▤ Kiến thức</a><a href="/cong-dong">♢ Đối tác</a><a href="/profile">♙ Tài khoản</a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
+    {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
+  </div></details>
 </header>
-{% if request.path.startswith('/kinh-nghiem') %}
-<nav class="mobile-module-nav" aria-label="Điều hướng module">
-  <a href="/">⌂ <span>Trang chủ</span></a>
-  <a href="/journey">✦ <span>Hành Trình AI</span></a>
-  <a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm</span></a>
-  <a href="/profile">👤 <span>Tài khoản</span></a>
-</nav>
-{% endif %}
+{% if request.path.startswith('/kinh-nghiem') %}<nav class="mobile-module-nav" aria-label="Điều hướng module"><a href="/">⌂ <span>Trang chủ</span></a><a href="/journey">✦ <span>Hành Trình AI</span></a><a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm</span></a><a href="/profile">👤 <span>Tài khoản</span></a></nav>{% endif %}
 <div class="workspace">
 <aside class="sidebar">
-  {% if user %}
-  <div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
-  {% else %}
-  <div class="user-card guest"><div class="avatar">H</div><div><b>Chào mừng đến HDVIA</b><small>Đăng nhập để dùng đầy đủ chức năng</small></div></div>
-  {% endif %}
-  <div class="side-section side-context"><span>HỒ SƠ</span>
-    <a class="{% if request.path.startswith('/profile') %}active{% endif %}" href="/profile">👤 <b>Tài khoản</b></a>
-    <a class="{% if request.path.startswith('/guide/apply') %}active{% endif %}" href="/guide/apply">🪪 <b>Xác minh HDV</b></a>
-  </div>
-  {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}
-  <div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/doi-tac">🏢 <b>Duyệt đối tác</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/hoc-hoi-cap-nhat">🧠 <b>AI học hỏi & cập nhật</b></a><a href="/admin/connect">🔌 <b>Kết nối bên ngoài</b></a>{% if user.role == "SUPER_ADMIN" %}<a href="/admin/api-keys">🔑 <b>API Keys</b></a>{% endif %}<a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>
-  {% endif %}
+  {% if user %}<div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
+  {% else %}<div class="user-card guest"><div class="avatar">H</div><div><b>Chào mừng đến HDVIA</b><small>Đăng nhập để dùng đầy đủ chức năng</small></div></div>{% endif %}
+  <div class="side-section side-context"><span>HỒ SƠ</span><a class="{% if request.path.startswith('/profile') %}active{% endif %}" href="/profile">👤 <b>Tài khoản</b></a><a class="{% if request.path.startswith('/guide/apply') %}active{% endif %}" href="/guide/apply">🪪 <b>Xác minh HDV</b></a></div>
+  {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/doi-tac">🏢 <b>Duyệt đối tác</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/hoc-hoi-cap-nhat">🧠 <b>AI học hỏi & cập nhật</b></a><a href="/admin/connect">🔌 <b>Kết nối bên ngoài</b></a>{% if user.role == "SUPER_ADMIN" %}<a href="/admin/api-keys">🔑 <b>API Keys</b></a>{% endif %}<a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a></div>{% endif %}
   <div class="side-footer">HDVIA © 2026<br><small>Bản thử nghiệm {{version}}</small></div>
 </aside>
 <main class="page">
 {% with messages=get_flashed_messages() %}{% if messages %}<div class="flash">{% for m in messages %}<div>{{m}}</div>{% endfor %}</div>{% endif %}{% endwith %}
 {% block content %}{% endblock %}
-</main>
-</div>
-</div>
+</main></div></div>
 <footer class="site-footer">HDVIA © 2026 · Bản thử nghiệm {{version}} · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/data-deletion">Xóa dữ liệu</a> · <a href="#">Hỗ trợ</a></footer>
-<script>
-(function(){
- const body=document.body;
- if(!body || body.dataset.hdviaLocationBackground!=='enabled') return;
- const apply=(d)=>{ if(!d || !d.ok) return; body.dataset.destinationSlug=d.slug||''; body.classList.add('location-background-ready'); const label=document.querySelector('[data-location-label]'); if(label) label.textContent=d.destination||'Điểm đến gần bạn'; };
- if(!navigator.geolocation) return;
- navigator.geolocation.getCurrentPosition(async pos=>{
-   try{const r=await fetch(`/api/v1/location-context?lat=${encodeURIComponent(pos.coords.latitude)}&lon=${encodeURIComponent(pos.coords.longitude)}`,{headers:{'Accept':'application/json'}});if(r.ok)apply(await r.json());}catch(_e){}
- },()=>{}, {enableHighAccuracy:false,maximumAge:3600000,timeout:5000});
-})();
-</script>
-{% block scripts %}{% endblock %}
-<script src="{{url_for('static',filename='icons.js')}}" defer></script>
+<script>(function(){const body=document.body;if(!body||body.dataset.hdviaLocationBackground!=='enabled')return;const apply=d=>{if(!d||!d.ok)return;body.dataset.destinationSlug=d.slug||'';body.classList.add('location-background-ready');const label=document.querySelector('[data-location-label]');if(label)label.textContent=d.destination||'Điểm đến gần bạn';};if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(async pos=>{try{const r=await fetch('/api/v1/location-context?lat='+encodeURIComponent(pos.coords.latitude)+'&lon='+encodeURIComponent(pos.coords.longitude),{headers:{Accept:'application/json'}});if(r.ok)apply(await r.json());}catch(_e){}},()=>{}, {enableHighAccuracy:false,maximumAge:3600000,timeout:5000});})();</script>
+{% block scripts %}{% endblock %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>
