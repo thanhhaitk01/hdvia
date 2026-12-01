@@ -2,6 +2,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 
+
 def test_journey_template_has_valid_title_block_and_csrf_fallback():
     t=(ROOT/"templates/journey.html").read_text(encoding="utf-8")
     assert "{% block title %}Hành Trình AI – HDVIA{% endblock %}" in t
@@ -9,14 +10,17 @@ def test_journey_template_has_valid_title_block_and_csrf_fallback():
     app=(ROOT/"app.py").read_text(encoding="utf-8")
     assert "name='csrf_token' value='{{ csrf_token() }}'" in app
 
+
 def test_admin_guide_has_csrf():
     t=(ROOT/"templates/admin_guide.html").read_text(encoding="utf-8")
     assert 'name="csrf_token"' in t
+
 
 def test_openapi_catalog_points_to_implemented_journey_api():
     t=(ROOT/"open_api.py").read_text(encoding="utf-8")
     assert '"/api/v1/journey/analyze":"POST"' in t
     assert '"/api/v1/openapi/journey/analyze":"POST"' not in t
+
 
 def test_experience_memory_closes_outcome_to_retrieval(tmp_path, monkeypatch):
     import hdv_experience_memory as m
@@ -29,12 +33,14 @@ def test_experience_memory_closes_outcome_to_retrieval(tmp_path, monkeypatch):
         guest_profile={"elderly":True}, operational={"crowd_level":"HIGH"})
     assert rows and rows[0]["lesson"].startswith("Mưa cao")
 
+
 def test_final_quality_gate_blocks_severe_risk_without_safety_first():
     from self_evaluation_engine import SelfEvaluationEngine
     r=SelfEvaluationEngine().final_quality_gate(result={"evidence":{"sources":["a"]}},
         decision={"action":"VERIFY"}, planning={"risks":["SEVERE_STORM"]})
     assert r["passed"] is False
     assert r["final_action"]=="SAFETY_FIRST"
+
 
 def test_agent_has_decision_tools():
     from agent import ToolRegistry, HDVIAAgent
@@ -46,3 +52,85 @@ def test_agent_has_decision_tools():
     reg.register("knowledge.summary", lambda journey=None: {"count":1})
     result=HDVIAAgent(reg).inspect_tour(user={"role":"GUIDE"},journey={},data_context={})
     assert set(["risk.summary","route.plan_b","knowledge.summary"]).issubset(set(result["trace"]))
+
+
+def test_travel_brain_executes_final_safety_decision_and_concrete_plan_b():
+    from travel_intelligence_brain import build_travel_brain
+
+    result=build_travel_brain(
+        "Điểm ngoài trời",
+        query="phân tích hành trình nếu mưa",
+        weather=[
+            {"rain":85,"wind_kmh":35,"tmax":34,"weather_code":95},
+        ],
+        profile={
+            "confidence":"VERIFIED",
+            "sources":["source-a","source-b"],
+            "operational":{
+                "time_remaining_minutes":180,
+                "travel_minutes":10,
+                "visit_minutes":40,
+                "buffer_minutes":10,
+                "current_name":"Điểm ngoài trời",
+                "alternatives":[
+                    {"name":"Điểm ngoài trời","travel_minutes":5,"visit_minutes":40,"priority":3,
+                     "indoor":False,"rain_probability":85},
+                    {"name":"Bảo tàng Huế","travel_minutes":15,"visit_minutes":45,"priority":2,
+                     "indoor":True,"rain_probability":20},
+                ],
+            },
+        },
+    )
+    assert result["intelligence_core"]["decision"]["action"]=="SAFETY_FIRST"
+    assert result["intelligence_core"]["self_evaluation"]["final_gate"]["passed"] is True
+    selected=result["route_time_decision"]["plan_b_selection"]["alternative"]
+    assert selected["name"]=="Bảo tàng Huế"
+
+
+def test_hdvia21_fusion_consumes_real_enrichment():
+    from hdvia2_intelligence import build_hdvia2_intelligence
+
+    result=build_hdvia2_intelligence(ROOT).analyze({
+        "itinerary":[{"name":"Đà Nẵng"},{"name":"Hội An"},{"name":"Huế"}],
+        "enrichment_results":{
+            "weather":{"Đà Nẵng":{"rain_probability":20}},
+            "route":{"total_minutes":180},
+            "knowledge":[{"claim":"Huế có giá trị lịch sử"}],
+            "media":[{"name":"Huế","url":"https://example.invalid/hue.jpg"}],
+        },
+    })
+    assert result["ok"] is True
+    assert result["answer"]["itinerary_points"]==["Đà Nẵng","Hội An","Huế"]
+    assert result["answer"]["enrichment"]["weather"]
+    assert result["answer"]["enrichment"]["route"]
+    assert result["answer"]["enrichment"]["knowledge"]
+    assert result["answer"]["enrichment"]["media"]
+    assert result["next_actions"]==[]
+
+
+def test_verified_knowledge_sync_materializes_all_downstream_targets(tmp_path):
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+
+    event_bus=KnowledgeEventBus(tmp_path)
+    event_bus.publish(
+        "KNOWLEDGE_VERIFIED",
+        {
+            "knowledge_id":"k:test-p0-5",
+            "entity":"Huế",
+            "domain":"history",
+            "value":"Huế là một trung tâm lịch sử và văn hóa của Việt Nam.",
+            "status":"VERIFIED",
+            "confidence":0.92,
+            "sources":["source-a","source-b"],
+        },
+    )
+    result=KnowledgeSyncEngine(tmp_path).sync()
+    assert result["propagated"]==1
+    for target in ("knowledge_graph","rag","journey","media","conversation"):
+        path=tmp_path/"data"/"warehouse"/"downstream_indexes"/(target+"_knowledge.jsonl")
+        assert path.exists()
+        assert "k:test-p0-5" in path.read_text(encoding="utf-8")
+    receipt=tmp_path/"data"/"warehouse"/"downstream_propagation_receipts.jsonl"
+    assert receipt.exists()
+    assert '"status": "PROPAGATED"' in receipt.read_text(encoding="utf-8")
