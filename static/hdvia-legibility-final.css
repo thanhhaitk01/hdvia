@@ -1,0 +1,178 @@
+/* HDVIA — FINAL LEGIBILITY PASS
+   Typography, contrast and translucency tuned for the approved PC/mobile backgrounds.
+   Loaded last so these values win without changing page structure.
+*/
+:root{
+  --hdvia-text:#f4fbff;
+  --hdvia-muted:#c9e0ea;
+  --hdvia-cyan:#20d9f5;
+  --hdvia-cyan-soft:#9cecf8;
+  --hdvia-panel:rgba(3,31,49,.64);
+  --hdvia-panel-strong:rgba(3,28,45,.76);
+  --hdvia-panel-border:rgba(47,214,244,.62);
+}
+
+html,body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* Admin dashboard: bright text + translucent navy glass over the new background. */
+.admin-mobile-shell{
+  color:var(--hdvia-text);
+}
+.admin-mobile-top .eyebrow{
+  color:var(--hdvia-cyan-soft)!important;
+  font-weight:800;
+  letter-spacing:.14em;
+}
+.admin-mobile-top h1{
+  color:#fff!important;
+  font-weight:850;
+  letter-spacing:-.025em;
+}
+.admin-mobile-top p{
+  color:var(--hdvia-muted)!important;
+  font-size:15px;
+}
+
+.admin-online{
+  color:#bff8e6!important;
+  background:rgba(0,72,62,.55)!important;
+  border:1px solid rgba(76,241,193,.5)!important;
+}
+
+/* Priority / statistics / action panels intentionally remain transparent enough
+   to reveal the approved artwork underneath. */
+.admin-priority,
+.admin-stat-grid-mobile a,
+.admin-action-grid a,
+.admin-system-grid div{
+  background:var(--hdvia-panel)!important;
+  border:1px solid var(--hdvia-panel-border)!important;
+  box-shadow:0 10px 30px rgba(0,18,30,.14);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+
+.priority-head b,
+.admin-section-head b{
+  color:#fff!important;
+  font-weight:850;
+  font-size:18px;
+}
+.priority-head small,
+.admin-section-head small{
+  color:var(--hdvia-muted)!important;
+  font-size:12px;
+}
+.priority-head a{
+  color:var(--hdvia-cyan)!important;
+  font-weight:850;
+}
+
+.priority-grid a span,
+.admin-stat-grid-mobile a span,
+.admin-stat-grid-mobile a small,
+.admin-action-grid a small,
+.admin-system-grid span{
+  color:#d9edf4!important;
+}
+.priority-grid a span{
+  font-size:13px;
+  font-weight:600;
+}
+.priority-grid strong,
+.admin-stat-grid-mobile strong{
+  color:var(--hdvia-cyan)!important;
+  font-weight:900;
+  text-shadow:0 1px 10px rgba(32,217,245,.16);
+}
+
+.admin-stat-grid-mobile a span{
+  font-size:13px;
+  font-weight:700;
+}
+.admin-stat-grid-mobile strong{
+  font-size:34px;
+}
+.admin-stat-grid-mobile a small{
+  font-size:11px;
+}
+
+.admin-action-grid a{
+  color:#fff!important;
+}
+.admin-action-grid a span{
+  font-size:25px;
+}
+.admin-action-grid a b{
+  color:#fff!important;
+  font-size:14px;
+  font-weight:800;
+}
+.admin-action-grid a small{
+  font-size:10px;
+  line-height:1.4;
+}
+
+.admin-system-grid b{
+  color:#fff!important;
+  font-size:11px;
+  font-weight:800;
+}
+
+.admin-danger-zone .admin-section-head b{
+  color:#fff!important;
+}
+
+/* Mobile bottom navigation: readable against the image, without becoming opaque. */
+@media(max-width:800px){
+  .admin-bottom-nav{
+    background:rgba(1,21,34,.90)!important;
+    border-top:1px solid rgba(32,217,245,.28);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .admin-bottom-nav a{
+    color:#b8ced7!important;
+  }
+  .admin-bottom-nav a span{
+    color:#b8ced7!important;
+    font-weight:700;
+  }
+  .admin-bottom-nav a.active{
+    color:var(--hdvia-cyan)!important;
+    background:rgba(10,94,119,.42)!important;
+    border-radius:15px;
+  }
+  .admin-bottom-nav a.active span{
+    color:var(--hdvia-cyan)!important;
+  }
+
+  /* Prevent oversized text from colliding with the artwork. */
+  .admin-mobile-top h1{
+    font-size:clamp(30px,8vw,38px)!important;
+  }
+  .admin-mobile-top p{
+    font-size:14px!important;
+  }
+}
+
+/* Account/auth surfaces: keep the background visible while preserving the
+   light-card visual language already used by these screens. */
+.auth-card,
+.profile-card{
+  background:rgba(248,253,255,.82)!important;
+  border:1px solid rgba(32,190,231,.55)!important;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+.auth-card h1,.auth-card h2,.profile-card h1,.profile-card h2{
+  color:#07385d!important;
+  font-weight:850;
+}
+.auth-card p,.profile-card p{
+  color:#4f6f82!important;
+}
