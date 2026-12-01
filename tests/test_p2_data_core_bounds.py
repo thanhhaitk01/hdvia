@@ -46,3 +46,40 @@ def test_data_core_context_declares_bounded_response_contract():
     assert '"bounded":True' in src
     assert '"max_records_per_domain":500' in src
     assert 'ORDER BY id LIMIT 500' in src
+
+
+def test_data_warehouse_skips_corrupt_payload_instead_of_500(monkeypatch):
+    class FakeCursor:
+        def fetchall(self):
+            return [{"payload_json": '{"name":"Hue"}'}, {"payload_json": "{broken-json"}]
+    class FakeConnection:
+        def execute(self, sql, params):
+            return FakeCursor()
+        def close(self):
+            pass
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app, "db", lambda: FakeConnection())
+    client = hdvia_app.app.test_client()
+    response = client.get("/api/v1/data-warehouse/destinations")
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["count"] == 1
+    assert body["malformed_skipped"] == 1
+
+
+def test_data_core_skips_corrupt_payload_instead_of_500(monkeypatch):
+    class FakeCursor:
+        def fetchall(self):
+            return [{"payload_json": '{"id":"journey-1"}'}, {"payload_json": "not-json"}]
+    class FakeConnection:
+        def execute(self, sql, params):
+            return FakeCursor()
+        def close(self):
+            pass
+    hdvia_app._runtime_initialized = True
+    monkeypatch.setattr(hdvia_app, "db", lambda: FakeConnection())
+    monkeypatch.setattr(hdvia_app, "resolve_context", lambda records, journey_id=None, destination_id=None: {"journeys": [{"id": journey_id}] if journey_id else [], "destinations": [], "stops": [], "knowledge": [], "media": [], "experiences": [], "guides": [], "relations": []})
+    client = hdvia_app.app.test_client()
+    response = client.get("/api/v1/data-core/context/journey-1")
+    assert response.status_code == 200
+    assert response.get_json()["malformed_skipped"] == 1
