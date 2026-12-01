@@ -30,6 +30,8 @@ jobs:
         run: pytest -q tests/test_p0_intelligence.py
       - name: P1 regression tests
         run: pytest -q tests/test_p1_intelligence.py
+      - name: P2 API hardening regression tests
+        run: pytest -q tests/test_p2_api_hardening.py tests/test_p2_external_world_auth.py tests/test_p2_data_core_bounds.py
 
       - name: 2.1 intelligence smoke
         run: |
