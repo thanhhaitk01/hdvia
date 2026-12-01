@@ -739,6 +739,7 @@ class JourneyIntelligenceEngine:
                 if p["name"] not in seen:
                     places.append(p); seen.add(p["name"])
         weather={}; weather_provider_status={}; risk_map={}; risks=[]
+        geocode_provider_status={}
         route_provider_status={}
         # Weather is an external call. Run independent locations concurrently so a multi-stop
         # itinerary does not exceed a serverless request timeout merely because calls are serial.
@@ -771,6 +772,21 @@ class JourneyIntelligenceEngine:
         route=[]
         journey_minutes=0
         for d in days:
+            # Record coordinate readiness separately from route/weather so a geocoding
+            # failure is visible without inventing coordinates or requesting an invalid route.
+            for p in d.get("places", []):
+                if p.get("lat") is not None and p.get("lon") is not None:
+                    geocode_provider_status.setdefault(p["name"], {
+                        "state": "RESOLVED",
+                        "provider": p.get("source") or "hdvia-place-resolution",
+                        "error": None,
+                    })
+                else:
+                    geocode_provider_status.setdefault(p["name"], {
+                        "state": "ERROR",
+                        "provider": "geocoding",
+                        "error": "Không xác định được tọa độ.",
+                    })
             route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in d.get("places", []))
             dist=(sum(haversine_km(d["places"][i],d["places"][i+1])
                      for i in range(len(d["places"])-1)) if route_ready else (0 if len(d.get("places",[]))<=1 else None))
@@ -893,6 +909,11 @@ class JourneyIntelligenceEngine:
             decision_trace.append({"decision":item.get("action"),"reason":item.get("reason"),"evidence":item.get("evidence"),"source":"deterministic_journey_engine"})
         states=[str(v).upper() for v in weather_provider_status.values() if v]
         states += [str(v.get("state") or "").upper() for v in route_provider_status.values()]
+        # Geocoding ERROR is a real external-data degradation, but RESOLVED is
+        # intentionally not mapped to LIVE because coordinate sources can be cached
+        # or learned locally. This keeps the aggregate state honest.
+        if any(v.get("state") == "ERROR" for v in geocode_provider_status.values()):
+            states.append("ERROR")
         states=[s for s in states if s in {"LIVE","CACHE","ERROR","MIXED_DEGRADED"}]
         external_data_state=("ERROR" if states and all(s=="ERROR" for s in states)
                               else ("MIXED_DEGRADED" if "ERROR" in states
@@ -921,5 +942,6 @@ class JourneyIntelligenceEngine:
                 "calendar_weather":calendar_weather,"explainability":explainability,
                 "external_data_state":external_data_state,
                 "weather_provider_status":weather_provider_status,
+                "geocode_provider_status":geocode_provider_status,
                 "route_provider_status":route_provider_status,
                 "tour_intelligence":tour_intelligence,"pre_tour_brief":pre_tour_brief,"tour_quality":tour_quality}
