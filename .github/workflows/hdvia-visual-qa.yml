@@ -19,6 +19,80 @@ jobs:
           python-version: "3.12"
 
       - name: Install Python dependencies
-        uses: actions/setup-python@v5
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright
+        run: npx playwright@1.57.0 install --with-deps chromium
+
+      - name: Start HDVIA
+        env:
+          HDVIA_SECRET_KEY: qa-secret-key
+          FLASK_DEBUG: "0"
+          PORT: "8000"
+        run: |
+          nohup python app.py > /tmp/hdvia.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/ >/dev/null
+
+      - name: Run API contract smoke QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-contract.mjs
+
+      - name: Run API platform + AI contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-platform-contract.mjs
+
+      - name: Run Journey external data contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/journey-external-contract.mjs
+
+      - name: Run Journey intelligence wiring contract QA
+        run: node qa/journey-intelligence-contract.mjs
+
+      - name: Run provider freshness + Journey resilience QA
+        run: python qa/provider-state-contract.py
+
+      - name: Run Journey route + weather degradation tests
+        run: pytest -q tests/test_open_api_adapters_1144.py
+
+      - name: Run full PC + mobile visual QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/visual-qa.mjs
+
+      - name: Publish QA gate summary
+        if: always()
+        run: |
+          if [ -f qa-results/report.json ]; then
+            python - <<'PY'
+import json
+from pathlib import Path
+p=Path('qa-results/report.json')
+r=json.loads(p.read_text())
+print('HDVIA QA GATE')
+print('routes=',r.get('routesDiscovered',0))
+print('failures=',len(r.get('failures',[])))
+print('console_errors=',len(r.get('consoleErrors',[])))
+print('network_errors=',len(r.get('networkErrors',[])))
+print('contrast_warnings=',len(r.get('contrastWarnings',[])))
+PY
+          else
+            echo 'QA report missing'
+            exit 1
+          fi
+
+      - name: Upload QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          python-version: "3.12"
+          name: hdvia-visual-qa
+          path: |
+            qa-results/
+            /tmp/hdvia.log
+          if-no-files-found: ignore
