@@ -33,6 +33,22 @@ jobs:
             source_research_engine.py \
             internet_acquisition_pipeline.py
 
+      - name: Smoke-test autonomous learning imports
+        run: |
+          python - <<'PY'
+          import importlib
+          modules = [
+              "coordinate_acquisition", "open_data_agent", "media_acquisition",
+              "scripts_smart_knowledge_sync", "continuous_knowledge_media_engine",
+              "continuous_learning_worker", "autonomous_learning_loop",
+              "self_qa_engine", "intelligence_orchestrator",
+              "source_research_engine", "internet_acquisition_pipeline",
+          ]
+          for name in modules:
+              importlib.import_module(name)
+              print("IMPORT_OK", name)
+          PY
+
       - name: Refresh canonical coordinates and place geolocation
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
