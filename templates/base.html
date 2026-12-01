@@ -17,7 +17,7 @@
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
-<body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="enabled">
+<body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
 <header class="topbar">
   <a class="brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
