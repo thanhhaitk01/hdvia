@@ -78,7 +78,7 @@ def optimize_stop_order(
         "order": [s["name"] for s in best],
         "total_minutes": round(total, 1),
         "available_minutes": available_minutes,
-        "within_time": available_minutes is None or total <= float(available_minutes),
+        "within_time": (status != "ROUTE_DATA_INCOMPLETE") and (available_minutes is None or total <= float(available_minutes)),
         "score": round(quality, 3),
         "algorithm": algorithm,
     }
