@@ -1592,3 +1592,21 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
  .hdvia-path-card .hdvia-path-title{font-size:13px!important}
  .hdvia-da-nang-scene{height:180px!important}
 }
+
+/* HDVIA REFERENCE CORRECTION — use real artwork URLs; never point to absent local SVGs */
+.hdvia-reference-header .nav-ico svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hdvia-reference-header .top-login .nav-ico svg{width:21px;height:21px}
+.hdvia-home-final{background-color:#087fca!important;background-image:
+linear-gradient(180deg,rgba(0,24,55,.04),rgba(0,74,143,.03) 50%,rgba(0,35,75,.14)),
+url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=2400")!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
+.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90")!important}
+.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90")!important}
+.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90")!important}
+.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90")!important}
+.hdvia-path-image{display:block!important}
+.hdvia-da-nang-scene{background-image:
+linear-gradient(180deg,rgba(0,33,67,.04),rgba(0,23,49,.08)),
+url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Dragon_Bridge_Da_Nang.jpg?width=2400")!important;background-position:center!important;background-size:cover!important}
+.home-body .brand{position:relative!important}
+.home-body .brand:after{display:none!important}
+.hdvia-reference-brand .hdvia-brand-version{display:inline-block!important}
