@@ -1398,95 +1398,33 @@ body.home-body .hdvia-master-home .hdvia-landing-copy h1 span{
   font-size:clamp(34px,4vw,49px)!important;
   margin-top:10px!important;
 }
-body.home-body .hdvia-master-home .hdvia-home-tagline{
-  font-size:clamp(17px,2vw,22px)!important;
-  margin:22px 0 28px!important;
-}
-body.home-body .hdvia-master-home .hdvia-home-search{
-  width:min(900px,100%)!important;
-  background:rgba(255,255,255,.92)!important;
-  border:2px solid #65efff!important;
-}
-body.home-body .hdvia-master-home .hdvia-four-paths{
-  width:min(1120px,calc(100% - 48px))!important;
-  margin:-118px auto 28px!important;
-  gap:18px!important;
-}
-body.home-body .hdvia-master-home .hdvia-path-card{
-  min-height:230px!important;
-  border:2px solid #35e7ff!important;
-  border-radius:24px!important;
-  background:rgba(4,106,181,.45)!important;
-  box-shadow:0 12px 38px rgba(0,66,126,.28),0 0 24px rgba(26,220,249,.10)!important;
-}
-body.home-body .hdvia-master-home .hdvia-path-card:before{
-  background:linear-gradient(180deg,rgba(0,36,69,.03),rgba(0,38,72,.06) 45%,rgba(0,29,58,.42) 100%)!important;
-}
-body.home-body .hdvia-master-home .hdvia-path-icon{
-  width:62px!important;height:62px!important;
-  display:grid!important;place-items:center!important;
-  margin-bottom:8px!important;
-  filter:drop-shadow(0 5px 10px rgba(0,35,75,.25))!important;
-}
-body.home-body .hdvia-master-home .hdvia-path-icon svg{
-  width:58px!important;height:58px!important;
-}
-body.home-body .hdvia-master-home .hdvia-path-title{
-  font-size:19px!important;
-  line-height:1.15!important;
-  margin-bottom:2px!important;
-}
-body.home-body .hdvia-da-nang-scene{
-  height:360px;
-  margin-top:0;
-  background:
-    linear-gradient(180deg,rgba(0,43,82,.02),rgba(0,36,75,.20)),
-    url('https://upload.wikimedia.org/wikipedia/commons/2/27/Da_Nang_Dragon_Bridge_%28II%29.jpg') center/cover no-repeat;
-  border-top:0;
-  position:relative;
-}
-body.home-body .hdvia-da-nang-scene:after{
-  content:"";
-  position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(0,56,105,.05),rgba(0,24,58,.20));
-}
-body.home-body .site-footer{
-  background:rgba(3,47,88,.88)!important;
-}
+/* HDVIA FINAL REFERENCE LOCK — visual only; routes/data/permissions unchanged */
+.topbar{min-height:74px!important;padding:8px 30px!important;background:rgba(4,83,145,.88)!important;border-bottom:2px solid rgba(41,224,249,.9)!important;box-shadow:0 5px 28px rgba(0,105,180,.22)!important;backdrop-filter:blur(18px)!important}
+.brand{min-width:220px!important;width:220px!important;position:relative}.brand img{width:154px!important;height:54px!important;object-fit:contain!important}
+.home-body .brand:after{content:"Beta 1.9 Việt Nam";position:absolute;left:30px;bottom:-2px;color:#20e1f5;font-size:10px;font-weight:900;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.topnav{display:flex!important;align-items:center;justify-content:center;gap:5px!important}.topnav a{display:inline-flex!important;align-items:center;gap:7px;padding:9px 13px!important;border:1px solid transparent!important;border-radius:999px!important;color:#f5fdff!important;font-size:12px!important;font-weight:800!important;background:transparent!important}.topnav a.active,.topnav a:hover{background:rgba(18,205,245,.28)!important;border-color:rgba(83,235,255,.86)!important;box-shadow:0 0 22px rgba(31,224,250,.22)!important}.top-login{display:flex!important;align-items:center;gap:8px;padding:10px 22px!important;border:2px solid #53e9ff!important;border-radius:999px!important;background:rgba(3,49,86,.45)!important;color:#fff!important;font-weight:900!important}
+body{background:linear-gradient(180deg,rgba(235,249,255,.08),rgba(219,244,255,.58) 72%,rgba(227,248,255,.82)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90") center top/cover fixed no-repeat!important;color:#07345d!important}
+.page{background:transparent!important}.site-footer{background:rgba(4,62,108,.86)!important;color:#effcff!important;border-top:1px solid rgba(51,222,248,.72)!important}.site-footer a{color:#fff!important}
 
-/* All pages: same bright blue scenic language, no dark dashboard shell. */
-body:not(.home-body){
-  background:
-    linear-gradient(180deg,rgba(229,248,255,.10),rgba(203,239,255,.18)),
-    url('https://xa6zemg4r8.cloudimg.io/_images_/g/halong-bay-cruise-heritage-bin-hBJVlX5UfAIHFcPdoWuR.jpg') center top/cover fixed no-repeat!important;
-}
-body:not(.home-body) .topbar{
-  background:rgba(3,76,132,.88)!important;
-  border-bottom:2px solid #27e4ff!important;
-}
-body:not(.home-body) .page{
-  min-height:calc(100vh - 76px)!important;
-}
-body:not(.home-body) .page-hero,
-body:not(.home-body) .knowledge-hero,
-body:not(.home-body) .dest-hero{
-  background:
-    linear-gradient(90deg,rgba(2,66,120,.55),rgba(9,147,211,.22)),
-    url('https://xa6zemg4r8.cloudimg.io/_images_/g/halong-bay-cruise-heritage-bin-hBJVlX5UfAIHFcPdoWuR.jpg') center/cover!important;
-}
-@media(max-width:900px){
-  body.home-body .hdvia-master-home .hdvia-landing-hero{min-height:650px!important;padding-bottom:165px!important}
-  body.home-body .hdvia-master-home .hdvia-four-paths{margin-top:-92px!important}
-  body.home-body .hdvia-master-home .hdvia-path-card{min-height:205px!important}
-  body.home-body .hdvia-da-nang-scene{height:300px}
-}
-@media(max-width:560px){
-  body.home-body .hdvia-master-home .hdvia-landing-hero{min-height:590px!important;padding:34px 12px 135px!important}
-  body.home-body .hdvia-master-home .hdvia-landing-copy{margin-top:20px!important}
-  body.home-body .hdvia-master-home .hdvia-four-paths{margin-top:-74px!important}
-  body.home-body .hdvia-master-home .hdvia-path-card{min-height:165px!important}
-  body.home-body .hdvia-master-home .hdvia-path-icon{width:46px!important;height:46px!important}
-  body.home-body .hdvia-master-home .hdvia-path-icon svg{width:44px!important;height:44px!important}
-  body.home-body .hdvia-master-home .hdvia-path-title{font-size:13px!important}
-  body.home-body .hdvia-da-nang-scene{height:240px}
-}
+/* HOME reference */
+body.home-body{background:#031d34!important}.home-body .page{padding:0!important;max-width:none!important}.home-body .desktop-brand-title{display:none!important}.home-body .topnav a{display:inline-flex!important}
+.hdvia-home-final{min-height:calc(100vh - 74px)!important;overflow:hidden!important;background:#031d34!important}
+.hdvia-landing-hero{min-height:610px!important;padding:48px 24px 155px!important;align-items:flex-start!important;background:linear-gradient(180deg,rgba(2,22,39,.03),rgba(2,31,58,.08) 46%,rgba(1,25,48,.52)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=2400") center top/cover no-repeat!important}
+.hdvia-landing-overlay{background:radial-gradient(circle at 50% 25%,rgba(21,213,245,.1),transparent 36%),linear-gradient(180deg,rgba(0,27,55,.02),rgba(0,49,94,.06) 50%,rgba(1,26,49,.62) 100%)!important}
+.hdvia-landing-copy{width:min(1080px,100%)!important;margin-top:48px!important}.hdvia-landing-copy .hdvia-beta{padding:7px 17px!important;border:2px solid #28e3f8!important;background:rgba(4,94,149,.3)!important;color:#fff!important;font-size:12px!important}.hdvia-landing-copy h1{margin:17px 0 5px!important;font-size:clamp(54px,7.2vw,88px)!important;line-height:.96!important;color:#fff!important;text-shadow:0 5px 30px rgba(0,28,56,.52)!important}.hdvia-landing-copy h1 span{margin-top:13px!important;color:#18e0f5!important;font-size:.56em!important;line-height:1.04!important}.hdvia-home-tagline{margin:20px auto 27px!important;color:#fff!important;font-size:clamp(15px,1.9vw,21px)!important;font-weight:700!important}
+.hdvia-home-search-final{width:min(900px,100%)!important;height:70px!important;padding:7px 9px 7px 23px!important;border:2px solid rgba(255,255,255,.88)!important;border-radius:999px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 10px 42px rgba(0,66,120,.25),0 0 28px rgba(28,220,247,.28)!important}.hdvia-home-search-final input{height:54px!important;color:#073d69!important;font-size:18px!important;font-weight:700!important}.hdvia-home-search-final input::placeholder{color:#164e75!important;opacity:1!important}.hdvia-search-submit{width:56px!important;height:56px!important;background:linear-gradient(135deg,#19c9ef,#138cf0)!important;color:#fff!important;font-size:27px!important}
+.hdvia-four-paths{width:min(1120px,calc(100% - 56px))!important;margin:-86px auto 38px!important;grid-template-columns:repeat(4,1fr)!important;gap:18px!important;padding-bottom:0!important}
+.hdvia-path-card{min-height:275px!important;padding:22px 16px 0!important;position:relative!important;overflow:hidden!important;justify-content:flex-start!important;border:2px solid rgba(72,230,251,.9)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(12,137,202,.82),rgba(2,67,124,.76))!important;box-shadow:0 12px 38px rgba(0,66,120,.28),inset 0 0 30px rgba(29,222,247,.1)!important}
+.hdvia-path-card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,rgba(1,33,57,0),rgba(1,24,42,.18)),var(--card-image) center/cover no-repeat;z-index:0}.hdvia-path-card:before{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,transparent,rgba(1,31,53,.28));z-index:1}.hdvia-path-card .hdvia-path-icon,.hdvia-path-card .hdvia-path-title{position:relative;z-index:3}.hdvia-path-icon{font-size:49px!important;line-height:1!important;margin:2px 0 12px!important}.hdvia-path-title{font-size:20px!important;line-height:1.12!important;color:#fff!important;text-shadow:0 2px 10px rgba(0,33,60,.55)!important}
+.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=88")}.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=88")}.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=88")}.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=88")}
+.hdvia-da-nang-scene{display:block!important;width:100%!important;height:285px!important;margin-top:6px!important;background:linear-gradient(180deg,rgba(2,30,55,.05),rgba(1,25,47,.18)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Dragon_Bridge_Da_Nang.jpg?width=2400") center/cover no-repeat!important;border-top:1px solid rgba(52,225,249,.55)!important}
+
+/* INNER PAGES */
+.page-hero,.knowledge-hero,.dest-hero{max-width:1200px!important;margin:18px auto 0!important;min-height:280px!important;border-radius:28px!important;padding:52px 42px 36px!important;background:linear-gradient(90deg,rgba(0,68,125,.8),rgba(13,151,213,.36) 62%,rgba(0,74,132,.18)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=1800") center/cover no-repeat!important}.page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:44px!important}.page-hero p,.knowledge-hero p,.dest-hero p{font-size:15px!important;color:#f3fbff!important}
+.knowledge-search,.destination-search{background:rgba(255,255,255,.9)!important;border:2px solid #32d9f4!important}.knowledge-post,.dest-tile,.info-card,.card,.profile-card,.result-card,.journey-input,.auth-card{background:rgba(255,255,255,.84)!important;border:1px solid rgba(35,177,224,.55)!important;color:#07345d!important;box-shadow:0 12px 36px rgba(0,75,132,.14)!important}.knowledge-post h2,.dest-tile b,.info-card h3,.card h2,.card h3,.profile-card h2{color:#07345d!important}.knowledge-post p,.dest-tile small,.info-card p,.card p{color:#527089!important}.chips a{background:rgba(255,255,255,.82)!important;color:#073d67!important}.chips a.active{background:#16cfe9!important;color:#07345d!important}.post-thumb,.dest-photo{background:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=88") center/cover!important}
+.journey-page .ai-assistant-shell{background:rgba(255,255,255,.78)!important;border:1px solid rgba(38,184,229,.58)!important;box-shadow:0 18px 52px rgba(0,82,140,.16)!important}.journey-page .ai-assistant-header{background:linear-gradient(90deg,rgba(0,64,119,.82),rgba(11,149,212,.48)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=1600") center/cover no-repeat!important;border-radius:24px!important}.journey-page .ai-assistant-header h1,.journey-page .ai-assistant-header p{color:#fff!important}.journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{background:rgba(255,255,255,.72)!important;border-color:rgba(38,173,219,.42)!important}.journey-page .ai-live-answer-text,.journey-page .ai-predicted-question{color:#073d67!important}.journey-page .ai-assistant-input textarea{background:rgba(255,255,255,.9)!important;color:#07345d!important}.journey-page .ai-query-hints button{background:rgba(8,151,213,.1)!important;color:#075078!important;border-color:rgba(21,171,220,.38)!important}
+.profile-hero,.admin-hero,.community-hero{background:linear-gradient(90deg,rgba(0,65,120,.8),rgba(10,151,213,.4)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=1600") center/cover no-repeat!important;border-color:rgba(38,210,243,.55)!important;color:#fff!important;border-radius:26px!important}
+
+/* RESPONSIVE */
+@media(max-width:900px){.topbar{padding:8px 16px!important}.brand{min-width:150px!important;width:150px!important}.brand img{width:128px!important}.home-body .topnav{display:none!important}.home-body .mobile-home{display:flex!important}.hdvia-landing-hero{min-height:570px!important;padding:40px 15px 125px!important}.hdvia-landing-copy{margin-top:34px!important}.hdvia-landing-copy h1{font-size:56px!important}.hdvia-four-paths{width:calc(100% - 28px)!important;grid-template-columns:repeat(2,1fr)!important;gap:11px!important;margin-top:-68px!important}.hdvia-path-card{min-height:225px!important}.hdvia-path-title{font-size:16px!important}.hdvia-da-nang-scene{height:220px!important}}
+@media(max-width:560px){.topbar{min-height:68px!important;padding:7px 11px!important}.brand{min-width:120px!important;width:120px!important}.brand img{width:112px!important;height:46px!important}.home-body .top-login{padding:8px 12px!important;font-size:11px!important}.hdvia-landing-hero{min-height:535px!important;padding:32px 11px 110px!important}.hdvia-landing-copy{margin-top:24px!important}.hdvia-landing-copy h1{font-size:42px!important}.hdvia-landing-copy h1 span{font-size:24px!important}.hdvia-home-tagline{font-size:13px!important}.hdvia-home-search-final{height:58px!important;padding:5px 7px 5px 13px!important}.hdvia-home-search-final input{height:46px!important;font-size:11px!important}.hdvia-search-submit{width:46px!important;height:46px!important;font-size:21px!important}.hdvia-four-paths{width:calc(100% - 20px)!important;gap:8px!important;margin-top:-50px!important}.hdvia-path-card{min-height:190px!important;border-radius:18px!important;padding:15px 8px 0!important}.hdvia-path-icon{font-size:36px!important}.hdvia-path-title{font-size:13px!important}.hdvia-da-nang-scene{height:160px!important}.page-hero,.knowledge-hero,.dest-hero{margin:10px 10px 0!important;padding:32px 22px 25px!important;border-radius:22px!important;min-height:220px!important}.page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:31px!important}}
