@@ -134,3 +134,33 @@ def test_verified_knowledge_sync_materializes_all_downstream_targets(tmp_path):
     receipt=tmp_path/"data"/"warehouse"/"downstream_propagation_receipts.jsonl"
     assert receipt.exists()
     assert '"status": "PROPAGATED"' in receipt.read_text(encoding="utf-8")
+
+
+def test_final_quality_gate_recognizes_severe_weather_label():
+    from self_evaluation_engine import SelfEvaluationEngine
+    r=SelfEvaluationEngine().final_quality_gate(
+        result={"evidence":{"sources":["weather-official"]}},
+        decision={"action":"VERIFY"},
+        planning={"risks":["SEVERE_WEATHER"]},
+    )
+    assert r["passed"] is False
+    assert r["final_action"]=="SAFETY_FIRST"
+
+
+def test_route_decision_exposes_bounded_itinerary_ordering():
+    from guide_route_decision import evaluate_route_time
+    result=evaluate_route_time(
+        "HERITAGE_SITE",
+        operational={
+            "time_remaining_minutes":180,
+            "itinerary_stops":[
+                {"name":"A","priority":1,"visit_minutes":20,"travel_to":{"B":50,"C":10}},
+                {"name":"B","priority":1,"visit_minutes":20,"travel_to":{"A":50,"C":50}},
+                {"name":"C","priority":3,"visit_minutes":20,"travel_to":{"A":10,"B":50}},
+            ],
+        },
+    )
+    ordering=result["route_ordering"]
+    assert ordering["status"]=="OPTIMIZED"
+    assert ordering["order"]
+    assert ordering["within_time"] is True
