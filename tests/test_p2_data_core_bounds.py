@@ -19,3 +19,28 @@ def test_data_core_context_queries_are_bounded():
     src = Path(ROOT / "app.py").read_text(encoding="utf-8")
     assert "payload_json LIKE ?" in src
     assert "LIMIT 500" in src
+
+
+def test_data_core_context_returns_404_for_missing_journey():
+    client = hdvia_app.app.test_client()
+    r = client.get("/api/v1/data-core/context/not-found-journey")
+    assert r.status_code == 404
+    body = r.get_json()
+    assert body["ok"] is False
+    assert body["journey_id"] == "not-found-journey"
+
+
+def test_data_core_destination_context_returns_404_for_missing_destination():
+    client = hdvia_app.app.test_client()
+    r = client.get("/api/v1/data-core/context/destination/not-found-destination")
+    assert r.status_code == 404
+    body = r.get_json()
+    assert body["ok"] is False
+    assert body["destination_id"] == "not-found-destination"
+
+
+def test_data_core_context_declares_bounded_response_contract():
+    src = Path(ROOT / "app.py").read_text(encoding="utf-8")
+    assert '"bounded":True' in src
+    assert '"max_records_per_domain":500' in src
+    assert 'ORDER BY id LIMIT 500' in src
