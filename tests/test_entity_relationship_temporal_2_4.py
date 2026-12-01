@@ -36,3 +36,25 @@ def test_journey_24_scoring_is_bounded_and_weather_aware():
     assert 0 <= r["ranked_stops"][0]["journey_score"] <= 1
     assert r["weather_checked"] is True
     assert r["status_checked"] is True
+
+
+def test_journey_external_freshness_state_and_degraded_flag():
+    live = JourneyIntelligence24().plan(
+        "Đà Nẵng","Huế",2,
+        [{"name":"Huế","historical_relevance":1,"route_fit":1,"visitability":1,"weather_score":1,"status_score":1}],
+        weather={"Huế":{"freshness":{"state":"LIVE"}}},
+        status={"freshness":{"state":"LIVE"}},
+    )
+    assert live["external_data_state"] == "LIVE"
+    assert live["degraded"] is False
+
+    degraded = JourneyIntelligence24().plan(
+        "Đà Nẵng","Huế",2,
+        [{"name":"Huế","historical_relevance":1,"route_fit":1,"visitability":1,"weather_score":0.4,"status_score":0.7}],
+        weather={"Huế":{"freshness":{"state":"ERROR"}}},
+        status={"freshness":{"state":"ERROR"}},
+    )
+    assert degraded["external_data_state"] == "ERROR"
+    assert degraded["degraded"] is True
+    assert degraded["ranked_stops"]
+    assert 0 <= degraded["ranked_stops"][0]["journey_score"] <= 1
