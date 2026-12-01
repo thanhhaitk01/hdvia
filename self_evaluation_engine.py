@@ -18,7 +18,7 @@ class SelfEvaluationEngine:
         decision = decision or {}
         planning = planning or {}
         safety = decision.get("action") == "SAFETY_FIRST"
-        severe_risk = any(str(x).upper() in ("SEVERE", "CRITICAL", "SEVERE_STORM")
+        severe_risk = any(str(x).upper().startswith(("SEVERE", "CRITICAL"))
                           for x in (planning.get("risks") or []))
         if severe_risk and not safety:
             return {**base, "passed": False, "safe_to_answer": False,
