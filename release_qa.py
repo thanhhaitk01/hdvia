@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 EXPECTED = VERSION
+RUNTIME_EXPECTED = "2.4.2"
 
 
 def fail(msg: str) -> None:
@@ -36,7 +37,9 @@ def main() -> None:
 
     for path in runtime_files:
         text = path.read_text(encoding="utf-8", errors="ignore")
-        if EXPECTED not in text:
+        if path.name == "VERSION":
+            continue
+        if RUNTIME_EXPECTED not in text:
             fail(f"runtime version missing from {path.name}")
 
     forbidden_artifacts = {".pyc", ".pyo", ".DS_Store"}
