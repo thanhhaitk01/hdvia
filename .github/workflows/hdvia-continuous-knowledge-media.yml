@@ -73,9 +73,6 @@ jobs:
       - name: Run HDVIA 2.0 self-QA on learned records
         run: python self_qa_engine.py
 
-      - name: Run HDVIA 2.0 self-QA on learned records
-        run: python self_qa_engine.py
-
       - name: Refresh 2.0 data manifest
         run: python scripts/refresh_data_manifest.py
 
