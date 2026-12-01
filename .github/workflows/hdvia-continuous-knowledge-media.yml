@@ -18,6 +18,21 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Validate Python syntax before autonomous learning
+        run: |
+          python -m compileall -q \
+            coordinate_acquisition.py \
+            open_data_agent.py \
+            media_acquisition.py \
+            scripts_smart_knowledge_sync.py \
+            continuous_knowledge_media_engine.py \
+            continuous_learning_worker.py \
+            autonomous_learning_loop.py \
+            self_qa_engine.py \
+            intelligence_orchestrator.py \
+            source_research_engine.py \
+            internet_acquisition_pipeline.py
+
       - name: Refresh canonical coordinates and place geolocation
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
