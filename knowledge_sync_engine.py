@@ -31,6 +31,16 @@ class KnowledgeSyncEngine:
             "status": "READY_FOR_DOWNSTREAM_CONSUMPTION",
         }
         out = self.root / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
+        receipt_id = "rcpt:" + str(event.get("event_id") or "")
+        record["receipt_id"] = receipt_id
+        if out.exists():
+            for line in out.read_text(encoding="utf-8").splitlines():
+                try:
+                    existing = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if existing.get("receipt_id") == receipt_id:
+                    return
         with out.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
