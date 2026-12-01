@@ -37,6 +37,11 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8000/ >/dev/null
 
+      - name: Run API contract smoke QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-contract.mjs
+
       - name: Run full PC + mobile visual QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
