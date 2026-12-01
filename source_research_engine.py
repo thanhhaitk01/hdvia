@@ -40,7 +40,21 @@ class SourceResearchEngine:
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
             if result.get("ok"):
                 observations.append(self._observation(source, entity, question, result))
-        execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)\n        return {"ok": execution_ok, "version": VERSION, "entity": entity, "question": question,\n                "domain": domain, "sources": source_results, "skipped_sources": skipped, "connector_capabilities": self.connector_manager.capabilities(), "observations": observations,\n                "observation_count": len(observations), "execution_ok": execution_ok,\n                "source_registry": registry_status()}
+        execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
+        return {
+            "ok": execution_ok,
+            "version": VERSION,
+            "entity": entity,
+            "question": question,
+            "domain": domain,
+            "sources": source_results,
+            "skipped_sources": skipped,
+            "connector_capabilities": self.connector_manager.capabilities(),
+            "observations": observations,
+            "observation_count": len(observations),
+            "execution_ok": execution_ok,
+            "source_registry": registry_status(),
+        }
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
