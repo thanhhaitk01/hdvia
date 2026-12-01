@@ -27,14 +27,18 @@ def optimize_stop_order(
     def travel(a: Dict[str, Any], b: Dict[str, Any]) -> float:
         mapping = a.get("travel_to") or a.get("travel_from") or {}
         value = mapping.get(b.get("name")) if isinstance(mapping, dict) else None
-        return float(value) if isinstance(value, (int, float)) else 0.0
+        # Missing pairwise travel data must not look like zero minutes.
+        return float(value) if isinstance(value, (int, float)) and value >= 0 else float("inf")
 
     def evaluate(order: List[Dict[str, Any]]) -> tuple[float, float]:
         total = 0.0
         quality = 0.0
         for i, stop in enumerate(order):
             if i:
-                total += travel(order[i - 1], stop)
+                leg = travel(order[i - 1], stop)
+                if leg == float("inf"):
+                    return -float("inf"), float("inf")
+                total += leg
             total += float(stop.get("visit_minutes", 0) or 0)
             quality += _score_stop(stop)
         if available_minutes is not None and total > float(available_minutes):
