@@ -175,3 +175,19 @@ def test_route_optimizer_does_not_treat_missing_legs_as_zero():
     ])
     assert result["status"]=="ROUTE_DATA_INCOMPLETE"
     assert result["within_time"] is False
+
+
+def test_experience_memory_identity_ignores_unrelated_operational_fields_and_zero_limit():
+    from hdv_experience_memory import record_experience_outcome, retrieve_experience_lessons
+    base={"crowd_level":"HIGH","time_remaining_minutes":120,"current_name":"A"}
+    a=record_experience_outcome(
+        object_type="ATTRACTION", weather={"max_rain_probability":80},
+        guest_profile={"elderly":True}, operational=base,
+        outcome="Đổi điểm", lesson="Chuẩn bị điểm trong nhà", confidence=.8)
+    b=record_experience_outcome(
+        object_type="ATTRACTION", weather={"max_rain_probability":80},
+        guest_profile={"elderly":True}, operational={**base,"current_name":"B","buffer_minutes":30},
+        outcome="Đổi điểm", lesson="Chuẩn bị điểm trong nhà", confidence=.8)
+    assert a["memory_id"] == b["memory_id"]
+    assert retrieve_experience_lessons(object_type="ATTRACTION", weather={"max_rain_probability":80},
+        guest_profile={"elderly":True}, operational={"crowd_level":"HIGH"}, limit=0) == []
