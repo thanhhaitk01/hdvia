@@ -1,0 +1,67 @@
+/* HDVIA — FINAL BACKGROUND RESTORE v2026-12-01
+   Loaded LAST. Purpose: prevent later visual layers from accidentally clearing
+   the approved PC/Mobile background. No layout or functionality changes.
+*/
+
+html, body {
+  background-color:#06263b !important;
+}
+
+/* PC */
+@media (min-width:801px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-fixed-background.jpg") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:fixed !important;
+  }
+
+  .app-shell,
+  .workspace,
+  .page,
+  .main,
+  .content,
+  .site-main{
+    background-color:transparent !important;
+    background-image:none !important;
+  }
+}
+
+/* Mobile */
+@media (max-width:800px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+
+  .app-shell,
+  .workspace,
+  .page,
+  .main,
+  .content,
+  .site-main,
+  .auth-page,
+  .admin-page,
+  .journey-page,
+  .journey-layout{
+    background-color:transparent !important;
+    background-image:none !important;
+  }
+
+  /* The page-level modules remain glass so the artwork is visible behind them. */
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.60) !important;
+  }
+
+  .journey-page .ai-assistant-shell{
+    background:rgba(3,34,52,.68) !important;
+  }
+
+  .site-footer{
+    background:rgba(2,35,53,.54) !important;
+  }
+}
