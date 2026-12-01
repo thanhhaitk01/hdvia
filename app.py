@@ -43,6 +43,7 @@ from entity_context_engine import EntityContextEngine
 from relationship_intelligence_engine import RelationshipIntelligenceEngine
 from temporal_entity_engine import TemporalEntityEngine
 from journey_intelligence_2_4 import JourneyIntelligence24
+from guide_route_decision import optimize_stop_order
 from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
@@ -1365,6 +1366,26 @@ def _ai_query_analyze(query):
     def _attach_cns(payload):
         if isinstance(payload, dict):
             payload["central_nervous_system"] = cns
+            # HDVIA 2.1 is now a real fusion stage: it consumes the specialist
+            # result already collected by Journey AI and performs entity,
+            # provenance/conflict and self-evaluation over that result.
+            try:
+                itinerary = []
+                for p in payload.get("places") or []:
+                    if isinstance(p, dict):
+                        itinerary.append({"name": p.get("name") or "", "entity_type": p.get("entity_type") or p.get("type")})
+                if itinerary:
+                    payload["hdvia21_fusion"] = hdvia2_intelligence.analyze({
+                        "itinerary": itinerary,
+                        "enrichment_results": {
+                            "weather": payload.get("weather") or {},
+                            "route": payload.get("route") or payload.get("route_summary") or {},
+                            "knowledge": payload.get("knowledge_evidence") or payload.get("evidence") or [],
+                            "media": payload.get("media") or [],
+                        },
+                    })
+            except Exception as exc:
+                payload["hdvia21_fusion"] = {"ok": False, "stage": "FUSION_DEGRADED", "error": type(exc).__name__}
         return payload
     journey_like = any(x in intents for x in ("ITINERARY", "ROUTE", "RISK", "PLAN_B"))
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
@@ -1549,9 +1570,16 @@ def journey():
 @login_required
 @permission_required("journey.analyze")
 def journey_api():
+    """Use the same CNS/specialist/fusion path as the web Journey UI."""
     data=request.get_json(silent=True) or {}
-    result, error = _safe_journey_analyze(data.get("title","Hành trình mới"), data.get("itinerary",""), data.get("start_date"))
-    if error:
+    itinerary=str(data.get("itinerary","")).strip()
+    title=str(data.get("title","Hành trình mới")).strip() or "Hành trình mới"
+    query=itinerary or title
+    result, error = _ai_query_analyze(query)
+    if result is not None:
+        result["title"] = result.get("title") or title
+        result["source_api"] = "journey.analyze"
+    if error or result is None:
         return jsonify({"error":"Không thể phân tích hành trình.","detail":"Dữ liệu hoặc nguồn phân tích tạm thời không khả dụng."}), 422
     try:
         log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY",None,result.get("title",""))
