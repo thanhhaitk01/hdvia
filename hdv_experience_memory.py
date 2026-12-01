@@ -34,7 +34,15 @@ from datetime import datetime, timezone
 MEMORY_FILE = os.path.join(os.path.dirname(__file__), "data", "warehouse", "experience_memory.jsonl")
 
 def _signature(object_type, weather=None, guest_profile=None, operational=None):
-    payload = {"object_type": object_type, "weather": weather or {}, "guest_profile": guest_profile or {}, "operational": operational or {}}
+    # Memory identity is based only on condition fields used for retrieval.
+    # Volatile operational fields must not create duplicate memories.
+    w = weather or {}; g = guest_profile or {}; o = operational or {}
+    payload = {
+        "object_type": object_type,
+        "weather": {k: w.get(k) for k in ("max_temperature_c","max_rain_probability","wind_kmh") if k in w},
+        "guest_profile": {k: g.get(k) for k in ("elderly","children","mobility_limit") if k in g},
+        "operational": {"crowd_level": o.get("crowd_level")} if o.get("crowd_level") is not None else {},
+    }
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
     return "exp:" + hashlib.sha256(raw).hexdigest()[:24]
 
@@ -89,4 +97,7 @@ def retrieve_experience_lessons(*, object_type, weather=None, guest_profile=None
     except FileNotFoundError:
         return []
     rows.sort(key=lambda x:(-x[0],x[1].get("created_at","")))
-    return [dict(row,retrieval_score=round(score,3)) for score,row in rows[:max(1,int(limit))]]
+    requested = int(limit)
+    if requested <= 0:
+        return []
+    return [dict(row,retrieval_score=round(score,3)) for score,row in rows[:requested]]
