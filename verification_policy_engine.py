@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict
 class VerificationPolicyEngine:
-    VERSION="2.4.0"
+    VERSION="2.4.2.3"
     POLICIES={
       "WEATHER": {"min_families":1,"min_confidence":.72,"freshness":"LIVE"},
       "GEOGRAPHY": {"min_families":2,"min_confidence":.78,"freshness":"NORMAL"},
