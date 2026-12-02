@@ -158,8 +158,9 @@ class ConversationIntelligenceEngine:
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
             ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
-            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay")),
             ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
+            ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
+            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay")),
         )
         for intent,markers in rules:
             if intent in intents and any(m in q for m in markers):
@@ -366,7 +367,7 @@ class ConversationIntelligenceEngine:
                     lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút.")
                     confidence="HIGH"; data_status="LIVE"; sources.append("HDVIA Route Intelligence / OSRM")
                 else:
-                    lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; chưa lấy được tuyến đường bộ LIVE nên chưa khẳng định số km đường bộ.")
+                    lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.")
                     confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
                 if rt.get("corridor_candidates"):
                     names=[x.get("name") for x in rt["corridor_candidates"][:5] if x.get("name")]
