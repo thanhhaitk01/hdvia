@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from typing import Any, Dict, List
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 
 def norm(s): return " ".join(re.findall(r"[\wÀ-ỹĐđ]+", str(s or "").lower(), flags=re.UNICODE))
 
