@@ -1,0 +1,26 @@
+"""Regression tests for validation-state-aware adaptive follow-up depth."""
+from adaptive_research_engine import AdaptiveResearchEngine
+
+def test_conflict_generates_only_independent_followup():
+    task={"task_id":"t1","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence={"status":"CONFLICT","evidence":[{"source":"wikipedia"},{"source":"openstreetmap"}],"source_family_names":["wikimedia","osm"]}
+    out=AdaptiveResearchEngine().followups(task,evidence,max_questions=3)
+    assert len(out)==1
+    assert out[0]["research_strategy"]=="INDEPENDENT_SOURCE_REQUIRED"
+    assert out[0]["followup_priority"]==1
+
+def test_candidate_generates_independent_then_detail_followup():
+    task={"task_id":"t2","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence={"status":"CANDIDATE","evidence":[{"source":"wikipedia"}],"source_family_names":["wikimedia"]}
+    out=AdaptiveResearchEngine().followups(task,evidence,max_questions=3)
+    assert len(out)==2
+    assert [x["research_strategy"] for x in out]==["INDEPENDENT_SOURCE_REQUIRED","CLAIM_DETAIL_CHECK"]
+    assert out[0]["excluded_sources"]==["wikipedia"]
+    assert out[0]["excluded_source_families"]==["wikimedia"]
+
+def test_unverified_without_evidence_generates_one_discovery_followup():
+    task={"task_id":"t3","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence={"status":"UNVERIFIED","evidence":[],"source_family_names":[]}
+    out=AdaptiveResearchEngine().followups(task,evidence,max_questions=3)
+    assert len(out)==1
+    assert out[0]["research_strategy"]=="INDEPENDENT_SOURCE_REQUIRED"
