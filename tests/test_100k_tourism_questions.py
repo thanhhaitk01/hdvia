@@ -124,6 +124,7 @@ def test_1m_tourism_questions_route_without_empty_intent():
             "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
             "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
             "DESTINATION": {"DESTINATION", "TOURISM"},
+            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN"},
             "FESTIVAL": {"FESTIVAL", "CULTURE"},
         }
         allowed = expected_aliases.get(expected, {expected})
@@ -229,6 +230,7 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
             "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
             "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
             "DESTINATION": {"DESTINATION", "TOURISM"},
+            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN"},
             "FESTIVAL": {"FESTIVAL", "CULTURE"},
             "ROUTE": {"ROUTE"},
         }
