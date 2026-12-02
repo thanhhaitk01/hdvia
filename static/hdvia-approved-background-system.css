@@ -80,3 +80,58 @@
   backdrop-filter:blur(6px);
   -webkit-backdrop-filter:blur(6px);
 }
+
+
+/* 2026-12-02 FINAL visual normalization: eliminate pale legacy surfaces and preserve
+   one coherent dark-glass hierarchy across PC + Mobile. */
+.page .white,.page .white-bg,.page .light,.page .surface-light,
+.page .bg-white,.page .bg-light,.page .module-light,
+.page [class*="bg-white"],.page [class*="bg-light"]{
+  background:rgba(4,43,67,.50)!important;
+  color:#f7fdff!important;
+  border-color:rgba(43,220,246,.42)!important;
+}
+.page .white h1,.page .white h2,.page .white h3,
+.page .white-bg h1,.page .white-bg h2,.page .white-bg h3,
+.page .light h1,.page .light h2,.page .light h3,
+.page .surface-light h1,.page .surface-light h2,.page .surface-light h3{
+  color:#f7fdff!important;
+}
+.page .white p,.page .white li,.page .white small,
+.page .white-bg p,.page .white-bg li,.page .white-bg small,
+.page .light p,.page .light li,.page .light small,
+.page .surface-light p,.page .surface-light li,.page .surface-light small{
+  color:#c9e4ec!important;
+}
+.page table,.page .table-wrap{
+  background:rgba(3,31,49,.46)!important;
+  color:#f7fdff!important;
+}
+.page th{
+  background:rgba(2,25,42,.72)!important;
+  color:#dff9ff!important;
+}
+.page td{
+  background:rgba(4,43,67,.32)!important;
+  color:#d8edf3!important;
+  border-color:rgba(43,220,246,.22)!important;
+}
+.site-footer{
+  background:rgba(1,22,36,.76)!important;
+  color:#a9cbd5!important;
+  border-top-color:rgba(43,220,246,.24)!important;
+}
+.site-footer a{color:#7fe8f7!important}
+.page a:not(.btn):not(.button){color:#7fe8f7}
+.page .muted,.page .secondary{color:#b7d5df!important}
+.page .error,.page .warning{color:#ffd9a8!important}
+.page .success{color:#a9f5cf!important}
+
+@media(max-width:800px){
+  .page .white,.page .white-bg,.page .light,.page .surface-light,
+  .page .bg-white,.page .bg-light,.page .module-light,
+  .page [class*="bg-white"],.page [class*="bg-light"]{
+    background:rgba(4,43,67,.54)!important;
+  }
+  .page table,.page .table-wrap{background:rgba(3,31,49,.50)!important}
+}
