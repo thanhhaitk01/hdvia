@@ -87,7 +87,18 @@ class AdaptiveResearchEngine:
         else:
             target_count=max_questions
         target_count=max(1, min(int(max_questions), target_count))
-        original_question = str(task.get("question") or task.get("entity") or "").strip()
+        original_question = str(
+            task.get("root_question")
+            or task.get("original_question")
+            or task.get("question")
+            or task.get("entity")
+            or ""
+        ).strip()
+        # Follow-up tasks may themselves contain the previous contextual suffix.
+        # Keep one stable root question so adaptive rounds do not recursively
+        # append "— có nguồn..." to the same query.
+        if " — " in original_question:
+            original_question = original_question.split(" — ", 1)[0].strip()
         entity = str(task.get("entity") or "").strip()
         for i,q in enumerate(qs[:target_count]):
             if i == 0:
@@ -109,6 +120,7 @@ class AdaptiveResearchEngine:
                 "entity":task.get("entity"),
                 "entity_id":task.get("entity_id"),
                 "parent_task_id":task.get("task_id"),
+                "root_question": original_question,
                 "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
                 "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
                 "followup_priority":1 if i == 0 else 2,
