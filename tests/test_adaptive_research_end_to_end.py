@@ -58,6 +58,7 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
 
     assert result["research_rounds_executed"] == 2
     assert result["executed_tasks"] == 2
+    assert result["followup_execution_cap"] == 3
     assert calls[0]["research_strategy"] if "research_strategy" in calls[0] else True
     second = calls[1]
     assert second["research_strategy"] == "INDEPENDENT_SOURCE_REQUIRED"
