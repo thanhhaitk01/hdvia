@@ -71,7 +71,23 @@ def _configured(source_id: str) -> bool:
 
 def normalize_domain(domain: str) -> str:
     key = str(domain or "GENERAL").strip().upper()
-    return {"GEO":"GEOGRAPHY","POI":"TOURISM","IMAGE":"MEDIA","PHOTOS":"MEDIA","CULINARY":"FOOD"}.get(key, key)
+    aliases = {
+        "GEO":"GEOGRAPHY","POI":"TOURISM","IMAGE":"MEDIA","PHOTOS":"MEDIA","CULINARY":"FOOD",
+        "ĐỊA LÝ":"GEOGRAPHY","ĐƠN VỊ HÀNH CHÍNH":"GEOGRAPHY","LỊCH SỬ":"HISTORY","DI SẢN":"HISTORY",
+        "VĂN HÓA":"CULTURE","TÍN NGƯỠNG":"CULTURE","TÔN GIÁO":"CULTURE","NHÂN VẬT":"HISTORY",
+        "CỘNG ĐỒNG ĐỊA PHƯƠNG":"CULTURE","KIẾN TRÚC":"ARCHITECTURE","KHẢO CỔ":"HISTORY","LÀNG NGHỀ":"CULTURE",
+        "ẨM THỰC":"FOOD","ĐẶC SẢN":"FOOD","CHỢ VÀ MUA SẮM":"TOURISM","QUÀ LƯU NIỆM":"TOURISM",
+        "KHÁCH SẠN":"SERVICE","LƯU TRÚ HOMESTAY":"SERVICE","NHÀ HÀNG":"FOOD","DỊCH VỤ DU LỊCH":"SERVICE",
+        "VẬN CHUYỂN":"ROUTE","GIAO THÔNG":"ROUTE","LỘ TRÌNH":"ROUTE","ĐIỂM TRUNG CHUYỂN":"ROUTE",
+        "SÂN BAY VÀ NHÀ GA":"ROUTE","THỜI TIẾT":"WEATHER","KHÍ HẬU":"WEATHER","MÙA DU LỊCH":"TOURISM",
+        "AN TOÀN":"SAFETY","CẢNH BÁO KHẨN CẤP":"SAFETY","BIỂN VÀ ĐẢO":"TOURISM","NÚI VÀ RỪNG":"TOURISM",
+        "HANG ĐỘNG":"TOURISM","SÔNG HỒ":"TOURISM","SINH THÁI":"TOURISM","ĐỘNG THỰC VẬT":"CULTURE",
+        "BẢO TỒN":"CULTURE","MÔI TRƯỜNG":"SAFETY","DU LỊCH CỘNG ĐỒNG":"TOURISM","DU LỊCH NÔNG THÔN":"TOURISM",
+        "LỄ HỘI":"FESTIVAL","SỰ KIỆN":"CURRENT","GIỜ MỞ CỬA":"CURRENT","VÉ VÀ QUY ĐỊNH THAM QUAN":"CURRENT",
+        "ĐÔNG KHÁCH VÀ XẾP HÀNG":"CURRENT","KHẢ NĂNG TIẾP CẬN":"SERVICE","GIA ĐÌNH":"TOURISM","NGÂN SÁCH":"TOURISM",
+        "DU LỊCH CAO CẤP":"TOURISM","DU LỊCH BỀN VỮNG":"TOURISM",
+    }
+    return aliases.get(key, key)
 
 def list_sources(*, domain: str | None = None, configured_only: bool = False) -> List[Dict[str, Any]]:
     d = normalize_domain(domain) if domain else None
