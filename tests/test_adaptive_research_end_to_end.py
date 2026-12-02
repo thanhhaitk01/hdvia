@@ -34,7 +34,7 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
             "fetch": {
                 "sources": [{"source": "wikipedia"}] if len(calls) == 1 else [{"source": "openstreetmap"}],
                 "observations": [{
-                    "claim_key": "Huế|Huế ở đâu?",
+                    "claim_key": "Huế|Huế ở đâu?|followup-check",
                     "entity": "Huế",
                     "question": task.get("question"),
                     "source": "wikipedia" if len(calls) == 1 else "openstreetmap",
@@ -77,3 +77,7 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
     assert result["verified_claims"] == 1
     assert result["promoted_claims"] == 1
     assert result["collected"][1]["internet_pipeline"]["evidence"]["status"] == "VERIFIED"
+    fused = result["collected"][1]["internet_pipeline"]["evidence"]
+    assert fused["observation_count"] == 2
+    assert fused["source_families"] == 2
+    assert fused["atomic_claim_observations"] == 2
