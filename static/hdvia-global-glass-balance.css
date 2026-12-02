@@ -200,3 +200,23 @@
   color:#f7fdff!important;
   border-color:rgba(43,220,246,.42)!important;
 }
+
+
+/* 2026-12-02 logo readability: keep the HDVIA brand crisp above glass header. */
+.topbar .brand,
+.hdvia-reference-brand{
+  opacity:1!important;
+}
+.topbar .brand img,
+.hdvia-reference-brand img{
+  opacity:1!important;
+  filter:drop-shadow(0 2px 10px rgba(0,0,0,.45)) drop-shadow(0 0 7px rgba(34,220,246,.16))!important;
+  mix-blend-mode:normal!important;
+  visibility:visible!important;
+}
+@media(max-width:800px){
+  .topbar .brand img,
+  .hdvia-reference-brand img{
+    filter:drop-shadow(0 2px 8px rgba(0,0,0,.5)) drop-shadow(0 0 6px rgba(34,220,246,.18))!important;
+  }
+}
