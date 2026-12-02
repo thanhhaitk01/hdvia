@@ -7,7 +7,7 @@ providers remain staged until an adapter and policy are present.
 from __future__ import annotations
 from typing import Any, Dict, List
 
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 CATALOG=[
  {"id":"wikipedia","domains":["HISTORY","CULTURE","TOURISM"],"priority":.92,"mode":"AUTO"},
  {"id":"wikidata","domains":["HISTORY","CULTURE","GEOGRAPHY","TOURISM"],"priority":.96,"mode":"AUTO"},
