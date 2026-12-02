@@ -149,3 +149,28 @@ def test_provider_descriptions_are_not_atomic_conflict_claims():
         {"entities": {"Q1": {"label": "Hue", "id": "Q1", "description": "A historic city"}}},
     )
     assert {c["claim_field"] for c in claims} == {"name", "entity_id"}
+
+
+def test_atomic_fields_do_not_conflict_with_each_other():
+    engine = EvidenceEngine()
+    observations = [
+        {
+            "source": "wikipedia",
+            "claim_key": "Hue|where",
+            "atomic_claims": [
+                {"claim_key": "Hue|where", "claim_field": "name", "claim_value": "Huế", "confidence": 0.9},
+                {"claim_key": "Hue|where", "claim_field": "coordinates", "claim_value": "16.4637,107.5909", "confidence": 0.9},
+            ],
+        },
+        {
+            "source": "openstreetmap",
+            "claim_key": "Hue|where",
+            "atomic_claims": [
+                {"claim_key": "Hue|where", "claim_field": "name", "claim_value": "Hue", "confidence": 0.9},
+                {"claim_key": "Hue|where", "claim_field": "coordinates", "claim_value": "16.4637,107.5909", "confidence": 0.9},
+            ],
+        },
+    ]
+    result = engine.assess(observations, domain="GEOGRAPHY")
+    assert result["conflicts"] == 0
+    assert result["status"] == "VERIFIED"
