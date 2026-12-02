@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 class AdaptiveResearchEngine:
-    VERSION="2.4.0"
+    VERSION="2.4.2.3"
     DOMAIN_QUESTIONS={
       "HISTORY":["mốc thời gian nào xác nhận thông tin này?","có nguồn chính thức hoặc nguồn độc lập xác nhận không?","có tên cũ hoặc tên khác cần đối chiếu không?"],
       "CULTURE":["nguồn gốc và ý nghĩa cụ thể là gì?","thông tin này có thay đổi theo địa phương/thời gian không?","có nguồn địa phương hoặc chính thức xác nhận không?"],
