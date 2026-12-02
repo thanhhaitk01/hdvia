@@ -53,6 +53,28 @@ class AdaptiveResearchEngine:
                 "WIKIPEDIA" if observed_families_lower & {"osm"} else "DEFAULT"
             ),
         }
+        # Select a provider-family target that the current registry can actually
+        # execute. The follow-up question should describe the claim, while this
+        # metadata gives SourceResearchEngine a deterministic routing target.
+        provider_targets = {
+            "GEOGRAPHY": {
+                "OSM": ("openstreetmap", "osm"),
+                "WIKIMEDIA": ("wikipedia", "wikimedia"),
+                "DEFAULT": ("open_meteo_geocoding", "open_meteo"),
+            },
+            "HISTORY": {
+                "WIKIDATA": ("wikidata", "wikimedia"),
+                "DEFAULT": ("wikipedia", "wikimedia"),
+            },
+            "CULTURE": {
+                "OSM": ("openstreetmap", "osm"),
+                "DEFAULT": ("wikipedia", "wikimedia"),
+            },
+            "FOOD": {
+                "WIKIPEDIA": ("wikipedia", "wikimedia"),
+                "DEFAULT": ("wikivoyage", "wikimedia"),
+            },
+        }
         # Depth follows validation state instead of generating three follow-ups blindly.
         if base_reason == "CONFLICT":
             target_count=1
@@ -90,6 +112,14 @@ class AdaptiveResearchEngine:
                 "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
                 "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
                 "followup_priority":1 if i == 0 else 2,
+                "preferred_source": (
+                    provider_targets.get(domain, {}).get(source_hint, (None, None))[0]
+                    if i == 0 else None
+                ),
+                "preferred_source_family": (
+                    provider_targets.get(domain, {}).get(source_hint, (None, None))[1]
+                    if i == 0 else None
+                ),
                 # Keep later follow-ups away from the same evidence families too;
                 # otherwise a detail check can silently re-query the source that already
                 # produced the candidate and add no independent evidence.
