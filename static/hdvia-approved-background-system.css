@@ -1,0 +1,82 @@
+/* HDVIA — APPROVED BACKGROUND SYSTEM v2026-12-02
+   PC + Mobile share one visual language. The selected artwork remains logo-free.
+   Loaded last so page-specific styles cannot replace the global background.
+*/
+
+:root{
+  --hdvia-bg-pc:url("/static/backgrounds/hdvia-fixed-background.jpg");
+  --hdvia-bg-mobile:url("/static/backgrounds/hdvia-mobile-background.jpg");
+}
+
+/* Global PC */
+@media (min-width:801px){
+  html,body{
+    background-color:#06263b !important;
+  }
+  body{
+    background-image:var(--hdvia-bg-pc) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:fixed !important;
+  }
+  .app-shell,.workspace,.page,.main,.content,.site-main{
+    background-image:none !important;
+    background-color:transparent !important;
+  }
+  .location-hero{
+    background-image:linear-gradient(90deg,rgba(3,17,29,.34),rgba(3,17,29,.08) 55%,rgba(3,17,29,.30)),var(--hdvia-bg-pc) !important;
+    background-size:cover !important;
+    background-position:center !important;
+  }
+}
+
+/* Global Mobile */
+@media (max-width:800px){
+  html,body{
+    background-color:#06263b !important;
+  }
+  body{
+    background-image:var(--hdvia-bg-mobile) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+  .app-shell,.workspace,.page,.main,.content,.site-main,
+  .auth-page,.admin-page,.journey-page,.journey-layout{
+    background-image:none !important;
+    background-color:transparent !important;
+  }
+  .home-body .hdvia-home-final{
+    background-image:var(--hdvia-bg-mobile) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+  .location-hero{
+    background-image:linear-gradient(180deg,rgba(3,17,29,.16),rgba(3,17,29,.06)),var(--hdvia-bg-mobile) !important;
+    background-size:cover !important;
+    background-position:center !important;
+  }
+
+  /* Mobile home: tighten the hero vertically so the page does not feel empty. */
+  .hdvia-home-final{
+    min-height:calc(100vh - 66px) !important;
+  }
+  .hdvia-landing-hero{
+    min-height:460px !important;
+    padding:28px 12px 68px !important;
+  }
+  .hdvia-landing-copy{
+    max-width:100% !important;
+  }
+}
+
+/* Keep the scenic artwork visible behind shared glass surfaces. */
+.page > .card,.page > .panel,.page > .module,.page > .post,
+.page > .dest-card,.page > .cta,.page > .article,.page > .result{
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
