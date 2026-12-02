@@ -35,3 +35,22 @@ def test_followup_exclusions_survive_research_planning_and_collection():
     assert not (set(calls) & {"wikipedia", "openstreetmap"})
     assert result["skipped_sources"]
     assert any(x["reason"] == "EXCLUDED_PREVIOUS_SOURCE_FAMILY" for x in result["skipped_sources"])
+
+def test_atomic_conflict_stays_conflict_and_triggers_independent_strategy():
+    from evidence_engine import EvidenceEngine
+    from research_result_evaluator import ResearchResultEvaluator
+
+    rows = [
+        {"claim_key": "hue|where", "source": "wikipedia", "claim_value": "Hue", "confidence": 0.65},
+        {"claim_key": "hue|where", "source": "openstreetmap", "claim_value": "Da Nang", "confidence": 0.65},
+    ]
+    evidence = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert evidence["status"] == "CONFLICT"
+    followup = AdaptiveResearchEngine().followups(
+        {"task_id": "t-conflict", "entity": "Hue", "entity_id": "hue",
+         "domain": "GEOGRAPHY", "question": "Hue ở đâu?"},
+        evidence,
+        max_questions=1,
+    )[0]
+    assert followup["research_strategy"] == "INDEPENDENT_SOURCE_REQUIRED"
+    assert set(followup["excluded_sources"]) == {"wikipedia", "openstreetmap"}
