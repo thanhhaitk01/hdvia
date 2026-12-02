@@ -144,6 +144,39 @@ def test_adaptive_followup_preferred_provider_is_executed_first():
     collector.collect(task, limit=1)
     assert calls == ["openstreetmap"]
 
+def test_adaptive_preferred_claim_fields_trigger_independent_fallback():
+    collector = SourceResearchEngine()
+    task = {
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?",
+        "research_strategy": "INDEPENDENT_SOURCE_REQUIRED",
+        "preferred_source": "openstreetmap",
+        "preferred_source_family": "osm",
+        "preferred_claim_fields": ["coordinates", "admin_unit"],
+    }
+    collector.connector_manager.can_collect = lambda source: True
+    calls = []
+    def fake_call(source, entity, question, task):
+        calls.append(source)
+        if source == "openstreetmap":
+            return {"ok": True, "data": {"results": [{"name": "Huế"}]}}
+        return {"ok": True, "data": {"results": [{
+            "name": "Huế", "latitude": 16.4637, "longitude": 107.5909,
+            "admin1": "Thừa Thiên Huế"
+        }]}}
+    collector._call = fake_call
+    result = collector.collect(task, limit=1)
+    assert calls[:2] == ["openstreetmap", "open_meteo_geocoding"]
+    assert result["observation_count"] == 1
+    fields = {
+        x["claim_field"]
+        for x in result["observations"][0]["atomic_claims"]
+    }
+    assert {"coordinates", "admin_unit"} <= fields
+    assert any(x["reason"] == "NO_PREFERRED_CLAIM_FIELDS" for x in result["skipped_sources"])
+
+
 def test_adaptive_provider_target_survives_research_planning():
     task = {
         "task_id": "t-provider",
@@ -157,3 +190,4 @@ def test_adaptive_provider_target_survives_research_planning():
     planned = ResearchBrain().plan([task], max_tasks=1)[0]
     assert planned["preferred_source"] == "openstreetmap"
     assert planned["preferred_source_family"] == "osm"
+    assert planned["preferred_claim_fields"] == []
