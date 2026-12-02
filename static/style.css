@@ -1831,3 +1831,15 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   .hdvia-path-icon{font-size:31px !important}
   .hdvia-da-nang-scene{height:180px !important}
 }
+
+/* HDVIA 2026-12-02 — mobile home spacing refinement.
+   Reduce the large empty vertical area without changing module functionality. */
+@media(max-width:800px){
+  .hdvia-home-final{
+    min-height:calc(100vh - 66px)!important;
+  }
+  .hdvia-landing-hero{
+    min-height:460px!important;
+    padding:28px 12px 68px!important;
+  }
+}
