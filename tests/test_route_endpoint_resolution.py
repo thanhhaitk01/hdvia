@@ -41,3 +41,41 @@ def test_route_call_uses_resolved_coordinates(monkeypatch):
         {"domain": "ROUTE"},
     )
     assert result["ok"] is True
+
+
+def test_osrm_result_becomes_atomic_route_claims(monkeypatch):
+    engine = SourceResearchEngine()
+    monkeypatch.setattr(
+        "source_research_engine.route",
+        lambda coords, profile="driving": {
+            "ok": True,
+            "data": {
+                "routes": [{
+                    "distance": 30000,
+                    "duration": 3600,
+                    "geometry": {"type": "LineString", "coordinates": []},
+                }]
+            },
+        },
+    )
+
+    result = engine._call(
+        "osrm",
+        "Đà Nẵng",
+        "Từ Đà Nẵng đến Hội An khoảng bao xa?",
+        {"domain": "ROUTE"},
+    )
+    observation = engine._observation(
+        "osrm",
+        "Đà Nẵng",
+        "Từ Đà Nẵng đến Hội An khoảng bao xa?",
+        result,
+    )
+
+    claims = {
+        claim["claim_field"]: claim["claim_value"]
+        for claim in observation["atomic_claims"]
+    }
+    assert claims["distance"] == 30000
+    assert claims["travel_time"] == 3600
+    assert "route" not in claims
