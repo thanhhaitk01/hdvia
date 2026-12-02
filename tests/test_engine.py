@@ -19,9 +19,9 @@ def test_analyze_returns_weather_for_every_detected_place():
     assert all(len(r['weather'][name])==7 for name in r['weather'])
     assert all(len(day['places']) for day in r['days'])
 
-def test_engine_version_matches_v1_8():
+def test_engine_version_matches_release():
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
-    assert e.VERSION=='1.22.0'
+    assert e.VERSION=='2.4.2.3'
 
 def test_v18_builds_briefing_plan_b_and_quality():
     e=JourneyIntelligenceEngine(weather_provider=lambda p:[{"date":"2026-11-21","condition":"Trời quang","code":0,"tmin":20,"tmax":28,"rain":10,"wind":10}]*7)
