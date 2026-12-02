@@ -2379,6 +2379,7 @@ def auth_persistence_status():
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
+@app.get("/xoa-du-lieu")
 def data_deletion():
     # Public page used by external providers (e.g. Facebook) to explain how
     # a user can request deletion of HDVIA account data.
