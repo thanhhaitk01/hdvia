@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict
 
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 VALID={"AVAILABLE","LIVE_REQUIRED","UNKNOWN","NOT_APPLICABLE","CONFLICTED","STALE"}
 class DataApplicabilityEngine:
     VERSION=VERSION
