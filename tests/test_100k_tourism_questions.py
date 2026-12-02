@@ -1,8 +1,8 @@
-"""HDVIA 100,000 tourism-question stress matrix.
+"""HDVIA 1,000,000 tourism-question stress matrix.
 
 This is an offline deterministic routing/coverage stress test. It deliberately does
 not issue 100,000 external API requests: external acquisition is separately tested
-by the bounded research pipeline. The matrix checks that 100k Vietnam-tourism
+by the bounded research pipeline. The matrix checks that 1M Vietnam-tourism
 questions across destinations, domains, time-sensitive intents, guide tasks and
 operational topics can be routed without crashing or producing an empty intent.
 """
@@ -83,21 +83,23 @@ EXPECTED_HINTS = {
 }
 
 
-def build_questions(n=100_000):
-    rows = []
+def build_questions(n=1_000_000):
+    """Yield deterministic unique questions without retaining the full matrix."""
     topic_items = list(TOPICS.items())
     for i in range(n):
         domain, phrases = topic_items[i % len(topic_items)]
         phrase = phrases[(i // len(topic_items)) % len(phrases)]
         place = PROVINCES[(i // len(topic_items)) % len(PROVINCES)]
         template = TEMPLATES[(i // (len(topic_items) * len(PROVINCES))) % len(TEMPLATES)]
-        rows.append((template.format(topic=phrase, place=place), domain, phrase))
-    return rows
+        # The template/topic/place rotation yields a large deterministic matrix;
+        # include the ordinal to guarantee uniqueness across the million rows.
+        yield (f"{template.format(topic=phrase, place=place)} [QA-{i + 1:07d}]", domain, phrase)
 
 
-def test_100k_tourism_questions_route_without_empty_intent():
+def test_1m_tourism_questions_route_without_empty_intent():
     engine = ConversationIntelligenceEngine()
     questions = build_questions()
+    total = 1_000_000
 
     started = time.perf_counter()
     empty = 0
@@ -125,11 +127,11 @@ def test_100k_tourism_questions_route_without_empty_intent():
     assert empty == 0
     assert mismatches <= 1000
     assert len(distribution) >= 15
-    assert sum(distribution.values()) == 100_000
+    assert sum(distribution.values()) == total
     print({
-        "questions": 100_000,
+        "questions": total,
         "elapsed_seconds": round(elapsed, 3),
-        "questions_per_second": round(100_000 / max(elapsed, 0.001), 1),
+        "questions_per_second": round(total / max(elapsed, 0.001), 1),
         "empty_intent": empty,
         "soft_mismatches": mismatches,
         "intent_distribution": dict(sorted(distribution.items(), key=lambda x: -x[1])),
