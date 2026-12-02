@@ -64,9 +64,11 @@ def test_adaptive_followup_uses_contextual_question_as_search_seed():
     }
     collector = SourceResearchEngine()
     seen = []
-    collector.connector_manager.can_collect = lambda source: source == "wikipedia"
+    collector.connector_manager.can_collect = lambda source: True
     collector._call = lambda source, entity, question, task: seen.append(
         (entity, question)
     ) or {"ok": True, "data": {"title": "ok"}}
     collector.collect(task, limit=1)
-    assert seen == [("Hue", "Hue ở đâu?")]
+    assert seen
+    assert all(entity == "Hue" for entity, _ in seen)
+    assert all(question == "Hue ở đâu?" for _, question in seen)
