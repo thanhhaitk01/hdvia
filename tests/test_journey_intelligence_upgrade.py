@@ -17,8 +17,39 @@ def test_natural_day_markers_are_split():
 def test_journey_has_time_weather_impact_and_memory():
     e=JourneyIntelligenceEngine(weather_provider=weather)
     r=e.analyze("Tour miền Trung", "Ngày 1: Đà Nẵng → Hội An\nNgày 2: Hội An → Huế")
-    assert r["version"]=="1.22.0"
+    assert r["version"]=="2.4.2.3"
     assert all("estimated_drive_minutes" in d for d in r["days"])
     assert len(r["weather_impact"])==2
     assert r["journey_memory"]["places"]==["Đà Nẵng","Hội An","Huế"]
     assert all("plan_c" in p for p in r["plan_b"])
+
+
+def test_multi_day_weather_impact_uses_matching_forecast_slot():
+    def weather_slots(_p):
+        return [
+            {"date":"2026-12-02","condition":"Ngày 1","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+            {"date":"2026-12-03","condition":"Ngày 2","code":61,"tmin":20,"tmax":25,"rain":80,"wind":20},
+            {"date":"2026-12-04","condition":"Ngày 3","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+            {"date":"2026-12-05","condition":"Ngày 4","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+            {"date":"2026-12-06","condition":"Ngày 5","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+            {"date":"2026-12-07","condition":"Ngày 6","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+            {"date":"2026-12-08","condition":"Ngày 7","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10},
+        ]
+    e=JourneyIntelligenceEngine(weather_provider=weather_slots)
+    r=e.analyze("Miền Trung 3 ngày","Ngày 1: Đà Nẵng\nNgày 2: Hội An\nNgày 3: Huế")
+    assert [x["level"] for x in r["weather_impact"]]==["LOW","HIGH","LOW"]
+    assert r["weather_impact"][1]["max_rain_probability"]==80
+
+
+def test_duration_only_request_builds_all_requested_days():
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
+    days=e.parse_days("Phú Quốc 5 ngày 4 đêm")
+    assert [d["day"] for d in days]==[1,2,3,4,5]
+    assert all(d["places"] for d in days)
+
+
+def test_reordered_multi_day_route_preserves_day_structure():
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
+    r=e.analyze("Tuyến đổi thứ tự","Ngày 1: Huế\nNgày 2: Hội An\nNgày 3: Đà Nẵng")
+    assert [d["places"][0]["name"] for d in r["days"]]==["Huế","Hội An","Đà Nẵng"]
+    assert [d["day"] for d in r["days"]]==[1,2,3]
