@@ -1,0 +1,37 @@
+"""End-to-end regression for adaptive research task metadata propagation."""
+from adaptive_research_engine import AdaptiveResearchEngine
+from research_brain import ResearchBrain
+from source_research_engine import SourceResearchEngine
+
+def test_followup_exclusions_survive_research_planning_and_collection():
+    task = {
+        "task_id": "t1",
+        "entity": "Hue",
+        "entity_id": "hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu?",
+    }
+    evidence = {
+        "status": "CONFLICT",
+        "evidence": [{"source": "wikipedia"}, {"source": "openstreetmap"}],
+        "source_family_names": ["wikimedia", "osm"],
+    }
+    followup = AdaptiveResearchEngine().followups(task, evidence, max_questions=1)[0]
+    planned = ResearchBrain().plan([followup], max_tasks=1)[0]
+
+    assert planned["research_strategy"] == "INDEPENDENT_SOURCE_REQUIRED"
+    assert set(planned["excluded_sources"]) == {"wikipedia", "openstreetmap"}
+    assert set(planned["excluded_source_families"]) == {"wikimedia", "osm"}
+    assert planned["parent_task_id"] == "t1"
+
+    collector = SourceResearchEngine()
+    # Use the real collector contract but replace network calls with a bounded
+    # deterministic fake so the test verifies routing/exclusion semantics only.
+    calls = []
+    collector.connector_manager.can_collect = lambda source: True
+    collector._call = lambda source, entity, question, task: calls.append(source) or {"ok": True, "data": {"source": source}}
+    result = collector.collect(planned, limit=3)
+
+    assert not (set(calls) & {"wikipedia", "openstreetmap"})
+    assert result["skipped_sources"]
+    assert any(x["reason"] == "EXCLUDED_PREVIOUS_SOURCE_FAMILY" for x in result["skipped_sources"])
