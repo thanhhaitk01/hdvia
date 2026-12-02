@@ -15,3 +15,18 @@ def test_catalogued_landmark_is_recognized_without_false_route_precision():
     r=e.analyze('VN coverage', 'Ngày 1: Bản Giốc')
     assert r['days'][0]['places'] == ['Bản Giốc']
     assert r['days'][0]['distance_km'] == 0
+
+def test_mixed_known_and_new_route_segments_are_all_resolved(monkeypatch):
+    e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
+    calls=[]
+    def fake_geocoder(name):
+        calls.append(name)
+        if name == "Điểm Mới":
+            return {"name":"Điểm Mới","lat":16.2,"lon":108.1,"source":"qa-geocoder","route_ready":True}
+        return None
+    e.geocoder=fake_geocoder
+    r=e.analyze('Mixed coverage', 'Ngày 1: Điểm Mới → Đà Nẵng')
+    assert [p["name"] for p in r["days"][0]["places"]] == ["Điểm Mới","Đà Nẵng"]
+    assert "Điểm Mới" in calls
+    assert r["days"][0]["distance_km"] is not None
+\n
