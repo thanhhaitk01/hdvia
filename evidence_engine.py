@@ -63,7 +63,12 @@ class EvidenceEngine:
             parts = re.split(r"\\s*,\\s*", text)
             try:
                 if len(parts) == 2:
-                    return f"{float(parts[0]):.4f},{float(parts[1]):.4f}"
+                    # Geocoding providers may represent the same tourism entity
+                    # with different centroid/reference points. A city result
+                    # can legitimately differ by a few hundred metres between
+                    # Open-Meteo and OSM. Normalize to a ~1 km grid so these
+                    # representation differences do not become false conflicts.
+                    return f"{float(parts[0]):.2f},{float(parts[1]):.2f}"
             except ValueError:
                 pass
         return text
