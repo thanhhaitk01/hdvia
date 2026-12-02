@@ -89,30 +89,36 @@ class EvidenceEngine:
         conflict_details=[]
         for claim_key, claim_rows in groups.items():
             claim_atomic=[r for r in claim_rows if self._claim_value(r) is not None]
-            by_family=defaultdict(set)
+            # A claim key can legitimately contain several atomic fields
+            # (name, coordinates, admin_unit, ...). Never compare different
+            # fields as if they were competing answers.
+            field_groups=defaultdict(list)
             for row in claim_atomic:
-                family=self.independence.family(row.get("source",""))
-                by_family[family].add(
-                    self._claim_norm(self._claim_value(row), row.get("claim_field"))
-                )
-            # A disagreement inside one source family (for example Wikipedia
-            # vs Wikidata, both Wikimedia) is not enough to declare a factual
-            # conflict. Only independent source families can create a conflict.
-            family_values=[
-                values for values in by_family.values()
-                if values
-            ]
-            distinct_values=set().union(*family_values) if family_values else set()
-            if len(by_family)>=2 and len(distinct_values)>1:
-                conflicts += 1
-                conflict_details.append({
-                    "claim_key": claim_key,
-                    "source_families": sorted(by_family),
-                    "values_by_family": {
-                        family: sorted(values)
-                        for family, values in by_family.items()
-                    },
-                })
+                field=str(row.get("claim_field") or "value").strip().lower()
+                field_groups[field].append(row)
+            for claim_field, field_rows in field_groups.items():
+                by_family=defaultdict(set)
+                for row in field_rows:
+                    family=self.independence.family(row.get("source",""))
+                    by_family[family].add(
+                        self._claim_norm(self._claim_value(row), claim_field)
+                    )
+                # A disagreement inside one source family (for example
+                # Wikipedia vs Wikidata, both Wikimedia) is not enough to
+                # declare a factual conflict. Only independent source families
+                # can create a conflict on the SAME atomic field.
+                distinct_values=set().union(*by_family.values()) if by_family else set()
+                if len(by_family)>=2 and len(distinct_values)>1:
+                    conflicts += 1
+                    conflict_details.append({
+                        "claim_key": claim_key,
+                        "claim_field": claim_field,
+                        "source_families": sorted(by_family),
+                        "values_by_family": {
+                            family: sorted(values)
+                            for family, values in by_family.items()
+                        },
+                    })
 
         source_stats=self.independence.assess(peers)
         families=source_stats["independent_source_families"]
