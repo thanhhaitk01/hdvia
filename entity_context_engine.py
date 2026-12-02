@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
-VERSION = "2.4.0"
+VERSION = "2.4.2.3"
 
 TYPE_HINTS = {
     "ADMINISTRATIVE_AREA": ["xã", "phường", "đặc khu", "huyện", "quận", "thành phố", "tp ", "tỉnh", "thị xã", "thị trấn"],
