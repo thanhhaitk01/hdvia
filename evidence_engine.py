@@ -31,7 +31,12 @@ class EvidenceEngine:
         return " ".join(str(value).lower().split())
 
     def assess(self, observations:Iterable[Dict[str,Any]], domain:str="GENERAL")->Dict[str,Any]:
-        rows=[r for r in observations if str(r.get("value") or r.get("answer") or "").strip() and r.get("source")]
+        rows=[
+            r for r in observations
+            if r.get("source") and str(
+                r.get("claim_value") or r.get("answer") or r.get("value") or ""
+            ).strip()
+        ]
         if not rows:
             return {"status":"UNVERIFIED","confidence":0.0,"evidence_grade":"NONE","independent_sources":0,"source_families":0,"conflicts":0,"selected":None,"evidence":[]}
 
