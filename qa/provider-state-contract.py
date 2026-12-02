@@ -55,7 +55,7 @@ def main():
         status={"resolved_places": 1},
     )
 
-    assert journey["version"] == "2.4.0"
+    assert journey["version"] == "2.4.2.3"
     assert journey["candidate_count"] == 1
     assert "ranked_stops" in journey and journey["ranked_stops"]
     assert "selection_rule" in journey
