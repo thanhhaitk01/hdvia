@@ -7,7 +7,7 @@ mistaking an unavailable field for a field that makes no semantic sense.
 from __future__ import annotations
 from typing import Any, Dict, Iterable, List
 
-VERSION = "2.4.0"
+VERSION = "2.4.2.3"
 
 PROFILES: Dict[str, Dict[str, Any]] = {
     "ADMINISTRATIVE_AREA": {"applicable":["IDENTITY","ADDRESS","COORDINATES","BOUNDARY","POPULATION","HISTORY","MEDIA","ROUTE","TRAVEL_TIME","CURRENT_STATUS"],"live":["CURRENT_STATUS","ROUTE","TRAVEL_TIME"],"not_applicable":[]},
