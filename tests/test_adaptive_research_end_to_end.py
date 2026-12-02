@@ -29,9 +29,19 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
             }
         return {
             "evidence": evidence,
-            "promotion": {"promoted": evidence["status"] == "VERIFIED"},
+            "promotion": {"promoted": False},
             "events": [],
-            "fetch": {"sources": []},
+            "fetch": {
+                "sources": [{"source": "wikipedia"}] if len(calls) == 1 else [{"source": "openstreetmap"}],
+                "observations": [{
+                    "claim_key": "Huế|Huế ở đâu?",
+                    "entity": "Huế",
+                    "question": task.get("question"),
+                    "source": "wikipedia" if len(calls) == 1 else "openstreetmap",
+                    "value": "Hue",
+                    "confidence": 0.80,
+                }],
+            },
             "validation": {"observations": []},
         }
 
@@ -66,3 +76,4 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
     assert "wikimedia" in second["excluded_source_families"]
     assert result["verified_claims"] == 1
     assert result["promoted_claims"] == 1
+    assert result["collected"][1]["evidence"]["status"] == "VERIFIED"
