@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,32 @@ def select_sample(rows, sample_size: int):
     n = min(max(1, sample_size), len(rows))
     step = len(rows) / n
     return [rows[min(len(rows) - 1, int(i * step))] for i in range(n)]
+
+
+def _status(item):
+    pipeline = item.get("internet_pipeline") or {}
+    evidence = pipeline.get("evidence") or {}
+    status = str(
+        evidence.get("status") or pipeline.get("state") or "UNVERIFIED"
+    ).upper()
+    return status
+
+
+def _promoted(item):
+    pipeline = item.get("internet_pipeline") or {}
+    return bool((pipeline.get("promotion") or {}).get("promoted", False))
+
+
+def _transition_value(initial, followup):
+    order = {
+        "LIVE_UNAVAILABLE": 0,
+        "UNVERIFIED": 0,
+        "CANDIDATE": 1,
+        "PROMOTE": 1,
+        "CONFLICT": 1,
+        "VERIFIED": 2,
+    }
+    return order.get(followup, 0) > order.get(initial, 0)
 
 
 def test_live_research_sample_from_locked_100k():
@@ -62,8 +89,17 @@ def test_live_research_sample_from_locked_100k():
         "research_executions": 0,
         "followup_executions": 0,
         "followup_execution_cap": followup_cap,
+        "initial_status_counts": {},
+        "followup_initial_status_counts": {},
+        "followup_status_counts": {},
+        "followup_transition_counts": {},
+        "followup_verified": 0,
+        "followup_promoted": 0,
+        "followup_improved": 0,
+        "followup_value_rate": 0.0,
     }
     rows_out = []
+    initial_status_by_question = {}
 
     for row in sample:
         task = {
@@ -91,51 +127,99 @@ def test_live_research_sample_from_locked_100k():
                 stats["unverified"] += 1
                 continue
 
-            # The orchestrator now executes adaptive follow-ups in later rounds.
-            # Aggregate every execution so the benchmark measures the full
-            # research cycle rather than only round 1.
             stats["fetched_tasks"] += 1
+            initial_status = _status(initial_item)
+            initial_status_by_question[row["question_id"]] = initial_status
+
             for item in collected:
                 pipeline = item.get("internet_pipeline") or {}
                 evidence = pipeline.get("evidence") or {}
-                status = str(evidence.get("status") or pipeline.get("state") or "UNVERIFIED").upper()
-                stats["research_executions"] = stats.get("research_executions", 0) + 1
-                stats["followup_executions"] += int(item.get("research_round", 1) > 1)
+                status = _status(item)
+                round_no = int(item.get("research_round", 1) or 1)
+                is_followup = round_no > 1
+
+                stats["research_executions"] += 1
+                stats["followup_executions"] += int(is_followup)
                 stats["source_observations"] += int(evidence.get("observation_count", 0) or 0)
                 stats["independent_source_families"] += int(evidence.get("source_families", 0) or 0)
                 stats["verified"] += int(status == "VERIFIED")
                 stats["candidate"] += int(status in {"CANDIDATE", "PROMOTE"})
                 stats["unverified"] += int(status in {"UNVERIFIED", "LIVE_UNAVAILABLE"})
                 stats["conflict"] += int(status == "CONFLICT" or "CONFLICT" in str(evidence))
-                stats["promoted"] += int((pipeline.get("promotion") or {}).get("promoted", False))
+                stats["promoted"] += int(_promoted(item))
                 decision = str((item.get("evaluation") or {}).get("decision", ""))
                 stats["research_again"] += int(decision == "RESEARCH_AGAIN")
                 stats["escalated"] += int(decision == "ESCALATE")
-                stats["live_unavailable"] += len(pipeline.get("fetch", {}).get("live_unavailable") or [])
-                stats["followup_questions"] += int(item.get("evaluation", {}).get("next_questions", 0) or 0)
+                stats["live_unavailable"] += len(
+                    pipeline.get("fetch", {}).get("live_unavailable") or []
+                )
+                stats["followup_questions"] += int(
+                    (item.get("evaluation") or {}).get("next_questions", 0) or 0
+                )
+
+                if is_followup:
+                    stats["followup_initial_status_counts"][initial_status] = (
+                        stats["followup_initial_status_counts"].get(initial_status, 0) + 1
+                    )
+                    stats["followup_status_counts"][status] = (
+                        stats["followup_status_counts"].get(status, 0) + 1
+                    )
+                    key = f"{initial_status}→{status}"
+                    stats["followup_transition_counts"][key] = (
+                        stats["followup_transition_counts"].get(key, 0) + 1
+                    )
+                    stats["followup_verified"] += int(status == "VERIFIED")
+                    stats["followup_promoted"] += int(_promoted(item))
+                    stats["followup_improved"] += int(
+                        _transition_value(initial_status, status)
+                    )
 
                 rows_out.append({
                     "question_id": row["question_id"],
                     "domain": row["domain"],
                     "question": row["question"],
-                    "research_round": item.get("research_round", 1),
+                    "research_round": round_no,
+                    "initial_status": initial_status,
                     "status": status,
                     "confidence": evidence.get("confidence", 0),
                     "sources": evidence.get("independent_sources", 0),
                     "source_families": evidence.get("source_families", 0),
+                    "promoted": _promoted(item),
                     "evaluation": item.get("evaluation", {}),
                 })
         except Exception as exc:
             stats["errors"] += 1
-            rows_out.append({"question_id": row["question_id"], "status": "ERROR", "error": str(exc)[:300]})
+            rows_out.append({
+                "question_id": row["question_id"],
+                "status": "ERROR",
+                "error": str(exc)[:300],
+            })
 
+    stats["initial_status_counts"] = dict(Counter(initial_status_by_question.values()))
+    stats["followup_value_rate"] = round(
+        stats["followup_improved"] / max(1, stats["followup_executions"]), 4
+    )
+    stats["followup_verified_rate"] = round(
+        stats["followup_verified"] / max(1, stats["followup_executions"]), 4
+    )
+    stats["followup_promotion_rate"] = round(
+        stats["followup_promoted"] / max(1, stats["followup_executions"]), 4
+    )
     stats["elapsed_seconds"] = round(time.perf_counter() - started, 3)
-    stats["verified_rate"] = round(stats["verified"] / max(1, stats["fetched_tasks"]), 4)
-    stats["error_rate"] = round(stats["errors"] / max(1, len(sample)), 4)
+    stats["verified_rate"] = round(
+        stats["verified"] / max(1, stats["fetched_tasks"]), 4
+    )
+    stats["error_rate"] = round(
+        stats["errors"] / max(1, len(sample)), 4
+    )
 
     out = ROOT / "data" / "acquisition" / "live_research_100k_benchmark.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"summary": stats, "results": rows_out}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out.write_text(
+        json.dumps({"summary": stats, "results": rows_out}, ensure_ascii=False, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
 
     print(json.dumps(stats, ensure_ascii=False, indent=2))
     assert stats["errors"] == 0, f"Live research errors: {stats['errors']}"
