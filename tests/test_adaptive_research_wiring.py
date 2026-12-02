@@ -53,3 +53,20 @@ def test_atomic_conflict_stays_conflict_and_triggers_independent_strategy():
     )[0]
     assert followup["research_strategy"] == "INDEPENDENT_SOURCE_REQUIRED"
     assert set(followup["excluded_sources"]) == {"wikipedia", "openstreetmap"}
+
+def test_adaptive_followup_uses_contextual_question_as_search_seed():
+    task = {
+        "task_id": "t-query",
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu?",
+        "research_strategy": "INDEPENDENT_SOURCE_REQUIRED",
+    }
+    collector = SourceResearchEngine()
+    seen = []
+    collector.connector_manager.can_collect = lambda source: source == "wikipedia"
+    collector._call = lambda source, entity, question, task: seen.append(
+        (entity, question)
+    ) or {"ok": True, "data": {"title": "ok"}}
+    collector.collect(task, limit=1)
+    assert seen == [("Hue", "Hue ở đâu?")]
