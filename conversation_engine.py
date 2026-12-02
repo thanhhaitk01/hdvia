@@ -166,12 +166,21 @@ class ConversationIntelligenceEngine:
             if intent in intents and any(m in q for m in markers):
                 return intent
         # Explicit knowledge subjects outrank incidental destination/weather context.
+        # Keep precise tourism task phrases ahead of broad destination context.
+        explicit_subject_rules=(
+            ("GUIDE_SCRIPT", ("thuyết minh", "HDV nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
+            ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
+            ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
+        )
+        for intent, markers in explicit_subject_rules:
+            if intent in intents and any(m in q for m in markers):
+                return intent
+
         subject_rules=(
             ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
             ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
             ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
-            ("GUIDE_SCRIPT", ("thuyết minh", "HDV nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
