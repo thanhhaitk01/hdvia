@@ -35,6 +35,8 @@ INTENTS = {
     "KNOWLEDGE_GAP": ("chưa có dữ liệu", "chưa biết", "có nguồn không", "nguồn chính thức", "kiểm chứng"),
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
+    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
+    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "rừng", "hang động", "sông", "núi"),
@@ -176,6 +178,8 @@ class ConversationIntelligenceEngine:
             ("CURRENT_EVENTS", ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "lịch sự kiện")),
             ("ECONOMY", ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "doanh nghiệp")),
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
+            ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
+            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("ADMIN", ("hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "thuộc tỉnh", "thuộc thành phố")),
             ("RELIGION", ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ")),
             ("NATURE", ("thiên nhiên", "hệ sinh thái", "địa chất", "rừng", "hang động", "sông", "núi")),
@@ -313,6 +317,7 @@ class ConversationIntelligenceEngine:
             "SERVICE": ["service_registry", "service_live"], "TOURISM_MANAGEMENT": ["official_regulation"],
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
+            "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
         }.get(primary, ["knowledge_search"])
         return {
             "primary_job": primary,
