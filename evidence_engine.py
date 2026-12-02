@@ -7,7 +7,7 @@ from source_trust_engine import score as source_trust_score
 from verification_policy_engine import VerificationPolicyEngine
 
 class EvidenceEngine:
-    VERSION="2.4.2.4"
+    VERSION="2.4.2.5"
 
     def __init__(self):
         self.independence=SourceIndependenceEngine()
@@ -40,6 +40,25 @@ class EvidenceEngine:
             )
             text = re.sub(r"[^a-z0-9\\s]", " ", text)
             text = " ".join(text.split())
+            # Different providers often attach an administrative class to the
+            # same entity name (e.g. "thanh pho da nang" vs "da nang").
+            # Strip only generic class prefixes; keep the substantive name.
+            if field in {"name", "admin_unit"}:
+                generic_prefixes = (
+                    "thanh pho ", "tp ", "t p ", "city ",
+                    "tinh ", "province ", "quan ", "district ",
+                    "huyen ", "county ", "thi xa ", "town ",
+                    "phuong ", "ward ", "xa ", "commune ",
+                    "thi tran ",
+                )
+                changed = True
+                while changed:
+                    changed = False
+                    for prefix in generic_prefixes:
+                        if text.startswith(prefix) and len(text) > len(prefix):
+                            text = text[len(prefix):].strip()
+                            changed = True
+                            break
         elif field == "coordinates":
             parts = re.split(r"\\s*,\\s*", text)
             try:
