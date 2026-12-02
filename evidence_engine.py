@@ -5,7 +5,7 @@ from typing import Any, Dict, Iterable
 from source_independence_engine import SourceIndependenceEngine
 from verification_policy_engine import VerificationPolicyEngine
 class EvidenceEngine:
-    VERSION="2.4.0"
+    VERSION="2.4.2.3"
     def __init__(self): self.independence=SourceIndependenceEngine(); self.policy=VerificationPolicyEngine()
     def assess(self, observations:Iterable[Dict[str,Any]], domain:str="GENERAL")->Dict[str,Any]:
         rows=[r for r in observations if str(r.get("value") or r.get("answer") or "").strip() and r.get("source")]
