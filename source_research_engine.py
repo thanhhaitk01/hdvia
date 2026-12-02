@@ -170,6 +170,35 @@ class SourceResearchEngine:
         }
 
     @staticmethod
+    def _route_coords_from_question(question: str, origin: str = "") -> str:
+        """Resolve a simple 'Từ A đến B' route question into OSRM coordinates."""
+        import re
+        text = str(question or "").strip()
+        match = re.search(r"từ\s+(.+?)\s+đến\s+(.+?)(?:\s+(?:khoảng|bao|và|là|trong|bằng)|[?.!,]|$)", text, re.IGNORECASE)
+        if not match:
+            return ""
+        start = str(match.group(1)).strip()
+        end = str(match.group(2)).strip()
+        if origin and start.lower() != str(origin).strip().lower():
+            start = str(origin).strip()
+        def first_coordinate(name: str):
+            result = geocode(name, count=3, language="vi")
+            data = result.get("data") if isinstance(result, dict) else None
+            items = data.get("results") if isinstance(data, dict) else None
+            if not isinstance(items, list) or not items:
+                return None
+            item = items[0]
+            try:
+                return float(item["longitude"]), float(item["latitude"])
+            except (KeyError, TypeError, ValueError):
+                return None
+        a = first_coordinate(start)
+        b = first_coordinate(end)
+        if not a or not b:
+            return ""
+        return f"{a[0]},{a[1]};{b[0]},{b[1]}"
+    
+    @staticmethod
     def _search_seed(source: str, entity: str, question: str, task: Dict[str, Any]) -> str:
         """Build a source-appropriate query without losing the claim context.
 
@@ -214,6 +243,8 @@ class SourceResearchEngine:
             if source == "openstreetmap": return search_place(search_seed, limit=5)
             if source == "osrm":
                 coords = task.get("route_coords") or task.get("coords")
+                if not coords:
+                    coords = self._route_coords_from_question(question, entity)
                 if not coords: return {"ok": False, "error": "missing_route_coords"}
                 return route(str(coords), profile=str(task.get("profile") or "driving"))
             if source == "wikidata": return wikidata_search(search_seed, limit=5)
