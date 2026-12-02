@@ -2,7 +2,7 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 class KnowledgeHealth:
     VERSION=VERSION
     def score(self, records: Iterable[Dict[str,Any]]) -> Dict[str,Any]:
