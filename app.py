@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 from oauth import init_oauth, provider_enabled
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
+from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
@@ -1695,7 +1696,7 @@ def route_api():
     for n in names:
         p=engine.detect_places(n)
         if p: points.append(p[0])
-    return jsonify({"points":points,"total_km":round(sum(__import__('journey_engine').haversine_km(points[i],points[i+1]) for i in range(len(points)-1)),1) if len(points)>1 else 0})
+    return jsonify({"points":points,"total_km":round(sum(haversine_km(points[i],points[i+1]) for i in range(len(points)-1)),1) if len(points)>1 else 0})
 
 def _load_latest_journey_for_user(u):
     c=db(); row=c.execute("SELECT result_json FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone(); c.close()
