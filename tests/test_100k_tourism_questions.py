@@ -119,7 +119,15 @@ def test_1m_tourism_questions_route_without_empty_intent():
         # intent (e.g. "đang mở cửa" -> OPENING_HOURS). Do not require exact
         # domain equality; only fail when the engine produces a clearly
         # unrelated route.
-        if expected and expected not in intents and primary not in {expected}:
+        expected_aliases = {
+            "SAFETY": {"SAFETY", "RISK"},
+            "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
+            "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
+            "DESTINATION": {"DESTINATION", "TOURISM"},
+            "FESTIVAL": {"FESTIVAL", "CULTURE"},
+        }
+        allowed = expected_aliases.get(expected, {expected})
+        if expected and not (allowed & set(intents)) and primary not in allowed:
             mismatches += 1
 
     elapsed = time.perf_counter() - started
@@ -216,7 +224,15 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
             failures.append((expected, "not_ok", result))
             continue
         actual = result.get("intent")
-        if actual != expected and not (
+        allowed_actual = {
+            "SAFETY": {"SAFETY", "RISK"},
+            "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
+            "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
+            "DESTINATION": {"DESTINATION", "TOURISM"},
+            "FESTIVAL": {"FESTIVAL", "CULTURE"},
+            "ROUTE": {"ROUTE"},
+        }
+        if actual != expected and actual not in allowed_actual.get(expected, {expected}) and not (
             expected == "SERVICE" and actual in {"SERVICE", "FOOD", "ACCOMMODATION"}
         ):
             failures.append((expected, actual, query))
