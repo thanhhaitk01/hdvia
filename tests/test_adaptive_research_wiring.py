@@ -83,7 +83,8 @@ def test_adaptive_followup_source_seed_is_provider_appropriate():
     assert collector._search_seed("open_meteo_geocoding", "Hue", task["question"], task) == "Hue"
     assert collector._search_seed("openstreetmap", "Hue", task["question"], task) == "Hue"
     assert collector._search_seed("wikidata", "Hue", task["question"], task) == "Hue"
-    assert collector._search_seed("wikipedia", "Hue", task["question"], task) == "Hue tọa độ và đơn vị hành chính nào xác nhận?"
+    expected = "Hue Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?"
+    assert collector._search_seed("wikipedia", "Hue", task["question"], task) == expected
 
 def test_adaptive_followup_call_uses_provider_appropriate_seed(monkeypatch):
     import source_research_engine as sre
@@ -104,7 +105,7 @@ def test_adaptive_followup_call_uses_provider_appropriate_seed(monkeypatch):
     result = collector._call("wikipedia", "Hue", task["question"], task)
 
     assert result["ok"] is True
-    assert seen == ["Hue tọa độ và đơn vị hành chính nào xác nhận?"]
+    assert seen == ["Hue Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?"]
 
 
 def test_source_observation_extracts_stable_geography_claims():
