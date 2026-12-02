@@ -98,7 +98,7 @@ class IntelligenceOrchestrator:
   generated from the prior round, preserving source exclusions end-to-end.
   """
   queue=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]
-  collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; rounds_executed=0; observations_by_task={}
+  collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; rounds_executed=0; observations_by_task={}; tasks_by_id={}
   for round_no in range(max(1,int(research_rounds))):
    if not queue: break
    current=queue[:max(1,int(max_tasks))]; queue=[]
@@ -117,6 +117,7 @@ class IntelligenceOrchestrator:
     # Adaptive follow-ups must add evidence to the parent claim, not start a
     # disconnected claim-validation universe. Re-fuse parent + new observations
     # before deciding whether the follow-up created new verification value.
+    tasks_by_id[task.get("task_id")]=task
     parent_id=task.get("parent_task_id")
     current_observations=(result.get("fetch") or {}).get("observations") or []
     if parent_id and parent_id in observations_by_task:
@@ -124,7 +125,7 @@ class IntelligenceOrchestrator:
      evidence=self.evidence.assess(merged_observations,task.get("domain","GENERAL"))
      result["evidence"]=evidence
      if evidence.get("selected") and evidence.get("status")=="VERIFIED" and not promotion.get("promoted"):
-      promotion=self.promoter.promote(task,evidence)
+      promotion=self.promoter.promote(tasks_by_id.get(parent_id,task),evidence)
       result["promotion"]=promotion
      result["state"]=evidence.get("status","CANDIDATE")
     observations_by_task[task.get("task_id")]=((observations_by_task.get(parent_id) or [])+current_observations) if parent_id else current_observations
