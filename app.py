@@ -165,7 +165,22 @@ def init_db():
     CREATE TABLE IF NOT EXISTS weather_watch_points(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,admin_json TEXT NOT NULL DEFAULT '{}',latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(name,lat,lon));
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS strategic_roadmap(id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,title TEXT NOT NULL,version TEXT NOT NULL,content TEXT NOT NULL,visibility TEXT NOT NULL DEFAULT 'ADMIN_ONLY',updated_at TEXT NOT NULL,updated_by INTEGER,FOREIGN KEY(updated_by) REFERENCES users(id));
     """)
+    # Internal strategic roadmap vault. The markdown source is copied into the persistent
+    # store once; later deployments never overwrite an admin-edited roadmap.
+    roadmap_path = os.path.join(os.path.dirname(__file__), "data", "system", "strategic_roadmap.md")
+    if c.execute("SELECT COUNT(*) FROM strategic_roadmap").fetchone()[0] == 0:
+        try:
+            with open(roadmap_path, "r", encoding="utf-8") as _rf:
+                _roadmap = _rf.read()
+            _roadmap_version = "1.0"
+            _roadmap_title = "HDVIA — Định hướng phát triển dài hạn"
+            c.execute("INSERT INTO strategic_roadmap(slug,title,version,content,visibility,updated_at,updated_by) VALUES(?,?,?,?,?,?,?)",
+                      ("long-term-direction", _roadmap_title, _roadmap_version, _roadmap, "ADMIN_ONLY", now(), admin_id))
+        except (FileNotFoundError, OSError):
+            pass
+
     # Legal consent migration for existing installations.
     cols = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
     if "terms_accepted_at" not in cols:
@@ -2063,6 +2078,24 @@ def admin_knowledge_policy(post_id):
     visibility=request.form.get("visibility","PUBLIC").upper(); allow_ai=1 if request.form.get("allow_ai")=="1" else 0; allow_community=1 if request.form.get("allow_community")=="1" else 0
     if visibility not in {"PUBLIC","GUIDE_ONLY","PARTNER_ONLY","PRIVATE"}: return "Phạm vi hiển thị không hợp lệ",400
     c=db(); c.execute("INSERT INTO knowledge_policies(post_id,visibility,allow_ai,allow_community,moderation_note,updated_by,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(post_id) DO UPDATE SET visibility=excluded.visibility,allow_ai=excluded.allow_ai,allow_community=excluded.allow_community,updated_by=excluded.updated_by,updated_at=excluded.updated_at",(post_id,visibility,allow_ai,allow_community,request.form.get("moderation_note","").strip()[:500],current_user()["id"],now())); c.commit(); c.close(); log(current_user()["id"],"KNOWLEDGE_POLICY_UPDATED","KNOWLEDGE",post_id,visibility); flash("Đã cập nhật phạm vi và quyền sử dụng bài viết."); return redirect(url_for("admin_knowledge"))
+
+@app.get("/admin/dinh-huong-dai-han")
+@role_required("ADMIN","SUPER_ADMIN")
+def admin_strategic_roadmap():
+    c=db()
+    row=c.execute("SELECT title,version,content,visibility,updated_at FROM strategic_roadmap WHERE slug=?", ("long-term-direction",)).fetchone()
+    c.close()
+    if not row:
+        return "Kho định hướng chưa được khởi tạo.", 404
+    if row["visibility"] != "ADMIN_ONLY":
+        return "Kho định hướng không khả dụng.", 404
+    return render_template(
+        "admin_strategic_roadmap.html",
+        roadmap_title=row["title"],
+        roadmap_version=row["version"],
+        roadmap_content=row["content"],
+        roadmap_meta=f"Cập nhật {row['updated_at']} · Chỉ ADMIN/SUPER_ADMIN",
+    )
 
 @app.get("/admin")
 @role_required("ADMIN","SUPER_ADMIN")

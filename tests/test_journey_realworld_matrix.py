@@ -71,7 +71,7 @@ def test_route_order_is_preserved_for_reverse_and_mixed_sequences():
     for route in cases:
         raw = "\n".join(f"Ngày {i+1}: {name}" for i, name in enumerate(route))
         result = e.analyze("QA reverse/mixed", raw)
-        assert [[p["name"] for p in d["places"]] for d in result["days"]] == [[name] for name in route]
+        assert [d["places"] for d in result["days"]] == [[name] for name in route]
 
 
 def test_maximum_supported_itinerary_is_14_days():

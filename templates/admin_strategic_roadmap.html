@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Kho định hướng dài hạn — HDVIA{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">KHO NỘI BỘ · QUẢN TRỊ</span>
+    <h1>Định hướng phát triển dài hạn</h1>
+    <p>Bản đồ chiến lược nội bộ để biết HDVIA đang đi đâu và việc gì nên làm tiếp theo.</p>
+  </div>
+  <a class="button" href="/admin">← Quay lại quản trị</a>
+</div>
+<section class="card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;">
+    <div><span class="badge">KHO NỘI BỘ · CHỈ ADMIN</span><h2 style="margin:.6rem 0 .25rem;">La bàn HDVIA</h2><p style="margin:0;">{{ roadmap_meta }}</p></div>
+    <div style="text-align:right;"><strong>{{ roadmap_version }}</strong><br><small>Không hiển thị cho người dùng thông thường</small></div>
+  </div>
+</section>
+<section class="card roadmap-document">
+  <pre style="white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;line-height:1.65;">{{ roadmap_content }}</pre>
+</section>
+{% endblock %}
