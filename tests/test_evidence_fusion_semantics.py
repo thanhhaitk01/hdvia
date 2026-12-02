@@ -22,13 +22,13 @@ def test_explicit_atomic_claims_can_conflict():
 
 def test_independent_trusted_sources_can_reach_verified():
     rows=[
-        {"claim_key":"x|q","source":"wikipedia","value={"title":"Hue"},"confidence":0.65},
-        {"claim_key":"x|q","source":"wikidata","value":{"id":"Q1"},"confidence":0.65},
+        {"claim_key":"x|q","source":"wikipedia","value":{"title":"Hue"},"confidence":0.65},
+        {"claim_key":"x|q","source":"openstreetmap","value":{"id":"way/1"},"confidence":0.65},
     ]
     result=EvidenceEngine().assess(rows, "GEOGRAPHY")
     assert result["conflicts"] == 0
-    assert result["source_families"] == 1  # both belong to the Wikimedia family
-    assert result["status"] == "CANDIDATE"
+    assert result["source_families"] == 2
+    assert result["status"] == "VERIFIED"
 
 def test_validation_does_not_compare_raw_payloads():
     rows=[
