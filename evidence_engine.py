@@ -24,11 +24,30 @@ class EvidenceEngine:
         return None
 
     @staticmethod
-    def _claim_norm(value: Any) -> str:
-        if isinstance(value,(dict,list)):
-            import json
-            return json.dumps(value,ensure_ascii=False,sort_keys=True)
-        return " ".join(str(value).lower().split())
+    def _claim_norm(value: Any, field: str = "") -> str:
+        """Normalize comparable atomic claims without erasing real differences."""
+        import json
+        import re
+        import unicodedata
+        if isinstance(value, (dict, list)):
+            return json.dumps(value, ensure_ascii=False, sort_keys=True)
+        text = " ".join(str(value).strip().lower().split())
+        field = str(field or "").strip().lower()
+        if field in {"name", "admin_unit", "description"}:
+            text = "".join(
+                ch for ch in unicodedata.normalize("NFD", text)
+                if unicodedata.category(ch) != "Mn"
+            )
+            text = re.sub(r"[^a-z0-9\\s]", " ", text)
+            text = " ".join(text.split())
+        elif field == "coordinates":
+            parts = re.split(r"\\s*,\\s*", text)
+            try:
+                if len(parts) == 2:
+                    return f"{float(parts[0]):.4f},{float(parts[1]):.4f}"
+            except ValueError:
+                pass
+        return text
 
     def assess(self, observations:Iterable[Dict[str,Any]], domain:str="GENERAL")->Dict[str,Any]:
         # Expand provider observations into stable atomic claims. The original
@@ -69,7 +88,7 @@ class EvidenceEngine:
         conflicts=0
         for claim_rows in groups.values():
             claim_atomic=[r for r in claim_rows if self._claim_value(r) is not None]
-            vals={self._claim_norm(self._claim_value(r)) for r in claim_atomic}
+            vals={self._claim_norm(self._claim_value(r), r.get("claim_field")) for r in claim_atomic}
             if len(vals)>1:
                 conflicts += 1
 
