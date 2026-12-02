@@ -179,9 +179,17 @@ class EntityResolver:
             desc = row.get("description") or row.get("snippet") or ""
             hay = tokens(f"{label} {desc}")
             score = len(q & hay)
-            # Strong geographic relevance for Vietnam/Hoi An when present.
             desc_n = normalize(desc)
-            if "vietnam" in desc_n: score += 2
+            label_n = normalize(label)
+            # For travel-place resolution, geographic entities must outrank
+            # same-name non-place entities. This prevents football clubs,
+            # companies and organizations from hijacking a destination image.
+            if "vietnam" in desc_n: score += 4
+            if any(term in desc_n for term in ("city", "capital", "province", "district", "island", "mountain", "national park", "tourist", "destination")):
+                score += 3
+            if any(term in desc_n for term in ("football club", "football team", "sports club", "company", "organization")):
+                score -= 6
+            if "vietnam" in label_n: score += 1
             if "hoi an" in desc_n: score += 2
             if "bridge" in normalize(label) and "cau" in q: score += 1
             scored.append((score, row))
