@@ -181,7 +181,8 @@
                   {% for wf in day_weather.items %}
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
                     {% if forecast %}
-                    {% set w = forecast[0] %}
+                    {% set day_index = (day.get('day',1)|int) - 1 %}
+                    {% set w = forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0] %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
                     </div>
