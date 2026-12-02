@@ -25,8 +25,6 @@ def test_followup_exclusions_survive_research_planning_and_collection():
     assert planned["parent_task_id"] == "t1"
 
     collector = SourceResearchEngine()
-    # Use the real collector contract but replace network calls with a bounded
-    # deterministic fake so the test verifies routing/exclusion semantics only.
     calls = []
     collector.connector_manager.can_collect = lambda source: True
     collector._call = lambda source, entity, question, task: calls.append(source) or {"ok": True, "data": {"source": source}}
@@ -73,7 +71,6 @@ def test_adaptive_followup_uses_contextual_question_as_search_seed():
     assert all(entity == "Hue" for entity, _ in seen)
     assert all(question == "Hue ở đâu?" for _, question in seen)
 
-
 def test_adaptive_followup_source_seed_is_provider_appropriate():
     collector = SourceResearchEngine()
     task = {
@@ -86,6 +83,25 @@ def test_adaptive_followup_source_seed_is_provider_appropriate():
     assert collector._search_seed("open_meteo_geocoding", "Hue", task["question"], task) == "Hue"
     assert collector._search_seed("openstreetmap", "Hue", task["question"], task) == "Hue"
     assert collector._search_seed("wikidata", "Hue", task["question"], task) == "Hue"
-    assert collector._search_seed(
-        "wikipedia", "Hue", task["question"], task
-    ) == "Hue tọa độ và đơn vị hành chính nào xác nhận?"
+    assert collector._search_seed("wikipedia", "Hue", task["question"], task) == "Hue tọa độ và đơn vị hành chính nào xác nhận?"
+
+def test_adaptive_followup_call_uses_provider_appropriate_seed(monkeypatch):
+    import source_research_engine as sre
+
+    collector = SourceResearchEngine()
+    task = {
+        "entity": "Hue",
+        "question": "Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?",
+        "research_strategy": "INDEPENDENT_SOURCE_REQUIRED",
+    }
+    seen = []
+
+    def fake_wikipedia_search(query, **kwargs):
+        seen.append(query)
+        return {"ok": True, "data": {"title": "Hue"}}
+
+    monkeypatch.setattr(sre, "wikipedia_search", fake_wikipedia_search)
+    result = collector._call("wikipedia", "Hue", task["question"], task)
+
+    assert result["ok"] is True
+    assert seen == ["Hue tọa độ và đơn vị hành chính nào xác nhận?"]
