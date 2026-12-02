@@ -100,6 +100,40 @@ class AdaptiveResearchEngine:
         if " — " in original_question:
             original_question = original_question.split(" — ", 1)[0].strip()
         entity = str(task.get("entity") or "").strip()
+
+        # If evidence already reports a concrete field conflict, research that
+        # field instead of asking another generic question. When several
+        # independent families already disagree, do not exclude every observed
+        # family: a bounded re-check of the strongest provider is more useful
+        # than a follow-up that has no executable source left.
+        conflict_details = validation.get("conflict_details") or []
+        conflict_fields = []
+        if base_reason == "CONFLICT":
+            for detail in conflict_details:
+                field = str(detail.get("claim_field") or "").strip().lower()
+                if field and field not in conflict_fields:
+                    conflict_fields.append(field)
+        if conflict_fields:
+            preferred_claim_fields = {conflict_fields[0]}
+            if conflict_fields[0] == "coordinates":
+                source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
+            elif conflict_fields[0] == "admin_unit":
+                source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
+            else:
+                source_hint = "WIKIMEDIA" if "wikimedia" in observed_families_lower else "DEFAULT"
+            if len(observed_families_lower) >= 3:
+                research_strategy = "CLAIM_DETAIL_CHECK"
+                effective_excluded_sources = []
+                effective_excluded_families = []
+            else:
+                research_strategy = "INDEPENDENT_SOURCE_REQUIRED"
+                effective_excluded_sources = observed_sources
+                effective_excluded_families = observed_families
+        else:
+            research_strategy = "INDEPENDENT_SOURCE_REQUIRED"
+            effective_excluded_sources = observed_sources
+            effective_excluded_families = observed_families
+
         for i,q in enumerate(qs[:target_count]):
             if i == 0:
                 source_hint = source_aware_questions.get(domain, "DEFAULT")
@@ -122,7 +156,9 @@ class AdaptiveResearchEngine:
                 "parent_task_id":task.get("task_id"),
                 "root_question": original_question,
                 "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
-                "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
+                "research_strategy":(
+                    research_strategy if i == 0 else "CLAIM_DETAIL_CHECK"
+                ),
                 "followup_priority":1 if i == 0 else 2,
                 "preferred_source": (
                     provider_targets.get(domain, {}).get(source_hint, (None, None))[0]
@@ -133,18 +169,22 @@ class AdaptiveResearchEngine:
                     if i == 0 else None
                 ),
                 "preferred_claim_fields": (
-                    {
+                    sorted(preferred_claim_fields) if i == 0 and preferred_claim_fields
+                    else ({
                         "GEOGRAPHY": ["name"],
                         "HISTORY": ["name"],
                         "CULTURE": ["name"],
                         "FOOD": ["name"],
-                    }.get(domain, ["name"])
-                    if i == 0 else []
+                    }.get(domain, ["name"]) if i == 0 else [])
                 ),
                 # Keep later follow-ups away from the same evidence families too;
                 # otherwise a detail check can silently re-query the source that already
                 # produced the candidate and add no independent evidence.
-                "excluded_sources":observed_sources,
-                "excluded_source_families":observed_families,
+                "excluded_sources":(
+                    effective_excluded_sources if i == 0 else observed_sources
+                ),
+                "excluded_source_families":(
+                    effective_excluded_families if i == 0 else observed_families
+                ),
             })
         return out
