@@ -47,7 +47,7 @@ def target_aliases(name):
     return {n, n.replace(" hills","").strip()}
 
 class JourneyIntelligenceEngine:
-    VERSION="1.22.0"
+    VERSION="2.4.2.3"
 
     PLACE_ALIASES = {
         "ba na hill": "Bà Nà Hills", "ba na hills": "Bà Nà Hills",
