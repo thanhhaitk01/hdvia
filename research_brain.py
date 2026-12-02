@@ -27,9 +27,17 @@ class ResearchBrain:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
             sources=self.source_plan(domain)
+            task_seed = q.get("question_id") or q.get("question")
+            parent_task_id = str(q.get("parent_task_id") or "").strip()
+            # Adaptive follow-ups must have a distinct task identity even when
+            # their contextual question normalizes to the same text as a prior
+            # task. Otherwise parent/follow-up evidence gets keyed into the same
+            # observation bucket and can be re-fused incorrectly.
+            if parent_task_id:
+                task_seed = f"{parent_task_id}|{task_seed}"
             task = {
                 "task_id": tid(
-                    q.get("question_id") or q.get("question"),
+                    task_seed,
                     entity=q.get("entity"),
                     domain=domain,
                 ),
