@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 from source_registry import SOURCES
 
 class SourceAutoDiscoveryEngine:
-    VERSION = "2.4.0"
+    VERSION = "2.4.2.3"
     def __init__(self, collector=None):
         self.collector = collector
 
