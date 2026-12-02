@@ -54,6 +54,7 @@ class ResearchBrain:
                 "excluded_source_families",
                 "preferred_source",
                 "preferred_source_family",
+                "root_question",
                 "preferred_claim_fields",
                 "lat",
                 "lon",
