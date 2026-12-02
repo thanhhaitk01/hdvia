@@ -92,7 +92,7 @@ class IntelligenceOrchestrator:
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   for t in ranked:self.memory.remember_task(t)
   return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks),"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED","source_registry":source_registry_status(),"source_discovery":self.source_discovery.discover(),"source_expansion":self.source_expansion.plan()}
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,research_rounds:int=2)->Dict[str,Any]:
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,research_rounds:int=2,max_followups_per_round:int=3)->Dict[str,Any]:
   """Execute bounded research rounds, including adaptive follow-ups in the same cycle.
   Round 1 researches the planned tasks; later rounds execute only the follow-ups
   generated from the prior round, preserving source exclusions end-to-end.
@@ -126,9 +126,10 @@ class IntelligenceOrchestrator:
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"research_round":round_no+1,"internet_pipeline":result,"evaluation":evaluation})
    followup_tasks.extend(round_followups)
    if round_no+1 < max(1,int(research_rounds)) and round_followups:
-    queue=self.research.plan(round_followups,max_tasks=max(1,min(100,len(round_followups))))
+    followup_cap=max(1,int(max_followups_per_round))
+    queue=self.research.plan(round_followups,max_tasks=max(1,min(followup_cap,len(round_followups))))
     for t in queue:self.memory.remember_task(t)
   next_tasks=queue
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"research_rounds_executed":rounds_executed,"skipped_completed_tasks":skipped_completed,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"research_rounds_executed":rounds_executed,"skipped_completed_tasks":skipped_completed,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"followup_execution_cap":max(1,int(max_followups_per_round)),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
