@@ -114,3 +114,23 @@ def test_conflict_followup_targets_conflicting_field_without_exhausting_sources(
     assert out[0]["research_strategy"] == "CLAIM_DETAIL_CHECK"
     assert out[0]["excluded_sources"] == []
     assert out[0]["excluded_source_families"] == []
+
+
+def test_conflict_field_hint_is_not_overwritten_by_domain_hint():
+    task = {"task_id":"t7","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence = {
+        "status":"CONFLICT",
+        "evidence":[
+            {"source":"wikipedia","claim_field":"name","claim_value":"Huế"},
+            {"source":"openstreetmap","claim_field":"name","claim_value":"Đà Nẵng"},
+        ],
+        "source_family_names":["wikimedia","osm"],
+        "conflict_details":[{
+            "claim_key":"Hue|name",
+            "claim_field":"name",
+            "source_families":["wikimedia","osm"],
+        }],
+    }
+    out = AdaptiveResearchEngine().followups(task, evidence, max_questions=1)
+    assert out[0]["preferred_source"] == "wikipedia"
+    assert out[0]["preferred_source_family"] == "wikimedia"
