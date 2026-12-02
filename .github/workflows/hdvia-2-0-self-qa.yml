@@ -30,3 +30,5 @@ jobs:
           PY
       - name: 100-itinerary real-world regression matrix
         run: python -m pytest -q tests/test_journey_realworld_matrix.py
+      - name: 100K tourism question-bank regression
+        run: python -m pytest -q tests/test_100k_tourism_question_bank.py
