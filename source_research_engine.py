@@ -256,6 +256,12 @@ class SourceResearchEngine:
                 elif entity_norm and (entity_norm in value or value in entity_norm):
                     score = max(score, 80)
             return score
+        best_score = max((item_score(item) for item in items), default=-1)
+        # A fuzzy provider response that does not actually match the canonical
+        # entity is not evidence. Keeping its coordinates/admin fields would
+        # turn an unrelated place into a false cross-provider conflict.
+        if items and best_score < 80 and source in {"openstreetmap", "nominatim_osm", "open_meteo_geocoding"}:
+            return claims
         first = max(items, key=item_score) if items else (data if isinstance(data, dict) else {})
         if source in {"openstreetmap", "nominatim_osm"}:
             lat, lon = first.get("lat"), first.get("lon")
