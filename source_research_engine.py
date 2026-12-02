@@ -51,6 +51,36 @@ class SourceResearchEngine:
             if str(x).strip()
         }
         source_candidates = source_keys_for(domain, configured_only=False)
+        # Prefer a provider whose data type matches the actual factual question,
+        # not merely the broad domain. This is especially important for ROUTE,
+        # FOOD and WEATHER where a high-trust geocoder/POI source can otherwise
+        # consume the bounded observation slots before the specialist provider.
+        question_lower = question.lower()
+        semantic_provider_order = []
+        if domain == "ROUTE" or any(token in question_lower for token in (
+            "khoảng bao xa", "bao xa", "quãng đường", "thời gian di chuyển",
+            "đi từ", "từ huế", "từ đà nẵng"
+        )):
+            semantic_provider_order = ["osrm", "nominatim_osm", "openstreetmap"]
+        elif domain == "FOOD" or any(token in question_lower for token in (
+            "món", "ẩm thực", "nguồn gốc", "đặc điểm địa phương"
+        )):
+            semantic_provider_order = ["wikipedia", "wikivoyage", "openstreetmap"]
+        elif domain in {"HISTORY", "CULTURE", "ARCHITECTURE"}:
+            semantic_provider_order = ["wikipedia", "wikidata", "wikivoyage", "openstreetmap"]
+        elif domain == "WEATHER" or any(token in question_lower for token in (
+            "thời tiết", "dự báo", "nhiệt độ", "mưa", "gió"
+        )):
+            semantic_provider_order = ["open_meteo", "open_meteo_air_quality", "open_meteo_marine"]
+        elif domain == "MEDIA":
+            semantic_provider_order = ["openverse", "wikimedia_commons"]
+        elif domain in {"TOURISM", "SERVICE"}:
+            semantic_provider_order = ["wikipedia", "wikivoyage", "openstreetmap", "overpass_osm"]
+
+        if semantic_provider_order:
+            source_candidates = semantic_provider_order + [
+                source for source in source_candidates if source not in semantic_provider_order
+            ]
         # When a follow-up names required atomic fields, prefer providers that
         # can actually produce those fields. This prevents a generic discovery
         # source from consuming the only observation slot.
