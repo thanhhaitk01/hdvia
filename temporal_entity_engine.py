@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from typing import Any, Dict
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 
 class TemporalEntityEngine:
     VERSION=VERSION
