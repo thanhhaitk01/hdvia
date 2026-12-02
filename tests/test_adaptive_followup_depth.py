@@ -90,3 +90,27 @@ def test_adaptive_followup_preserves_root_question_without_recursive_suffix():
     assert followups
     assert followups[0]["root_question"] == "Hue ở đâu?"
     assert followups[0]["question"].count("Hue ở đâu?") == 1
+
+
+def test_conflict_followup_targets_conflicting_field_without_exhausting_sources():
+    task = {"task_id":"t6","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence = {
+        "status":"CONFLICT",
+        "evidence":[
+            {"source":"wikipedia","claim_field":"name","claim_value":"Huế"},
+            {"source":"openstreetmap","claim_field":"name","claim_value":"Đà Nẵng"},
+            {"source":"open_meteo_geocoding","claim_field":"name","claim_value":"Hue"},
+        ],
+        "source_family_names":["wikimedia","osm","open_meteo"],
+        "conflict_details":[{
+            "claim_key":"Hue|where",
+            "claim_field":"name",
+            "source_families":["wikimedia","osm","open_meteo"],
+        }],
+    }
+    out = AdaptiveResearchEngine().followups(task,evidence,max_questions=1)
+    assert len(out) == 1
+    assert out[0]["preferred_claim_fields"] == ["name"]
+    assert out[0]["research_strategy"] == "CLAIM_DETAIL_CHECK"
+    assert out[0]["excluded_sources"] == []
+    assert out[0]["excluded_source_families"] == []
