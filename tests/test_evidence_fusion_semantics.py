@@ -1,6 +1,7 @@
 """Regression tests for evidence fusion semantics."""
 from evidence_engine import EvidenceEngine
 from validation_brain import ValidationBrain
+from source_research_engine import SourceResearchEngine
 
 def test_raw_provider_payload_shapes_are_not_conflicts():
     rows=[
@@ -67,3 +68,16 @@ def test_provider_atomic_claims_fuse_without_comparing_raw_payloads():
     assert result["source_families"] == 2
     assert result["atomic_claim_observations"] == 2
     assert result["status"] == "VERIFIED"
+
+
+def test_atomic_claims_choose_entity_matching_result_over_first_search_hit():
+    data = {
+        "results": [
+            {"name": "Da Nang", "latitude": 16.05, "longitude": 108.20},
+            {"name": "Hue", "latitude": 16.4637, "longitude": 107.5909},
+        ]
+    }
+    claims = SourceResearchEngine._atomic_claims("open_meteo_geocoding", "Hue", data)
+    fields = {claim["claim_field"]: claim["claim_value"] for claim in claims}
+    assert fields["name"] == "Hue"
+    assert fields["coordinates"] == "16.463700,107.590900"
