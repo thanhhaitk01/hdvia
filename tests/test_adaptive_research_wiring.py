@@ -105,3 +105,20 @@ def test_adaptive_followup_call_uses_provider_appropriate_seed(monkeypatch):
 
     assert result["ok"] is True
     assert seen == ["Hue tọa độ và đơn vị hành chính nào xác nhận?"]
+
+
+def test_source_observation_extracts_stable_geography_claims():
+    collector = SourceResearchEngine()
+    observation = collector._observation(
+        "open_meteo_geocoding",
+        "Hue",
+        "Hue ở đâu?",
+        {"ok": True, "data": {"results": [
+            {"name": "Huế", "latitude": 16.4637, "longitude": 107.5909, "admin1": "Thừa Thiên Huế"}
+        ]}}
+    )
+    fields = {x["claim_field"] for x in observation["atomic_claims"]}
+    values = {x["claim_field"]: x["claim_value"] for x in observation["atomic_claims"]}
+    assert {"name", "coordinates", "admin_unit"} <= fields
+    assert values["coordinates"] == "16.463700,107.590900"
+    assert values["admin_unit"] == "Thừa Thiên Huế"
