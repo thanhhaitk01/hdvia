@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 class AdaptiveResearchEngine:
-    VERSION="2.4.2.3"
+    VERSION="2.4.2.4"
     DOMAIN_QUESTIONS={
       "HISTORY":["mốc thời gian nào xác nhận thông tin này?","có nguồn chính thức hoặc nguồn độc lập xác nhận không?","có tên cũ hoặc tên khác cần đối chiếu không?"],
       "CULTURE":["nguồn gốc và ý nghĩa cụ thể là gì?","thông tin này có thay đổi theo địa phương/thời gian không?","có nguồn địa phương hoặc chính thức xác nhận không?"],
@@ -16,10 +16,49 @@ class AdaptiveResearchEngine:
       "SAFETY":["có cảnh báo hoặc nguồn chính thức mới hơn không?","điều kiện này ảnh hưởng khu vực nào và thời gian nào?","có phương án thay thế an toàn không?"],
       "GENERAL":["có nguồn độc lập nào xác nhận không?","có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?","còn dữ kiện quan trọng nào đang thiếu không?"]}
     def followups(self, task: Dict[str,Any], validation: Dict[str,Any], *, max_questions:int=3) -> List[Dict[str,Any]]:
-        domain=str(task.get("domain") or "GENERAL").upper(); out=[]
+        domain=str(task.get("domain") or "GENERAL").upper()
+        out=[]
         base_reason=str(validation.get("status") or "").upper()
         qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
-        if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
-            for i,q in enumerate(qs[:max_questions]):
-                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+        if base_reason not in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
+            return out
+        evidence=validation.get("evidence") or []
+        observed_sources=sorted({
+            str(x.get("source")).strip()
+            for x in evidence
+            if isinstance(x, dict) and str(x.get("source") or "").strip()
+        })
+        observed_families=sorted({
+            str(x).strip()
+            for x in (validation.get("source_family_names") or [])
+            if str(x).strip()
+        })
+        # Depth follows validation state instead of generating three follow-ups blindly.
+        if base_reason == "CONFLICT":
+            target_count=1
+        elif base_reason == "UNVERIFIED" and not evidence:
+            target_count=1
+        elif base_reason in {"CANDIDATE","STRONG_CANDIDATE"}:
+            target_count=min(2, max_questions)
+        else:
+            target_count=max_questions
+        target_count=max(1, min(int(max_questions), target_count))
+        original_question = str(task.get("question") or task.get("entity") or "").strip()
+        entity = str(task.get("entity") or "").strip()
+        for i,q in enumerate(qs[:target_count]):
+            contextual_question = q
+            if original_question:
+                contextual_question = f"{original_question} — {q}"
+            out.append({
+                "question":contextual_question,
+                "domain":domain,
+                "entity":task.get("entity"),
+                "entity_id":task.get("entity_id"),
+                "parent_task_id":task.get("task_id"),
+                "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
+                "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
+                "followup_priority":1 if i == 0 else 2,
+                "excluded_sources":observed_sources if i == 0 else [],
+                "excluded_source_families":observed_families if i == 0 else [],
+            })
         return out

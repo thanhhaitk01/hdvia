@@ -10,10 +10,14 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
 from source_registry import source_keys_for
 
-VERSION="2.4.2.3"
+VERSION="2.4.2.5"
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-def tid(q): return "r:"+hashlib.sha256(str(q).strip().lower().encode()).hexdigest()[:20]
+def tid(q, *, entity=None, domain=None):
+    seed = str(q or "").strip().lower()
+    if entity is not None or domain is not None:
+        seed = f"{str(entity or "").strip().lower()}|{str(domain or "").strip().lower()}|{seed}"
+    return "r:"+hashlib.sha256(seed.encode()).hexdigest()[:20]
 
 class ResearchBrain:
     VERSION=VERSION
@@ -23,7 +27,41 @@ class ResearchBrain:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
             sources=self.source_plan(domain)
-            tasks.append({"task_id":tid(q.get("question_id") or q.get("question")),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),"sources":sources,"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
+            task = {
+                "task_id": tid(
+                    q.get("question_id") or q.get("question"),
+                    entity=q.get("entity"),
+                    domain=domain,
+                ),
+                "question_id": q.get("question_id"),
+                "entity_id": q.get("entity_id"),
+                "entity": q.get("entity"),
+                "domain": domain,
+                "question": q.get("question"),
+                "sources": sources,
+                "status": "QUEUED",
+                "created_at": now(),
+                "validation_required": True,
+                "answer_policy": "SOURCE_BACKED_ONLY",
+            }
+            # Preserve adaptive-research control metadata so the next research
+            # pass can actually exclude previously observed sources/families.
+            for key in (
+                "parent_task_id",
+                "reason",
+                "research_strategy",
+                "excluded_sources",
+                "excluded_source_families",
+                "lat",
+                "lon",
+                "route_coords",
+                "coords",
+                "profile",
+                "radius_m",
+            ):
+                if key in q:
+                    task[key] = q[key]
+            tasks.append(task)
         return tasks[:max(1,int(max_tasks))]
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.

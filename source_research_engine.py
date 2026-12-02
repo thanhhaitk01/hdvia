@@ -12,6 +12,7 @@ from public_apis import (
     weather, opentripmap_places, route, air_quality, marine, sun_times
 )
 from source_registry import source_keys_for, status as registry_status
+from source_independence_engine import SourceIndependenceEngine
 from universal_connector_manager import UniversalConnectorManager
 
 VERSION = "2.4.1"
@@ -31,7 +32,25 @@ class SourceResearchEngine:
         observations: List[Dict[str, Any]] = []
         source_results: List[Dict[str, Any]] = []
         skipped=[]
+        excluded_sources = {
+            str(x).strip().lower()
+            for x in (task.get("excluded_sources") or [])
+            if str(x).strip()
+        }
+        excluded_families = {
+            str(x).strip().lower()
+            for x in (task.get("excluded_source_families") or [])
+            if str(x).strip()
+        }
+        independence = SourceIndependenceEngine()
         for source in source_keys_for(domain, configured_only=False):
+            family = independence.family(source).lower()
+            if source.lower() in excluded_sources:
+                skipped.append({"source":source,"reason":"EXCLUDED_PREVIOUS_SOURCE"})
+                continue
+            if family in excluded_families:
+                skipped.append({"source":source,"reason":"EXCLUDED_PREVIOUS_SOURCE_FAMILY","source_family":family})
+                continue
             if not self.connector_manager.can_collect(source):
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
@@ -58,8 +77,13 @@ class SourceResearchEngine:
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
+            # Adaptive follow-ups must search with the contextual verification
+            # question, not only the original entity. Otherwise every follow-up
+            # silently re-runs the same entity lookup and loses the new claim.
+            strategy = str(task.get("research_strategy") or "").upper()
+            search_seed = question if strategy in {"INDEPENDENT_SOURCE_REQUIRED", "CLAIM_DETAIL_CHECK"} else (entity or question)
             if source == "open_meteo_geocoding":
-                return geocode(entity or question, count=5, language="vi")
+                return geocode(search_seed, count=5, language="vi")
             if source == "open_meteo":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
@@ -72,25 +96,25 @@ class SourceResearchEngine:
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
                 return marine(float(lat), float(lon))
-            if source == "openstreetmap": return search_place(entity or question, limit=5)
+            if source == "openstreetmap": return search_place(search_seed, limit=5)
             if source == "osrm":
                 coords = task.get("route_coords") or task.get("coords")
                 if not coords: return {"ok": False, "error": "missing_route_coords"}
                 return route(str(coords), profile=str(task.get("profile") or "driving"))
-            if source == "wikidata": return wikidata_search(entity or question, limit=5)
-            if source == "wikipedia": return wikipedia_search(entity or question, lang="vi", limit=5)
+            if source == "wikidata": return wikidata_search(search_seed, limit=5)
+            if source == "wikipedia": return wikipedia_search(search_seed, lang="vi", limit=5)
             if source == "wikimedia_commons": return wikimedia_image_search(entity, limit=5)
             if source == "openverse": return openverse_image_search(entity, limit=5)
             if source == "sunrise_sunset":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
                 return sun_times(float(lat), float(lon), task.get("date"))
-            if source == "wikivoyage": return wikivoyage_search(entity or question, lang="vi", limit=5)
+            if source == "wikivoyage": return wikivoyage_search(search_seed, lang="vi", limit=5)
             if source == "overpass_osm":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
                 return overpass_tourism(float(lat), float(lon), radius_m=int(task.get("radius_m", 5000)))
-            if source == "rest_countries": return rest_countries(entity or question)
+            if source == "rest_countries": return rest_countries(search_seed)
             if source == "opentripmap":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
