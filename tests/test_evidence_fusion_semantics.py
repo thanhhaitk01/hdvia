@@ -190,3 +190,14 @@ def test_administrative_name_prefixes_do_not_create_false_conflict():
 def test_administrative_name_prefixes_are_removed_only_from_known_name_fields():
     assert EvidenceEngine._claim_norm("Thành phố Đà Nẵng", "name") == "a nang"
     assert EvidenceEngine._claim_norm("Thành phố Đà Nẵng", "description") != "a nang"
+
+
+def test_unmatched_geocoding_result_is_not_promoted_to_atomic_evidence():
+    data = {
+        "results": [
+            {"name": "Krong Ana", "latitude": 12.464833, "longitude": 108.024794,
+             "admin1": "Dak Lak"}
+        ]
+    }
+    claims = SourceResearchEngine._atomic_claims("open_meteo_geocoding", "Sơn Trà", data)
+    assert claims == []
