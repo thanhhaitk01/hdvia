@@ -1,4 +1,4 @@
-"""HDVIA BETA 2.1 lightweight source collector.
+""""HDVIA BETA 2.1 lightweight source collector.
 
 Turns a Research Task into bounded observations using existing public API
 helpers. It deliberately returns observations only; Validation/Memory decide
@@ -99,11 +99,7 @@ class SourceResearchEngine:
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
-            # Adaptive follow-ups must search with the contextual verification
-            # question, not only the original entity. Otherwise every follow-up
-            # silently re-runs the same entity lookup and loses the new claim.
-            strategy = str(task.get("research_strategy") or "").upper()
-            search_seed = question if strategy in {"INDEPENDENT_SOURCE_REQUIRED", "CLAIM_DETAIL_CHECK"} else (entity or question)
+            search_seed = self._search_seed(source, entity, question, task)
             if source == "open_meteo_geocoding":
                 return geocode(search_seed, count=5, language="vi")
             if source == "open_meteo":
@@ -152,3 +148,4 @@ class SourceResearchEngine:
         return {"claim_key": f"{entity}|{question}", "entity": entity, "question": question,
                 "source": source, "value": data, "confidence": 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55,
                 "attribution": result.get("attribution", ""), "raw_provider": source}
+"
