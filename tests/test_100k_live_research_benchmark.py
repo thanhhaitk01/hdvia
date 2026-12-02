@@ -212,6 +212,7 @@ def test_live_research_sample_from_locked_100k():
                         "sources": [
                             x.get("source") for x in (pipeline.get("fetch", {}).get("observations") or [])
                         ],
+                        "conflict_details": evidence.get("conflict_details", []),
                     })
 
                 rows_out.append({
