@@ -4,10 +4,10 @@
    No layout/function/data changes.
 */
 :root{
-  --hdvia-glass-pc:rgba(4,43,67,.50);
-  --hdvia-glass-mobile:rgba(4,43,67,.56);
-  --hdvia-glass-strong-pc:rgba(3,34,52,.58);
-  --hdvia-glass-strong-mobile:rgba(3,34,52,.62);
+  --hdvia-glass-pc:rgba(4,43,67,.46);
+  --hdvia-glass-mobile:rgba(4,43,67,.50);
+  --hdvia-glass-strong-pc:rgba(3,34,52,.54);
+  --hdvia-glass-strong-mobile:rgba(3,34,52,.58);
   --hdvia-glass-light-pc:rgba(7,39,58,.68);
   --hdvia-glass-light-mobile:rgba(7,39,58,.72);
   --hdvia-glass-border:rgba(43,220,246,.48);
