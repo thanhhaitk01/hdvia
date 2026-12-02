@@ -62,9 +62,16 @@ class EvidenceEngine:
         peers=groups[key]
 
         # Never treat different JSON/API envelopes as factual disagreement.
-        atomic=[r for r in peers if self._claim_value(r) is not None]
-        vals={self._claim_norm(self._claim_value(r)) for r in atomic}
-        conflicts=int(len(vals)>1) if atomic else 0
+        atomic=[r for r in rows if self._claim_value(r) is not None]
+        # Conflict detection is field/claim scoped: coordinates, admin_unit,
+        # name, etc. are independent facts and must never conflict merely
+        # because they came from different follow-up providers.
+        conflicts=0
+        for claim_rows in groups.values():
+            claim_atomic=[r for r in claim_rows if self._claim_value(r) is not None]
+            vals={self._claim_norm(self._claim_value(r)) for r in claim_atomic}
+            if len(vals)>1:
+                conflicts += 1
 
         source_stats=self.independence.assess(peers)
         families=source_stats["independent_source_families"]
