@@ -76,4 +76,4 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
     assert "wikimedia" in second["excluded_source_families"]
     assert result["verified_claims"] == 1
     assert result["promoted_claims"] == 1
-    assert result["collected"][1]["evidence"]["status"] == "VERIFIED"
+    assert result["collected"][1]["internet_pipeline"]["evidence"]["status"] == "VERIFIED"
