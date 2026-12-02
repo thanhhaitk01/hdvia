@@ -122,3 +122,24 @@ def test_source_observation_extracts_stable_geography_claims():
     assert {"name", "coordinates", "admin_unit"} <= fields
     assert values["coordinates"] == "16.463700,107.590900"
     assert values["admin_unit"] == "Thừa Thiên Huế"
+
+def test_adaptive_followup_preferred_provider_is_executed_first():
+    collector = SourceResearchEngine()
+    task = {
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?",
+        "research_strategy": "INDEPENDENT_SOURCE_REQUIRED",
+        "preferred_source": "openstreetmap",
+        "preferred_source_family": "osm",
+        "excluded_sources": ["wikipedia"],
+        "excluded_source_families": ["wikimedia"],
+    }
+    collector.connector_manager.can_collect = lambda source: True
+    calls = []
+    collector._call = lambda source, entity, question, task: calls.append(source) or {
+        "ok": True,
+        "data": {"name": "Huế"},
+    }
+    collector.collect(task, limit=1)
+    assert calls == ["openstreetmap"]
