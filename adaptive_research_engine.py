@@ -56,7 +56,9 @@ class AdaptiveResearchEngine:
         # Depth follows validation state instead of generating three follow-ups blindly.
         if base_reason == "CONFLICT":
             target_count=1
-        elif base_reason == "UNVERIFIED" and not evidence:
+        elif base_reason == "UNVERIFIED":
+            # Once evidence exists, spend one round on independent corroboration
+            # instead of generating several generic detail questions.
             target_count=1
         elif base_reason in {"CANDIDATE","STRONG_CANDIDATE"}:
             target_count=min(2, max_questions)
