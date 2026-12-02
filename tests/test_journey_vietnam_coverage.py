@@ -29,4 +29,3 @@ def test_mixed_known_and_new_route_segments_are_all_resolved(monkeypatch):
     assert [p["name"] for p in r["days"][0]["places"]] == ["Điểm Mới","Đà Nẵng"]
     assert "Điểm Mới" in calls
     assert r["days"][0]["distance_km"] is not None
-\n
