@@ -104,7 +104,7 @@ def test_route_order_is_preserved_for_reverse_and_mixed_sequences(monkeypatch):
     for route in cases:
         raw = f"Ngày 1: {' → '.join(route)}"
         result = e.analyze("QA reverse/mixed", raw)
-        assert [p["name"] for p in result["days"][0]["places"]] == route
+        assert result["days"][0]["places"] == route
         assert result["days"][0]["distance_km"] is not None
 
 
@@ -136,7 +136,7 @@ def test_mixed_known_and_new_segment_is_not_dropped(monkeypatch):
     e.geocoder = fake_geocoder
     result = e.analyze("QA mixed coverage", "Ngày 1: Điểm Mới → Đà Nẵng → Hội An")
 
-    names = [p["name"] for p in result["days"][0]["places"]]
+    names = result["days"][0]["places"]
     assert "Điểm Mới" in names
     assert "Đà Nẵng" in names
     assert "Hội An" in names
