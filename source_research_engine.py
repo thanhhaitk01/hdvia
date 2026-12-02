@@ -51,6 +51,29 @@ class SourceResearchEngine:
             if str(x).strip()
         }
         source_candidates = source_keys_for(domain, configured_only=False)
+        # When a follow-up names required atomic fields, prefer providers that
+        # can actually produce those fields. This prevents a generic discovery
+        # source from consuming the only observation slot.
+        claim_field_provider_order = {
+            "GEOGRAPHY": {
+                "coordinates": ["open_meteo_geocoding", "nominatim_osm", "openstreetmap"],
+                "admin_unit": ["open_meteo_geocoding", "nominatim_osm", "openstreetmap"],
+                "name": ["wikipedia", "wikidata", "open_meteo_geocoding", "openstreetmap"],
+                "entity_id": ["wikidata"],
+            },
+            "HISTORY": {"name": ["wikipedia", "wikidata"], "entity_id": ["wikidata"]},
+            "CULTURE": {"name": ["wikipedia", "wikidata"], "description": ["wikidata"]},
+            "FOOD": {"name": ["wikipedia", "wikivoyage"]},
+        }
+        if preferred_claim_fields:
+            preferred_capable = []
+            for field in sorted(preferred_claim_fields):
+                for source in claim_field_provider_order.get(domain, {}).get(field, []):
+                    if source not in preferred_capable and source in source_candidates:
+                        preferred_capable.append(source)
+            source_candidates = preferred_capable + [
+                source for source in source_candidates if source not in preferred_capable
+            ]
         if preferred_source:
             source_candidates = [preferred_source] + [
                 source for source in source_candidates if source != preferred_source
