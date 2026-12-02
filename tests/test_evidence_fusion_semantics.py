@@ -174,3 +174,19 @@ def test_atomic_fields_do_not_conflict_with_each_other():
     result = engine.assess(observations, domain="GEOGRAPHY")
     assert result["conflicts"] == 0
     assert result["status"] == "VERIFIED"
+
+
+def test_administrative_name_prefixes_do_not_create_false_conflict():
+    rows = [
+        {"claim_key": "Da Nang|name", "claim_field": "name", "source": "wikipedia",
+         "claim_value": "Đà Nẵng", "confidence": 0.65},
+        {"claim_key": "Da Nang|name", "claim_field": "name", "source": "openstreetmap",
+         "claim_value": "Thành phố Đà Nẵng", "confidence": 0.65},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
+
+
+def test_administrative_name_prefixes_are_removed_only_from_known_name_fields():
+    assert EvidenceEngine._claim_norm("Thành phố Đà Nẵng", "name") == "a nang"
+    assert EvidenceEngine._claim_norm("Thành phố Đà Nẵng", "description") != "a nang"
