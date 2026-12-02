@@ -1,4 +1,4 @@
-"""HDVIA 10K tourism-question stress/regression suite.
+"""HDVIA 10K tourism-question stress/regression suite.\n# CI trigger: full 10K pipeline validation is required before merge.
 
 Generates exactly 10,000 deterministic, domain-specific tourism questions and
 pushes every question through Question Brain -> Research Brain -> Validation
