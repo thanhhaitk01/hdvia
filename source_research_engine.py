@@ -12,6 +12,7 @@ from public_apis import (
     weather, opentripmap_places, route, air_quality, marine, sun_times
 )
 from source_registry import source_keys_for, status as registry_status
+from source_independence_engine import SourceIndependenceEngine
 from universal_connector_manager import UniversalConnectorManager
 
 VERSION = "2.4.1"
@@ -31,7 +32,25 @@ class SourceResearchEngine:
         observations: List[Dict[str, Any]] = []
         source_results: List[Dict[str, Any]] = []
         skipped=[]
+        excluded_sources = {
+            str(x).strip().lower()
+            for x in (task.get("excluded_sources") or [])
+            if str(x).strip()
+        }
+        excluded_families = {
+            str(x).strip().lower()
+            for x in (task.get("excluded_source_families") or [])
+            if str(x).strip()
+        }
+        independence = SourceIndependenceEngine()
         for source in source_keys_for(domain, configured_only=False):
+            family = independence.family(source).lower()
+            if source.lower() in excluded_sources:
+                skipped.append({"source":source,"reason":"EXCLUDED_PREVIOUS_SOURCE"})
+                continue
+            if family in excluded_families:
+                skipped.append({"source":source,"reason":"EXCLUDED_PREVIOUS_SOURCE_FAMILY","source_family":family})
+                continue
             if not self.connector_manager.can_collect(source):
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
