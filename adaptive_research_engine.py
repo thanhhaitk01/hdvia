@@ -120,11 +120,9 @@ class AdaptiveResearchEngine:
             if conflict_fields[0] == "coordinates":
                 conflict_source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
             elif conflict_fields[0] == "admin_unit":
-                source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
+                conflict_source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
             else:
                 conflict_source_hint = "WIKIMEDIA" if "wikimedia" in observed_families_lower else "DEFAULT"
-            if conflict_source_hint:
-                source_hint = conflict_source_hint
             if len(observed_families_lower) >= 3:
                 research_strategy = "CLAIM_DETAIL_CHECK"
                 effective_excluded_sources = []
@@ -138,9 +136,17 @@ class AdaptiveResearchEngine:
             effective_excluded_sources = observed_sources
             effective_excluded_families = observed_families
 
+        # Resolve the provider hint once. Conflict-aware routing must win over
+        # the generic domain hint below; otherwise the loop silently overwrites
+        # the field-specific target before provider metadata is generated.
+        effective_source_hint = (
+            conflict_source_hint
+            if base_reason == "CONFLICT" and conflict_source_hint
+            else source_aware_questions.get(domain, "DEFAULT")
+        )
         for i,q in enumerate(qs[:target_count]):
             if i == 0:
-                source_hint = source_aware_questions.get(domain, "DEFAULT")
+                source_hint = effective_source_hint
                 if source_hint == "OSM":
                     q = "hãy đối chiếu bằng OpenStreetMap về tên và vị trí của địa điểm này"
                 elif source_hint == "WIKIMEDIA":
