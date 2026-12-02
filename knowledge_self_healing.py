@@ -147,6 +147,20 @@ def reference_lines(profile: Dict[str, Any], *, domain: str = "general", limit: 
             if label and desc:
                 out.append(f"• {label}: {desc}")
                 if len(out) >= limit: break
+
+    # Do not collapse a successful deep acquisition into an empty answer merely
+    # because the requested topic has no exact Wikipedia block. Prefer a source
+    # block researched for the same entity and label it as reference evidence.
+    # This keeps "recognized" from becoming "no information" while preserving
+    # the verified/reference boundary.
+    if not out and blocks:
+        for block in blocks:
+            text=str(block.get("extract") or "").strip()
+            if text:
+                label=block.get("title") or profile.get("name")
+                out.append(f"• {label}: {text[:900]}")
+                if len(out) >= limit:
+                    break
     if wanted in {"GENERAL_QA", "DESTINATION"} and len(out) < limit:
         for item in profile.get("web_sources") or []:
             snippet=item.get("extract") or item.get("snippet") or ""
