@@ -6,7 +6,7 @@ The view is a projection only: it does not mutate source journey/knowledge data.
 from __future__ import annotations
 from typing import Any, Dict, List
 
-VERSION = "2.4.0"
+VERSION = "2.4.2.3"
 
 
 def _first(items):
