@@ -93,7 +93,7 @@ class AdaptiveResearchEngine:
             if i == 0:
                 source_hint = source_aware_questions.get(domain, "DEFAULT")
                 if source_hint == "OSM":
-                    q = "hãy đối chiếu bằng OpenStreetMap về tọa độ và đơn vị hành chính của địa điểm này"
+                    q = "hãy đối chiếu bằng OpenStreetMap về tên và vị trí của địa điểm này"
                 elif source_hint == "WIKIMEDIA":
                     q = "hãy đối chiếu bằng nguồn địa lý độc lập về tên và vị trí của địa điểm này"
                 elif source_hint == "WIKIDATA":
@@ -122,9 +122,9 @@ class AdaptiveResearchEngine:
                 ),
                 "preferred_claim_fields": (
                     {
-                        "GEOGRAPHY": ["coordinates", "admin_unit"],
-                        "HISTORY": ["name", "entity_id"],
-                        "CULTURE": ["name", "description"],
+                        "GEOGRAPHY": ["name"],
+                        "HISTORY": ["name"],
+                        "CULTURE": ["name"],
                         "FOOD": ["name"],
                     }.get(domain, ["name"])
                     if i == 0 else []
