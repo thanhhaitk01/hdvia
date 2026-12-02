@@ -45,6 +45,11 @@ class SourceResearchEngine:
         independence = SourceIndependenceEngine()
         preferred_source = str(task.get("preferred_source") or "").strip().lower()
         preferred_family = str(task.get("preferred_source_family") or "").strip().lower()
+        preferred_claim_fields = {
+            str(x).strip().lower()
+            for x in (task.get("preferred_claim_fields") or [])
+            if str(x).strip()
+        }
         source_candidates = source_keys_for(domain, configured_only=False)
         if preferred_source:
             source_candidates = [preferred_source] + [
@@ -68,7 +73,21 @@ class SourceResearchEngine:
             result = self._call(source, entity, question, task)
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
             if result.get("ok"):
-                observations.append(self._observation(source, entity, question, result))
+                observation = self._observation(source, entity, question, result)
+                atomic_fields = {
+                    str(x.get("claim_field")).strip().lower()
+                    for x in observation.get("atomic_claims", [])
+                    if isinstance(x, dict) and str(x.get("claim_field") or "").strip()
+                }
+                if preferred_claim_fields and not (atomic_fields & preferred_claim_fields):
+                    skipped.append({
+                        "source": source,
+                        "reason": "NO_PREFERRED_CLAIM_FIELDS",
+                        "preferred_claim_fields": sorted(preferred_claim_fields),
+                        "observed_claim_fields": sorted(atomic_fields),
+                    })
+                    continue
+                observations.append(observation)
         execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
         return {
             "ok": execution_ok,
@@ -83,6 +102,7 @@ class SourceResearchEngine:
             "observation_count": len(observations),
             "execution_ok": execution_ok,
             "source_registry": registry_status(),
+            "preferred_claim_fields": sorted(preferred_claim_fields),
         }
 
     @staticmethod
