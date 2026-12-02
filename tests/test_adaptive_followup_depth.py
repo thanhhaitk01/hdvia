@@ -25,3 +25,11 @@ def test_unverified_without_evidence_generates_one_discovery_followup():
     out=AdaptiveResearchEngine().followups(task,evidence,max_questions=3)
     assert len(out)==1
     assert out[0]["research_strategy"]=="INDEPENDENT_SOURCE_REQUIRED"
+
+
+def test_candidate_followup_targets_missing_independent_evidence_dimension():
+    task={"task_id":"t4","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
+    evidence={"status":"CANDIDATE","evidence":[{"source":"wikipedia"}],"source_family_names":["wikimedia"]}
+    out=AdaptiveResearchEngine().followups(task,evidence,max_questions=2)
+    assert "OpenStreetMap" in out[0]["question"]
+    assert "Hue ở đâu?" in out[0]["question"]
