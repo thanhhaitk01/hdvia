@@ -65,7 +65,10 @@ def test_live_research_sample_from_locked_100k():
         task = {
             "task_id": row["question_id"],
             "question_id": row["question_id"],
-            "entity": row["context"],
+            # The locked 100K corpus intentionally contains abstract contexts,
+            # not a guaranteed POI/entity field. For live discovery, the question
+            # itself is the safest searchable entity seed.
+            "entity": row["question"],
             "entity_id": row["question_id"],
             "domain": row["domain"],
             "question": row["question"],
