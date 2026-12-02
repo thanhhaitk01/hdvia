@@ -97,6 +97,7 @@ def test_live_research_sample_from_locked_100k():
         "followup_promoted": 0,
         "followup_improved": 0,
         "followup_value_rate": 0.0,
+        "followup_diagnostics": [],
     }
     rows_out = []
     initial_status_by_question = {}
@@ -173,6 +174,21 @@ def test_live_research_sample_from_locked_100k():
                     stats["followup_improved"] += int(
                         _transition_value(initial_status, status)
                     )
+                    stats["followup_diagnostics"].append({
+                        "task_id": item.get("task_id"),
+                        "question": item.get("question"),
+                        "status": status,
+                        "previous_status": initial_status,
+                        "confidence": evidence.get("confidence", 0),
+                        "source_families": evidence.get("source_families", 0),
+                        "source_family_names": evidence.get("source_family_names", []),
+                        "conflicts": evidence.get("conflicts", 0),
+                        "atomic_claim_observations": evidence.get("atomic_claim_observations", 0),
+                        "observation_count": evidence.get("observation_count", 0),
+                        "sources": [
+                            x.get("source") for x in (pipeline.get("fetch", {}).get("observations") or [])
+                        ],
+                    })
 
                 rows_out.append({
                     "question_id": row["question_id"],
