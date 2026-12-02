@@ -15,6 +15,8 @@ from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
 from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
+from entity_resolution import EntityResolver
+from api_adapters import OPEN_API_ADAPTER
 
 INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
@@ -204,6 +206,30 @@ class ConversationIntelligenceEngine:
             if key in seen: continue
             seen.add(key)
             found.append(item)
+
+        # IMPORTANT: recognition must not stop at the curated registry boundary.
+        # If a legitimate tourism place is missing from the local registry, resolve
+        # it against Wikidata/Wikipedia so the answer layer can immediately acquire
+        # reference knowledge instead of replying only "đã nhận diện nhưng chưa có dữ liệu".
+        if not found and q:
+            try:
+                resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
+                if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
+                    name = str(resolved.get("canonical_name") or
+                               (resolved.get("wikidata") or {}).get("label") or "").strip()
+                    if name:
+                        found.append({
+                            "name": name,
+                            "canonical_name": name,
+                            "entity_type": "PLACE",
+                            "entity_resolution": resolved,
+                            "province": "",
+                            "region": "",
+                        })
+            except Exception:
+                # External resolution is additive; the normal registry path remains
+                # fully functional if the provider is unavailable.
+                pass
         return found[:8]
 
     def _query_contract(self, query: str, primary: str, places: List[Dict[str, Any]]) -> Dict[str, Any]:
