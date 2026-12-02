@@ -37,3 +37,33 @@ def test_validation_does_not_compare_raw_payloads():
     ]
     result=ValidationBrain().validate_observations(rows)
     assert result["conflict_groups"] == 0
+
+
+def test_provider_atomic_claims_fuse_without_comparing_raw_payloads():
+    rows = [
+        {
+            "claim_key": "Hue|Hue ở đâu?",
+            "source": "wikipedia",
+            "value": {"query": {"search": [{"title": "Huế"}]}},
+            "confidence": 0.65,
+            "atomic_claims": [
+                {"claim_key": "Hue|name", "claim_field": "name",
+                 "claim_value": "Huế", "source": "wikipedia", "confidence": 0.65}
+            ],
+        },
+        {
+            "claim_key": "Hue|followup",
+            "source": "open_meteo_geocoding",
+            "value": {"results": [{"name": "Huế", "latitude": 16.4637, "longitude": 107.5909}]},
+            "confidence": 0.55,
+            "atomic_claims": [
+                {"claim_key": "Hue|name", "claim_field": "name",
+                 "claim_value": "Huế", "source": "open_meteo_geocoding", "confidence": 0.55}
+            ],
+        },
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
+    assert result["source_families"] == 2
+    assert result["atomic_claim_observations"] == 2
+    assert result["status"] == "VERIFIED"
