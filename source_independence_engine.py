@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable
 
 class SourceIndependenceEngine:
-    VERSION = "2.4.0"
+    VERSION = "2.4.2.3"
     DEFAULT_FAMILIES = {
         "wikipedia":"wikimedia", "wikimedia_vi":"wikimedia", "wikidata":"wikimedia",
         "wikimedia_commons":"wikimedia", "openverse":"openverse", "openstreetmap":"osm",
