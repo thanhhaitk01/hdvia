@@ -38,7 +38,6 @@ def test_followup_exclusions_survive_research_planning_and_collection():
 
 def test_atomic_conflict_stays_conflict_and_triggers_independent_strategy():
     from evidence_engine import EvidenceEngine
-    from research_result_evaluator import ResearchResultEvaluator
 
     rows = [
         {"claim_key": "hue|where", "source": "wikipedia", "claim_value": "Hue", "confidence": 0.65},
