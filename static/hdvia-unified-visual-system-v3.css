@@ -1,0 +1,320 @@
+/* HDVIA — UNIFIED VISUAL SYSTEM v3 — PC + MOBILE
+   One visual contract for background, text, glass modules and controls.
+   Scope: visual only. No route, API, data, auth or business logic changes.
+*/
+:root{
+  --hd-bg:#06263b;
+  --hd-panel:rgba(4,43,67,.50);
+  --hd-panel-strong:rgba(3,34,52,.64);
+  --hd-panel-mobile:rgba(4,43,67,.54);
+  --hd-light:rgba(248,253,255,.72);
+  --hd-light-mobile:rgba(248,253,255,.76);
+  --hd-border:rgba(43,220,246,.50);
+  --hd-border-strong:rgba(43,220,246,.64);
+  --hd-text:#f7fdff;
+  --hd-text-soft:#c9e4ec;
+  --hd-dark:#073b5c;
+  --hd-dark-soft:#466a7f;
+  --hd-cyan:#25d9f5;
+  --hd-shadow:0 14px 36px rgba(0,25,40,.16);
+  --hd-radius:20px;
+  --hd-blur:7px;
+}
+
+/* =========================================================
+   1. GLOBAL BACKGROUND — one source of truth
+   ========================================================= */
+html,body{background-color:var(--hd-bg)!important;}
+@media(min-width:801px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-fixed-background.jpg")!important;
+    background-position:center top!important;
+    background-size:cover!important;
+    background-repeat:no-repeat!important;
+    background-attachment:fixed!important;
+  }
+}
+@media(max-width:800px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg")!important;
+    background-position:center top!important;
+    background-size:cover!important;
+    background-repeat:no-repeat!important;
+    background-attachment:scroll!important;
+  }
+}
+.app-shell,.workspace,.page,.main,.content,.site-main,.auth-page,.admin-page,.journey-layout{
+  background:transparent!important;
+  background-image:none!important;
+}
+
+/* =========================================================
+   2. GLOBAL TYPOGRAPHY — same hierarchy on PC + mobile
+   ========================================================= */
+body{
+  color:var(--hd-text)!important;
+  -webkit-font-smoothing:antialiased!important;
+  text-rendering:optimizeLegibility!important;
+}
+.page{color:var(--hd-text)!important;}
+.page h1,.page h2,.page h3,.page h4,.page h5,.page strong,.page b{
+  color:var(--hd-text)!important;
+}
+.page p,.page li,.page small,.page .muted,.page .secondary{
+  color:var(--hd-text-soft)!important;
+  opacity:1!important;
+}
+.eyebrow,.section-title .eyebrow{
+  color:#8deff7!important;
+}
+a{color:inherit;}
+button,.btn,.button,a.btn{font-weight:800!important;}
+
+/* =========================================================
+   3. HEADER / NAVIGATION — translucent and consistent
+   ========================================================= */
+.topbar{
+  background:rgba(2,22,38,.80)!important;
+  border-bottom:1px solid rgba(37,217,245,.38)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+}
+.topbar a{color:#effaff!important;}
+.topbar a:hover,.topbar .active{color:#fff!important;}
+.topbar .active{border-color:rgba(37,217,245,.62)!important;}
+.sidebar{
+  background:rgba(2,22,38,.66)!important;
+  border-color:rgba(37,217,245,.28)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+.sidebar a{color:#c9e4ec!important;}
+.sidebar a.active,.sidebar a:hover{color:#fff!important;}
+
+/* =========================================================
+   4. STANDARD DARK GLASS — default shared module surface
+   ========================================================= */
+.page > .card,
+.page > .panel,
+.page > .module,
+.page > .post,
+.page > .dest-card,
+.page > .cta,
+.page > .article,
+.page > .result,
+.page > .detail > div,
+.page > .grid2 > *,
+.page > .grid2 .card,
+.page > .summary-grid > .metric,
+.community-hero,
+.knowledge-hero,
+.dest-hero,
+.location-hero,
+.community-grid .member-card,
+.knowledge-list .knowledge-post,
+.post-list .post,
+.dest-section .dest-tile,
+.dest-section .info-card,
+.dest-section .province-card{
+  background:var(--hd-panel)!important;
+  color:var(--hd-text)!important;
+  border:1px solid var(--hd-border)!important;
+  box-shadow:var(--hd-shadow)!important;
+  backdrop-filter:blur(var(--hd-blur))!important;
+  -webkit-backdrop-filter:blur(var(--hd-blur))!important;
+}
+.page > .card h1,.page > .card h2,.page > .card h3,
+.page > .panel h1,.page > .panel h2,.page > .panel h3,
+.page > .module h1,.page > .module h2,.page > .module h3,
+.page > .card strong,.page > .card b,
+.page > .panel strong,.page > .panel b,
+.page > .module strong,.page > .module b{
+  color:var(--hd-text)!important;
+}
+.page > .card p,.page > .card li,.page > .card small,
+.page > .panel p,.page > .panel li,.page > .panel small,
+.page > .module p,.page > .module li,.page > .module small{
+  color:var(--hd-text-soft)!important;
+  opacity:1!important;
+}
+
+/* Do not turn nested journey content into extra cards. */
+.journey-page .journey-overview-card,
+.journey-page .journey-day-body{
+  background:var(--hd-panel-strong)!important;
+  border:1px solid var(--hd-border-strong)!important;
+  color:var(--hd-text)!important;
+  box-shadow:var(--hd-shadow)!important;
+}
+.journey-page .journey-day-body *{max-width:100%;}
+.journey-page .journey-day-marker,
+.journey-page .journey-summary-metrics>div,
+.journey-page .journey-fact-grid>div,
+.journey-page .weather-destination-card,
+.journey-page .journey-risk-card,
+.journey-page .journey-backup-card,
+.journey-page .journey-briefing-section{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-day-marker{border-color:rgba(90,194,220,.28)!important;}
+.journey-page .journey-place-visual{
+  background:rgba(5,55,82,.58)!important;
+  border-color:rgba(37,217,245,.50)!important;
+}
+.journey-page .journey-place-visual>span{
+  background:rgba(2,16,27,.78)!important;
+  color:#fff!important;
+}
+.journey-page .journey-fact-grid b,
+.journey-page .journey-live-strip span,
+.journey-page .journey-briefing-section .eyebrow{
+  color:#8deff7!important;
+}
+.journey-page .journey-fact-grid span,
+.journey-page .journey-place-overview,
+.journey-page .weather-place-head span,
+.journey-page .journey-risk-card p,
+.journey-page .journey-backup-card p,
+.journey-page .journey-briefing-section li,
+.journey-page .journey-briefing-section small{
+  color:var(--hd-text-soft)!important;
+}
+.journey-page .journey-live-strip span{
+  background:rgba(8,79,103,.48)!important;
+  border:1px solid rgba(37,217,245,.28)!important;
+}
+
+/* =========================================================
+   5. LIGHT GLASS — forms / account pages
+   ========================================================= */
+.auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+  background:var(--hd-light)!important;
+  color:var(--hd-dark)!important;
+  border:1px solid var(--hd-border)!important;
+  box-shadow:0 10px 32px rgba(0,45,65,.13)!important;
+  backdrop-filter:blur(7px)!important;
+  -webkit-backdrop-filter:blur(7px)!important;
+}
+.auth-card h1,.auth-card h2,.auth-card h3,
+.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:var(--hd-dark)!important;
+}
+.auth-card p,.profile-card p,.glass-light p,
+.auth-card small,.profile-card small,.glass-light small{
+  color:var(--hd-dark-soft)!important;
+  opacity:1!important;
+}
+
+/* =========================================================
+   6. BUTTONS / INPUTS — common visual language
+   ========================================================= */
+.btn,.button,.primary-btn,.btn-primary,a.btn{
+  border-radius:11px!important;
+}
+.primary-btn,.btn-primary,.btn.primary{
+  color:#042e48!important;
+  background:linear-gradient(180deg,#65e8f8,#22d7f4)!important;
+  border:1px solid rgba(7,69,91,.35)!important;
+}
+.btn:not(.primary):not(.btn-primary):not(.primary-btn){
+  background:rgba(8,46,68,.58)!important;
+  border-color:rgba(43,220,246,.42)!important;
+  color:#eafaff!important;
+}
+input,textarea,select{
+  color:#073b5c!important;
+  border-color:rgba(37,190,225,.45)!important;
+}
+input::placeholder,textarea::placeholder{color:#6b8797!important;opacity:1!important;}
+
+/* =========================================================
+   7. ADMIN — same glass contract, not a separate visual world
+   ========================================================= */
+.admin-mobile-shell{background:rgba(3,34,52,.46)!important;}
+.admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+  background:rgba(4,43,67,.50)!important;
+  color:var(--hd-text)!important;
+  border-color:var(--hd-border)!important;
+  box-shadow:var(--hd-shadow)!important;
+  backdrop-filter:blur(7px)!important;
+  -webkit-backdrop-filter:blur(7px)!important;
+}
+.admin-priority .priority-head b,.admin-section-head b,
+.admin-action-grid a b,.admin-system-grid b,.admin-mobile-top h1{
+  color:#fff!important;
+}
+.admin-priority .priority-head small,.admin-section-head small,
+.admin-action-grid a small,.admin-system-grid span,.admin-mobile-top p{
+  color:var(--hd-text-soft)!important;
+  opacity:1!important;
+}
+.priority-grid strong,.admin-stat-grid-mobile strong{
+  color:#31ddf7!important;
+}
+
+/* =========================================================
+   8. FOOTER
+   ========================================================= */
+.site-footer{
+  background:rgba(2,35,53,.44)!important;
+  border-top:1px solid rgba(43,220,246,.25)!important;
+  color:var(--hd-text-soft)!important;
+}
+.site-footer a{color:#8deff7!important;}
+
+/* =========================================================
+   9. MOBILE — same system, only dimensions change
+   ========================================================= */
+@media(max-width:800px){
+  .topbar{
+    background:rgba(2,17,28,.90)!important;
+    backdrop-filter:blur(16px)!important;
+    -webkit-backdrop-filter:blur(16px)!important;
+  }
+  .mobile-home{
+    color:#eafaff!important;
+    border-color:rgba(34,215,244,.55)!important;
+    background:rgba(4,43,67,.38)!important;
+  }
+  .mobile-menu-panel{
+    background:rgba(2,22,35,.92)!important;
+    border-color:rgba(34,215,244,.42)!important;
+    backdrop-filter:blur(18px)!important;
+    -webkit-backdrop-filter:blur(18px)!important;
+  }
+  .mobile-menu-panel a{color:#dceef5!important;}
+  .page{color:var(--hd-text)!important;}
+  .page > .card,.page > .panel,.page > .module,.page > .post,
+  .page > .dest-card,.page > .cta,.page > .article,.page > .result,
+  .community-hero,.knowledge-hero,.dest-hero,.location-hero{
+    background:var(--hd-panel-mobile)!important;
+    border-radius:18px!important;
+  }
+  .auth-card,.profile-card,.page .glass-light{
+    background:var(--hd-light-mobile)!important;
+  }
+  .journey-page .journey-overview-card{
+    background:rgba(3,34,52,.64)!important;
+    border-radius:20px!important;
+    padding:15px!important;
+  }
+  .journey-page .journey-day-body{
+    background:rgba(3,34,52,.58)!important;
+    border-radius:18px!important;
+  }
+  .journey-page .journey-place-visual{
+    background:rgba(5,55,82,.58)!important;
+  }
+  .admin-mobile-shell{background:rgba(3,34,52,.40)!important;}
+  .admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+    background:rgba(4,43,67,.54)!important;
+  }
+  .site-footer{background:rgba(2,35,53,.48)!important;}
+}
+
+/* =========================================================
+   10. CONTRAST SAFETY — never use opacity to fade text
+   ========================================================= */
+small,.muted,.secondary,p,li{opacity:1!important;}
