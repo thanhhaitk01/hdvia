@@ -43,9 +43,14 @@ class AdaptiveResearchEngine:
         else:
             target_count=max_questions
         target_count=max(1, min(int(max_questions), target_count))
+        original_question = str(task.get("question") or task.get("entity") or "").strip()
+        entity = str(task.get("entity") or "").strip()
         for i,q in enumerate(qs[:target_count]):
+            contextual_question = q
+            if original_question:
+                contextual_question = f"{original_question} — {q}"
             out.append({
-                "question":q,
+                "question":contextual_question,
                 "domain":domain,
                 "entity":task.get("entity"),
                 "entity_id":task.get("entity_id"),
