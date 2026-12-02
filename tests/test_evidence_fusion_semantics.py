@@ -81,3 +81,25 @@ def test_atomic_claims_choose_entity_matching_result_over_first_search_hit():
     fields = {claim["claim_field"]: claim["claim_value"] for claim in claims}
     assert fields["name"] == "Hue"
     assert fields["coordinates"] == "16.463700,107.590900"
+
+
+def test_name_diacritics_do_not_create_false_conflict():
+    rows = [
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "wikipedia",
+         "claim_value": "Huế", "confidence": 0.65},
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "wikidata",
+         "claim_value": "Hue", "confidence": 0.65},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
+
+
+def test_coordinate_precision_does_not_create_false_conflict():
+    rows = [
+        {"claim_key": "Hue|coordinates", "claim_field": "coordinates",
+         "source": "openstreetmap", "claim_value": "16.463700,107.590900", "confidence": 0.65},
+        {"claim_key": "Hue|coordinates", "claim_field": "coordinates",
+         "source": "open_meteo_geocoding", "claim_value": "16.463699,107.590901", "confidence": 0.55},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
