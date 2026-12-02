@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List
 
-VERSION = "2.4.0"
+VERSION = "2.4.2.3"
 
 SOURCES: Dict[str, Dict[str, Any]] = {
     "wikimedia_vi": {"id":"wikimedia_vi","kind":"OPEN_API","base_url":"https://vi.wikipedia.org/w/api.php","policy":"ALLOWED_AUTO","license":"CC BY-SA / Wikimedia project terms","attribution":"Wikimedia / Wikipedia contributors","rate_limit_seconds":1.0,"data_types":["knowledge","entity","image_reference"],"trust":0.92},
