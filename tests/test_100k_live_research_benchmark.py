@@ -35,6 +35,7 @@ def test_live_research_sample_from_locked_100k():
 
     sample_size = int(os.getenv("HDVIA_LIVE_RESEARCH_SAMPLE", "200"))
     source_limit = int(os.getenv("HDVIA_LIVE_RESEARCH_SOURCE_LIMIT", "3"))
+    followup_cap = int(os.getenv("HDVIA_LIVE_RESEARCH_FOLLOWUP_CAP", "3"))
     rows = build(EXPECTED_COUNT)
     sample = select_sample(rows, sample_size)
 
@@ -59,6 +60,8 @@ def test_live_research_sample_from_locked_100k():
         "followup_questions": 0,
         "errors": 0,
         "research_executions": 0,
+        "followup_executions": 0,
+        "followup_execution_cap": followup_cap,
     }
     rows_out = []
 
@@ -80,6 +83,7 @@ def test_live_research_sample_from_locked_100k():
                 {"research": {"tasks": [task]}},
                 max_tasks=1,
                 source_limit=source_limit,
+                max_followups_per_round=followup_cap,
             )
             collected = result.get("collected") or []
             initial_item = collected[0] if collected else None
@@ -96,6 +100,7 @@ def test_live_research_sample_from_locked_100k():
                 evidence = pipeline.get("evidence") or {}
                 status = str(evidence.get("status") or pipeline.get("state") or "UNVERIFIED").upper()
                 stats["research_executions"] = stats.get("research_executions", 0) + 1
+                stats["followup_executions"] += int(item.get("research_round", 1) > 1)
                 stats["source_observations"] += int(evidence.get("observation_count", 0) or 0)
                 stats["independent_source_families"] += int(evidence.get("source_families", 0) or 0)
                 stats["verified"] += int(status == "VERIFIED")
