@@ -69,3 +69,24 @@ def test_unverified_with_existing_evidence_uses_one_corroboration_followup():
     out=AdaptiveResearchEngine().followups(task,evidence,max_questions=3)
     assert len(out) == 1
     assert out[0]["research_strategy"] == "INDEPENDENT_SOURCE_REQUIRED"
+
+
+def test_adaptive_followup_preserves_root_question_without_recursive_suffix():
+    from adaptive_research_engine import AdaptiveResearchEngine
+
+    task = {
+        "task_id": "t-root",
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu? — hãy đối chiếu bằng OpenStreetMap về tên và vị trí của địa điểm này",
+        "root_question": "Hue ở đâu?",
+    }
+    validation = {
+        "status": "UNVERIFIED",
+        "evidence": [],
+        "source_family_names": [],
+    }
+    followups = AdaptiveResearchEngine().followups(task, validation, max_questions=1)
+    assert followups
+    assert followups[0]["root_question"] == "Hue ở đâu?"
+    assert followups[0]["question"].count("Hue ở đâu?") == 1
