@@ -1,24 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
-<script>
-(function(){
-  const q = (document.getElementById('query')?.value || '').toLowerCase();
-  const has = (...words)=>words.some(w=>q.includes(w));
-  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
-  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
-  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
-  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
-  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
-    const title=(el.innerText||'').toLowerCase();
-    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
-  });
-  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
-  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
-  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
-})();
-</script>
-
-{% endblock %}
+{% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
   <section class="ai-assistant-shell">
@@ -61,7 +42,7 @@
 
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
-      <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
+      <div class="ai-followup-title">CÂU HỎI GỢI Ý · Anh có thể hỏi tiếp:</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
         <form method="post" class="ai-predicted-form">
@@ -104,6 +85,7 @@
           <div class="journey-summary-metrics">
             <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
             <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Đang xác định' }}</b></div>
+            {% if result.get('confidence_label') %}<div><span>Độ tin cậy</span><b>{{result.get('confidence_label')}}</b></div>{% endif %}
           </div>
         </div>
 
@@ -181,9 +163,23 @@
                   {% for wf in day_weather.items %}
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
                     {% if forecast %}
-                    {% set w = forecast[0] %}
+                    {% set day_index = (day.get('day',1)|int) - 1 %}
+                    {% set w = forecast[day_index] if day_index >= 0 and day_index < (forecast|length) else forecast[0] %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
+                      <details class="journey-weather-seven-day">
+                        <summary>☁ Dự báo 7 ngày tại {{place}}</summary>
+                        <div class="journey-weather-seven-day-list">
+                          {% for fd in forecast[:7] %}
+                          <div class="journey-weather-seven-day-row">
+                            <span>{{fd.get('date') or ('Ngày ' ~ loop.index)}}</span>
+                            <span>{{fd.get('condition','Chưa có dữ liệu')}}</span>
+                            <span>{{fd.get('tmax','—')}}°/{{fd.get('tmin','—')}}°</span>
+                            <span>mưa {{fd.get('rain','—')}}% · gió {{fd.get('wind','—')}} km/h</span>
+                          </div>
+                          {% endfor %}
+                        </div>
+                      </details>
                     </div>
                     {% endif %}
                   {% endfor %}
@@ -207,11 +203,21 @@
                 {% endif %}
               {% endfor %}
 
+              {% for impact in result.get('weather_impact',[]) %}
+                {% if impact.get('day') == day.get('day') %}
+                <div class="journey-weather-impact">
+                  <div class="eyebrow cyan">☁ ẢNH HƯỞNG THỜI TIẾT ĐẾN HÀNH TRÌNH</div>
+                  <p><b>Mức ảnh hưởng:</b> {{impact.get('level','UNKNOWN')}} · mưa tối đa {{impact.get('max_rain_probability','—')}}% · gió tối đa {{impact.get('max_wind_kmh','—')}} km/h</p>
+                  <small>{{impact.get('action','')}}</small>
+                </div>
+                {% endif %}
+              {% endfor %}
+
               {% for plan in result.get('plan_b',[]) %}
                 {% if plan.get('day') == day.get('day') %}
                 <div class="journey-backup-list">
                   <article class="journey-backup-card">
-                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p>{{plan.get('plan_c')}}</p>{% endif %}</div>
+                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p><b>Plan C:</b> {{plan.get('plan_c')}}</p>{% endif %}</div>
                   </article>
                 </div>
                 {% endif %}
@@ -240,6 +246,23 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+(function(){
+  const q = (document.getElementById('query')?.value || '').toLowerCase();
+  const has = (...words)=>words.some(w=>q.includes(w));
+  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
+  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
+  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
+  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
+  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
+    const title=(el.innerText||'').toLowerCase();
+    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
+  });
+  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
+  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
+  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
+})();
+</script>
 <script>
 (function(){
   const nodes=[...document.querySelectorAll('[data-place-image]')];
