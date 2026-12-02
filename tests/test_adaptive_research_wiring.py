@@ -190,4 +190,4 @@ def test_adaptive_provider_target_survives_research_planning():
     planned = ResearchBrain().plan([task], max_tasks=1)[0]
     assert planned["preferred_source"] == "openstreetmap"
     assert planned["preferred_source_family"] == "osm"
-    assert planned["preferred_claim_fields"] == []
+    assert "preferred_claim_fields" not in planned
