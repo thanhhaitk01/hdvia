@@ -228,7 +228,25 @@ class SourceResearchEngine:
             elif isinstance(data.get("entities"), dict):
                 items = list(data["entities"].values())
 
-        first = items[0] if items and isinstance(items[0], dict) else (data if isinstance(data, dict) else {})
+        # Prefer the provider result that actually matches the canonical entity.
+        # Broad text/geocoding APIs often return several nearby or similarly named
+        # places; blindly taking the first result creates false cross-source conflicts.
+        entity_norm = " ".join(str(entity or "").lower().split())
+        def item_score(item: Dict[str, Any]) -> int:
+            if not isinstance(item, dict):
+                return -1
+            candidates = [item.get("name"), item.get("title"), item.get("label"), item.get("display_name")]
+            score = 0
+            for candidate in candidates:
+                value = " ".join(str(candidate or "").lower().split())
+                if not value:
+                    continue
+                if value == entity_norm:
+                    score = max(score, 100)
+                elif entity_norm and (entity_norm in value or value in entity_norm):
+                    score = max(score, 80)
+            return score
+        first = max(items, key=item_score) if items else (data if isinstance(data, dict) else {})
         if source in {"openstreetmap", "nominatim_osm"}:
             lat, lon = first.get("lat"), first.get("lon")
             if lat is not None and lon is not None:
