@@ -9,7 +9,7 @@ import json, os, hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 class MemoryBrain:
