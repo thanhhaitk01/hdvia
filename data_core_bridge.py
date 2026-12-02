@@ -10,7 +10,7 @@ from typing import Any, Dict, Iterable, List
 from data_core import COLLECTIONS, ID_FIELDS, resolve_context
 
 class DataCoreBridge:
-    VERSION = "2.4.0"
+    VERSION = "2.4.2.3"
 
     def __init__(self, db_factory):
         self.db_factory = db_factory
