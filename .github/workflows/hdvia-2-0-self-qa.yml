@@ -43,6 +43,6 @@ jobs:
       - name: Bounded live research benchmark
         env:
           HDVIA_LIVE_RESEARCH_QA: '1'
-          HDVIA_LIVE_RESEARCH_SAMPLE: '20'
+          HDVIA_LIVE_RESEARCH_SAMPLE: '50'
           HDVIA_LIVE_RESEARCH_SOURCE_LIMIT: '3'
         run: python -m pytest -q tests/test_100k_live_research_benchmark.py -s
