@@ -154,7 +154,12 @@ class IntelligenceOrchestrator:
        normalized_atomic=dict(atomic)
        field=str(normalized_atomic.get("claim_field") or "").strip().lower()
        normalized_atomic["followup_claim_key"]=normalized_atomic.get("claim_key")
-       normalized_atomic["claim_key"]=parent_atomic_keys.get(field,parent_claim_key)
+       # Only fuse a follow-up atomic claim with the parent when both represent
+       # the same factual field. Unmatched fields (e.g. coordinates when the
+       # parent only established a name) must keep their own claim key; forcing
+       # them into one envelope creates artificial conflicts between unrelated
+       # facts and prevents multi-source verification.
+       normalized_atomic["claim_key"]=parent_atomic_keys.get(field, normalized_atomic.get("claim_key"))
        atomic_claims.append(normalized_atomic)
       if atomic_claims:
        bound["atomic_claims"]=atomic_claims
