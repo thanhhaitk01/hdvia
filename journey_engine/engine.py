@@ -215,12 +215,22 @@ class JourneyIntelligenceEngine:
                 else:
                     found.append({"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False})
             seen.add(name)
-        if not found and not aliases["ambiguous"]:
-            for part in re.split(r"\s*(?:→|->|>|,)\s*",text or ""):
-                part=" ".join(part.split())
-                if 2<=len(part)<=45:
-                    p=self.geocoder(part)
-                    if p: found.append(p); break
+        if not aliases["ambiguous"]:
+            # Never stop after resolving the first segment. A mixed itinerary can
+            # contain one catalogued place plus one newly encountered place, and
+            # dropping the latter is exactly the failure mode that causes missing
+            # weather/route data in the final answer.
+            parts = re.split(r"\s*(?:→|->|>)\s*|\s*,\s*(?=(?:ngày|day)\s*\d+)", text or "", flags=re.I)
+            for part in parts:
+                part = re.sub(r"(?i)^\s*(?:ngày|day)\s*\d+\s*[:\-]?\s*", "", " ".join(part.split()))
+                if not (2<=len(part)<=60):
+                    continue
+                normalized_part = canonical_entity_name(part)
+                if any(canonical_entity_name(str(x.get("name",""))) == normalized_part for x in found):
+                    continue
+                p = self.geocoder(part)
+                if p:
+                    found.append(p)
         # Final entity collapse is deliberately done before Weather/Routing so
         # aliases cannot trigger duplicate API calls or duplicate visible cards.
         return deduplicate_places(found)
