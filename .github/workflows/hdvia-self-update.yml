@@ -3,6 +3,8 @@ name: HDVIA Self-Update
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: hdvia-remote-refresh
   cancel-in-progress: false
@@ -21,7 +23,7 @@ jobs:
           HDVIA_SELF_UPDATE_CRON_TOKEN: ${{ secrets.HDVIA_SELF_UPDATE_CRON_TOKEN }}
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 5
       - name: Commit workflow state
-        if: always()
+        if: always() && hashFiles('data/system/workflow_state/self-update.json') != ''
         run: |
           git config user.name 'HDVIA Self-Update Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
