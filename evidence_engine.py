@@ -86,11 +86,33 @@ class EvidenceEngine:
         # name, etc. are independent facts and must never conflict merely
         # because they came from different follow-up providers.
         conflicts=0
-        for claim_rows in groups.values():
+        conflict_details=[]
+        for claim_key, claim_rows in groups.items():
             claim_atomic=[r for r in claim_rows if self._claim_value(r) is not None]
-            vals={self._claim_norm(self._claim_value(r), r.get("claim_field")) for r in claim_atomic}
-            if len(vals)>1:
+            by_family=defaultdict(set)
+            for row in claim_atomic:
+                family=self.independence.family(row.get("source",""))
+                by_family[family].add(
+                    self._claim_norm(self._claim_value(row), row.get("claim_field"))
+                )
+            # A disagreement inside one source family (for example Wikipedia
+            # vs Wikidata, both Wikimedia) is not enough to declare a factual
+            # conflict. Only independent source families can create a conflict.
+            family_values=[
+                values for values in by_family.values()
+                if values
+            ]
+            distinct_values=set().union(*family_values) if family_values else set()
+            if len(by_family)>=2 and len(distinct_values)>1:
                 conflicts += 1
+                conflict_details.append({
+                    "claim_key": claim_key,
+                    "source_families": sorted(by_family),
+                    "values_by_family": {
+                        family: sorted(values)
+                        for family, values in by_family.items()
+                    },
+                })
 
         source_stats=self.independence.assess(peers)
         families=source_stats["independent_source_families"]
@@ -117,6 +139,7 @@ class EvidenceEngine:
             "independent_sources":source_stats["source_count"],"source_families":families,
             "source_family_names":source_stats["families"],"conflicts":conflicts,
             "selected":best,"observation_count":len(rows),"evidence":peers,
+            "conflict_details":conflict_details,
             "policy":decision["policy"],"source_trust":round(trust,3),
             "atomic_claim_observations":len(atomic),
         }
