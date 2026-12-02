@@ -43,8 +43,18 @@ class SourceResearchEngine:
             if str(x).strip()
         }
         independence = SourceIndependenceEngine()
-        for source in source_keys_for(domain, configured_only=False):
+        preferred_source = str(task.get("preferred_source") or "").strip().lower()
+        preferred_family = str(task.get("preferred_source_family") or "").strip().lower()
+        source_candidates = source_keys_for(domain, configured_only=False)
+        if preferred_source:
+            source_candidates = [preferred_source] + [
+                source for source in source_candidates if source != preferred_source
+            ]
+        for source in source_candidates:
             family = independence.family(source).lower()
+            if preferred_family and source != preferred_source and family == preferred_family:
+                skipped.append({"source":source,"reason":"PREFERRED_FAMILY_ALREADY_TARGETED","source_family":family})
+                continue
             if source.lower() in excluded_sources:
                 skipped.append({"source":source,"reason":"EXCLUDED_PREVIOUS_SOURCE"})
                 continue
