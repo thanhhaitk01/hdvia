@@ -58,6 +58,7 @@ def test_live_research_sample_from_locked_100k():
         "independent_source_families": 0,
         "followup_questions": 0,
         "errors": 0,
+        "research_executions": 0,
     }
     rows_out = []
 
@@ -80,36 +81,45 @@ def test_live_research_sample_from_locked_100k():
                 max_tasks=1,
                 source_limit=source_limit,
             )
-            item = (result.get("collected") or [None])[0]
-            if not item:
+            collected = result.get("collected") or []
+            initial_item = collected[0] if collected else None
+            if not initial_item:
                 stats["unverified"] += 1
                 continue
-            pipeline = item.get("internet_pipeline") or {}
-            evidence = pipeline.get("evidence") or {}
-            status = str(evidence.get("status") or pipeline.get("state") or "UNVERIFIED").upper()
+
+            # The orchestrator now executes adaptive follow-ups in later rounds.
+            # Aggregate every execution so the benchmark measures the full
+            # research cycle rather than only round 1.
             stats["fetched_tasks"] += 1
-            stats["source_observations"] += int(evidence.get("observation_count", 0) or 0)
-            stats["independent_source_families"] += int(evidence.get("source_families", 0) or 0)
-            stats["followup_questions"] += int(item.get("evaluation", {}).get("next_questions", 0) or 0)
-            stats["verified"] += int(status == "VERIFIED")
-            stats["candidate"] += int(status in {"CANDIDATE", "PROMOTE"})
-            stats["unverified"] += int(status in {"UNVERIFIED", "LIVE_UNAVAILABLE"})
-            stats["conflict"] += int(status == "CONFLICT" or "CONFLICT" in str(evidence))
-            stats["promoted"] += int((pipeline.get("promotion") or {}).get("promoted", False))
-            decision = str((item.get("evaluation") or {}).get("decision", ""))
-            stats["research_again"] += int(decision == "RESEARCH_AGAIN")
-            stats["escalated"] += int(decision == "ESCALATE")
-            stats["live_unavailable"] += len(pipeline.get("fetch", {}).get("live_unavailable") or [])
-            rows_out.append({
-                "question_id": row["question_id"],
-                "domain": row["domain"],
-                "question": row["question"],
-                "status": status,
-                "confidence": evidence.get("confidence", 0),
-                "sources": evidence.get("independent_sources", 0),
-                "source_families": evidence.get("source_families", 0),
-                "evaluation": item.get("evaluation", {}),
-            })
+            for item in collected:
+                pipeline = item.get("internet_pipeline") or {}
+                evidence = pipeline.get("evidence") or {}
+                status = str(evidence.get("status") or pipeline.get("state") or "UNVERIFIED").upper()
+                stats["research_executions"] = stats.get("research_executions", 0) + 1
+                stats["source_observations"] += int(evidence.get("observation_count", 0) or 0)
+                stats["independent_source_families"] += int(evidence.get("source_families", 0) or 0)
+                stats["verified"] += int(status == "VERIFIED")
+                stats["candidate"] += int(status in {"CANDIDATE", "PROMOTE"})
+                stats["unverified"] += int(status in {"UNVERIFIED", "LIVE_UNAVAILABLE"})
+                stats["conflict"] += int(status == "CONFLICT" or "CONFLICT" in str(evidence))
+                stats["promoted"] += int((pipeline.get("promotion") or {}).get("promoted", False))
+                decision = str((item.get("evaluation") or {}).get("decision", ""))
+                stats["research_again"] += int(decision == "RESEARCH_AGAIN")
+                stats["escalated"] += int(decision == "ESCALATE")
+                stats["live_unavailable"] += len(pipeline.get("fetch", {}).get("live_unavailable") or [])
+                stats["followup_questions"] += int(item.get("evaluation", {}).get("next_questions", 0) or 0)
+
+                rows_out.append({
+                    "question_id": row["question_id"],
+                    "domain": row["domain"],
+                    "question": row["question"],
+                    "research_round": item.get("research_round", 1),
+                    "status": status,
+                    "confidence": evidence.get("confidence", 0),
+                    "sources": evidence.get("independent_sources", 0),
+                    "source_families": evidence.get("source_families", 0),
+                    "evaluation": item.get("evaluation", {}),
+                })
         except Exception as exc:
             stats["errors"] += 1
             rows_out.append({"question_id": row["question_id"], "status": "ERROR", "error": str(exc)[:300]})
