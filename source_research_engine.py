@@ -143,8 +143,82 @@ class SourceResearchEngine:
             return {"ok": False, "error": str(exc)[:300]}
 
     @staticmethod
-    def _observation(source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
+    def _atomic_claims(source: str, entity: str, data: Any) -> List[Dict[str, Any]]:
+        """Extract only stable, cross-source factual fields from provider envelopes.
+
+        Raw API dictionaries are discovery payloads, not atomic claims. These
+        normalized fields let independent providers corroborate the same fact
+        without pretending unrelated JSON shapes are equivalent.
+        """
+        claims: List[Dict[str, Any]] = []
+        def add(field: str, value: Any) -> None:
+            if value in (None, ""):
+                return
+            if isinstance(value, (dict, list)):
+                return
+            claims.append({
+                "claim_key": f"{entity}|{field}",
+                "claim_field": field,
+                "claim_value": value,
+            })
+
+        items = data if isinstance(data, list) else []
+        if isinstance(data, dict):
+            if isinstance(data.get("results"), list):
+                items = data["results"]
+            elif isinstance(data.get("query"), dict):
+                q = data["query"]
+                if isinstance(q.get("search"), list):
+                    items = q["search"]
+            elif isinstance(data.get("search"), list):
+                items = data["search"]
+            elif isinstance(data.get("entities"), dict):
+                items = list(data["entities"].values())
+
+        first = items[0] if items and isinstance(items[0], dict) else (data if isinstance(data, dict) else {})
+        if source in {"openstreetmap", "nominatim_osm"}:
+            lat, lon = first.get("lat"), first.get("lon")
+            if lat is not None and lon is not None:
+                add("coordinates", f"{float(lat):.6f},{float(lon):.6f}")
+            add("name", first.get("name") or first.get("display_name"))
+            address = first.get("address") or {}
+            if isinstance(address, dict):
+                admin = next((address.get(k) for k in
+                              ("city","town","municipality","county","state_district","state","province")
+                              if address.get(k)), None)
+                add("admin_unit", admin)
+        elif source == "open_meteo_geocoding":
+            lat, lon = first.get("latitude"), first.get("longitude")
+            if lat is not None and lon is not None:
+                add("coordinates", f"{float(lat):.6f},{float(lon):.6f}")
+            add("name", first.get("name"))
+            add("admin_unit", first.get("admin1") or first.get("admin2"))
+        elif source in {"wikipedia", "wikivoyage"}:
+            add("name", first.get("title"))
+        elif source == "wikidata":
+            add("name", first.get("label"))
+            add("entity_id", first.get("id"))
+            add("description", first.get("description"))
+        elif source == "rest_countries":
+            add("name", first.get("name") if isinstance(first.get("name"), str) else None)
+        return claims
+
+    @classmethod
+    def _observation(cls, source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
         data = result.get("data")
-        return {"claim_key": f"{entity}|{question}", "entity": entity, "question": question,
-                "source": source, "value": data, "confidence": 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55,
-                "attribution": result.get("attribution", ""), "raw_provider": source}
+        confidence = 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55
+        return {
+            "claim_key": f"{entity}|{question}",
+            "entity": entity,
+            "question": question,
+            "source": source,
+            "value": data,
+            "confidence": confidence,
+            "attribution": result.get("attribution", ""),
+            "raw_provider": source,
+            "atomic_claims": [
+                dict(claim, confidence=confidence, source=source, attribution=result.get("attribution", ""),
+                     raw_provider=source)
+                for claim in cls._atomic_claims(source, entity, data)
+            ],
+        }
