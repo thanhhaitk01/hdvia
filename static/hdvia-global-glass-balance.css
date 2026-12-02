@@ -8,8 +8,8 @@
   --hdvia-glass-mobile:rgba(4,43,67,.56);
   --hdvia-glass-strong-pc:rgba(3,34,52,.58);
   --hdvia-glass-strong-mobile:rgba(3,34,52,.62);
-  --hdvia-glass-light-pc:rgba(248,253,255,.70);
-  --hdvia-glass-light-mobile:rgba(248,253,255,.74);
+  --hdvia-glass-light-pc:rgba(7,39,58,.68);
+  --hdvia-glass-light-mobile:rgba(7,39,58,.72);
   --hdvia-glass-border:rgba(43,220,246,.48);
   --hdvia-text:#f7fdff;
   --hdvia-text-soft:#c9e4ec;
@@ -174,4 +174,29 @@
 /* Accessibility floor: opacity is never reduced on readable text */
 .page p,.page li,.page small,.page .muted,.page .secondary{
   opacity:1!important;
+}
+
+
+/* 2026-12-02 visual correction: pale/washed modules must use the same
+   translucent dark-glass language as the rest of HDVIA. */
+.auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+  color:#f7fdff!important;
+}
+.auth-card h1,.auth-card h2,.auth-card h3,.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:#f7fdff!important;
+}
+.auth-card p,.profile-card p,.glass-light p,.auth-card small,.profile-card small,.glass-light small{
+  color:#c9e4ec!important;
+}
+.auth-card label,.profile-card label,.glass-light label,
+.auth-card .muted,.profile-card .muted,.glass-light .muted{
+  color:#b7d5df!important;
+}
+.auth-card input,.auth-card select,.auth-card textarea,
+.profile-card input,.profile-card select,.profile-card textarea,
+.glass-light input,.glass-light select,.glass-light textarea{
+  background:rgba(3,24,40,.62)!important;
+  color:#f7fdff!important;
+  border-color:rgba(43,220,246,.42)!important;
 }
