@@ -37,6 +37,8 @@ INTENTS = {
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
     "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
+    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
+    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "rừng", "hang động", "sông", "núi"),
@@ -180,6 +182,8 @@ class ConversationIntelligenceEngine:
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
             ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
+            ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
+            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("ADMIN", ("hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "thuộc tỉnh", "thuộc thành phố")),
             ("RELIGION", ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ")),
             ("NATURE", ("thiên nhiên", "hệ sinh thái", "địa chất", "rừng", "hang động", "sông", "núi")),
@@ -317,6 +321,7 @@ class ConversationIntelligenceEngine:
             "SERVICE": ["service_registry", "service_live"], "TOURISM_MANAGEMENT": ["official_regulation"],
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
+            "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
             "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
         }.get(primary, ["knowledge_search"])
         return {
