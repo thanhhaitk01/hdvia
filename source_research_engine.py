@@ -145,10 +145,13 @@ class SourceResearchEngine:
             return question
         if source in {"open_meteo_geocoding", "openstreetmap", "wikidata", "rest_countries"}:
             return entity
-        if "—" in question:
-            focus = question.split("—", 1)[1].strip()
-            return f"{entity} {focus}".strip() if focus else entity
-        return question or entity
+        # Text-oriented providers need the factual topic from the root
+        # question as well as the follow-up focus. Using only the suffix after
+        # the contextual dash loses the claim being checked.
+        # Keep the full contextual question, but anchor it to the canonical entity.
+        if question:
+            return f"{entity} {question}".strip()
+        return entity
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
