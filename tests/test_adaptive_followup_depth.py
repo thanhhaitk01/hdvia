@@ -21,6 +21,28 @@ def test_candidate_generates_independent_then_detail_followup():
     assert out[1]["excluded_source_families"]==["wikimedia"]
     assert "Hue ở đâu?" in out[0]["question"]
 
+def test_geography_followup_targets_atomic_claim_fields():
+    from adaptive_research_engine import AdaptiveResearchEngine
+
+    task = {
+        "task_id": "t-geo",
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu?",
+    }
+    validation = {
+        "status": "UNVERIFIED",
+        "evidence": [],
+        "source_family_names": [],
+    }
+    followups = AdaptiveResearchEngine().followups(task, validation, max_questions=3)
+    assert len(followups) == 1
+    assert followups[0]["preferred_source"] == "open_meteo_geocoding"
+    assert followups[0]["preferred_source_family"] == "open_meteo"
+    assert followups[0]["preferred_claim_fields"] == ["coordinates", "admin_unit"]
+    assert "Hue ở đâu?" in followups[0]["question"]
+
+
 def test_unverified_without_evidence_generates_one_discovery_followup():
     task={"task_id":"t3","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
     evidence={"status":"UNVERIFIED","evidence":[],"source_family_names":[]}
