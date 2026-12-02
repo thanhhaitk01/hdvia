@@ -145,3 +145,83 @@ def test_question_brain_generates_all_core_domains():
     domains = {str(row.get("domain", "")).upper() for row in generated}
     assert len(generated) > 0
     assert {"GEOGRAPHY", "HISTORY", "CULTURE", "FOOD", "WEATHER", "SAFETY"} <= domains
+
+
+def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
+    """Exercise the answer layer after routing, not just intent classification.
+
+    External acquisition is stubbed with deterministic evidence so this test can
+    run at scale without turning CI into 6,800 provider requests.
+    """
+    import conversation_engine as ce
+
+    engine = ConversationIntelligenceEngine()
+    place_catalog = {
+        "name": "Đà Nẵng",
+        "province": "Đà Nẵng",
+        "region": "Miền Trung",
+        "catalog": {
+            "name": "Đà Nẵng",
+            "overview": "Đà Nẵng là điểm đến du lịch ven biển miền Trung.",
+            "history": "Đây là dữ liệu lịch sử kiểm thử.",
+            "culture": "Đây là dữ liệu văn hóa kiểm thử.",
+            "food": "Đây là dữ liệu ẩm thực kiểm thử.",
+            "highlights": ["Điểm kiểm thử"],
+        },
+    }
+
+    monkeypatch.setattr(engine, "resolve_places", lambda _q: [dict(place_catalog)])
+    monkeypatch.setattr(
+        ce,
+        "search_knowledge",
+        lambda _q, limit=12, intent=None: [{
+            "title": f"Evidence {intent}",
+            "destination": "Đà Nẵng",
+            "source": "HDVIA Destination Catalog",
+            "status": "VERIFIED",
+            "catalog": {
+                "history": "Lịch sử kiểm thử có bằng chứng.",
+                "culture": "Văn hóa kiểm thử có bằng chứng.",
+                "food": "Ẩm thực kiểm thử có bằng chứng.",
+                "overview": "Thông tin điểm đến kiểm thử có bằng chứng.",
+            },
+            "summary": "Evidence kiểm thử.",
+        }],
+    )
+    monkeypatch.setattr(
+        ce.KnowledgeSelfHealingEngine,
+        "ensure",
+        lambda self, target_place, question, domain: {
+            "ok": True, "status": "ACQUIRED",
+            "profile": {"summary": f"Dữ liệu tham khảo {target_place} / {domain}"},
+        },
+    )
+    monkeypatch.setattr(
+        ce,
+        "reference_lines",
+        lambda profile, domain: [str(profile.get("summary", ""))],
+    )
+
+    cases = []
+    for domain, phrases in TOPICS.items():
+        for phrase in phrases:
+            cases.append((domain, f"{phrase} ở Đà Nẵng có những gì HDV cần biết?"))
+
+    failures = []
+    for expected, query in cases:
+        result = engine.answer(query)
+        if not result.get("ok"):
+            failures.append((expected, "not_ok", result))
+            continue
+        actual = result.get("intent")
+        if actual != expected and not (
+            expected == "SERVICE" and actual in {"SERVICE", "FOOD", "ACCOMMODATION"}
+        ):
+            failures.append((expected, actual, query))
+        if not result.get("answer", "").strip():
+            failures.append((expected, "empty_answer", query))
+        if not result.get("query_contract", {}).get("places"):
+            failures.append((expected, "place_lost", query))
+
+    assert len(cases) == 60
+    assert not failures, f"answer contract failures: {failures[:10]}"
