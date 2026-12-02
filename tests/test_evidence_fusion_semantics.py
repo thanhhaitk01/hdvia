@@ -103,3 +103,25 @@ def test_coordinate_precision_does_not_create_false_conflict():
     ]
     result = EvidenceEngine().assess(rows, "GEOGRAPHY")
     assert result["conflicts"] == 0
+
+
+def test_same_source_family_aliases_do_not_create_factual_conflict():
+    rows = [
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "wikipedia",
+         "claim_value": "Huế", "confidence": 0.65},
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "wikidata",
+         "claim_value": "Thành phố Huế", "confidence": 0.65},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
+
+
+def test_independent_source_families_still_detect_real_conflict():
+    rows = [
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "wikipedia",
+         "claim_value": "Huế", "confidence": 0.65},
+        {"claim_key": "Hue|name", "claim_field": "name", "source": "openstreetmap",
+         "claim_value": "Đà Nẵng", "confidence": 0.65},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 1
