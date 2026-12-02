@@ -130,10 +130,34 @@ class IntelligenceOrchestrator:
       (str(obs.get("claim_key") or "").strip() for obs in parent_observations if str(obs.get("claim_key") or "").strip()),
       f"{task.get('entity','')}|{tasks_by_id.get(parent_id,{}).get('question',task.get('question',''))}",
      )
+     # EvidenceEngine expands atomic claims and groups them by atomic claim_key.
+     # Binding only the observation envelope is therefore insufficient: a
+     # follow-up "name" claim must reuse the parent's "name" claim key, while
+     # preserving its original follow-up key for provenance.
+     parent_atomic_keys={}
+     for parent_observation in parent_observations:
+      for atomic in (parent_observation.get("atomic_claims") or []):
+       if not isinstance(atomic,dict):
+        continue
+       field=str(atomic.get("claim_field") or "").strip().lower()
+       claim_key=str(atomic.get("claim_key") or "").strip()
+       if field and claim_key and field not in parent_atomic_keys:
+        parent_atomic_keys[field]=claim_key
      bound_followup_observations=[]
      for observation in current_observations:
       bound=dict(observation)
       bound["followup_claim_key"]=bound.get("claim_key")
+      atomic_claims=[]
+      for atomic in (observation.get("atomic_claims") or []):
+       if not isinstance(atomic,dict):
+        continue
+       normalized_atomic=dict(atomic)
+       field=str(normalized_atomic.get("claim_field") or "").strip().lower()
+       normalized_atomic["followup_claim_key"]=normalized_atomic.get("claim_key")
+       normalized_atomic["claim_key"]=parent_atomic_keys.get(field,parent_claim_key)
+       atomic_claims.append(normalized_atomic)
+      if atomic_claims:
+       bound["atomic_claims"]=atomic_claims
       bound["claim_key"]=parent_claim_key
       bound_followup_observations.append(bound)
      merged_observations=parent_observations+bound_followup_observations
