@@ -1,7 +1,7 @@
 """HDVIA BETA 2.1 Validation Brain."""
 from __future__ import annotations
 from typing import Any, Dict, Iterable, List
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 class ValidationBrain:
     VERSION=VERSION
     def validate_observations(self, observations: Iterable[Dict[str,Any]]) -> Dict[str,Any]:
