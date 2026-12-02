@@ -143,3 +143,17 @@ def test_adaptive_followup_preferred_provider_is_executed_first():
     }
     collector.collect(task, limit=1)
     assert calls == ["openstreetmap"]
+
+def test_adaptive_provider_target_survives_research_planning():
+    task = {
+        "task_id": "t-provider",
+        "entity": "Hue",
+        "entity_id": "hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu?",
+        "preferred_source": "openstreetmap",
+        "preferred_source_family": "osm",
+    }
+    planned = ResearchBrain().plan([task], max_tasks=1)[0]
+    assert planned["preferred_source"] == "openstreetmap"
+    assert planned["preferred_source_family"] == "osm"
