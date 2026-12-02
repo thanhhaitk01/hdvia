@@ -20,6 +20,27 @@ class AdaptiveResearchEngine:
         base_reason=str(validation.get("status") or "").upper()
         qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
+            observed_sources = [
+                str(x.get("source")).strip()
+                for x in (validation.get("evidence") or [])
+                if isinstance(x, dict) and str(x.get("source") or "").strip()
+            ]
+            observed_families = [
+                str(x).strip()
+                for x in (validation.get("source_family_names") or [])
+                if str(x).strip()
+            ]
+            excluded_families = sorted(set(observed_families))
             for i,q in enumerate(qs[:max_questions]):
-                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+                out.append({
+                    "question":q,
+                    "domain":domain,
+                    "entity":task.get("entity"),
+                    "entity_id":task.get("entity_id"),
+                    "parent_task_id":task.get("task_id"),
+                    "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
+                    "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
+                    "excluded_sources":sorted(set(observed_sources)) if i == 0 else [],
+                    "excluded_source_families":excluded_families if i == 0 else [],
+                })
         return out
