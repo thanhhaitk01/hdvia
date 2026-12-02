@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
 from knowledge_depth_engine import KnowledgeDepthEngine
 
-VERSION = "2.4.0"
+VERSION = "2.4.2.3"
 DOMAINS = {
     "GEOGRAPHY": ["Địa điểm này nằm chính xác ở đâu và thuộc đơn vị hành chính nào?", "Các địa danh/POI quan trọng lân cận là gì?"],
     "HISTORY": ["Lịch sử hình thành và các mốc quan trọng của địa điểm này là gì?", "Những nhân vật hoặc sự kiện lịch sử nào gắn với địa điểm này?"],
