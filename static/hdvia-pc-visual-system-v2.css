@@ -1,0 +1,96 @@
+/* HDVIA — PC VISUAL SYSTEM v2.0
+   Single source of truth for PC color, opacity, glass surfaces, typography contrast
+   and approved background. No layout/business logic changes.
+*/
+:root{
+ --hdvia-pc-bg:#06263b;--hdvia-glass:rgba(3,34,52,.66);
+ --hdvia-border:rgba(48,222,246,.34);--hdvia-border-strong:rgba(48,222,246,.58);
+ --hdvia-text:#f4fbff;--hdvia-text-soft:#c8e1e9;--hdvia-text-muted:#9fc2ce;
+ --hdvia-cyan:#31def7;--hdvia-cyan-soft:#9beef7;--hdvia-shadow:0 14px 40px rgba(0,24,40,.24);
+}
+@media(min-width:801px){
+ html,body{background:var(--hdvia-pc-bg)!important}
+ body{background-image:url("/static/backgrounds/hdvia-fixed-background.jpg")!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;color:var(--hdvia-text)!important}
+ .app-shell,.workspace,.page,.main,.content,.site-main{background:transparent!important;background-image:none!important}
+
+ .topbar{background:rgba(2,22,38,.84)!important;border-bottom:1px solid var(--hdvia-border)!important;box-shadow:0 8px 28px rgba(0,18,32,.18)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+ .topbar a,.topbar a span{color:#edfaff!important}.topbar a:hover,.topbar .active{color:#fff!important}
+ .topbar .active{border-color:var(--hdvia-border-strong)!important;background:rgba(19,116,151,.20)!important}
+ .sidebar{background:rgba(2,22,38,.76)!important;border-right:1px solid rgba(48,222,246,.20)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+ .sidebar,.sidebar *{color:var(--hdvia-text)!important}.sidebar small,.sidebar .side-section>span,.sidebar .side-footer small{color:var(--hdvia-text-muted)!important}
+ .sidebar a:hover,.sidebar a.active{background:rgba(37,174,211,.16)!important;border-color:rgba(48,222,246,.30)!important;color:#fff!important}
+
+ .page,.page p,.page li,.page td,.page dd,.page label,.page .muted,.page .secondary,.page small{color:var(--hdvia-text-soft)!important}
+ .page h1,.page h2,.page h3,.page h4,.page h5,.page h6,.page strong,.page b,.page th{color:var(--hdvia-text)!important}
+ .page a{color:var(--hdvia-cyan-soft)!important}.page a:hover{color:var(--hdvia-cyan)!important}
+
+ body:not(.home-body) .page .card,
+ body:not(.home-body) .page .panel,
+ body:not(.home-body) .page .module,
+ body:not(.home-body) .page .section-card,
+ body:not(.home-body) .page .surface,
+ body:not(.home-body) .page .glass,
+ body:not(.home-body) .page .glass-light,
+ body:not(.home-body) .page .profile-card,
+ body:not(.home-body) .page .auth-card,
+ body:not(.home-body) .page .knowledge-card,
+ body:not(.home-body) .page .destination-card,
+ body:not(.home-body) .page .dashboard-card,
+ body:not(.home-body) .page .stat-card,
+ body:not(.home-body) .page .admin-card,
+ body:not(.home-body) .page .admin-panel,
+ body:not(.home-body) .page .info-card,
+ body:not(.home-body) .page .form-card{
+  background:var(--hdvia-glass)!important;background-image:none!important;color:var(--hdvia-text)!important;
+  border:1px solid var(--hdvia-border)!important;box-shadow:var(--hdvia-shadow)!important;
+  backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;
+ }
+ body:not(.home-body) .page .card .card,body:not(.home-body) .page .panel .panel,
+ body:not(.home-body) .page .card .panel,body:not(.home-body) .page .panel .card{
+  background:rgba(3,30,47,.44)!important;border-color:rgba(48,222,246,.20)!important;box-shadow:none!important;
+ }
+
+ body:not(.home-body) .admin-page .admin-priority,
+ body:not(.home-body) .admin-page .admin-stat-grid-mobile a,
+ body:not(.home-body) .admin-page .admin-action-grid a,
+ body:not(.home-body) .admin-page .admin-system-grid div,
+ body:not(.home-body) .admin-page .priority-grid a{
+  background:var(--hdvia-glass)!important;color:var(--hdvia-text)!important;border-color:var(--hdvia-border)!important;
+ }
+ body:not(.home-body) .admin-page .priority-grid strong,body:not(.home-body) .admin-page .admin-stat-grid-mobile strong{color:var(--hdvia-cyan)!important}
+ body:not(.home-body) .admin-page .priority-grid span,body:not(.home-body) .admin-page .admin-stat-grid-mobile span,
+ body:not(.home-body) .admin-page .admin-action-grid small,body:not(.home-body) .admin-page .admin-system-grid span{color:var(--hdvia-text-soft)!important}
+
+ body:not(.home-body) .page input:not([type=checkbox]):not([type=radio]),body:not(.home-body) .page textarea,body:not(.home-body) .page select{
+  background:rgba(1,24,39,.64)!important;color:var(--hdvia-text)!important;border:1px solid rgba(48,222,246,.34)!important;
+ }
+ body:not(.home-body) .page input::placeholder,body:not(.home-body) .page textarea::placeholder{color:#8fb7c4!important;opacity:1!important}
+ body:not(.home-body) .page input:focus,body:not(.home-body) .page textarea:focus,body:not(.home-body) .page select:focus{
+  border-color:var(--hdvia-cyan)!important;outline:0!important;box-shadow:0 0 0 3px rgba(49,222,247,.12)!important;
+ }
+
+ body:not(.home-body) .page table{color:var(--hdvia-text-soft)!important;background:transparent!important}
+ body:not(.home-body) .page thead,body:not(.home-body) .page th{background:rgba(2,25,41,.60)!important;color:var(--hdvia-text)!important}
+ body:not(.home-body) .page tbody tr{background:rgba(3,34,52,.24)!important;border-color:rgba(48,222,246,.16)!important}
+ body:not(.home-body) .page tbody tr:hover{background:rgba(10,77,100,.32)!important}
+
+ body:not(.home-body) .page button,body:not(.home-body) .page .btn,body:not(.home-body) .page .button,body:not(.home-body) .page a.btn{border-color:rgba(49,222,247,.42)!important}
+ body:not(.home-body) .page .btn-primary,body:not(.home-body) .page .primary-btn,body:not(.home-body) .page .btn.primary,body:not(.home-body) .page button[type=submit]{
+  background:linear-gradient(180deg,#63e8f8,#19c9ed)!important;color:#052f48!important;border-color:rgba(83,239,255,.75)!important;
+ }
+ body:not(.home-body) .page .badge,body:not(.home-body) .page .chip,body:not(.home-body) .page .tag{
+  background:rgba(21,126,157,.26)!important;color:var(--hdvia-cyan-soft)!important;border:1px solid rgba(49,222,247,.28)!important;
+ }
+
+ .journey-page{color:var(--hdvia-text)!important}
+ .journey-page .ai-assistant-shell,.journey-page .analysis-result,.journey-page .journey-overview-card,.journey-page .journey-day-card{
+  background:rgba(3,31,49,.70)!important;border-color:rgba(48,222,246,.34)!important;color:var(--hdvia-text)!important;
+ }
+ .journey-page .journey-day-body,.journey-page .journey-place-main,.journey-page .journey-integrated-section{color:var(--hdvia-text-soft)!important}
+
+ .site-footer{background:rgba(2,22,38,.78)!important;border-top:1px solid rgba(48,222,246,.22)!important;color:var(--hdvia-text-muted)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+ .site-footer a{color:var(--hdvia-cyan-soft)!important}
+ .flash,.notice,.alert,.empty-state,.loading-state{background:rgba(3,34,52,.66)!important;color:var(--hdvia-text)!important;border-color:var(--hdvia-border)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+
+ .home-body{background-color:#06263b!important;color:#fff!important}.home-body .topbar{background:rgba(2,22,38,.84)!important}.home-body .site-footer{background:rgba(2,22,38,.54)!important}
+}
