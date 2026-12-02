@@ -1,0 +1,7 @@
+{
+  "purpose": "Initial route QA matrix inventory",
+  "route_seed_count": 30,
+  "condition_variants": 4,
+  "planned_cases": 120,
+  "status": "READY_FOR_EXECUTION"
+}
