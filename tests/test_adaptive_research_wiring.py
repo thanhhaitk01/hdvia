@@ -191,3 +191,18 @@ def test_adaptive_provider_target_survives_research_planning():
     assert planned["preferred_source"] == "openstreetmap"
     assert planned["preferred_source_family"] == "osm"
     assert "preferred_claim_fields" not in planned
+
+
+def test_adaptive_followup_gets_distinct_task_identity():
+    rb = ResearchBrain()
+    parent = {"question": "Hue ở đâu?", "entity": "Hue", "domain": "GEOGRAPHY"}
+    followup = {
+        "question": "Hue ở đâu? — có nguồn độc lập nào xác nhận không?",
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "parent_task_id": "r:parent123",
+    }
+    parent_task = rb.plan([parent])[0]
+    followup_task = rb.plan([followup])[0]
+    assert followup_task["task_id"] != parent_task["task_id"]
+    assert followup_task["task_id"] != "r:parent123"
