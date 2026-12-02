@@ -72,3 +72,20 @@ def test_adaptive_followup_uses_contextual_question_as_search_seed():
     assert seen
     assert all(entity == "Hue" for entity, _ in seen)
     assert all(question == "Hue ở đâu?" for _, question in seen)
+
+
+def test_adaptive_followup_source_seed_is_provider_appropriate():
+    collector = SourceResearchEngine()
+    task = {
+        "entity": "Hue",
+        "domain": "GEOGRAPHY",
+        "question": "Hue ở đâu? — tọa độ và đơn vị hành chính nào xác nhận?",
+        "research_strategy": "INDEPENDENT_SOURCE_REQUIRED",
+    }
+
+    assert collector._search_seed("open_meteo_geocoding", "Hue", task["question"], task) == "Hue"
+    assert collector._search_seed("openstreetmap", "Hue", task["question"], task) == "Hue"
+    assert collector._search_seed("wikidata", "Hue", task["question"], task) == "Hue"
+    assert collector._search_seed(
+        "wikipedia", "Hue", task["question"], task
+    ) == "Hue tọa độ và đơn vị hành chính nào xác nhận?"
