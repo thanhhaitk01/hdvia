@@ -120,6 +120,15 @@ class AdaptiveResearchEngine:
                     provider_targets.get(domain, {}).get(source_hint, (None, None))[1]
                     if i == 0 else None
                 ),
+                "preferred_claim_fields": (
+                    {
+                        "GEOGRAPHY": ["coordinates", "admin_unit"],
+                        "HISTORY": ["name", "entity_id"],
+                        "CULTURE": ["name", "description"],
+                        "FOOD": ["name"],
+                    }.get(domain, ["name"])
+                    if i == 0 else []
+                ),
                 # Keep later follow-ups away from the same evidence families too;
                 # otherwise a detail check can silently re-query the source that already
                 # produced the candidate and add no independent evidence.
