@@ -94,3 +94,138 @@
 
  .home-body{background-color:#06263b!important;color:#fff!important}.home-body .topbar{background:rgba(2,22,38,.84)!important}.home-body .site-footer{background:rgba(2,22,38,.54)!important}
 }
+
+/* v2.1 — cover page-specific PC surfaces without changing layout/logic. */
+@media(min-width:801px){
+  .page .location-hero,
+  .page .community-hero,
+  .page .profile-hero,
+  .page .dest-hero,
+  .page .knowledge-hero{
+    background:rgba(3,34,52,.52)!important;
+    border:1px solid rgba(48,222,246,.30)!important;
+    box-shadow:0 14px 40px rgba(0,24,40,.20)!important;
+    color:var(--hdvia-text)!important;
+    backdrop-filter:blur(10px)!important;
+    -webkit-backdrop-filter:blur(10px)!important;
+  }
+  .page .location-hero h1,.page .community-hero h1,.page .profile-hero h1,.page .dest-hero h1,.page .knowledge-hero h1{
+    color:var(--hdvia-text)!important;
+  }
+  .page .location-hero p,.page .community-hero p,.page .profile-hero p,.page .dest-hero p,.page .knowledge-hero p{
+    color:var(--hdvia-text-soft)!important;
+  }
+
+  .page .destination-search,
+  .page .community-filter,
+  .page .knowledge-search,
+  .page .searchbar{
+    background:rgba(3,34,52,.62)!important;
+    border:1px solid var(--hdvia-border)!important;
+    box-shadow:var(--hdvia-shadow)!important;
+    color:var(--hdvia-text)!important;
+    backdrop-filter:blur(10px)!important;
+    -webkit-backdrop-filter:blur(10px)!important;
+  }
+  .page .destination-search input,
+  .page .community-filter input,
+  .page .community-filter select,
+  .page .knowledge-search input,
+  .page .searchbar input{
+    background:rgba(1,24,39,.66)!important;
+    color:var(--hdvia-text)!important;
+    border-color:rgba(48,222,246,.34)!important;
+  }
+
+  .page .dest-tile,
+  .page .province-card,
+  .page .member-card,
+  .page .post,
+  .page .session-card,
+  .page .account-list>a,
+  .page .info-card,
+  .page .share-experience{
+    background:rgba(3,34,52,.62)!important;
+    color:var(--hdvia-text-soft)!important;
+    border:1px solid rgba(48,222,246,.30)!important;
+    box-shadow:0 10px 30px rgba(0,24,40,.16)!important;
+    backdrop-filter:blur(9px)!important;
+    -webkit-backdrop-filter:blur(9px)!important;
+  }
+  .page .dest-tile:hover,
+  .page .province-card:hover,
+  .page .member-card:hover,
+  .page .post:hover,
+  .page .account-list>a:hover{
+    background:rgba(8,69,91,.48)!important;
+    border-color:rgba(48,222,246,.54)!important;
+  }
+
+  .page .dest-tile b,
+  .page .province-card strong,
+  .page .member-card h3,
+  .page .post h2,
+  .page .session-card h3,
+  .page .account-list>a b,
+  .page .info-card h3{
+    color:var(--hdvia-text)!important;
+  }
+  .page .dest-tile small,
+  .page .province-card small,
+  .page .member-card p,
+  .page .member-card .member-type,
+  .page .post p,
+  .page .post small,
+  .page .session-card p,
+  .page .account-list>a small,
+  .page .info-card p{
+    color:var(--hdvia-text-soft)!important;
+  }
+
+  .page .dest-section,
+  .page .knowledge-list,
+  .page .community-grid,
+  .page .province-section,
+  .page .account-list{
+    color:var(--hdvia-text-soft)!important;
+  }
+  .page .section-head h2,
+  .page .dest-section h2,
+  .page .section-sub{
+    color:var(--hdvia-text)!important;
+  }
+  .page .section-sub{color:var(--hdvia-text-muted)!important}
+
+  .page .role-pill,.page .profile-badges span,.page .member-type,.page .tag,.page .chip{
+    background:rgba(21,126,157,.24)!important;
+    color:var(--hdvia-cyan-soft)!important;
+    border-color:rgba(49,222,247,.28)!important;
+  }
+
+  .page .login-card,
+  .page .login-form-panel,
+  .page .auth>.card{
+    background:rgba(3,34,52,.68)!important;
+    border-color:rgba(48,222,246,.34)!important;
+    box-shadow:var(--hdvia-shadow)!important;
+  }
+  .page .login-form-panel label,
+  .page .auth>.card label,
+  .page .auth>.card p,
+  .page .login-intro{
+    color:var(--hdvia-text-soft)!important;
+  }
+  .page .login-input input,
+  .page .auth>.card input,
+  .page .auth>.card select,
+  .page .login-form-panel input{
+    background:rgba(1,24,39,.66)!important;
+    color:var(--hdvia-text)!important;
+    border-color:rgba(48,222,246,.34)!important;
+  }
+
+  .page .eyebrow{color:var(--hdvia-cyan-soft)!important}
+  .page .status,.page .admin-online{color:var(--hdvia-cyan-soft)!important}
+  .page .status{background:rgba(21,126,157,.20)!important;border-color:rgba(49,222,247,.25)!important}
+}
+
