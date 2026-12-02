@@ -125,3 +125,27 @@ def test_independent_source_families_still_detect_real_conflict():
     ]
     result = EvidenceEngine().assess(rows, "GEOGRAPHY")
     assert result["conflicts"] == 1
+
+
+def test_entity_matching_ignores_vietnamese_diacritics():
+    engine = SourceResearchEngine()
+    data = {
+        "results": [
+            {"name": "Da Nang", "latitude": 16.05, "longitude": 108.20},
+            {"name": "Hue", "latitude": 16.4637, "longitude": 107.5909},
+        ]
+    }
+    claims = engine._atomic_claims("open_meteo_geocoding", "Huế", data)
+    fields = {c["claim_field"]: c["claim_value"] for c in claims}
+    assert fields["name"] == "Hue"
+    assert fields["coordinates"] == "16.463700,107.590900"
+
+
+def test_provider_descriptions_are_not_atomic_conflict_claims():
+    engine = SourceResearchEngine()
+    claims = engine._atomic_claims(
+        "wikidata",
+        "Hue",
+        {"entities": {"Q1": {"label": "Hue", "id": "Q1", "description": "A historic city"}}},
+    )
+    assert {c["claim_field"] for c in claims} == {"name", "entity_id"}
