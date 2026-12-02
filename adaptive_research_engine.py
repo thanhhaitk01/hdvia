@@ -88,7 +88,10 @@ class AdaptiveResearchEngine:
                 "reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}",
                 "research_strategy":"INDEPENDENT_SOURCE_REQUIRED" if i == 0 else "CLAIM_DETAIL_CHECK",
                 "followup_priority":1 if i == 0 else 2,
-                "excluded_sources":observed_sources if i == 0 else [],
-                "excluded_source_families":observed_families if i == 0 else [],
+                # Keep later follow-ups away from the same evidence families too;
+                # otherwise a detail check can silently re-query the source that already
+                # produced the candidate and add no independent evidence.
+                "excluded_sources":observed_sources,
+                "excluded_source_families":observed_families,
             })
         return out
