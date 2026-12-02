@@ -94,6 +94,17 @@ class SourceResearchEngine:
             "HISTORY": {"name": ["wikipedia", "wikidata"], "entity_id": ["wikidata"]},
             "CULTURE": {"name": ["wikipedia", "wikidata"], "description": ["wikidata"]},
             "FOOD": {"name": ["wikipedia", "wikivoyage"]},
+            "ROUTE": {
+                "distance": ["osrm"],
+                "travel_time": ["osrm"],
+                "route": ["osrm"],
+                "coordinates": ["nominatim_osm", "openstreetmap"],
+            },
+            "WEATHER": {
+                "weather": ["open_meteo"],
+                "forecast": ["open_meteo"],
+            },
+            "MEDIA": {"image_reference": ["openverse", "wikimedia_commons"]},
         }
         if preferred_claim_fields:
             preferred_capable = []
@@ -318,6 +329,18 @@ class SourceResearchEngine:
             # Free-text descriptions are provider-specific prose and are not
             # stable atomic claims; keep them in the raw payload for provenance
             # but never use them to create factual conflicts.
+        elif source == "osrm":
+            if isinstance(data, dict):
+                routes = data.get("routes") or []
+                if isinstance(routes, list) and routes:
+                    route = routes[0] if isinstance(routes[0], dict) else {}
+                    add("distance", route.get("distance"))
+                    add("travel_time", route.get("duration"))
+                    add("route", route.get("geometry"))
+        elif source in {"open_meteo", "open_meteo_air_quality", "open_meteo_marine"}:
+            if isinstance(data, dict):
+                add("weather", data.get("current") or data.get("current_weather"))
+                add("forecast", data.get("daily"))
         elif source == "rest_countries":
             add("name", first.get("name") if isinstance(first.get("name"), str) else None)
         return claims
