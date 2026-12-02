@@ -231,14 +231,21 @@ class SourceResearchEngine:
         # Prefer the provider result that actually matches the canonical entity.
         # Broad text/geocoding APIs often return several nearby or similarly named
         # places; blindly taking the first result creates false cross-source conflicts.
-        entity_norm = " ".join(str(entity or "").lower().split())
+        import unicodedata
+        def comparable_text(value: Any) -> str:
+            text = " ".join(str(value or "").lower().split())
+            return "".join(
+                ch for ch in unicodedata.normalize("NFD", text)
+                if unicodedata.category(ch) != "Mn"
+            )
+        entity_norm = comparable_text(entity)
         def item_score(item: Dict[str, Any]) -> int:
             if not isinstance(item, dict):
                 return -1
             candidates = [item.get("name"), item.get("title"), item.get("label"), item.get("display_name")]
             score = 0
             for candidate in candidates:
-                value = " ".join(str(candidate or "").lower().split())
+                value = comparable_text(candidate)
                 if not value:
                     continue
                 if value == entity_norm:
@@ -269,7 +276,9 @@ class SourceResearchEngine:
         elif source == "wikidata":
             add("name", first.get("label"))
             add("entity_id", first.get("id"))
-            add("description", first.get("description"))
+            # Free-text descriptions are provider-specific prose and are not
+            # stable atomic claims; keep them in the raw payload for provenance
+            # but never use them to create factual conflicts.
         elif source == "rest_countries":
             add("name", first.get("name") if isinstance(first.get("name"), str) else None)
         return claims
