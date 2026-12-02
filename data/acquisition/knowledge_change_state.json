@@ -1428,7 +1428,103 @@
       "changed": false,
       "previous_fingerprint": null,
       "status": "NEW"
+    },
+    "smart:Đồng Nai": {
+      "key": "smart:Đồng Nai",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "09b2a699c52989cb63e64c85",
+      "value": {
+        "name": "Đồng Nai",
+        "canonical_name": "Đồng Nai",
+        "entity_resolution": {
+          "input": "Đồng Nai",
+          "normalized": "dong nai",
+          "canonical_name": "Đồng Nai",
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
+          "queries": [
+            {
+              "query": "Đồng Nai",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 11.57981,
+          "lon": 107.36518
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": []
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Đồng Nai",
+          "image_url": "https://api.openverse.org/v1/images/7e9592f0-09c3-4c60-952d-c3d5b167389e/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/wiki/Biên_Hòa_-_Les_rives_du_Đồng_Nai_vues_du_pont_de_Chemin_de_fer",
+          "entity_id": null,
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer"
+          },
+          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
+          "candidates_considered": 5,
+          "provenance": {
+            "source": "openverse",
+            "license": "by",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 1,
+        "sources": [
+          "openverse"
+        ],
+        "confidence": "LOW",
+        "source_assessments": [
+          {
+            "score": 0.625,
+            "status": "LOW",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 1,
+            "assessed_at": "2026-12-01T16:29:54Z"
+          }
+        ],
+        "status": "CANDIDATE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-01T16:29:54Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-02T18:30:15Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
     }
   },
-  "updated_at": "2026-11-30T15:04:09Z"
+  "updated_at": "2026-12-02T18:30:15Z"
 }

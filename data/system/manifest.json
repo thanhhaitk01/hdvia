@@ -1,20 +1,20 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-02T04:26:37Z",
+  "updated_at": "2026-12-02T18:30:32Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 214966,
+      "bytes": 794893,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 142798,
-      "record_count": 93
+      "bytes": 151560,
+      "record_count": 100
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 68,
+      "bytes": 20381,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -34,7 +34,7 @@
     },
     "data/acquisition/smart_sync_state.json": {
       "exists": true,
-      "bytes": 103,
+      "bytes": 102,
       "record_count": 0
     },
     "data/acquisition/state.json": {
@@ -60,6 +60,11 @@
     "data/province_catalog_2025.json": {
       "exists": true,
       "bytes": 16023,
+      "record_count": 0
+    },
+    "data/system/self_qa_report.json": {
+      "exists": true,
+      "bytes": 9188,
       "record_count": 0
     },
     "data/system/workflow_state/continuous-knowledge-media.json": {
@@ -94,12 +99,12 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 505,
+      "bytes": 352149,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 38799,
+      "bytes": 371712,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
@@ -139,7 +144,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 3049,
+      "bytes": 4570,
       "record_count": 1
     }
   }
