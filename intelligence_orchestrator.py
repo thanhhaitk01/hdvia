@@ -121,7 +121,22 @@ class IntelligenceOrchestrator:
     parent_id=task.get("parent_task_id")
     current_observations=(result.get("fetch") or {}).get("observations") or []
     if parent_id and parent_id in observations_by_task:
-     merged_observations=observations_by_task[parent_id]+current_observations
+     # Follow-up questions intentionally add a validation suffix, so their
+     # claim_key is different from the parent by design. For evidence fusion,
+     # bind every follow-up observation back to the parent claim key while
+     # retaining the original follow-up question for provenance.
+     parent_observations=observations_by_task[parent_id]
+     parent_claim_key=next(
+      (str(obs.get("claim_key") or "").strip() for obs in parent_observations if str(obs.get("claim_key") or "").strip()),
+      f"{task.get('entity','')}|{tasks_by_id.get(parent_id,{}).get('question',task.get('question',''))}",
+     )
+     bound_followup_observations=[]
+     for observation in current_observations:
+      bound=dict(observation)
+      bound["followup_claim_key"]=bound.get("claim_key")
+      bound["claim_key"]=parent_claim_key
+      bound_followup_observations.append(bound)
+     merged_observations=parent_observations+bound_followup_observations
      evidence=self.evidence.assess(merged_observations,task.get("domain","GENERAL"))
      result["evidence"]=evidence
      if evidence.get("selected") and evidence.get("status")=="VERIFIED" and not promotion.get("promoted"):
