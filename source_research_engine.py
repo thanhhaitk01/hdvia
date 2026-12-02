@@ -148,4 +148,3 @@ class SourceResearchEngine:
         return {"claim_key": f"{entity}|{question}", "entity": entity, "question": question,
                 "source": source, "value": data, "confidence": 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55,
                 "attribution": result.get("attribution", ""), "raw_provider": source}
-"
