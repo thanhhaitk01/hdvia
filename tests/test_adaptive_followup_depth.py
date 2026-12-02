@@ -39,7 +39,7 @@ def test_geography_followup_targets_atomic_claim_fields():
     assert len(followups) == 1
     assert followups[0]["preferred_source"] == "open_meteo_geocoding"
     assert followups[0]["preferred_source_family"] == "open_meteo"
-    assert followups[0]["preferred_claim_fields"] == ["coordinates", "admin_unit"]
+    assert followups[0]["preferred_claim_fields"] == ["name"]
     assert "Hue ở đâu?" in followups[0]["question"]
 
 
