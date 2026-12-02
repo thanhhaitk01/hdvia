@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict, List
 
-VERSION="2.4.0"
+VERSION="2.4.2.3"
 
 class JourneyIntelligence24:
     VERSION=VERSION
