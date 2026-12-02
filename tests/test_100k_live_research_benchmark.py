@@ -21,6 +21,27 @@ sys.path.insert(0, str(ROOT))
 from data.tourism_question_bank_100k import EXPECTED_COUNT, build
 from intelligence_orchestrator import IntelligenceOrchestrator
 
+BENCHMARK_ENTITIES = {
+    "GEOGRAPHY": ["Huế", "Đà Nẵng", "Hội An", "Sơn Trà", "Bà Nà Hills"],
+    "HISTORY": ["Cố đô Huế", "Thành nhà Hồ", "Hội An", "Đà Nẵng", "Mỹ Sơn"],
+    "CULTURE": ["Hội An", "Huế", "Đà Nẵng", "Mỹ Sơn", "Làng cổ Đường Lâm"],
+    "ARCHITECTURE": ["Phố cổ Hội An", "Đại Nội Huế", "Cầu Rồng", "Chùa Cầu", "Thánh địa Mỹ Sơn"],
+    "FOOD": ["bún bò Huế", "mì Quảng", "cao lầu Hội An", "bánh xèo", "bún chả cá Đà Nẵng"],
+    "FESTIVAL": ["Festival Huế", "Lễ hội Quán Thế Âm", "Lễ hội Bà Thu Bồn", "Lễ hội Cầu Ngư", "Lễ hội pháo hoa Đà Nẵng"],
+    "TOURISM": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "ROUTE": ["Đà Nẵng", "Hội An", "Huế", "Sân bay Đà Nẵng", "Sơn Trà"],
+    "WEATHER": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "SAFETY": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "SERVICE": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "MEDIA": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "CURRENT": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+    "GENERAL": ["Đà Nẵng", "Hội An", "Huế", "Sơn Trà", "Bà Nà Hills"],
+}
+
+def benchmark_entity(domain: str, index: int) -> str:
+    values = BENCHMARK_ENTITIES.get(domain, BENCHMARK_ENTITIES["GENERAL"])
+    return values[index % len(values)]
+
 
 def select_sample(rows, sample_size: int):
     # Deterministic stratified sample: take evenly spaced rows so the benchmark
@@ -102,14 +123,17 @@ def test_live_research_sample_from_locked_100k():
     rows_out = []
     initial_status_by_question = {}
 
-    for row in sample:
+    for index, row in enumerate(sample):
+        entity = benchmark_entity(row["domain"], index)
         task = {
             "task_id": row["question_id"],
             "question_id": row["question_id"],
-            # The locked 100K corpus intentionally contains abstract contexts,
-            # not a guaranteed POI/entity field. For live discovery, the question
-            # itself is the safest searchable entity seed.
-            "entity": row["question"],
+            # The locked 100K corpus contains abstract question contexts rather
+            # than POI slots. Bind each sampled question to a deterministic real
+            # Vietnamese tourism entity so this benchmark measures the live
+            # acquisition/verification pipeline rather than asking providers to
+            # geocode an entire natural-language question.
+            "entity": entity,
             "entity_id": row["question_id"],
             "domain": row["domain"],
             "question": row["question"],
@@ -194,6 +218,7 @@ def test_live_research_sample_from_locked_100k():
                     "question_id": row["question_id"],
                     "domain": row["domain"],
                     "question": row["question"],
+                    "benchmark_entity": entity,
                     "research_round": round_no,
                     "initial_status": initial_status,
                     "status": status,
