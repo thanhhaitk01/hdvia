@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict
 class ResearchResultEvaluator:
-    VERSION="2.4.0"
+    VERSION="2.4.2.3"
     def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict]) -> Dict[str,Any]:
         status=str(evidence.get("status") or "UNVERIFIED").upper()
         if status=="VERIFIED": decision="DONE"
