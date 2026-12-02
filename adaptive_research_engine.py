@@ -108,6 +108,8 @@ class AdaptiveResearchEngine:
         # than a follow-up that has no executable source left.
         conflict_details = validation.get("conflict_details") or []
         conflict_fields = []
+        preferred_claim_fields = set()
+        conflict_source_hint = None
         if base_reason == "CONFLICT":
             for detail in conflict_details:
                 field = str(detail.get("claim_field") or "").strip().lower()
@@ -116,11 +118,13 @@ class AdaptiveResearchEngine:
         if conflict_fields:
             preferred_claim_fields = {conflict_fields[0]}
             if conflict_fields[0] == "coordinates":
-                source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
+                conflict_source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
             elif conflict_fields[0] == "admin_unit":
                 source_hint = "OSM" if "osm" in observed_families_lower else "DEFAULT"
             else:
-                source_hint = "WIKIMEDIA" if "wikimedia" in observed_families_lower else "DEFAULT"
+                conflict_source_hint = "WIKIMEDIA" if "wikimedia" in observed_families_lower else "DEFAULT"
+            if conflict_source_hint:
+                source_hint = conflict_source_hint
             if len(observed_families_lower) >= 3:
                 research_strategy = "CLAIM_DETAIL_CHECK"
                 effective_excluded_sources = []
