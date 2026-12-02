@@ -31,8 +31,22 @@ class EvidenceEngine:
         return " ".join(str(value).lower().split())
 
     def assess(self, observations:Iterable[Dict[str,Any]], domain:str="GENERAL")->Dict[str,Any]:
+        # Expand provider observations into stable atomic claims. The original
+        # observation is retained as provenance/discovery evidence, but raw
+        # dictionaries/lists are never treated as one factual claim.
+        rows=[]
+        for observation in observations:
+            atomic=observation.get("atomic_claims") or []
+            if atomic:
+                rows.extend(
+                    dict(claim, observation_claim_key=observation.get("claim_key"))
+                    for claim in atomic
+                    if isinstance(claim, dict)
+                )
+            else:
+                rows.append(observation)
         rows=[
-            r for r in observations
+            r for r in rows
             if r.get("source") and str(
                 r.get("claim_value") or r.get("answer") or r.get("value") or ""
             ).strip()
