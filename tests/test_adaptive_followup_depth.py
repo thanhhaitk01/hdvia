@@ -17,6 +17,7 @@ def test_candidate_generates_independent_then_detail_followup():
     assert [x["research_strategy"] for x in out]==["INDEPENDENT_SOURCE_REQUIRED","CLAIM_DETAIL_CHECK"]
     assert out[0]["excluded_sources"]==["wikipedia"]
     assert out[0]["excluded_source_families"]==["wikimedia"]
+    assert "Hue ở đâu?" in out[0]["question"]
 
 def test_unverified_without_evidence_generates_one_discovery_followup():
     task={"task_id":"t3","entity":"Hue","domain":"GEOGRAPHY","question":"Hue ở đâu?"}
