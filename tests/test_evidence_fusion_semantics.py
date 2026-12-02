@@ -201,3 +201,14 @@ def test_unmatched_geocoding_result_is_not_promoted_to_atomic_evidence():
     }
     claims = SourceResearchEngine._atomic_claims("open_meteo_geocoding", "Sơn Trà", data)
     assert claims == []
+
+
+def test_coordinate_centroid_differences_do_not_create_false_conflict():
+    rows = [
+        {"claim_key": "Da Nang|coordinates", "claim_field": "coordinates", "source": "open_meteo_geocoding",
+         "claim_value": "16.067780,108.220830", "confidence": 0.65},
+        {"claim_key": "Da Nang|coordinates", "claim_field": "coordinates", "source": "openstreetmap",
+         "claim_value": "16.068501,108.224024", "confidence": 0.65},
+    ]
+    result = EvidenceEngine().assess(rows, "GEOGRAPHY")
+    assert result["conflicts"] == 0
