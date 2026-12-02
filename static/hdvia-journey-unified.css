@@ -294,6 +294,59 @@
   line-height:1.55!important;
   margin:3px 0!important;
 }
+
+/* Seven-day forecast stays inside the same Journey day surface. */
+.journey-page .journey-weather-seven-day{
+  margin-top:8px!important;
+  border-top:1px solid rgba(37,217,245,.18)!important;
+  padding-top:7px!important;
+}
+.journey-page .journey-weather-seven-day summary{
+  cursor:pointer!important;
+  color:#8de9f5!important;
+  font-size:11px!important;
+  font-weight:800!important;
+}
+.journey-page .journey-weather-seven-day-list{
+  display:grid!important;
+  gap:5px!important;
+  margin-top:8px!important;
+}
+.journey-page .journey-weather-seven-day-row{
+  display:grid!important;
+  grid-template-columns:minmax(90px,.8fr) minmax(100px,1.1fr) minmax(80px,.7fr) minmax(150px,1.4fr)!important;
+  gap:8px!important;
+  align-items:center!important;
+  padding:7px 0!important;
+  border-bottom:1px solid rgba(37,217,245,.12)!important;
+  color:#c9e1e8!important;
+  font-size:10px!important;
+}
+.journey-page .journey-weather-seven-day-row span:first-child{
+  color:#f4fcff!important;
+  font-weight:800!important;
+}
+.journey-page .journey-weather-impact{
+  margin-top:10px!important;
+  padding:10px 0!important;
+  border-top:1px solid rgba(37,217,245,.18)!important;
+}
+.journey-page .journey-weather-impact p{
+  color:#d7eaf0!important;
+  margin:4px 0!important;
+  line-height:1.5!important;
+}
+.journey-page .journey-weather-impact small{
+  color:#a9d4df!important;
+  line-height:1.5!important;
+}
+.journey-page .journey-place-image{
+  display:block!important;
+  width:100%!important;
+  min-width:100%!important;
+  object-fit:cover!important;
+}
+
 .journey-page .journey-risk-card small{
   color:#bfe9f1!important;
 }
