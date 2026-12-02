@@ -153,6 +153,19 @@ class ConversationIntelligenceEngine:
     def _primary_intent(self, query: str, intents: List[str]) -> str:
         """Choose the user's requested action, not incidental context words."""
         q=_norm(query)
+
+        # Hard semantic anchors: these task phrases are authoritative even if
+        # the ranked intent list is incomplete because of an alias/normalization
+        # edge case. This keeps the answer layer from falling back to GENERAL_QA.
+        hard_subject_rules=(
+            ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
+            ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
+            ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
+        )
+        for intent, markers in hard_subject_rules:
+            if any(m in q for m in markers):
+                return intent
+
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
