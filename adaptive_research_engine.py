@@ -33,6 +33,26 @@ class AdaptiveResearchEngine:
             for x in (validation.get("source_family_names") or [])
             if str(x).strip()
         })
+        observed_sources_lower={x.lower() for x in observed_sources}
+        observed_families_lower={x.lower() for x in observed_families}
+        # Make the first follow-up source-aware: target the missing evidence
+        # dimension instead of repeating a generic validation question.
+        source_aware_questions = {
+            "GEOGRAPHY": (
+                "OSM" if observed_families_lower & {"wikimedia"} else
+                "WIKIMEDIA" if observed_families_lower & {"osm"} else
+                "DEFAULT"
+            ),
+            "HISTORY": (
+                "WIKIDATA" if observed_families_lower & {"wikimedia"} else "DEFAULT"
+            ),
+            "CULTURE": (
+                "OSM" if observed_families_lower & {"wikimedia"} else "DEFAULT"
+            ),
+            "FOOD": (
+                "WIKIPEDIA" if observed_families_lower & {"osm"} else "DEFAULT"
+            ),
+        }
         # Depth follows validation state instead of generating three follow-ups blindly.
         if base_reason == "CONFLICT":
             target_count=1
@@ -46,6 +66,16 @@ class AdaptiveResearchEngine:
         original_question = str(task.get("question") or task.get("entity") or "").strip()
         entity = str(task.get("entity") or "").strip()
         for i,q in enumerate(qs[:target_count]):
+            if i == 0:
+                source_hint = source_aware_questions.get(domain, "DEFAULT")
+                if source_hint == "OSM":
+                    q = "hãy đối chiếu bằng OpenStreetMap về tọa độ và đơn vị hành chính của địa điểm này"
+                elif source_hint == "WIKIMEDIA":
+                    q = "hãy đối chiếu bằng nguồn địa lý độc lập về tên và vị trí của địa điểm này"
+                elif source_hint == "WIKIDATA":
+                    q = "hãy đối chiếu bằng Wikidata về mốc thời gian hoặc nhân vật liên quan đến thông tin này"
+                elif source_hint == "WIKIPEDIA":
+                    q = "hãy đối chiếu bằng nguồn bách khoa độc lập về địa phương và nguồn gốc của món này"
             contextual_question = q
             if original_question:
                 contextual_question = f"{original_question} — {q}"
