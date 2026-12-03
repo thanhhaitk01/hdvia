@@ -54,3 +54,11 @@ def test_weather_binding_does_not_fall_back_to_forecast_slot_for_future_start_da
     assert result["weather_by_day"]["1"]["Đà Nẵng"][0]["date"] == "2026-12-05"
     assert result["weather_by_day"]["2"]["Hội An"][0]["date"] == "2026-12-06"
     assert result["weather_by_day"]["3"]["Huế"][0]["date"] == "2026-12-07"
+
+def test_compact_brief_does_not_collapse_all_destinations_into_first_day():
+    engine = JourneyIntelligenceEngine(weather_provider=lambda _p: [])
+    result = engine.analyze(
+        "Đà Nẵng – Hội An – Huế 3 ngày",
+        "Đà Nẵng – Hội An – Huế 3 ngày",
+    )
+    assert [d["places"][0]["name"] for d in result["days"]] == ["Đà Nẵng", "Hội An", "Huế"]
