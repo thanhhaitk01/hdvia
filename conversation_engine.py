@@ -390,7 +390,12 @@ class ConversationIntelligenceEngine:
         places = places or self.resolve_places(query)
         place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
         out=[]
-        for intent in intents:
+        # Follow-ups are a continuation of the current topic, not a new
+        # recommendation feed. Using every detected intent here can mix domains
+        # (for example HISTORY + WEATHER) and make the next click feel unrelated.
+        # The ranked primary intent is the conversation anchor.
+        active_intents = [intents[0]] if intents else ["GENERAL_QA"]
+        for intent in active_intents:
             for q in FOLLOWUPS.get(intent, []):
                 # A follow-up suggestion must be self-contained. The previous
                 # answer may have established the destination/context, but the
