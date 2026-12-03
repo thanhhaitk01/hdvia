@@ -1,5 +1,6 @@
 name: HDVIA 2.1 Self QA
 # Immediate regression trigger after the Vietnam coverage compile fix.
+# QA trigger verified 2026-12-03.
 "on":
   push:
     branches: ["main"]
