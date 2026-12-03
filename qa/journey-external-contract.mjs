@@ -19,7 +19,13 @@ function pass(name, ok, detail={}) {
   results.push({case:name, ok, ...detail});
 }
 
-const weather = await get('/api/v1/public-api/weather?lat=16.0544&lon=108.2022&days=3');
+let weather = await get('/api/v1/public-api/weather?lat=16.0544&lon=108.2022&days=3');
+// Public weather providers can transiently fail. Retry the same contract request
+// before declaring a release failure; the assertion still requires live daily data.
+for (let attempt = 1; attempt < 3 && !(weather.status === 200 && weather.body?.ok === true && Boolean(weather.body?.data?.daily)); attempt += 1) {
+  await new Promise(resolve => setTimeout(resolve, 750 * attempt));
+  weather = await get('/api/v1/public-api/weather?lat=16.0544&lon=108.2022&days=3');
+}
 pass('weather-contract', weather.status === 200 && weather.body?.ok === true && Boolean(weather.body?.data?.daily), {
   status: weather.status,
   provider: weather.body?.provider
