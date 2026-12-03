@@ -19,7 +19,7 @@ from typing import Any, Dict, Iterable, List
 from conversation_engine import ConversationIntelligenceEngine
 from question_brain import QuestionBrain
 
-VERSION = "2.1.0-self-question-answer-evaluate"
+VERSION = "2.1.1-self-question-answer-quality-evaluate"
 BASE = Path(__file__).resolve().parent
 REPORT_DIR = BASE / "data" / "self_qa"
 REPORT_PATH = REPORT_DIR / "latest_report.json"
@@ -34,16 +34,35 @@ INTERNAL_TERMS = (
 )
 
 REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng"),
     "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc"),
-    "CULTURE": ("văn hóa", "phong tục", "truyền thống"),
+    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản"),
     "FOOD": ("ẩm thực", "món", "đặc sản"),
     "FESTIVAL": ("lễ hội", "sự kiện"),
-    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió"),
-    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển"),
-    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu"),
-    "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu"),
+    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió", "dự báo"),
+    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km"),
+    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện"),
+    "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu", "phương án"),
     "TOURISM": ("tham quan", "trải nghiệm", "du lịch", "điểm"),
+    "DESTINATION": ("tham quan", "điểm đến", "nổi bật", "trải nghiệm"),
+    "GENERAL_QA": ("là", "được hiểu", "nghĩa là", "khái niệm"),
+}
+
+# Lightweight style contracts. These intentionally score observable answer
+# behavior instead of comparing against one canned sentence.
+STYLE_BY_DOMAIN = {
+    "GEOGRAPHY": {"direct": True},
+    "HISTORY": {"direct": False},
+    "CULTURE": {"direct": False},
+    "FOOD": {"direct": False},
+    "FESTIVAL": {"direct": False},
+    "WEATHER": {"time_sensitive": True},
+    "ROUTE": {"direct": True},
+    "GUIDE": {"actionable": True},
+    "PLAN_B": {"actionable": True},
+    "DESTINATION": {"structured": True},
+    "TOURISM": {"structured": True},
+    "GENERAL_QA": {"concept": True},
 }
 
 def now() -> str:
@@ -63,6 +82,28 @@ def _domain_aliases(domain: str) -> set[str]:
         "FESTIVAL": {"FESTIVAL", "CULTURE"},
     }.get(d, {d})
 
+def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str]]:
+    q, a = _norm(query), _norm(answer)
+    score, failures = 0, []
+    required = REQUIRED_BY_DOMAIN.get(domain, ())
+    if required and any(term in a for term in required):
+        score += 1
+    else:
+        failures.append("topic_missing")
+
+    style = STYLE_BY_DOMAIN.get(domain, {})
+    if style.get("direct") and len(answer) <= 1200:
+        score += 1
+    if style.get("structured") and any(mark in answer for mark in ("\n", "•", "-", "1.", "2.")):
+        score += 1
+    if style.get("actionable") and any(term in a for term in ("nên", "có thể", "ưu tiên", "chuẩn bị", "thay thế", "phương án")):
+        score += 1
+    if style.get("concept") and not re.search(r"\b(hôm nay|dự báo|km|thời gian di chuyển)\b", a):
+        score += 1
+    if style.get("time_sensitive") and any(term in a for term in ("hôm nay", "dự báo", "thời tiết", "mưa", "gió", "nhiệt độ")):
+        score += 1
+    return score, failures
+
 def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
     answer = str(result.get("answer") or "").strip()
     actual = str(result.get("intent") or "").upper()
@@ -76,12 +117,10 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
     if leaked:
         failures.append("internal_language")
-    if expected_domain in REQUIRED_BY_DOMAIN:
-        # Requirement is deliberately broad: this checks whether the answer
-        # speaks to the requested topic, not whether a single canned sentence
-        # is reproduced.
-        if not any(term in norm_answer for term in REQUIRED_BY_DOMAIN[expected_domain]):
-            failures.append("topic_missing")
+    contract_score, contract_failures = _contract_score(query, expected_domain, answer)
+    for failure in contract_failures:
+        if failure not in failures:
+            failures.append(failure)
 
     return {
         "ok": not failures,
@@ -89,6 +128,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "expected_domain": expected_domain,
         "actual_intent": actual,
         "answer_chars": len(answer),
+        "contract_score": contract_score,
         "failures": failures,
         "answer": answer,
     }
@@ -109,12 +149,11 @@ class SelfQALoop:
             domains: Iterable[str] | None = None,
             save_report: bool = True) -> Dict[str, Any]:
         questions = self.generate(entity, limit=limit, domains=domains)
-        results = []
-        failures = []
+        results, failures = [], []
         domain_counts = Counter()
 
         for item in questions:
-            domain = str(item.get("domain") or "GENERAL").upper()
+            domain = str(item.get("domain") or "GENERAL_QA").upper()
             query = str(item.get("question") or "").strip()
             if not query:
                 continue
@@ -125,6 +164,11 @@ class SelfQALoop:
             if not evaluated["ok"]:
                 failures.append(evaluated)
 
+        total_score = sum(int(row.get("contract_score", 0)) for row in results)
+        max_score = sum(
+            max(1, len(STYLE_BY_DOMAIN.get(row["expected_domain"], {})) + 1)
+            for row in results
+        )
         report = {
             "version": self.VERSION,
             "generated_at": now(),
@@ -134,12 +178,14 @@ class SelfQALoop:
             "passed": len(results) - len(failures),
             "failed": len(failures),
             "pass_rate": round((len(results) - len(failures)) / len(results), 4) if results else 0.0,
+            "quality_score": round(total_score / max_score, 4) if max_score else 0.0,
             "domain_distribution": dict(domain_counts),
             "failure_types": dict(Counter(
                 failure for row in failures for failure in row["failures"]
             )),
             "failures": failures[:100],
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
+            "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
         }
         if save_report:
             REPORT_DIR.mkdir(parents=True, exist_ok=True)
