@@ -109,4 +109,4 @@ def test_predicted_followup_is_self_contained_for_weather_context():
     assert q
     assert any("đà nẵng" in x.lower() for x in q)
     assert all(x.strip() for x in q)
-\n
+
