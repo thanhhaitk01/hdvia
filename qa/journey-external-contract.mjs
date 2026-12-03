@@ -67,10 +67,18 @@ pass('route-invalid-profile', badProfile.status === 400 && badProfile.body?.ok =
   code: badProfile.body?.code
 });
 
-const route = await get('/api/v1/public-api/route?coords=108.2022,16.0544;108.3350,16.0678&profile=driving');
-pass('route-contract', route.status === 200 && route.body?.ok === true && route.body?.data?.routes, {
+let route = await get('/api/v1/public-api/route?coords=108.2022,16.0544;108.3350,16.0678&profile=driving');
+// OSRM is an external public service and may transiently time out. Retry before
+// declaring the contract failed; the contract still requires a live route array.
+for (let attempt = 1; attempt < 3 && !(route.status === 200 && route.body?.ok === true && Array.isArray(route.body?.data?.routes) && route.body.data.routes.length > 0); attempt += 1) {
+  await new Promise(resolve => setTimeout(resolve, 750 * attempt));
+  route = await get('/api/v1/public-api/route?coords=108.2022,16.0544;108.3350,16.0678&profile=driving');
+}
+pass('route-contract', route.status === 200 && route.body?.ok === true && Array.isArray(route.body?.data?.routes) && route.body.data.routes.length > 0, {
   status: route.status,
-  provider: route.body?.provider
+  provider: route.body?.provider,
+  error: route.body?.error,
+  disabled: route.body?.disabled
 });
 
 console.log(JSON.stringify({base, passed: results.length, results}, null, 2));
