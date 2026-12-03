@@ -60,7 +60,7 @@ jobs:
         run: python -m pip install --upgrade pip pytest
       - name: Compile autonomous learning modules
         run: |
-          python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py
+          python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             conversation_engine.py             coverage_registry.py             entity_resolution.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py
       - name: Autonomous learning loop regression
         run: |
           python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
