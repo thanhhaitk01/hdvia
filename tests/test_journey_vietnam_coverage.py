@@ -3,6 +3,7 @@ from journey_engine import JourneyIntelligenceEngine
 
 def test_known_vietnam_tourism_hub_is_not_silently_dropped():
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
+    e._open_api_geocoder = lambda _name: None
     r=e.analyze('VN coverage', 'Ngày 1: Bản Giốc → Hà Nội')
     names=r['days'][0]['places']
     assert any("bản giốc" in name.lower() for name in names) and any("hà nội" in name.lower() for name in names)
