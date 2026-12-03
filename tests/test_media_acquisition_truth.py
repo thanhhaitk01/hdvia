@@ -68,3 +68,27 @@ def test_media_acquisition_persists_only_pixel_verified_candidates(monkeypatch):
     assert len(saved) == 1
     assert saved[0]["status"] == "PIXEL_VERIFIED"
     assert saved[0]["verified"] is True
+
+def test_legacy_media_propagation_downgrades_metadata_only_record():
+    from continuous_knowledge_media_engine import media_to_legacy
+    legacy = media_to_legacy({
+        "media_id": "media:legacy", "entity_name": "Chùa Cầu", "url": "https://example.test/a.jpg",
+        "verified": True, "confidence": "HIGH",
+    })
+    assert legacy["status"] == "REFERENCE"
+    assert legacy["image_status"] == "LEGACY_UNVERIFIED"
+    assert legacy["verified"] is False
+
+
+def test_legacy_media_propagation_keeps_pixel_verified_record_active():
+    from continuous_knowledge_media_engine import media_to_legacy
+    legacy = media_to_legacy({
+        "media_id": "media:pixel", "entity_name": "Chùa Cầu", "url": "https://example.test/a.jpg",
+        "verified": True, "confidence": "HIGH", "image_status": "PIXEL_VERIFIED",
+        "visual_verification": {
+            "status": "VERIFIED", "score": 95, "verdict": "MATCH",
+            "observed_subjects": ["Japanese Bridge"], "contradictions": [],
+        },
+    })
+    assert legacy["status"] == "ACTIVE"
+    assert legacy["image_status"] == "PIXEL_VERIFIED"
