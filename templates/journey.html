@@ -67,6 +67,7 @@
         <form method="post" class="ai-predicted-form">
           <input type="hidden" name="csrf_token" value="{{csrf_token}}">
           <input type="hidden" name="query" value="{{suggestion}}">
+          <input type="hidden" name="conversation_anchor_id" value="{{result.get('conversation_anchor_id','')}}">
           <button type="submit" class="ai-predicted-question">{{suggestion}}</button>
         </form>
         {% endfor %}
