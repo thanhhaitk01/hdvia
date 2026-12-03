@@ -26,6 +26,19 @@ def test_self_qa_evaluator_rejects_internal_language():
     assert "internal_language" in result["failures"]
 
 
+def test_self_qa_evaluator_reports_gap_and_followup():
+    result = evaluate_case(
+        "Nếu Huế mưa thì HDV nên đưa khách đi đâu?",
+        "PLAN_B",
+        {"ok": True, "intent": "PLAN_B",
+         "answer": "Huế là một điểm đến nổi tiếng của Việt Nam."},
+    )
+    assert result["ok"] is False
+    assert "topic_missing" in result["failures"]
+    assert result["gap"]["primary"] == "topic_missing"
+    assert result["next_questions"]
+
+
 def test_self_qa_loop_can_generate_and_score_without_materializing_a_large_matrix(monkeypatch):
     class FakeBrain:
         def generate(self, entity, **kwargs):
