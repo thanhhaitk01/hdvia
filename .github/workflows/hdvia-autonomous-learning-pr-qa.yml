@@ -44,6 +44,10 @@ name: HDVIA Autonomous Learning PR QA
       - ".github/workflows/hdvia-autonomous-learning-pr-qa.yml"
   workflow_dispatch:
 
+concurrency:
+  group: hdvia-pr-qa-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
