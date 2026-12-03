@@ -124,6 +124,42 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
         self.assertEqual(r["visual_verification"]["score"], 91.0)
 
+    def test_pixel_verification_can_fall_back_to_next_candidate(self):
+        class FirstVisualMismatch(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                wrong = page("File:Golden Bridge Ba Na Hills.jpg",
+                             "https://commons.example/wrong.jpg",
+                             "Japanese Bridge Hoi An, Vietnam")
+                right = page("File:Japanese Bridge Hoi An.jpg",
+                             "https://commons.example/right.jpg",
+                             "Japanese Bridge Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": wrong, "2": right}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                if image_url.endswith("wrong.jpg"):
+                    analysis = {
+                        "match_score": 10, "verdict": "MISMATCH",
+                        "observed_subjects": ["Golden Bridge"],
+                        "location_cues": ["Ba Na Hills"],
+                        "contradictions": ["wrong landmark"],
+                        "explanation": "Visual content contradicts the target."
+                    }
+                else:
+                    analysis = {
+                        "match_score": 92, "verdict": "MATCH",
+                        "observed_subjects": ["Japanese Bridge in Hoi An"],
+                        "location_cues": ["Hoi An"],
+                        "contradictions": [],
+                        "explanation": "Visual content matches the target."
+                    }
+                return {"ok": True, "result": {"analysis": analysis}}
+        r = VerifiedImageResolver(FirstVisualMismatch()).resolve("Chùa Cầu Hội An")
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["title"], "File:Japanese Bridge Hoi An.jpg")
+        self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
+
     def test_pixel_verification_unavailable_fails_closed_when_enabled(self):
         class VisionUnavailable(FakeAdapter):
             live_image_vision = True
