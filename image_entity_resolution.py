@@ -33,7 +33,7 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
 
 
 class VerifiedImageResolver:
-    VERSION = "1.30.1-hdv-giau-kinh-nghiem"
+    VERSION = "1.30.2-hdv-giau-kinh-nghiem"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
 
@@ -91,7 +91,7 @@ class VerifiedImageResolver:
                 return str(value.get("value") or "")
             return str(value or "")
         return {
-            "url": info.get("thumburl") or info.get("url"),
+            "url": info.get("url") or info.get("thumburl"),
             "title": page.get("title"),
             "description": meta_value("ImageDescription"),
             "categories": meta_value("Categories"),
