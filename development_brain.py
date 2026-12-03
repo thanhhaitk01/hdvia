@@ -38,14 +38,17 @@ class DevelopmentBrain:
                 score = 0.0
             scores[area] += score
             counts[area] += 1
-        normalized = {area: round(scores[area] / counts[area], 3) if counts[area] else 0.0 for area in AREAS}
-        weakest = sorted(AREAS, key=lambda area: (normalized[area], area))[:3]
+        # Unobserved capabilities are unknown, not zero-scored failures.
+        normalized = {area: (round(scores[area] / counts[area], 3) if counts[area] else None) for area in AREAS}
+        measured = [area for area in AREAS if counts[area] > 0]
+        weakest = sorted(measured, key=lambda area: (normalized[area], area))[:3]
+        overall = round(sum(normalized[area] for area in measured) / len(measured), 3) if measured else 0.0
         return {
             "version": VERSION,
             "areas": normalized,
             "observations": counts,
             "weakest_areas": weakest,
-            "overall": round(sum(normalized.values()) / len(AREAS), 3),
+            "overall": overall,
             "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         }
 
