@@ -53,16 +53,26 @@ def run(targets: List[str]) -> Dict[str, Any]:
                             candidate, name, image_resolver._aliases(name, entity), lat, lon,
                             image_resolver._wikidata_id(entity), direct_entity=False, geo_source=False)
                         if score >= image_resolver.ACCEPT_CONFIDENCE:
-                            result = {
-                                "ok": True, "name": name, "image_url": candidate["url"],
-                                "confidence": "HIGH", "score": round(score, 1),
-                                "title": candidate.get("title"), "source": "official_source",
-                                "source_url": candidate.get("source_url"),
-                                "entity_id": image_resolver._wikidata_id(entity),
-                                "evidence": evidence, "resolver_version": image_resolver.VERSION,
-                                "provenance": {"source": "official_source", "license": "REVIEW_REQUIRED"},
-                            }
-                            break
+                            # Metadata/title evidence is only candidate evidence.
+                            # Official-source discovery must pass the same pixel-level
+                            # gate before it can enter the media warehouse.
+                            pixel = image_resolver.verify_known_image(
+                                candidate["url"], name, entity=entity
+                            )
+                            if pixel.get("ok"):
+                                result = {
+                                    "ok": True, "name": name, "image_url": candidate["url"],
+                                    "confidence": "HIGH", "score": round(score, 1),
+                                    "title": candidate.get("title"), "source": "official_source",
+                                    "source_url": candidate.get("source_url"),
+                                    "entity_id": image_resolver._wikidata_id(entity),
+                                    "evidence": evidence,
+                                    "visual_verification": pixel.get("visual_verification"),
+                                    "image_status": "PIXEL_VERIFIED",
+                                    "resolver_version": image_resolver.VERSION,
+                                    "provenance": {"source": "official_source", "license": "REVIEW_REQUIRED"},
+                                }
+                                break
             if result.get("ok"):
                 record = build_media_record(
                     entity_id=str(result.get("entity_id") or ""), entity_name=name,
