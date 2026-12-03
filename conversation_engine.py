@@ -447,13 +447,49 @@ class ConversationIntelligenceEngine:
             "no_unrelated_expansion": True,
         }
 
+    def _journey_context_places(self, journey: Dict[str, Any] | None) -> List[Dict[str, Any]]:
+        """Recover active Journey places for elliptical follow-up questions."""
+        if not isinstance(journey, dict):
+            return []
+        out=[]; seen=set()
+        for item in journey.get("places") or []:
+            if not isinstance(item, dict):
+                continue
+            name=str(item.get("name") or item.get("canonical_name") or "").strip()
+            if not name or _norm(name) in seen:
+                continue
+            seen.add(_norm(name))
+            out.append(item)
+        if out:
+            return out[:8]
+        for day in journey.get("days") or []:
+            if not isinstance(day, dict):
+                continue
+            for key in ("place", "destination", "name"):
+                name=str(day.get(key) or "").strip()
+                if name and _norm(name) not in seen:
+                    seen.add(_norm(name))
+                    out.append({"name":name})
+                    break
+        return out[:8]
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
         intents=self.detect_intents(q)
         places=self.resolve_places(q)
+        # Explicit Journey context is authoritative for an elliptical follow-up.
+        # A clicked suggestion may contain only the new question text, so recover
+        # the active tour's places before knowledge retrieval.
+        contextual_places=self._journey_context_places(journey)
+        if not places and contextual_places:
+            places=contextual_places
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        knowledge_query=q
+        if contextual_places and not self.resolve_places(q):
+            context_names=" ".join(str(p.get("name") or "") for p in contextual_places[:4]).strip()
+            if context_names:
+                knowledge_query=f"{q} {context_names}".strip()
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
@@ -669,7 +705,7 @@ class ConversationIntelligenceEngine:
         if primary == "KNOWLEDGE_GAP":
             # A request for an official/authoritative source is a provenance
             # question, not a request to recycle ordinary destination prose.
-            hits=search_knowledge(q, limit=6)
+            hits=search_knowledge(knowledge_query, limit=6)
             if places:
                 place_names={_norm(p.get("name")) for p in places}
                 hits=[h for h in hits if _norm(h.get("destination")) in place_names]
@@ -715,7 +751,7 @@ class ConversationIntelligenceEngine:
                 lines.append("Lưu ý: các thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần được kiểm tra theo dữ liệu mới nhất.")
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
-        hits=search_knowledge(q, limit=12, intent=primary)
+        hits=search_knowledge(knowledge_query, limit=12, intent=primary)
         if places:
             place_names={_norm(p.get("name")) for p in places}
             hits=[h for h in hits if _norm(h.get("destination")) in place_names or any(_norm(p.get("name")) in _norm(h.get("content","")) for p in places)]
