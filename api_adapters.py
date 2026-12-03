@@ -7,6 +7,7 @@ from __future__ import annotations
 import os, time, json, hashlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, Optional
+from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
     weather as open_meteo_weather, geocode as open_meteo_geocode,
     route as osrm_route, air_quality as open_meteo_air_quality,
@@ -47,6 +48,8 @@ class OpenAPIAdapter:
         self.live_wikipedia = _enabled("HDVIA_LIVE_WIKIPEDIA", True)
         self.live_sun = _enabled("HDVIA_LIVE_SUN", True)
         self.live_opentripmap = _enabled("HDVIA_LIVE_OPENTRIPMAP", False)
+        self.live_image_vision = _enabled("HDVIA_IMAGE_VISION_VERIFY", False)
+        self.ai_gateway = build_ai_gateway_from_env()
         self.cache_ttl = max(0, int(os.getenv("HDVIA_OPEN_API_CACHE_TTL", "900")))
         self.cache_ttls = {
             "weather": max(0, int(os.getenv("HDVIA_CACHE_TTL_WEATHER", "300"))),
@@ -159,6 +162,11 @@ class OpenAPIAdapter:
     def openverse_image(self, name: str, limit: int = 5) -> Dict[str, Any]:
         return self._cached(_cache_key("openverse", [name, limit]), lambda: openverse_image_search(name, limit), ttl=self.cache_ttls["openverse"])
 
+    def verify_image(self, image_url: str, entity_name: str, context: str = "") -> Dict[str, Any]:
+        if not self.live_image_vision:
+            return {"ok": False, "status": "DISABLED", "provider": "image_vision"}
+        return self.ai_gateway.verify_image(image_url, entity_name=entity_name, context=context)
+
     def image_geosearch(self, lat: float, lon: float, radius_m: int = 5000, limit: int = 10) -> Dict[str, Any]:
         key=_cache_key("image_geo", [lat, lon, radius_m, limit])
         return self._cached(key, lambda: wikimedia_image_geosearch(lat, lon, radius_m, limit), ttl=self.cache_ttls["image"])
@@ -255,6 +263,7 @@ class OpenAPIAdapter:
             "wikipedia": {"provider":"wikipedia", "enabled": self.live_wikipedia},
             "sun": {"provider":"sunrise_sunset", "enabled": self.live_sun},
             "image": {"provider":"wikimedia_commons", "enabled": True},
+            "image_vision": {"provider":"gemini_multimodal", "enabled": self.live_image_vision, "configured": bool(os.environ.get("GEMINI_API_KEY", "").strip())},
             "opentripmap": {"provider":"opentripmap", "enabled": self.live_opentripmap, "requires_key": True},
         }, "cache_ttl_seconds": self.cache_ttl, "cache_ttls_seconds": self.cache_ttls}
 
