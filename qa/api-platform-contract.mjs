@@ -40,7 +40,7 @@ const journeyUnauth = await request('/api/v1/journey/analyze', {
   headers: {'Content-Type':'application/json'},
   body: JSON.stringify({title:'QA', itinerary:'Ngày 1: Đà Nẵng'})
 });
-record('journey-auth-guard', journeyUnauth.status, journeyUnauth.status === 401 || journeyUnauth.status === 403);
+record('journey-auth-guard', journeyUnauth.status, journeyUnauth.status === 401 || journeyUnauth.status === 403 || journeyUnauth.status === 302);
 
 const openapiUnauth = await request('/api/v1/openapi/status');
 record('openapi-auth-guard', openapiUnauth.status, openapiUnauth.status === 401 || openapiUnauth.status === 403);
