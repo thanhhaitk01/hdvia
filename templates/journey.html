@@ -24,8 +24,8 @@
   <section class="ai-assistant-shell">
     <div class="ai-assistant-header">
       <div>
-        <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
-        <h1>Trợ lý Hành Trình Thông Minh</h1>
+        <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+        <h1>Trợ lý Hành Trình AI</h1>
         <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
@@ -36,7 +36,7 @@
 
     {% if result and result.get('answer') %}
     <article class="ai-live-answer">
-      <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
+      <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
       <div class="ai-live-answer-text">{{result.get('answer')}}</div>
 
       {% if result.get('destination_context') and not result.get('days') %}
@@ -88,7 +88,7 @@
           <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
         </div>
       </div>
-      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Trợ lý Hành Trình Thông Minh</button>
+      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Trợ lý Hành Trình AI</button>
     </form>
 
     {% if result and result.get('days') %}
@@ -98,7 +98,7 @@
       <div class="journey-overview-card">
         <div class="journey-overview-head">
           <div>
-            <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
+            <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
             <h3>{{result.title}}</h3>
             <p>{{result.itinerary}}</p>
           </div>
@@ -196,7 +196,7 @@
                 <div class="journey-risk-list">
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
-                      <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
+                      <strong>⚠ Cảnh báo · {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
                       <p>{{risk.get('reason','')}}</p>
                       {% if risk.get('action') %}<small><b>Khuyến nghị:</b> {{risk.get('action')}}</small>{% endif %}
                     </div>
@@ -218,7 +218,7 @@
               {% for brief in result.get('briefing',[]) %}
                 {% if brief.get('day') == day.get('day') %}
                 <div class="journey-briefing-section">
-                  <div class="eyebrow cyan">🎙 Thuyết minh</div>
+                  <div class="eyebrow cyan">🎙 Trợ lý thuyết minh</div>
                   {% if brief.get('talking_points') %}
                     <ul>{% for point in brief.get('talking_points',[]) %}<li>{{point}}</li>{% endfor %}</ul>
                   {% endif %}
