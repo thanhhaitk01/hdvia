@@ -868,7 +868,9 @@ class JourneyIntelligenceEngine:
                     impact="HIGH" if (rain_for_level>=70 or wind_for_level>=45) else ("MEDIUM" if (rain_for_level>=45 or wind_for_level>=30) else "LOW")
                     action=("Ưu tiên hoạt động trong nhà hoặc dời hoạt động ngoài trời sang khung giờ an toàn hơn." if impact=="HIGH" else
                             ("Theo dõi sát và chừa buffer; chuẩn bị phương án thay thế." if impact=="MEDIUM" else "Chưa cần thay đổi lớn theo dữ liệu hiện có."))
-                forecast_dates=sorted({str(x.get("date")) for forecasts in day_forecasts.values() for x in (forecasts or []) if isinstance(x,dict) and x.get("date")})
+                forecast_dates=sorted({str(x.get("date")) for forecasts in day_forecasts.values() for x in (forecasts or [])
+                                       if isinstance(x,dict) and x.get("date")
+                                       and (x.get("code",-1) >= 0 or isinstance(x.get("rain"),(int,float)) or isinstance(x.get("wind"),(int,float)))})
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":max_rain,"max_wind_kmh":max_wind,
                     "affected_places":affected,"forecast_dates":forecast_dates,
                     "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action})
