@@ -47,6 +47,7 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertEqual(r["source"], "wikidata_p18")
         self.assertEqual(r["entity_id"], "Q1091054")
         self.assertGreaterEqual(r["score"], 88)
+        self.assertEqual(r["image_status"], "SOURCE_VERIFIED")
 
     def test_wrong_only_candidate_is_rejected(self):
         class WrongOnly(FakeAdapter):
@@ -123,6 +124,7 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
         self.assertEqual(r["visual_verification"]["score"], 91.0)
+        self.assertEqual(r["image_status"], "PIXEL_VERIFIED")
 
     def test_pixel_verification_can_fall_back_to_next_candidate(self):
         class FirstVisualMismatch(FakeAdapter):
