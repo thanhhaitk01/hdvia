@@ -61,6 +61,8 @@ jobs:
           HDVIA_SECRET_KEY: qa-secret-key
           FLASK_DEBUG: "0"
           PORT: "8000"
+          HDVIA_ENABLE_LIVE_ROUTING: "true"
+          HDVIA_LIVE_ROUTING: "true"
         run: |
           nohup python app.py > /tmp/hdvia.log 2>&1 &
           for i in $(seq 1 30); do
