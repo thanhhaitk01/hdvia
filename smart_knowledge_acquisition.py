@@ -20,7 +20,26 @@ from knowledge_learning_memory import expand_queries as learned_query_terms
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 
 def _first(rows: Any) -> Dict[str, Any]:
-    return rows[0] if isinstance(rows, list) and rows else {}
+    return rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else {}
+
+
+def _result_rows(result: Any, *keys: str) -> List[Dict[str, Any]]:
+    """Normalize provider payloads whose data may be a list or an object.
+
+    Nominatim returns a top-level JSON array; Open-Meteo returns an object
+    containing a named results array. Treat both as valid provider shapes.
+    """
+    if not isinstance(result, dict) or not result.get("ok"):
+        return []
+    data = result.get("data")
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, dict):
+        for key in keys:
+            rows = data.get(key)
+            if isinstance(rows, list):
+                return [row for row in rows if isinstance(row, dict)]
+    return []
 
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
@@ -152,7 +171,7 @@ class SmartKnowledgeAcquirer:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
         entity=self.entity_resolver.resolve(name)
         geo=self.adapter.geocode(name) if include_live else {"ok":False}
-        geo_rows=((geo.get("data") or {}).get("results") or []) if geo.get("ok") else []
+        geo_rows=_result_rows(geo, "results")
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
         requested=[]
@@ -198,7 +217,7 @@ class SmartKnowledgeAcquirer:
                 if count>=3: break
 
         osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
+        osm_rows=_result_rows(osm, "results")
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]
