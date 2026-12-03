@@ -392,11 +392,20 @@ class ConversationIntelligenceEngine:
         out=[]
         for intent in intents:
             for q in FOLLOWUPS.get(intent, []):
-                if "này" in q and place:
+                # A follow-up suggestion must be self-contained. The previous
+                # answer may have established the destination/context, but the
+                # browser POST only sends the clicked suggestion text. If the
+                # suggestion omits that anchor, the next request can be routed
+                # as an unrelated generic question. Bind the suggestion to the
+                # same place(s) before rendering it.
+                if place:
                     q=q.replace("điểm này", place).replace("nơi này", place).replace("điểm đến này", place)
+                    normalized_q=_norm(q)
+                    if not any(_norm(p.get("name","")) in normalized_q for p in places if p.get("name")):
+                        q=f"Về {place}, {q[0].lower()+q[1:] if q else q}"
                 out.append(q)
         if not out:
-            out=[f"{place} có gì nổi bật?", f"Có câu chuyện nào hay để thuyết minh về {place}?", f"Thời tiết 7 ngày tới tại {place} thế nào?"]
+            out=[f"{place} có gì nổi bật?", f"Về {place}, có câu chuyện nào hay để thuyết minh?", f"Thời tiết 7 ngày tới tại {place} thế nào?"]
         # Stable dedupe.
         return list(dict.fromkeys(out))[:6]
 
