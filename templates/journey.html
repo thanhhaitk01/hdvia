@@ -170,19 +170,15 @@
                 </div>
               {% endfor %}
 
-              {% set day_weather = namespace(items=[]) %}
-              {% for place, forecast in weather_map.items() %}
-                {% if place in day.get('places',[]) %}{% set day_weather.items = day_weather.items + [(place, forecast)] %}{% endif %}
-              {% endfor %}
-              {% if day_weather.items %}
+              {% set weather_day_map = result.get('weather_by_day',{}) %}
+              {% set day_weather = weather_day_map.get(day.get('day')|string,{}) %}
+              {% if day_weather %}
               <div class="journey-integrated-section">
-                <div class="eyebrow cyan">☁ Thời tiết</div>
+                <div class="eyebrow cyan">☁ Thời tiết{% if day.get('date') %} · {{day.get('date')}}{% endif %}</div>
                 <div class="weather-destination-list">
-                  {% for wf in day_weather.items %}
-                    {% set place = wf[0] %}{% set forecast = wf[1] %}
+                  {% for place, forecast in day_weather.items() %}
                     {% if forecast %}
-                    {% set day_index = (day.get('day',1)|int) - 1 %}
-                    {% set w = forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0] %}
+                    {% set w = forecast[0] %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
                     </div>
