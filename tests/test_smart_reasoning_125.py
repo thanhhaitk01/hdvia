@@ -15,8 +15,11 @@ def test_editorial_reference_is_not_mislabeled_verified():
     r=e.answer("Cầu ngói Thanh Toàn kiến trúc và thuyết minh")
     assert r["ok"]
     assert r["data_status"] in ("REFERENCE", "VERIFIED")
-    if r["data_status"] == "REFERENCE":
-        assert "tham khảo" in r["answer"].lower()
+    # Provenance is retained in structured metadata; internal retrieval wording
+    # must not leak into the user-facing answer.
+    assert "discovery" not in r["answer"].lower()
+    assert "đối chiếu nguồn" not in r["answer"].lower()
+    assert "trạng thái nguồn" not in r["answer"].lower()
 
 def test_intent_aware_search_accepts_intent_without_breaking_api():
     hits=search_knowledge("Thanh Toàn kiến trúc", limit=3, intent="CULTURE")
