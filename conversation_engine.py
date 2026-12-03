@@ -51,7 +51,7 @@ INTENTS = {
     "OPENING_HOURS": ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan", "giờ hoạt động"),
     "ACCESSIBILITY": ("người cao tuổi", "xe lăn", "trẻ em", "khó đi", "tiếp cận", "accessibility"),
     "ENTRY": ("visa", "thị thực", "nhập cảnh", "xuất nhập cảnh", "hộ chiếu", "hải quan"),
-    "SERVICE": ("dịch vụ", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé"),
+    "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé"),
     "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan"),
     "CURRENT_EVENTS": ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "diễn ra hôm nay", "lịch sự kiện"),
 }
