@@ -260,7 +260,7 @@ class ConversationIntelligenceEngine:
             ("CURRENT_EVENTS", ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "lịch sự kiện")),
             ("ECONOMY", ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp")),
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
-            ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý")),
+            ("GEOGRAPHY", ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
@@ -505,15 +505,15 @@ class ConversationIntelligenceEngine:
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
         elif primary == "PLAN_B" and not journey:
             if places:
-                lines.append(f"HDVIA đã xác định yêu cầu Plan B cho {places[0]['name']}, nhưng chưa có dữ liệu thời tiết/lịch trình LIVE đi kèm để chọn một phương án thay thế cụ thể.")
-                lines.append("Không tự bịa điểm thay thế. Khi có lịch trình và thời tiết, HDVIA sẽ đối chiếu các điểm phù hợp, thời gian di chuyển và mức rủi ro trước khi đề xuất.")
+                lines.append(f"Chưa có đủ dữ liệu thời tiết và lịch trình để chọn phương án thay thế cụ thể cho {places[0]['name']}.")
+                lines.append("Khi có lịch trình và thời tiết, hệ thống sẽ chọn phương án phù hợp dựa trên điểm thay thế, thời gian di chuyển và mức rủi ro.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Plan B Safety Guard")
         elif primary == "TOURIST_PROFILE" and not journey:
             profile_terms = [x for x in ("khách Ấn Độ", "khách Hàn", "khách Nhật", "khách Trung Quốc", "khách quốc tế") if x in qn]
             profile_name = profile_terms[0] if profile_terms else "nhóm khách này"
             if places:
-                lines.append(f"HDVIA nhận diện nhóm khách {profile_name} và điểm đến {places[0]['name']}, nhưng chưa có hồ sơ khách đã kiểm duyệt đủ sâu để đưa ra khuyến nghị đặc thù.")
-                lines.append("Hệ thống không suy diễn khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần hồ sơ đoàn cụ thể hoặc nguồn đã kiểm chứng.")
+                lines.append(f"Với {profile_name} tại {places[0]['name']}, hiện chưa có đủ thông tin về đoàn để đưa ra khuyến nghị thật sự phù hợp.")
+                lines.append("Không nên suy đoán khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần biết đặc điểm thực tế của đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Tourist Profile Safety Guard")
 
         if journey:
@@ -560,20 +560,20 @@ class ConversationIntelligenceEngine:
                     confidence="HIGH"; data_status="LIVE"
                     sources.append("Journey Intelligence / Weather")
                 else:
-                    lines.append("HDVIA đã nhận diện đúng yêu cầu thời tiết nhưng nguồn thời tiết hiện chưa trả về dữ liệu đủ tin cậy. Không dùng dữ liệu điểm đến để thay thế câu trả lời thời tiết.")
+                    lines.append("Hiện dữ liệu thời tiết chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
             if primary in ("RISK","PLAN_B","ITINERARY","ROUTE"):
                 if primary == "ITINERARY":
                     total_days=len(journey.get("days") or [])
                     places_all=[p.get("name") for p in journey.get("places") or [] if isinstance(p,dict) and p.get("name")]
-                    lines.append(f"Phân tích hành trình: {total_days} ngày/chặng, {len(places_all)} điểm được nhận diện.")
+                    lines.append(f"**Tổng quan hành trình:** {total_days} ngày/chặng, {len(places_all)} điểm.")
                     if places_all:
-                        lines.append("Chuỗi điểm: " + " → ".join(places_all) + ".")
+                        lines.append("**Lộ trình:** " + " → ".join(places_all) + ".")
                     quality=journey.get("quality") or {}
                     score=quality.get("score")
                     if isinstance(score,(int,float)):
-                        lines.append(f"Điểm chất lượng hiện tại: {score}/100.")
+                        lines.append(f"**Mức độ hợp lý của lịch trình:** {score}/100.")
                     issues=[f.get("message") for f in (journey.get("validation") or []) if f.get("severity") in ("HIGH","MEDIUM") and f.get("message")]
                     if issues:
                         lines.append("Cần chú ý: " + " | ".join(issues[:3]))
@@ -590,7 +590,7 @@ class ConversationIntelligenceEngine:
                     confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence")
 
         if primary == "WEATHER" and not journey:
-            lines.append("HDVIA đã nhận diện đúng câu hỏi thời tiết nhưng chưa có dữ liệu thời tiết LIVE trong ngữ cảnh hiện tại. Không dùng mô tả điểm đến để thay thế dữ liệu thời tiết.")
+            lines.append("Hiện chưa có dữ liệu thời tiết trực tiếp đủ tin cậy để trả lời câu hỏi này. Anh có thể cung cấp địa điểm và thời gian cụ thể để kiểm tra lại.")
             confidence="LOW"; data_status="UNKNOWN"
             sources.append("HDVIA Weather Data Boundary")
 
@@ -618,8 +618,8 @@ class ConversationIntelligenceEngine:
                 "ACCOMMODATION":"lưu trú", "PRICE":"giá/chi phí", "OPENING_HOURS":"giờ mở cửa", "ACCESSIBILITY":"khả năng tiếp cận",
                 "ENTRY":"nhập cảnh/giấy tờ", "SERVICE":"dịch vụ", "TOURISM_MANAGEMENT":"quy định du lịch", "CURRENT_EVENTS":"sự kiện"
             }
-            lines.append(f"HDVIA đã nhận diện yêu cầu {labels[primary]} cho {', '.join(p['name'] for p in places)}.")
-            lines.append("Chức năng đã được định tuyến đúng, nhưng câu trả lời chi tiết chỉ được đưa ra khi có dữ liệu kiểm duyệt hoặc nguồn LIVE phù hợp. HDVIA không tự suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện.")
+            lines.append(f"Đã xác định nhu cầu về {labels[primary]} cho {', '.join(p['name'] for p in places)}.")
+            lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để đưa ra thông tin chi tiết. Hệ thống không tự suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")
         elif primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and not lines:
             lines.append("HDVIA đã nhận diện đúng lĩnh vực yêu cầu nhưng chưa xác định được địa điểm cụ thể. Hãy nêu tên điểm/tỉnh/thành để hệ thống gọi đúng kho dữ liệu.")
@@ -629,18 +629,18 @@ class ConversationIntelligenceEngine:
         if primary == "ADMIN" and places:
             p=places[0]
             lines.append(f"{p['name']} được HDVIA nhận diện thuộc {p.get('province', p.get('region',''))} và vùng {p.get('region','')}.")
-            lines.append("Đây là thông tin nhận diện/coverage; các thay đổi hành chính cần được xác minh theo dữ liệu chính thức mới nhất trước khi thuyết minh.")
+            lines.append("Thông tin hành chính có thể thay đổi; với nội dung thuyết minh, nên ưu tiên dữ liệu chính thức mới nhất.")
             confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Coverage Registry")
         elif primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
-            lines.append(f"HDVIA đã nhận diện {places[0]['name']}, nhưng Kho tri thức hiện tại chưa có đủ dữ liệu kiểm duyệt cho câu hỏi {primary.lower()} này.")
-            lines.append("Không tự suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội. Cần bổ sung nguồn chuyên ngành hoặc dữ liệu LIVE phù hợp.")
+            lines.append(f"Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời đầy đủ câu hỏi về {primary.lower()} của {places[0]['name']}.")
+            lines.append("Không nên suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội khi chưa có dữ liệu phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
         elif primary in ("PEOPLE","RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
             d=places[0]["catalog"]
             detail=(d.get("culture","") if primary in ("PEOPLE","RELIGION") else d.get("overview","") if primary=="NATURE" else d.get("food",""))
             if detail:
                 lines.append(f"{d['name']}: {detail}")
-                lines.append("Lưu ý: đây là mô tả trong catalog; thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần nguồn LIVE/nguồn chính thức.")
+                lines.append("Lưu ý: các thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần được kiểm tra theo dữ liệu mới nhất.")
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
         hits=search_knowledge(q, limit=12, intent=primary)
@@ -733,14 +733,14 @@ class ConversationIntelligenceEngine:
         if not lines:
             if places:
                 p=places[0]
-                lines.append(f"HDVIA đã nhận diện {p['name']} thuộc {p.get('province','')} ({p.get('region','')}).")
-                lines.append("Tên địa điểm đã được nhận diện, nhưng HDVIA chưa có đủ tri thức đã kiểm duyệt để khẳng định chi tiết cho câu hỏi này; hệ thống không tự bịa thông tin.")
-                lines.append("Có thể tiếp tục bằng cách hỏi về lịch sử, văn hóa, ẩm thực, thuyết minh, thời tiết hoặc Plan B của chính địa điểm này.")
+                lines.append(f"{p['name']} thuộc {p.get('province','')} ({p.get('region','')}).")
+                lines.append("Hiện chưa có đủ thông tin đáng tin cậy để trả lời chi tiết câu hỏi này. Hệ thống sẽ không tự suy đoán khi thiếu dữ liệu.")
+                lines.append("Anh có thể hỏi tiếp về lịch sử, văn hóa, ẩm thực, thuyết minh, thời tiết hoặc phương án dự phòng của địa điểm này.")
                 confidence="MEDIUM"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")
             else:
-                lines.append("HDVIA đã hiểu câu hỏi nhưng chưa có nguồn dữ liệu đủ tin cậy để trả lời trực tiếp. Hãy thêm tên địa điểm, thời gian hoặc tình huống cụ thể để hệ thống phân tích chính xác hơn.")
+                lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
                 confidence="LOW"
                 data_status="UNKNOWN"
 
@@ -754,7 +754,7 @@ class ConversationIntelligenceEngine:
                 if enrichment and enrichment.get("ok"):
                     candidate = enrichment.get("candidate") or {}
                     if str(candidate.get("content") or "").strip():
-                        lines.append("AI Connect đã tìm thấy dữ liệu bổ sung ở chế độ kiểm chứng; dữ liệu này chưa được xem là tri thức đã xác minh.")
+                        lines.append("Có thêm dữ liệu tham khảo, nhưng chưa đủ điều kiện để khẳng định là thông tin đã được xác minh.")
                         sources.append("HDVIA AI Connect – Candidate")
                         data_status = "CANDIDATE"
                         confidence = "MEDIUM"
