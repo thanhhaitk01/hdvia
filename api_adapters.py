@@ -114,7 +114,18 @@ class OpenAPIAdapter:
     def osm_search(self, q: str, limit: int = 5) -> Dict[str, Any]:
         if not self.live_osm:
             return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
-        return self._cached(_cache_key("osm", [q, limit]), lambda: osm_search_place(q, limit), ttl=self.cache_ttls["osm"])
+
+        def normalized_search():
+            result = osm_search_place(q, limit)
+            # Nominatim /search returns a top-level JSON array. Normalize it
+            # once at the adapter boundary so every HDVIA consumer receives
+            # the same {data: {results: [...]}} contract.
+            if isinstance(result, dict) and result.get("ok") and isinstance(result.get("data"), list):
+                result = dict(result)
+                result["data"] = {"results": [row for row in result["data"] if isinstance(row, dict)]}
+            return result
+
+        return self._cached(_cache_key("osm", [q, limit]), normalized_search, ttl=self.cache_ttls["osm"])
 
     def wikidata(self, q: str, limit: int = 5) -> Dict[str, Any]:
         if not self.live_wikidata:
