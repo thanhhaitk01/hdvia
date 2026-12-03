@@ -1,8 +1,8 @@
-# HDVIA BETA 2.0
+# HDVIA BETA 2.5 — Hành Trình Thông Minh
 
 ## Tourism Intelligence Platform
 
-HDVIA BETA 2.0 là cột mốc chuyển từ nền tảng AI du lịch nhiều lớp sang kiến trúc **Tourism Intelligence Platform**.
+HDVIA BETA 2.5 là đợt nâng cấp lớn để chuyển từ nền tảng nhiều mô-đun sang một **hệ thống trí tuệ du lịch thống nhất**, trong đó **Hành Trình Thông Minh** là điểm làm việc chính cho HDV.
 
 ### Trạng thái
 - Phiên bản hiển thị: **HDVIA BETA 2.0**
@@ -22,13 +22,16 @@ HDVIA BETA 2.0 là cột mốc chuyển từ nền tảng AI du lịch nhiều l
 - Knowledge Coverage
 - Continuous Knowledge & Media Learning
 - Weather / Route / Plan B intelligence
+- Development Brain: đánh giá năng lực → phát hiện khoảng trống → mục tiêu → thực hành → đánh giá → cải thiện
+- Language & Communication Intelligence
 
 ### Nguyên tắc
 1. Dữ liệu có nguồn gốc và trạng thái rõ ràng.
 2. Dữ liệu cũ không bị ghi đè mù; thay đổi được ghi nhận theo phiên bản.
 3. Nguồn ngoài được phân biệt với dữ liệu đã xác thực.
-4. Workflow độc lập và có khả năng phục hồi khi một nguồn/API gặp lỗi.
-5. Không thay đổi UI/module đã chốt nếu chưa được phê duyệt.
+4. Mọi phát triển tự động đều có kiểm chứng, đo lường và không đồng nghĩa với tự huấn luyện mô hình nền.
+5. Workflow độc lập và có khả năng phục hồi khi một nguồn/API gặp lỗi.
+6. Không thay đổi UI/module đã chốt nếu chưa được phê duyệt.
 
 ### Kiểm tra phát hành
 Chạy:
