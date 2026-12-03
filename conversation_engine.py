@@ -225,6 +225,15 @@ class ConversationIntelligenceEngine:
         for intent,markers in rules:
             if intent in intents and any(m in q for m in markers):
                 return intent
+        # Generic concept questions are definition requests, not destination
+        # requests. Answer the concept itself instead of retrieving unrelated place
+        # summaries merely because a broad culture keyword is present.
+        concept_patterns = (
+            r"^(di sản|văn hóa|du lịch bền vững|du lịch cộng đồng|di sản văn hóa|di sản thiên nhiên)\s+(là gì|nghĩa là gì|được hiểu là gì)\s*[?]*$",
+        )
+        if any(re.search(p, q) for p in concept_patterns):
+            return "GENERAL_QA"
+
         # Explicit knowledge subjects outrank incidental destination/weather context.
         # Keep precise tourism task phrases ahead of broad destination context.
         explicit_subject_rules=(
@@ -424,6 +433,40 @@ class ConversationIntelligenceEngine:
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
+
+        # Short conceptual definitions must answer the concept directly. Do not
+        # fall through to destination retrieval, because "di sản là gì" asks for
+        # meaning/scope rather than a place-specific description.
+        concept_answers = {
+            "di sản": (
+                "Di sản là những giá trị vật chất hoặc phi vật thể có giá trị về lịch sử, văn hóa, khoa học hoặc xã hội, được cộng đồng trân trọng, gìn giữ và truyền lại cho các thế hệ sau.",
+                "Có thể hiểu đơn giản: di sản là những giá trị được kế thừa từ quá khứ và có ý nghĩa cần được bảo tồn, phát huy trong hiện tại và tương lai."
+            ),
+            "di sản văn hóa": (
+                "Di sản văn hóa là những giá trị văn hóa do con người tạo ra, được lưu truyền qua các thế hệ và có ý nghĩa về lịch sử, văn hóa hoặc xã hội.",
+                "Di sản văn hóa gồm hai nhóm lớn: di sản văn hóa vật thể và di sản văn hóa phi vật thể."
+            ),
+            "di sản thiên nhiên": (
+                "Di sản thiên nhiên là những khu vực hoặc yếu tố tự nhiên có giá trị nổi bật về khoa học, bảo tồn, thẩm mỹ hoặc địa chất – địa mạo, được bảo vệ và gìn giữ cho các thế hệ sau.",
+                "Ví dụ có thể gồm các hệ sinh thái, cảnh quan, địa chất hoặc địa mạo có giá trị nổi bật."
+            ),
+            "văn hóa": (
+                "Văn hóa là tổng thể những giá trị vật chất và tinh thần do con người tạo ra, cùng cách sống, ứng xử, tập quán, tín ngưỡng, nghệ thuật và tri thức được hình thành và truyền lại trong cộng đồng.",
+                "Với HDV, có thể hiểu văn hóa là cách một cộng đồng sống, suy nghĩ, ứng xử và tạo ra những giá trị riêng."
+            ),
+            "du lịch bền vững": (
+                "Du lịch bền vững là cách phát triển và tổ chức du lịch nhằm đáp ứng nhu cầu của du khách hiện tại nhưng vẫn bảo vệ tài nguyên, môi trường, văn hóa và lợi ích của cộng đồng địa phương cho tương lai.",
+                "Mục tiêu là cân bằng giữa trải nghiệm của du khách, hiệu quả kinh tế, bảo tồn tài nguyên và lợi ích của người dân địa phương."
+            ),
+            "du lịch cộng đồng": (
+                "Du lịch cộng đồng là hình thức du lịch có sự tham gia và hưởng lợi trực tiếp của cộng đồng địa phương, đồng thời gắn với việc gìn giữ văn hóa, đời sống và tài nguyên của nơi đó.",
+                "Điểm quan trọng là người dân địa phương không chỉ là đối tượng được giới thiệu mà còn tham gia vào việc tạo ra và hưởng lợi từ hoạt động du lịch."
+            ),
+        }
+        concept_key = _norm(q).rstrip("?")
+        if primary == "GENERAL_QA" and concept_key in concept_answers:
+            lines.extend(concept_answers[concept_key])
+            confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
 
         # Route questions without a Journey context can still be useful when two
         # curated places have coordinates. This is deliberately labelled ESTIMATE
