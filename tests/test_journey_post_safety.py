@@ -26,7 +26,7 @@ def test_engine_has_parallel_weather_fallback():
 
 def test_journey_conversation_surface_uses_smart_journey_identity():
     src=(ROOT/'app.py').read_text(encoding='utf-8')
-    start=src.index('def _ai_query_analyze(query):')
+    start=src.index('def _ai_query_analyze(query, conversation_anchor_id=None):')
     end=src.index('\n\n@app.route("/journey"', start)
     block=src[start:end]
     assert 'Hành Trình Thông Minh' in block
