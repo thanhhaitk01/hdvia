@@ -39,7 +39,7 @@ def test_journey_keeps_cns_as_mandatory_query_routing_layer():
     end=src.index('\n\n@app.route("/journey"', start)
     block=src[start:end]
     assert 'hdvia21_orchestrator.plan_user_query' in block
-    assert 'result["central_nervous_system"] = cns' in block
+    assert 'payload["central_nervous_system"] = cns' in block
 
 
 def test_journey_confidence_requires_real_weather_evidence():
