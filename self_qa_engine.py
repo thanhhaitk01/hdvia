@@ -175,10 +175,14 @@ def audit_media_index(path: Path) -> dict[str, Any]:
             continue
         visual = row.get("visual_verification") or {}
         observed = visual.get("observed_subjects")
+        try:
+            visual_score = float(visual.get("score", 0) or 0)
+        except (TypeError, ValueError):
+            visual_score = -1
         pixel_ok = (
             row.get("image_status") == "PIXEL_VERIFIED"
             and visual.get("status") == "VERIFIED"
-            and float(visual.get("score", 0) or 0) >= 85
+            and visual_score >= 85
             and str(visual.get("verdict") or "").upper() == "MATCH"
             and isinstance(observed, list)
             and any(str(x).strip() for x in observed)
