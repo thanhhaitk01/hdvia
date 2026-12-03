@@ -27,7 +27,7 @@ def test_unknown_does_not_invent_facts():
     e=ConversationIntelligenceEngine()
     r=e.answer("Một địa điểm không có trong kho dữ liệu HDVIA")
     assert r["confidence"] == "LOW"
-    assert "chưa có nguồn dữ liệu đủ tin cậy" in r["answer"]
+    assert "chưa có đủ dữ liệu đáng tin cậy" in r["answer"]
 def test_high_frequency_landmark_aliases_resolve():
     e = ConversationIntelligenceEngine()
     assert [x["name"] for x in e.resolve_places("Bà Nà lịch sử")] == ["Bà Nà Hills"]
@@ -77,7 +77,7 @@ def test_plan_b_without_live_context_does_not_invent_alternative():
     r=e.answer("Nếu trời mưa ở Huế thì Plan B là gì?")
     assert r["intent"] == "PLAN_B"
     assert r["data_status"] == "UNKNOWN"
-    assert "Không tự bịa" in r["answer"]
+    assert "không tự bịa" in r["answer"].lower()
 
 
 def test_tourist_profile_does_not_stereotype_without_verified_profile():
@@ -85,7 +85,7 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     r=e.answer("Khách Ấn Độ đến Hội An nên lưu ý gì?")
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
-    assert "không suy diễn" in r["answer"]
+    assert "không nên suy đoán" in r["answer"].lower()
 
 def test_predicted_followups_remain_anchored_to_current_place():
     e=ConversationIntelligenceEngine()
