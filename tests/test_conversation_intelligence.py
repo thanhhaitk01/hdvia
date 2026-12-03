@@ -158,3 +158,17 @@ def test_followups_use_current_events_primary_intent():
     result = e.answer("Sự kiện nào đang diễn ra ở Huế hôm nay?")
     assert result["intent"] == "CURRENT_EVENTS"
     assert any("ban tổ chức" in q.lower() for q in result["predicted_questions"])
+
+def test_current_events_guard_also_applies_when_journey_context_exists():
+    e = ConversationIntelligenceEngine()
+    journey = {
+        "title": "Huế 2 ngày",
+        "places": [{"name": "Huế"}],
+        "days": [{"day": 1, "place": "Huế"}],
+        "weather": {},
+    }
+    result = e.answer("Sự kiện nào đang diễn ra ở đây hôm nay?", journey=journey)
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert result["data_status"] == "UNKNOWN"
+    assert "huế" in result["answer"].lower()
+    assert "chưa có thông tin sự kiện mới nhất được xác minh" in result["answer"].lower()
