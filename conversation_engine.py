@@ -31,7 +31,7 @@ INTENTS = {
     "PLAN_B": ("plan b", "phương án dự phòng", "thay thế", "nếu trời mưa", "nếu mưa"),
     "TOURIST_PROFILE": ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt", "khách lớn tuổi", "trẻ em"),
     "EXPERIENCE": ("kinh nghiệm", "mẹo", "lưu ý", "nên làm gì", "gợi ý"),
-    "DESTINATION": ("ở đâu", "có gì", "nổi tiếng", "điểm đến", "tham quan"),
+    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan"),
     "KNOWLEDGE_GAP": ("chưa có dữ liệu", "chưa biết", "có nguồn không", "nguồn chính thức", "kiểm chứng"),
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
@@ -284,7 +284,9 @@ class ConversationIntelligenceEngine:
             if intent in intents and any(m in q for m in markers):
                 return intent
         # Explicit destination requests outrank incidental audience context.
-        if "DESTINATION" in intents and any(m in q for m in ("có gì", "nổi bật", "điểm đến", "ở đâu")):
+        if "GEOGRAPHY" in intents and any(m in q for m in ("ở đâu", "vị trí", "địa lý")):
+            return "GEOGRAPHY"
+        if "DESTINATION" in intents and any(m in q for m in ("có gì", "nổi bật", "điểm đến")):
             return "DESTINATION"
         # Audience/profile requests win when the user asks what that group should notice/do.
         if "TOURIST_PROFILE" in intents and any(m in q for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(m in q for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
