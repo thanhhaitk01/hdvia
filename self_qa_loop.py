@@ -64,6 +64,8 @@ FOLLOWUP_BY_FAILURE = {
     "internal_language": "Hãy viết lại câu trả lời chỉ dành cho HDV, loại bỏ mọi thuật ngữ nội bộ và mô tả quá trình xử lý.",
     "topic_missing": "Hãy bổ sung thông tin trực tiếp liên quan đến chủ đề mà người dùng đang hỏi.",
     "unrelated_context": "Hãy loại bỏ thông tin ngoài phạm vi câu hỏi và chỉ giữ nội dung phục vụ đúng nhu cầu.",
+    "place_context_missing": "Hãy trả lời trực tiếp về đúng địa điểm mà người dùng hỏi, không thay bằng thông tin chung.",
+    "too_short": "Hãy bổ sung đủ bối cảnh thực tế để HDV có thể sử dụng câu trả lời ngay.",
 }
 
 STYLE_BY_DOMAIN = {
@@ -157,6 +159,23 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     for failure in contract_failures:
         if failure not in failures:
             failures.append(failure)
+
+    # Destination-scoped questions must visibly answer about the place the user
+    # asked about. This prevents a generic paragraph from passing on one keyword.
+    place_rows = result.get("places") or []
+    place_names = [
+        _norm(p.get("name"))
+        for p in place_rows
+        if isinstance(p, dict) and _norm(p.get("name"))
+    ]
+    place_sensitive = expected_domain not in {"GENERAL_QA"}
+    if place_sensitive and place_names and not any(name in norm_answer for name in place_names):
+        failures.append("place_context_missing")
+
+    # Operational tourism answers need enough substance to be useful to an HDV.
+    if expected_domain in {"DESTINATION", "HISTORY", "CULTURE", "FOOD", "FESTIVAL", "GUIDE", "PLAN_B", "ROUTE", "WEATHER"}:
+        if answer and len(answer) < 25:
+            failures.append("too_short")
 
     followups = []
     for failure in failures:
