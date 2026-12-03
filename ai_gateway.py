@@ -144,7 +144,7 @@ class AIGateway:
 
 
 def build_ai_gateway_from_env() -> AIGateway:
-    providers=[AIProvider("gemini", "https://generativelanguage.googleapis.com/v1beta", "GEMINI_API_KEY", "HDVIA_GEMINI_MODEL", "gemini-2.5-flash-lite", enabled=True)]
+    providers=[AIProvider("gemini", "https://generativelanguage.googleapis.com/v1beta", "GEMINI_API_KEY", "HDVIA_GEMINI_MODEL", "gemini-3.8-flash", enabled=True)]
     # Generic OpenAI-compatible endpoint is optional and lets HDVIA connect to
     # other free/low-cost providers without changing application code.
     if os.environ.get("HDVIA_OPENAI_COMPAT_BASE", "").strip():
