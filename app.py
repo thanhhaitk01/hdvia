@@ -12,6 +12,7 @@ from journey_engine import JourneyIntelligenceEngine
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
+from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
@@ -1210,6 +1211,30 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         return None, f"Journey analysis failed: {type(exc).__name__}: {exc}"
 
 
+def _trusted_representative_media(destination):
+    """Single image gate for curated media before it reaches Journey/UI."""
+    media=media_for_slug(destination.get("slug", ""))
+    if not media.get("image_url"):
+        return {}
+    resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
+    verified=resolver.verify_known_image(
+        media["image_url"], destination.get("name", ""),
+        entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
+    )
+    # Compatibility mode keeps curated source available when multimodal
+    # verification is not configured. Production with Gemini configured runs the
+    # pixel gate automatically; strict fail-closed mode can hide unverified media.
+    if verified.get("ok"):
+        return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
+                "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
+    if verified.get("status") == "DISABLED" and not os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}:
+        return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
+                "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
+                "sovereignty_context": verified.get("sovereignty_context", "")}
+    return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
+            "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
+            "sovereignty_context": verified.get("sovereignty_context", "")}
+
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
@@ -1224,12 +1249,14 @@ def _destination_context_for_places(places):
         if not d:
             d=next((x for x in DESTINATIONS if x["name"].lower() in name.lower() or name.lower() in x["name"].lower()), None)
         if d:
-            media=media_for_slug(d["slug"])
+            media=_trusted_representative_media(d)
             card={"slug":d["slug"],"name":d["name"],"region":d["region"],"type":d["type"],"overview":d["overview"],
                   "highlights":d.get("highlights",[]),"culture":d.get("culture",""),"history":d.get("history",""),"food":d.get("food",""),
-                  "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media_for_slug(d["slug"]).get("image_url"),
-                  "image_source_url":media_for_slug(d["slug"]).get("source_url"),"image_license":media_for_slug(d["slug"]).get("license"),"image_artist":media_for_slug(d["slug"]).get("artist"),
-                  "knowledge_status":"CURATED"}
+                  "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media.get("image_url"),
+                  "image_source_url":media.get("source_url"),"image_license":media.get("license"),"image_artist":media.get("artist"),
+                  "image_verification":media.get("visual_verification"),"image_status":media.get("status"),
+                  "image_verification_required":media.get("verification_required",False),
+                  "sovereignty_context":media.get("sovereignty_context",""),"knowledge_status":"CURATED"}
         else:
             card={"slug":"","name":name,"region":"","type":"Điểm được nhập từ Hành Trình AI","overview":"","highlights":[],
                   "culture":"","history":"","food":"","best_for":"","image_query":name+" Vietnam","image_url":None,
