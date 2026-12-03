@@ -33,3 +33,33 @@ def test_malformed_research_memory_is_rejected(tmp_path, monkeypatch):
     assert result["passed"] is False
     assert result["failed_records"] == 1
     assert "decision" in result["errors"][0]["missing"]
+
+def test_media_index_rejects_legacy_verified_metadata_only_record(tmp_path, monkeypatch):
+    monkeypatch.setattr(qa, "ROOT", tmp_path)
+    path = tmp_path / "data" / "warehouse" / "media_index.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"records": [{
+        "media_id": "media:legacy", "verified": True, "status": "VERIFIED",
+        "confidence": "HIGH", "score": 99,
+    }]}), encoding="utf-8")
+    result = qa.audit_media_index(path)
+    assert result["passed"] is False
+    assert result["failed_records"] == 1
+    assert result["errors"][0]["error"] == "verified_without_pixel_evidence"
+
+
+def test_media_index_accepts_only_pixel_verified_records(tmp_path, monkeypatch):
+    monkeypatch.setattr(qa, "ROOT", tmp_path)
+    path = tmp_path / "data" / "warehouse" / "media_index.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"records": [{
+        "media_id": "media:pixel", "verified": True, "status": "PIXEL_VERIFIED",
+        "image_status": "PIXEL_VERIFIED",
+        "visual_verification": {
+            "status": "VERIFIED", "score": 95, "verdict": "MATCH",
+            "observed_subjects": ["Japanese Bridge"], "contradictions": [],
+        },
+    }]}), encoding="utf-8")
+    result = qa.audit_media_index(path)
+    assert result["passed"] is True
+    assert result["failed_records"] == 0
