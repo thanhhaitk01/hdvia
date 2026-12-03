@@ -1272,9 +1272,28 @@ def _destination_context_for_places(places):
                     if vi_extract and len(vi_extract)>len(str(card.get("overview") or "")): card["overview"]=vi_extract
                     img=prof.get("representative_image") or {}
                     if img.get("image_url"):
-                        card["image_url"]=img.get("image_url"); card["image_source_url"]=img.get("source_url","")
-                        card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
-                        card["image_artist"]=(img.get("provenance") or {}).get("artist","")
+                        # Deep research may discover a newer image than the
+                        # curated seed. Never let that path bypass Image Truth.
+                        live_image=VerifiedImageResolver(OPEN_API_ADAPTER).verify_known_image(
+                            img.get("image_url"), name,
+                            entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
+                        )
+                        if live_image.get("ok"):
+                            card["image_url"]=img.get("image_url")
+                            card["image_source_url"]=img.get("source_url","")
+                            card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
+                            card["image_artist"]=(img.get("provenance") or {}).get("artist","")
+                            card["image_verification"]=live_image.get("visual_verification")
+                            card["image_status"]=live_image.get("status")
+                            card["image_verification_required"]=False
+                            card["sovereignty_context"]=live_image.get("sovereignty_context","")
+                        elif not card.get("image_url"):
+                            # If no already-approved image exists, fail closed.
+                            card["image_url"]=None
+                            card["image_status"]="IMAGE_TRUTH_REJECTED"
+                            card["image_verification_required"]=True
+                            card["image_verification"]=live_image.get("visual_verification", {"status": live_image.get("status","REJECTED")})
+                            card["sovereignty_context"]=live_image.get("sovereignty_context","")
                     card["knowledge_status"]=prof.get("status","REFERENCE")
                     card["knowledge_confidence"]=prof.get("confidence","LOW")
                     card["knowledge_sources"]=prof.get("sources",[])
