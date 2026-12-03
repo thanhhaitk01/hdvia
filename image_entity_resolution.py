@@ -81,12 +81,13 @@ class VerifiedImageResolver:
         verdict = str(visual.get("verdict", "")).upper()
         contradictions = visual.get("contradictions") or []
         observed = visual.get("observed_subjects") or []
+        observed_ok = isinstance(observed, list) and any(str(x).strip() for x in observed)
         # A high numeric score is not sufficient by itself. The model must
-        # explicitly say MATCH, observe a subject, and report no contradiction.
+        # explicitly say MATCH, return a structured observed subject, and report no contradiction.
         approved = (
             score >= 85
             and verdict == "MATCH"
-            and bool(observed)
+            and observed_ok
             and not contradictions
         )
         return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
