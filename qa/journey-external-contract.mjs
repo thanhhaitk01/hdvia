@@ -20,7 +20,7 @@ function pass(name, ok, detail={}) {
 }
 
 const weather = await get('/api/v1/public-api/weather?lat=16.0544&lon=108.2022&days=3');
-pass('weather-contract', weather.status === 200 && weather.body?.ok === true && weather.body?.data?.daily, {
+pass('weather-contract', weather.status === 200 && weather.body?.ok === true && Boolean(weather.body?.data?.daily), {
   status: weather.status,
   provider: weather.body?.provider
 });
