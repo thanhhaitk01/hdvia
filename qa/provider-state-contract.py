@@ -30,8 +30,6 @@ def main():
             return {"ok": True, "provider": "fake", "data": {"temperature": 28}}
         return {"ok": False, "provider": "fake", "error": "simulated provider outage"}
 
-    # Exercise the public adapter surface and its freshness contract.
-    # The provider is monkeypatched at module level so the test stays offline/deterministic.
     original_provider = api_adapters.open_meteo_weather
     api_adapters.open_meteo_weather = lambda lat, lon, days: fake_provider()
     try:
@@ -71,7 +69,7 @@ def main():
     assert result.get("selection_rule"), result
     assert result.get("weather_checked") is True, result
     assert result.get("status_checked") is True, result
-    score = result["ranked_stops"][0].get("score")
+    score = result["ranked_stops"][0].get("journey_score")
     assert isinstance(score, (int, float)) and 0 <= score <= 1, result
 
     print("LIVE=PASS")
