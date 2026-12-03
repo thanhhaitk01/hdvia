@@ -1,0 +1,154 @@
+"""HDVIA Language Interaction Engine.
+Builds a governed, multilingual communication layer from conversation signals.
+
+This is capability/knowledge learning, not base-model retraining. It detects
+language, intent, audience, register and response strategy, then records only
+normalized interaction signals so future cycles can improve routing and
+communication policy without storing raw conversation text.
+"""
+from __future__ import annotations
+import hashlib, json, re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable, List
+
+VERSION = "2.4.3"
+
+LANGUAGE_PATTERNS = {
+    "vi": ("đi", "của", "và", "cho", "tôi", "anh", "em", "xin", "cảm", "hỏi", "ở"),
+    "en": ("the", "and", "for", "with", "please", "where", "what", "how", "thank"),
+    "zh": ("的", "是", "我", "你", "请", "谢谢", "哪里"),
+    "ja": ("です", "ます", "の", "は", "を", "ありがとう", "ください"),
+    "ko": ("은", "는", "이", "가", "요", "감사", "어디"),
+    "fr": ("le", "la", "les", "et", "pour", "merci", "où", "avec"),
+    "de": ("der", "die", "das", "und", "für", "danke", "wo", "mit"),
+}
+
+INTENT_PATTERNS = {
+    "GREETING": ("xin chào", "chào", "hello", "hi", "good morning", "good evening"),
+    "THANKS": ("cảm ơn", "thanks", "thank you", "merci", "谢谢", "ありがとう"),
+    "TRANSLATION": ("dịch", "translate", "translation", "nghĩa là gì"),
+    "ITINERARY": ("lịch trình", "hành trình", "itinerary", "route", "đi đâu", "tham quan"),
+    "FACT": ("là gì", "ở đâu", "khi nào", "why", "what", "where", "when", "history"),
+    "WEATHER": ("thời tiết", "mưa", "gió", "weather", "rain", "storm"),
+    "SAFETY": ("an toàn", "cảnh báo", "nguy hiểm", "safety", "warning"),
+    "COMPLAINT": ("sai", "không đúng", "lỗi", "wrong", "incorrect", "problem"),
+    "CLARIFICATION": ("ý anh là", "ý bạn là", "giải thích", "clarify", "what do you mean"),
+}
+
+AUDIENCE_HINTS = {
+    "HDV": ("hdv", "hướng dẫn viên", "guide", "tour guide"),
+    "TOURIST": ("du khách", "khách du lịch", "tourist", "traveler", "traveller", "guest"),
+    "PARTNER": ("đối tác", "partner", "hotel", "restaurant", "travel agency"),
+}
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "").strip().lower())
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+def _score(text: str, patterns: Iterable[str]) -> int:
+    return sum(1 for p in patterns if p in text)
+
+class LanguageInteractionEngine:
+    VERSION = VERSION
+
+    def analyze(self, text: str, *, audience: str = "", preferred_language: str = "") -> Dict[str, Any]:
+        raw = str(text or "")
+        q = _norm(raw)
+        scores = {lang: _score(q, pats) for lang, pats in LANGUAGE_PATTERNS.items()}
+        # Script is stronger than lexical hints.
+        if re.search(r"[\u4e00-\u9fff]", raw):
+            scores["zh"] += 4
+        if re.search(r"[\u3040-\u30ff]", raw):
+            scores["ja"] += 4
+        if re.search(r"[\uac00-\ud7af]", raw):
+            scores["ko"] += 4
+        language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else max(scores, key=scores.get)
+        if not raw.strip() or max(scores.values(), default=0) == 0:
+            language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else "vi"
+        intent_scores = {k: _score(q, v) for k, v in INTENT_PATTERNS.items()}
+        intent = max(intent_scores, key=intent_scores.get) if max(intent_scores.values(), default=0) else "GENERAL"
+        audience_scores = {k: _score(q, v) for k, v in AUDIENCE_HINTS.items()}
+        inferred_audience = max(audience_scores, key=audience_scores.get) if max(audience_scores.values(), default=0) else (audience or "GENERAL")
+        register = "FORMAL" if any(x in q for x in ("kính", "thưa", "please", "could you", "xin vui lòng")) else "FRIENDLY" if any(x in q for x in ("anh", "em", "bạn", "hi", "hello", "chào")) else "NEUTRAL"
+        strategy = self.response_strategy(language, intent, inferred_audience, register)
+        return {
+            "version": VERSION,
+            "language": language,
+            "language_confidence": round(min(1.0, 0.35 + 0.15 * max(scores.values(), default=0)), 3),
+            "intent": intent,
+            "audience": inferred_audience,
+            "register": register,
+            "response_strategy": strategy,
+            "multilingual": language != "vi",
+            "scores": scores,
+            "privacy_policy": "STORE_NORMALIZED_SIGNALS_ONLY",
+        }
+
+    def response_strategy(self, language: str, intent: str, audience: str, register: str) -> Dict[str, Any]:
+        direct = intent in {"GREETING", "THANKS", "CLARIFICATION"}
+        return {
+            "answer_language": language,
+            "preserve_user_language": True,
+            "lead_with_answer": direct or intent in {"FACT", "WEATHER", "SAFETY"},
+            "explain_terms_in_context": audience in {"TOURIST", "GENERAL"},
+            "tourism_register": "guide-friendly" if audience == "HDV" else "guest-friendly",
+            "avoid_unnecessary_translation": True,
+            "switch_language_only_on_signal": True,
+            "register": register,
+        }
+
+    def learning_signal(self, analysis: Dict[str, Any], *, outcome: str, corrected: bool = False) -> Dict[str, Any]:
+        outcome = _norm(outcome)
+        label = "SUCCESS"
+        if corrected or outcome in {"failed", "incorrect", "unsatisfied", "unresolved"}:
+            label = "IMPROVE"
+        elif outcome in {"partial", "clarified"}:
+            label = "REFINE"
+        return {
+            "signal_id": "ls:" + hashlib.sha256(
+                f"{analysis.get('language')}|{analysis.get('intent')}|{analysis.get('audience')}|{label}".encode()
+            ).hexdigest()[:20],
+            "language": analysis.get("language", "vi"),
+            "intent": analysis.get("intent", "GENERAL"),
+            "audience": analysis.get("audience", "GENERAL"),
+            "register": analysis.get("register", "NEUTRAL"),
+            "outcome": label,
+            "created_at": _now(),
+            "raw_text_retained": False,
+        }
+
+    def record_learning_signal(self, root: Path, signal: Dict[str, Any]) -> Dict[str, Any]:
+        path = Path(root) / "data" / "warehouse" / "language_learning_memory.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        existing = set()
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                try:
+                    existing.add(json.loads(line).get("signal_id"))
+                except Exception:
+                    pass
+        if signal.get("signal_id") not in existing:
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(signal, ensure_ascii=False) + "\n")
+        return {"ok": True, "recorded": signal.get("signal_id") not in existing, "path": str(path), "policy": "NORMALIZED_ONLY"}
+
+    def improvement_plan(self, signals: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+        rows = list(signals)
+        improve = [x for x in rows if x.get("outcome") == "IMPROVE"]
+        by_lang: Dict[str, int] = {}
+        by_intent: Dict[str, int] = {}
+        for x in improve:
+            by_lang[x.get("language", "vi")] = by_lang.get(x.get("language", "vi"), 0) + 1
+            by_intent[x.get("intent", "GENERAL")] = by_intent.get(x.get("intent", "GENERAL"), 0) + 1
+        return {
+            "version": VERSION,
+            "signals": len(rows),
+            "improvement_signals": len(improve),
+            "priority_languages": sorted(by_lang, key=by_lang.get, reverse=True),
+            "priority_intents": sorted(by_intent, key=by_intent.get, reverse=True),
+            "next_action": "REFINE_RESPONSE_POLICY" if improve else "CONTINUE_OBSERVATION",
+            "model_retraining": False,
+        }
