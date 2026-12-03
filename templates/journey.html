@@ -26,7 +26,7 @@
       <div>
         <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
         <h1>Trợ lý Hành Trình AI</h1>
-        <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
+        <p>Một giao diện duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
 
@@ -61,7 +61,7 @@
 
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
-      <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
+      <div class="ai-followup-title">Câu hỏi gợi ý:</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
         <form method="post" class="ai-predicted-form">
@@ -104,6 +104,7 @@
           </div>
           <div class="journey-summary-metrics">
             <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
+            <div><span>Độ tin cậy</span><b>{{result.get('confidence','—')}}</b></div>
             <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Đang xác định' }}</b></div>
           </div>
         </div>
@@ -209,7 +210,7 @@
                 {% if plan.get('day') == day.get('day') %}
                 <div class="journey-backup-list">
                   <article class="journey-backup-card">
-                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p>{{plan.get('plan_c')}}</p>{% endif %}</div>
+                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p><b>Phương án bổ sung:</b> {{plan.get('plan_c')}}</p>{% endif %}</div>
                   </article>
                 </div>
                 {% endif %}
@@ -230,6 +231,20 @@
           </article>
         {% endfor %}
         </div>
+        {% if result.get('weather_impact') %}
+        <section class="journey-integrated-section">
+          <div class="eyebrow cyan">☁ Ảnh hưởng thời tiết đến hành trình</div>
+          <div class="weather-destination-list">
+            {% for impact in result.get('weather_impact',[]) %}
+            <article class="weather-destination-card">
+              <strong>Ngày {{impact.get('day','—')}} · {{impact.get('level','—')}}</strong>
+              <p>Mưa tối đa {{impact.get('max_rain_probability','—')}}% · Gió tối đa {{impact.get('max_wind_kmh','—')}} km/h</p>
+              {% if impact.get('action') %}<small>{{impact.get('action')}}</small>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
       </div>
     </section>
     {% endif %}
