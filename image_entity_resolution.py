@@ -384,7 +384,10 @@ class VerifiedImageResolver:
             return {
                 "ok": False, "name": original, "image_url": None,
                 "confidence": "NONE", "score": 0, "reason": "no_verified_candidate",
-                "entity_id": entity_id, "resolver_version": self.VERSION,
+                "entity_id": entity_id, "evidence": {"distance_km": None, "reasons": ["no_candidate"]},
+                "visual_verification": {"status": "NOT_RUN"},
+                "sovereignty_context": sovereignty_context,
+                "resolver_version": self.VERSION,
             }
 
         score, best, evidence = scored[0]
@@ -395,10 +398,13 @@ class VerifiedImageResolver:
                 "ok": False, "name": original, "image_url": None,
                 "confidence": confidence, "score": round(score, 1),
                 "reason": "candidate_below_verified_threshold",
-                "entity_id": entity_id, "best_candidate": {
+                "entity_id": entity_id, "evidence": evidence,
+                "best_candidate": {
                     "title": best.get("title"), "source": best.get("_source"),
-                    "evidence": evidence,
-                }, "resolver_version": self.VERSION,
+                },
+                "visual_verification": best.get("_visual") or {"status": "NOT_RUN"},
+                "sovereignty_context": sovereignty_context,
+                "resolver_version": self.VERSION,
             }
 
         return {
