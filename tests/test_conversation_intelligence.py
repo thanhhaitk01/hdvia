@@ -110,3 +110,32 @@ def test_predicted_followup_is_self_contained_for_weather_context():
     assert any("đà nẵng" in x.lower() for x in q)
     assert all(x.strip() for x in q)
 
+
+def test_current_events_intent_is_not_confused_with_general_festival_history():
+    e = ConversationIntelligenceEngine()
+    query = "Sự kiện nào đang diễn ra ở Huế hôm nay?"
+    intents = e.detect_intents(query)
+    assert "CURRENT_EVENTS" in intents
+    assert e._primary_intent(query, intents) == "CURRENT_EVENTS"
+
+
+def test_current_events_without_verified_live_data_are_not_invented():
+    e = ConversationIntelligenceEngine()
+    result = e.answer("Sự kiện nào đang diễn ra ở Huế hôm nay?")
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert result["data_status"] == "UNKNOWN"
+    assert result["confidence"] == "LOW"
+    assert "chưa có thông tin sự kiện mới nhất được xác minh" in result["answer"].lower()
+    assert "không nên chốt giờ diễn ra" in result["answer"].lower()
+
+
+def test_current_events_followups_stay_on_the_event_topic():
+    e = ConversationIntelligenceEngine()
+    questions = e.predict_questions(
+        "Sự kiện nào đang diễn ra ở Huế hôm nay?",
+        intents=["CURRENT_EVENTS"],
+        places=[{"name": "Huế"}],
+    )
+    assert questions
+    assert any("ban tổ chức" in q.lower() for q in questions)
+    assert all("huế" in q.lower() or "sự kiện" in q.lower() for q in questions)
