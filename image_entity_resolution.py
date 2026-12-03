@@ -37,7 +37,7 @@ class VerifiedImageResolver:
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
-    VISION_VERIFY_LIMIT = 3
+    VISION_VERIFY_LIMIT = 6
 
     def __init__(self, adapter):
         self.adapter = adapter
@@ -398,6 +398,8 @@ class VerifiedImageResolver:
             base_score, _ = self._candidate_score(candidate, original, aliases, lat, lon, entity_id, direct_entity=bool(candidate.get("_direct_entity")), geo_source=candidate.get("_source") == "commons_geosearch")
             prefiltered.append((base_score, candidate))
         prefiltered.sort(key=lambda x: (-x[0], str(x[1].get("title") or "")))
+        # Verify several strong candidates, not only the first one. A metadata-strong
+        # but visually wrong candidate must not block a later, visually correct one.
         for _, candidate in prefiltered[:self.VISION_VERIFY_LIMIT]:
             candidate["_visual"] = self._vision_verify(candidate, original, sovereignty_context)
 
