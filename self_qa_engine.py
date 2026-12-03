@@ -196,6 +196,48 @@ def audit_media_index(path: Path) -> dict[str, Any]:
     return result
 
 
+def audit_auto_seed_media(path: Path) -> dict[str, Any]:
+    """Ensure legacy active media references carry explicit pixel-verification evidence."""
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
+              "failed_records": 0, "errors": []}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        result["failed_records"] = 1
+        result["errors"].append({"error": str(exc)[:200]})
+        result["passed"] = False
+        return result
+    media = ((data.get("legacy") or {}).get("media") or []) if isinstance(data, dict) else []
+    for index, row in enumerate(media):
+        result["records"] += 1
+        if not isinstance(row, dict) or row.get("status") != "ACTIVE":
+            continue
+        visual = row.get("visual_verification") or {}
+        observed = visual.get("observed_subjects")
+        try:
+            visual_score = float(visual.get("score", 0) or 0)
+        except (TypeError, ValueError):
+            visual_score = -1
+        pixel_ok = (
+            row.get("image_status") == "PIXEL_VERIFIED"
+            and visual.get("status") == "VERIFIED"
+            and visual_score >= 85
+            and str(visual.get("verdict") or "").upper() == "MATCH"
+            and isinstance(observed, list)
+            and any(str(x).strip() for x in observed)
+            and not visual.get("contradictions")
+        )
+        if not pixel_ok:
+            result["failed_records"] += 1
+            result["errors"].append({"index": index, "media_id": row.get("media_id"),
+                                     "error": "active_media_without_pixel_evidence"})
+    result["passed"] = result["failed_records"] == 0
+    return result
+
+
 def audit_json(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "valid_json": True}
     if not path.exists():
@@ -217,6 +259,7 @@ def run() -> dict[str, Any]:
         audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
         audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
         audit_media_index(ROOT / "data" / "warehouse" / "media_index.json"),
+        audit_auto_seed_media(ROOT / "data" / "warehouse" / "auto_seed.json"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
