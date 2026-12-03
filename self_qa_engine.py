@@ -144,6 +144,54 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
     return result
 
 
+def audit_media_index(path: Path) -> dict[str, Any]:
+    """Reject any media record marked verified without explicit pixel evidence."""
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
+              "failed_records": 0, "errors": []}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        result["failed_records"] = 1
+        result["errors"].append({"error": str(exc)[:200]})
+        result["passed"] = False
+        return result
+    records = data.get("records") if isinstance(data, dict) else None
+    if not isinstance(records, list):
+        result["failed_records"] = 1
+        result["errors"].append({"error": "records_array_missing"})
+        result["passed"] = False
+        return result
+    for index, row in enumerate(records):
+        result["records"] += 1
+        if not isinstance(row, dict):
+            result["failed_records"] += 1
+            result["errors"].append({"index": index, "error": "record_not_object"})
+            continue
+        marked_verified = bool(row.get("verified")) or row.get("status") in {"VERIFIED", "PIXEL_VERIFIED"}
+        if not marked_verified:
+            continue
+        visual = row.get("visual_verification") or {}
+        observed = visual.get("observed_subjects")
+        pixel_ok = (
+            row.get("image_status") == "PIXEL_VERIFIED"
+            and visual.get("status") == "VERIFIED"
+            and float(visual.get("score", 0) or 0) >= 85
+            and str(visual.get("verdict") or "").upper() == "MATCH"
+            and isinstance(observed, list)
+            and any(str(x).strip() for x in observed)
+            and not visual.get("contradictions")
+        )
+        if not pixel_ok:
+            result["failed_records"] += 1
+            result["errors"].append({"index": index, "media_id": row.get("media_id"),
+                                     "error": "verified_without_pixel_evidence"})
+    result["passed"] = result["failed_records"] == 0
+    return result
+
+
 def audit_json(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "valid_json": True}
     if not path.exists():
@@ -164,6 +212,7 @@ def run() -> dict[str, Any]:
     checks = [
         audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
         audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_media_index(ROOT / "data" / "warehouse" / "media_index.json"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
@@ -174,12 +223,12 @@ def run() -> dict[str, Any]:
     ]
     failures = [c for c in checks if not c.get("passed", True)]
     report = {
-        "version": "2.4.4",
+        "version": "2.4.5",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
         "failure_count": len(failures),
-        "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
+        "policy": "QA_REPORT_ONLY; source-backed records require explicit pixel evidence before media is marked verified",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
