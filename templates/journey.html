@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
+{% block title %}Hành Trình Thông Minh – HDVIA
 <script>
 (function(){
   const q = (document.getElementById('query')?.value || '').toLowerCase();
@@ -24,8 +24,8 @@
   <section class="ai-assistant-shell">
     <div class="ai-assistant-header">
       <div>
-        <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
-        <h1>Hướng Dẫn Viên AI</h1>
+        <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
+        <h1>Trợ lý Hành Trình Thông Minh</h1>
         <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
@@ -36,7 +36,7 @@
 
     {% if result and result.get('answer') %}
     <article class="ai-live-answer">
-      <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+      <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
       <div class="ai-live-answer-text">{{result.get('answer')}}</div>
 
       {% if result.get('destination_context') and not result.get('days') %}
@@ -87,7 +87,7 @@
           <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
         </div>
       </div>
-      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
+      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Trợ lý Hành Trình Thông Minh</button>
     </form>
 
     {% if result and result.get('days') %}
@@ -97,7 +97,7 @@
       <div class="journey-overview-card">
         <div class="journey-overview-head">
           <div>
-            <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+            <div class="eyebrow cyan">✦ HÀNH TRÌNH THÔNG MINH</div>
             <h3>{{result.title}}</h3>
             <p>{{result.itinerary}}</p>
           </div>
