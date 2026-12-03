@@ -139,3 +139,21 @@ def test_current_events_followups_stay_on_the_event_topic():
     assert questions
     assert any("ban tổ chức" in q.lower() for q in questions)
     assert all("huế" in q.lower() or "sự kiện" in q.lower() for q in questions)
+
+def test_followups_use_resolved_primary_intent_not_incidental_weather_terms():
+    e = ConversationIntelligenceEngine()
+    query = "Lịch sử Tháp Bà Ponagar có gì đáng kể? trong mùa mưa"
+    result = e.answer(query)
+    assert result["intent"] == "HISTORY"
+    questions = result["predicted_questions"]
+    assert questions
+    assert any("câu chuyện" in q.lower() for q in questions)
+    assert not any("thời tiết" in q.lower() or "mưa" in q.lower() for q in questions)
+    assert all("tháp bà ponagar" in q.lower() for q in questions)
+
+
+def test_followups_use_current_events_primary_intent():
+    e = ConversationIntelligenceEngine()
+    result = e.answer("Sự kiện nào đang diễn ra ở Huế hôm nay?")
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert any("ban tổ chức" in q.lower() for q in result["predicted_questions"])
