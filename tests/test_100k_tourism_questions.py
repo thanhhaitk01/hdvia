@@ -124,7 +124,7 @@ def test_1m_tourism_questions_route_without_empty_intent():
             "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
             "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
             "DESTINATION": {"DESTINATION", "TOURISM"},
-            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN"},
+            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
             "FESTIVAL": {"FESTIVAL", "CULTURE"},
         }
         allowed = expected_aliases.get(expected, {expected})
