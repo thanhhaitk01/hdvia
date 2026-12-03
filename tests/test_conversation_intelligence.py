@@ -86,3 +86,27 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
     assert "không suy diễn" in r["answer"]
+
+def test_predicted_followups_remain_anchored_to_current_place():
+    e=ConversationIntelligenceEngine()
+    q=e.predict_questions(
+        "Lăng Khải Định",
+        intents=["HISTORY"],
+        places=[{"name":"Lăng Khải Định"}],
+    )
+    assert q
+    assert all("lăng khải định" in x.lower() for x in q)
+    assert any("câu chuyện" in x.lower() for x in q)
+
+
+def test_predicted_followup_is_self_contained_for_weather_context():
+    e=ConversationIntelligenceEngine()
+    q=e.predict_questions(
+        "Thời tiết Đà Nẵng",
+        intents=["WEATHER"],
+        places=[{"name":"Đà Nẵng"}],
+    )
+    assert q
+    assert any("đà nẵng" in x.lower() for x in q)
+    assert all(x.strip() for x in q)
+\n
