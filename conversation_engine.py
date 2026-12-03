@@ -524,7 +524,7 @@ class ConversationIntelligenceEngine:
                 "Điểm quan trọng là người dân địa phương không chỉ là đối tượng được giới thiệu mà còn tham gia vào việc tạo ra và hưởng lợi từ hoạt động du lịch."
             ),
         }
-        concept_key = re.sub(r"\\s+(?:là gì|nghĩa là gì|được hiểu là gì)\\s*$", "", _norm(q)).strip()
+        concept_key = re.sub(r"\s+(?:là gì|nghĩa là gì|được hiểu là gì)\s*$", "", _norm(q)).strip()
         if primary == "GENERAL_QA" and concept_key in concept_answers:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
