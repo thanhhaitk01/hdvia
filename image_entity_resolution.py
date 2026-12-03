@@ -33,7 +33,7 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
 
 
 class VerifiedImageResolver:
-    VERSION = "1.31.0-image-truth"
+    VERSION = "1.32.0-image-truth-gateway"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
@@ -68,6 +68,22 @@ class VerifiedImageResolver:
         except Exception:
             score = 0.0
         return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000]}
+
+    def verify_known_image(self, image_url: str, name: str, *, entity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Verify a pre-curated image through the same pixel-level gate used by candidates."""
+        context = self._sovereignty_context(name, entity)
+        visual = self._vision_verify({"url": image_url}, name, context)
+        if visual.get("status") != "VERIFIED":
+            return {"ok": False, "status": visual.get("status", "VISION_UNAVAILABLE"),
+                    "visual_verification": visual, "sovereignty_context": context,
+                    "resolver_version": self.VERSION}
+        score = float(visual.get("score", 0))
+        verdict = str(visual.get("verdict", "")).upper()
+        approved = score >= 85 and verdict != "MISMATCH"
+        return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
+                "score": round(score, 1), "visual_verification": visual,
+                "sovereignty_context": context, "resolver_version": self.VERSION,
+                "reason": "pixel_match" if approved else "pixel_mismatch_or_uncertain"}
 
     def _wikidata_id(self, entity: Optional[Dict[str, Any]]) -> Optional[str]:
         if not isinstance(entity, dict):
