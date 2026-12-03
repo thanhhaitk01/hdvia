@@ -19,7 +19,7 @@ from typing import Any, Dict, Iterable, List
 from conversation_engine import ConversationIntelligenceEngine
 from question_brain import QuestionBrain
 
-VERSION = "2.1.1-self-question-answer-quality-evaluate"
+VERSION = "2.1.2-self-question-answer-gap-driven"
 BASE = Path(__file__).resolve().parent
 REPORT_DIR = BASE / "data" / "self_qa"
 REPORT_PATH = REPORT_DIR / "latest_report.json"
@@ -50,6 +50,22 @@ REQUIRED_BY_DOMAIN = {
 
 # Lightweight style contracts. These intentionally score observable answer
 # behavior instead of comparing against one canned sentence.
+MUST_NOT_BY_DOMAIN = {
+    "GENERAL_QA": ("hà nội", "huế", "đà nẵng", "discovery", "retrieval", "warehouse"),
+    "GEOGRAPHY": ("discovery", "retrieval", "warehouse"),
+    "WEATHER": ("discovery", "retrieval", "warehouse"),
+    "ROUTE": ("discovery", "retrieval", "warehouse"),
+    "PLAN_B": ("discovery", "retrieval", "warehouse"),
+}
+
+FOLLOWUP_BY_FAILURE = {
+    "empty_answer": "Hãy trả lời trực tiếp câu hỏi này trong 2-4 câu, không nói về quá trình xử lý.",
+    "intent": "Hãy xác định lại mục đích chính của câu hỏi và trả lời đúng nhiệm vụ đó, không bị kéo sang chủ đề phụ.",
+    "internal_language": "Hãy viết lại câu trả lời chỉ dành cho HDV, loại bỏ mọi thuật ngữ nội bộ và mô tả quá trình xử lý.",
+    "topic_missing": "Hãy bổ sung thông tin trực tiếp liên quan đến chủ đề mà người dùng đang hỏi.",
+    "unrelated_context": "Hãy loại bỏ thông tin ngoài phạm vi câu hỏi và chỉ giữ nội dung phục vụ đúng nhu cầu.",
+}
+
 STYLE_BY_DOMAIN = {
     "GEOGRAPHY": {"direct": True},
     "HISTORY": {"direct": False},
@@ -91,17 +107,37 @@ def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str
     else:
         failures.append("topic_missing")
 
+    forbidden = MUST_NOT_BY_DOMAIN.get(domain, ())
+    leaked = [term for term in forbidden if term in a]
+    if leaked:
+        failures.append("unrelated_context" if domain == "GENERAL_QA" else "internal_language")
+
     style = STYLE_BY_DOMAIN.get(domain, {})
-    if style.get("direct") and len(answer) <= 1200:
-        score += 1
-    if style.get("structured") and any(mark in answer for mark in ("\n", "•", "-", "1.", "2.")):
-        score += 1
-    if style.get("actionable") and any(term in a for term in ("nên", "có thể", "ưu tiên", "chuẩn bị", "thay thế", "phương án")):
-        score += 1
-    if style.get("concept") and not re.search(r"\b(hôm nay|dự báo|km|thời gian di chuyển)\b", a):
-        score += 1
-    if style.get("time_sensitive") and any(term in a for term in ("hôm nay", "dự báo", "thời tiết", "mưa", "gió", "nhiệt độ")):
-        score += 1
+    if style.get("direct"):
+        if len(answer) <= 1200:
+            score += 1
+        else:
+            failures.append("too_long")
+    if style.get("structured"):
+        if any(mark in answer for mark in ("\n", "•", "-", "1.", "2.")):
+            score += 1
+        else:
+            failures.append("not_structured")
+    if style.get("actionable"):
+        if any(term in a for term in ("nên", "có thể", "ưu tiên", "chuẩn bị", "thay thế", "phương án")):
+            score += 1
+        else:
+            failures.append("not_actionable")
+    if style.get("concept"):
+        if not re.search(r"\b(hôm nay|dự báo|km|thời gian di chuyển)\b", a):
+            score += 1
+        else:
+            failures.append("time_or_route_noise")
+    if style.get("time_sensitive"):
+        if any(term in a for term in ("hôm nay", "dự báo", "thời tiết", "mưa", "gió", "nhiệt độ")):
+            score += 1
+        else:
+            failures.append("time_context_missing")
     return score, failures
 
 def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
@@ -122,6 +158,12 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         if failure not in failures:
             failures.append(failure)
 
+    followups = []
+    for failure in failures:
+        key = failure.split(":", 1)[0]
+        prompt = FOLLOWUP_BY_FAILURE.get(key)
+        if prompt and prompt not in followups:
+            followups.append(prompt)
     return {
         "ok": not failures,
         "query": query,
@@ -130,6 +172,12 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "answer_chars": len(answer),
         "contract_score": contract_score,
         "failures": failures,
+        "gap": {
+            "primary": failures[0] if failures else None,
+            "all": failures,
+            "missing_or_wrong": [f for f in failures if f in ("topic_missing", "unrelated_context", "not_structured", "not_actionable", "time_context_missing")],
+        },
+        "next_questions": followups,
         "answer": answer,
     }
 
@@ -185,6 +233,12 @@ class SelfQALoop:
             )),
             "failures": failures[:100],
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
+            "gap_summary": dict(Counter(
+                row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
+            )),
+            "next_questions": [
+                q for row in failures for q in row.get("next_questions", [])
+            ][:50],
             "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
         }
         if save_report:
