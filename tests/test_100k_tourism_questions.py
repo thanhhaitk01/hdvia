@@ -1,8 +1,8 @@
-"""HDVIA 1,000,000 tourism-question stress matrix.
+"""HDVIA 100,000,000 tourism-question stress matrix.
 
 This is an offline deterministic routing/coverage stress test. It deliberately does
 not issue 100,000 external API requests: external acquisition is separately tested
-by the bounded research pipeline. The matrix checks that 1M Vietnam-tourism
+by the bounded research pipeline. The matrix checks that 100M Vietnam-tourism
 questions across destinations, domains, time-sensitive intents, guide tasks and
 operational topics can be routed without crashing or producing an empty intent.
 """
@@ -83,7 +83,7 @@ EXPECTED_HINTS = {
 }
 
 
-def build_questions(n=1_000_000):
+def build_questions(n=100_000_000):
     """Yield deterministic unique questions without retaining the full matrix."""
     topic_items = list(TOPICS.items())
     for i in range(n):
@@ -96,10 +96,10 @@ def build_questions(n=1_000_000):
         yield (f"{template.format(topic=phrase, place=place)} [QA-{i + 1:07d}]", domain, phrase)
 
 
-def test_1m_tourism_questions_route_without_empty_intent():
+def test_100m_tourism_questions_route_without_empty_intent():
     engine = ConversationIntelligenceEngine()
     questions = build_questions()
-    total = 1_000_000
+    total = 100_000_000
 
     started = time.perf_counter()
     empty = 0
