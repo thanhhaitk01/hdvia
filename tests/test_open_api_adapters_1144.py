@@ -122,7 +122,7 @@ def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkey
     assert r["geocode_provider_status"][place["name"]]["state"] == "ERROR"
     assert r["days"][0]["distance_km"] == 0
     assert r["route_provider_status"] == {}
-    assert r["external_data_state"] == "ERROR"
+    assert r["external_data_state"] == "MIXED_DEGRADED"
 
 
 def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypatch):
