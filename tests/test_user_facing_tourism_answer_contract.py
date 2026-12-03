@@ -86,3 +86,70 @@ def test_concept_question_does_not_retrieve_an_unrelated_destination():
     assert "hà nội" not in answer
     assert "huế" not in answer
     assert "đà nẵng" not in answer
+
+
+def test_direct_weather_question_uses_live_provider_when_no_journey(monkeypatch):
+    import public_apis
+
+    monkeypatch.setattr(
+        public_apis,
+        "weather",
+        lambda lat, lon, days=7: {
+            "ok": True,
+            "data": {
+                "daily": {
+                    "time": ["2026-12-03"] * 7,
+                    "weather_code": [61] * 7,
+                    "temperature_2m_max": [28] * 7,
+                    "temperature_2m_min": [21] * 7,
+                    "precipitation_probability_max": [70] * 7,
+                    "wind_speed_10m_max": [24] * 7,
+                }
+            },
+        },
+    )
+
+    engine = ConversationIntelligenceEngine()
+    original = engine.resolve_places
+    monkeypatch.setattr(
+        engine,
+        "resolve_places",
+        lambda _q: [
+            {
+                "name": "Huế",
+                "catalog": {"name": "Huế", "lat": 16.46, "lon": 107.59},
+            }
+        ],
+    )
+
+    result = engine.answer("Huế hôm nay có mưa không?")
+    answer = result["answer"].casefold()
+
+    assert result["intent"] == "WEATHER"
+    assert result["data_status"] == "LIVE"
+    assert "huế" in answer
+    assert "mưa" in answer
+    assert "open-meteo" not in answer
+    assert "đối chiếu nguồn" not in answer
+    assert original is not None
+
+
+def test_plan_b_without_journey_is_actionable_but_does_not_invent_a_specific_place():
+    engine = ConversationIntelligenceEngine()
+    monkeypatch_places = [
+        {"name": "Huế", "catalog": {"name": "Huế", "lat": 16.46, "lon": 107.59}}
+    ]
+
+    # Keep the test deterministic by replacing place resolution only.
+    original = engine.resolve_places
+    engine.resolve_places = lambda _q: monkeypatch_places
+    try:
+        result = engine.answer("Nếu Huế mưa thì HDV nên đưa khách đi đâu?")
+    finally:
+        engine.resolve_places = original
+
+    answer = result["answer"].casefold()
+    assert result["intent"] == "PLAN_B"
+    assert "phương án" in answer
+    assert "trong nhà" in answer or "ít phụ thuộc thời tiết" in answer
+    assert "đối chiếu nguồn" not in answer
