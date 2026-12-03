@@ -48,3 +48,23 @@ def test_topic_aware_acquisition_collects_missing_domains(monkeypatch):
     blocks=out["profile"]["knowledge_blocks"]
     assert {b["domain"] for b in blocks} == {"history", "food"}
     assert all(b["extract"] for b in blocks)
+
+
+
+def test_smart_acquisition_accepts_nominatim_top_level_list_payload(monkeypatch):
+    class RawListOSMAdapter(FakeAdapter):
+        def osm_search(self, q, limit=5):
+            # Nominatim /search returns a JSON array, not {"results": [...]}.
+            return {"ok": True, "data": [
+                {"name": "Đà Nẵng", "display_name": "Đà Nẵng, Việt Nam", "lat": "16.0544", "lon": "108.2022"},
+                "not-a-record",
+            ]}
+
+    acq=SmartKnowledgeAcquirer(RawListOSMAdapter())
+    monkeypatch.setattr(acq, "image_resolver", FakeImage())
+    out=acq.acquire("Đà Nẵng")
+    assert out["ok"] is True
+    assert out["profile"]["osm"]["results"] == [
+        {"name": "Đà Nẵng", "display_name": "Đà Nẵng, Việt Nam", "lat": "16.0544", "lon": "108.2022"}
+    ]
+    assert "OpenStreetMap" in out["profile"]["sources"]
