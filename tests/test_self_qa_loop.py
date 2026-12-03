@@ -63,3 +63,33 @@ def test_self_qa_loop_can_generate_and_score_without_materializing_a_large_matri
     assert report["failed"] == 0
     assert report["pass_rate"] == 1.0
     assert report["next_action"] == "EXPAND_QUESTION_SPACE"
+
+
+def test_self_qa_evaluator_rejects_answer_about_wrong_place():
+    result = evaluate_case(
+        "Huế có món gì đặc trưng?",
+        "FOOD",
+        {
+            "ok": True,
+            "intent": "FOOD",
+            "places": [{"name": "Huế"}],
+            "answer": "Đà Nẵng có nhiều món ăn miền Trung đáng thử.",
+        },
+    )
+    assert result["ok"] is False
+    assert "place_context_missing" in result["failures"]
+
+
+def test_self_qa_evaluator_rejects_operational_answer_that_is_too_short():
+    result = evaluate_case(
+        "Đà Nẵng đi Huế bao xa?",
+        "ROUTE",
+        {
+            "ok": True,
+            "intent": "ROUTE",
+            "places": [{"name": "Đà Nẵng"}, {"name": "Huế"}],
+            "answer": "Khoảng 100 km.",
+        },
+    )
+    assert result["ok"] is False
+    assert "too_short" in result["failures"]
