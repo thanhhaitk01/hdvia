@@ -26,3 +26,23 @@ def test_journey_image_pipeline_has_single_truth_gate():
     assert "resolver.verify_known_image(" in app
     assert '"image_status":media.get("status")' in app
     assert '"image_verification":media.get("visual_verification")' in app
+
+
+def test_curated_image_gate_fails_closed_without_pixel_verification():
+    app=(ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1")' in app
+    assert 'return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED"' in app
+
+
+def test_journey_client_rejects_non_pixel_verified_images_and_no_slug_fallback():
+    html=(ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
+    assert "data-image-status" in html
+    assert "data.image_status !== 'PIXEL_VERIFIED'" in html
+    assert "slug ? '/static/destinations/'" not in html
+
+
+def test_official_image_discovery_cannot_bypass_pixel_truth_gate():
+    media=(ROOT / "media_acquisition.py").read_text(encoding="utf-8")
+    assert "pixel = image_resolver.verify_known_image(" in media
+    assert 'if pixel.get("ok"):' in media
+    assert '"image_status": "PIXEL_VERIFIED"' in media
