@@ -35,7 +35,7 @@ def test_journey_conversation_surface_uses_smart_journey_identity():
 
 def test_journey_keeps_cns_as_mandatory_query_routing_layer():
     src=(ROOT/'app.py').read_text(encoding='utf-8')
-    start=src.index('def _ai_query_analyze(query):')
+    start=src.index('def _ai_query_analyze(query, conversation_anchor_id=None):')
     end=src.index('\n\n@app.route("/journey"', start)
     block=src[start:end]
     assert 'hdvia21_orchestrator.plan_user_query' in block
