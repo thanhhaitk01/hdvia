@@ -91,6 +91,23 @@ def _ai_query_analyze(query, conversation_anchor_id=None):
     # This prevents two browser tabs/tours from borrowing each other's context.
     anchored_followup = bool(active_anchor)
 
+    if anchored_followup and active_anchor and not mutation_like:
+        # A clicked suggestion continues the exact Journey currently on screen.
+        # Refresh the anchored itinerary first so live weather/route/risk context
+        # survives the turn instead of being replaced by a one-place answer.
+        anchor_title = active_anchor.get("title") or "Hành Trình Thông Minh"
+        anchor_itinerary = active_anchor.get("itinerary") or ""
+        refreshed, refresh_error = _safe_journey_analyze(anchor_title, anchor_itinerary)
+        context = refreshed or active_anchor
+        answer = conversation_engine.answer(q, journey=context)
+        result = _merge_conversation_result(context, answer)
+        result["query"] = q
+        result["title"] = anchor_title
+        result["conversation_anchor_id"] = active_anchor.get("conversation_anchor_id")
+        result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+        result["unified_intelligence"] = build_unified_view(result, q)
+        return _attach_cns(result), refresh_error
+
     if weather_intent and places:
         # Weather is a multi-destination request when the user names several places.
         # Preserve every resolved place instead of silently collapsing to places[0].
