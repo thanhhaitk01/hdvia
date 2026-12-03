@@ -22,3 +22,21 @@ def test_engine_has_parallel_weather_fallback():
     src=(ROOT/'journey_engine/engine.py').read_text(encoding='utf-8')
     assert 'ThreadPoolExecutor' in src
     assert 'self._fallback_weather()' in src
+
+
+def test_journey_conversation_surface_uses_smart_journey_identity():
+    src=(ROOT/'app.py').read_text(encoding='utf-8')
+    start=src.index('def _ai_query_analyze(query):')
+    end=src.index('\n\n@app.route("/journey"', start)
+    block=src[start:end]
+    assert 'Hành Trình Thông Minh' in block
+    assert 'result["title"] = "Hành Trình AI"' not in block
+
+
+def test_journey_keeps_cns_as_mandatory_query_routing_layer():
+    src=(ROOT/'app.py').read_text(encoding='utf-8')
+    start=src.index('def _ai_query_analyze(query):')
+    end=src.index('\n\n@app.route("/journey"', start)
+    block=src[start:end]
+    assert 'hdvia21_orchestrator.plan_user_query' in block
+    assert 'result["central_nervous_system"] = cns' in block
