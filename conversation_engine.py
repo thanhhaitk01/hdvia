@@ -243,14 +243,24 @@ class ConversationIntelligenceEngine:
         # If a legitimate tourism place is missing from the local registry, resolve
         # it against Wikidata/Wikipedia so the answer layer can immediately acquire
         # reference knowledge instead of replying only "đã nhận diện nhưng chưa có dữ liệu".
-        if not found and q:
+        # A broad city match must not hide a more specific landmark in the
+        # user's question. For phrases such as "Nhà hát Lớn Hà Nội có gì",
+        # resolve the complete query against the external entity layer even when
+        # "Hà Nội" is already present in the local registry.
+        specific_place_markers = (
+            "nhà hát", "bảo tàng", "chùa", "đền", "nhà thờ", "cầu ",
+            "làng ", "hang ", "thác ", "núi ", "bãi biển", "vịnh ",
+            "phố cổ", "hoàng thành", "cố đô", "tháp ", "công viên",
+        )
+        should_resolve_specific = any(marker in q for marker in specific_place_markers)
+        if q and (not found or should_resolve_specific):
             try:
                 resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
                 if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
                     name = str(resolved.get("canonical_name") or
                                (resolved.get("wikidata") or {}).get("label") or "").strip()
-                    if name:
-                        found.append({
+                    if name and _norm(name) not in seen:
+                        found.insert(0, {
                             "name": name,
                             "canonical_name": name,
                             "entity_type": "PLACE",
@@ -560,10 +570,8 @@ class ConversationIntelligenceEngine:
         if hits and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
             reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
-            if verified:
-                lines.append("Theo tri thức đã được HDVIA đăng ký/kiểm duyệt:")
-            elif reference:
-                lines.append("Theo nguồn tham khảo du lịch được HDVIA liên kết:")
+            # Keep provenance in structured metadata; the answer itself should
+            # lead with the requested travel information, not warehouse terminology.
             for item in hits:
                 catalog=item.get("catalog") or {}
                 if primary == "HISTORY" and catalog.get("history"):
@@ -581,8 +589,9 @@ class ConversationIntelligenceEngine:
                     lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
-                if self._source_class(item) in ("EDITORIAL_REFERENCE", "DISCOVERY"):
-                    lines.append("  Trạng thái nguồn: tham khảo/khám phá; cần đối chiếu nguồn chính thức nếu dùng cho thông tin hiện tại hoặc chi tiết định lượng.")
+                # Provenance remains available in the structured response
+                # (sources/data_status/knowledge_evidence) but is not printed as
+                # internal retrieval jargon in the user-facing answer.
             confidence="HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in hits) else ("MEDIUM" if len(hits)>=2 else "LOW")
             data_status="VERIFIED" if any(self._source_class(item) == "CURATED_CATALOG" for item in hits) else "REFERENCE"
 
