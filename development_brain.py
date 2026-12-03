@@ -1,0 +1,83 @@
+"""HDVIA Development Brain 1.0.
+
+Turns observed system signals into governed development goals. This is not model
+retraining: it evaluates capability health, identifies gaps, prioritizes the
+next improvement, and produces an auditable development plan.
+"""
+from __future__ import annotations
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable
+
+VERSION = "1.0"
+
+AREAS = (
+    "REASONING",
+    "LEARNING",
+    "KNOWLEDGE",
+    "SKILLS",
+    "COMMUNICATION",
+    "EVIDENCE",
+    "MEDIA_TRUTH",
+    "JOURNEY",
+)
+
+class DevelopmentBrain:
+    VERSION = VERSION
+
+    def assess(self, signals: Iterable[Dict[str, Any]] = ()) -> Dict[str, Any]:
+        rows = list(signals or [])
+        scores = {area: 0.0 for area in AREAS}
+        counts = {area: 0 for area in AREAS}
+        for row in rows:
+            area = str(row.get("area", "")).upper()
+            if area not in scores:
+                continue
+            try:
+                score = max(0.0, min(1.0, float(row.get("score", 0.0))))
+            except (TypeError, ValueError):
+                score = 0.0
+            scores[area] += score
+            counts[area] += 1
+        normalized = {area: round(scores[area] / counts[area], 3) if counts[area] else 0.0 for area in AREAS}
+        weakest = sorted(AREAS, key=lambda area: (normalized[area], area))[:3]
+        return {
+            "version": VERSION,
+            "areas": normalized,
+            "observations": counts,
+            "weakest_areas": weakest,
+            "overall": round(sum(normalized.values()) / len(AREAS), 3),
+            "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        }
+
+    def plan(self, assessment: Dict[str, Any]) -> Dict[str, Any]:
+        weakest = list(assessment.get("weakest_areas") or [])
+        goals = []
+        for area in weakest:
+            action = {
+                "REASONING": "Tăng kiểm tra suy luận đa bước và phát hiện mâu thuẫn.",
+                "LEARNING": "Tăng nhiệm vụ học có kiểm chứng và theo dõi việc đóng khoảng trống.",
+                "KNOWLEDGE": "Ưu tiên mở rộng tri thức còn thiếu và dữ liệu đã cũ.",
+                "SKILLS": "Tạo bài thực hành cho kỹ năng còn yếu và đánh giá lại kết quả.",
+                "COMMUNICATION": "Tinh chỉnh cách trả lời theo ngôn ngữ, đối tượng và ngữ cảnh.",
+                "EVIDENCE": "Tăng yêu cầu đối chiếu nguồn độc lập trước khi công bố.",
+                "MEDIA_TRUTH": "Ưu tiên xác minh thực thể và pixel trước khi hiển thị ảnh đại diện.",
+                "JOURNEY": "Kiểm tra hành trình nhiều ngày, thời tiết, tuyến, rủi ro và phương án dự phòng.",
+            }[area]
+            goals.append({"area": area, "priority": "HIGH", "action": action})
+        return {
+            "version": VERSION,
+            "cycle": "ASSESS → GAP → GOAL → PRACTICE → EVALUATE → IMPROVE",
+            "goals": goals,
+            "next_cycle": "EVALUATE",
+            "model_retraining": False,
+        }
+
+    def health(self, assessment: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        a = assessment or self.assess()
+        return {
+            "status": "READY",
+            "version": VERSION,
+            "overall": a.get("overall", 0.0),
+            "weakest_areas": a.get("weakest_areas", []),
+            "continuous": True,
+        }
