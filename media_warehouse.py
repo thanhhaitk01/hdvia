@@ -40,7 +40,8 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         and visual.get("status") == "VERIFIED"
         and float(visual.get("score", 0) or 0) >= 85
         and str(visual.get("verdict") or "").upper() == "MATCH"
-        and bool(visual.get("observed_subjects"))
+        and isinstance(visual.get("observed_subjects"), list)
+        and any(str(x).strip() for x in visual.get("observed_subjects", []))
         and not visual.get("contradictions")
     )
     return {
