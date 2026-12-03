@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import api_adapters
 from api_adapters import OpenAPIAdapter
 from journey_intelligence_2_4 import JourneyIntelligence24
 
@@ -28,17 +29,22 @@ def main():
             return {"ok": True, "provider": "fake", "data": {"temperature": 28}}
         return {"ok": False, "provider": "fake", "error": "simulated provider outage"}
 
-    adapter._fetch_weather = fake_provider
+    # Exercise the public adapter surface and its freshness contract.
+    # The provider is monkeypatched at module level so the test stays offline/deterministic.
+    original_provider = api_adapters.open_meteo_weather
+    api_adapters.open_meteo_weather = lambda lat, lon, days: fake_provider()
+    try:
+        live = adapter.weather(16.0544, 108.2022, 7)
+        assert live["freshness"]["state"] == "LIVE", live
 
-    live = adapter._weather_with_state("Da Nang", 16.0544, 108.2022)
-    assert live["state"] == "LIVE", live
+        cached = adapter.weather(16.0544, 108.2022, 7)
+        assert cached["freshness"]["state"] == "CACHE", cached
 
-    cached = adapter._weather_with_state("Da Nang", 16.0544, 108.2022)
-    assert cached["state"] == "CACHE", cached
-
-    time.sleep(1.1)
-    errored = adapter._weather_with_state("Da Nang", 16.0544, 108.2022)
-    assert errored["state"] == "PROVIDER_ERROR", errored
+        time.sleep(1.1)
+        errored = adapter.weather(16.0544, 108.2022, 7)
+        assert errored["freshness"]["state"] == "ERROR", errored
+    finally:
+        api_adapters.open_meteo_weather = original_provider
 
     journey = JourneyIntelligence24()
     result = journey.plan(
