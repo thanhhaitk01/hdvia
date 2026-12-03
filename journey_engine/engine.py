@@ -837,13 +837,17 @@ class JourneyIntelligenceEngine:
         if any((x.get("estimated_drive_minutes") or 0)>240 for x in route):
             rec.append("Có ngày có thời gian di chuyển ước tính trên 4 giờ; nên rà lại nhịp tour và điểm nghỉ.")
         calendar_weather=self._calendarized_weather(weather,start_date,days)
-        briefing=[]; plan_b=[]; weather_impact=[]
+        briefing=[]; plan_b=[]; weather_impact=[]; weather_by_day={}
+        parsed_start=self._parse_start_date(start_date)
         for d in days:
+            if parsed_start:
+                d["date"]=str(parsed_start+timedelta(days=int(d["day"])-1))
             day_places=d["places"]
             if day_places:
                 # Destination risk is a 7-day watchlist; day impact must use only
                 # the forecast that belongs to this journey day.
                 day_forecasts={p["name"]:self._forecast_for_day(p["name"],d["day"],weather,calendar_weather) for p in day_places}
+                weather_by_day[str(d["day"])]=day_forecasts
                 affected=[]; max_rain=None; max_wind=None; has_metrics=False
                 for name,forecast in day_forecasts.items():
                     valid=[x for x in (forecast or []) if isinstance(x,dict)]
@@ -958,7 +962,7 @@ class JourneyIntelligenceEngine:
                 "journey_memory":journey_memory,"confidence":confidence,"quality":quality,
                 "validation":validation_flags,"place_resolution":raw_resolution,
                 "pending_clarification":pending_clarification,"decision_trace":decision_trace,"feasibility":feasibility,"start_date":str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None,
-                "calendar_weather":calendar_weather,"explainability":explainability,
+                "calendar_weather":calendar_weather,"weather_by_day":weather_by_day,"explainability":explainability,
                 "external_data_state":external_data_state,
                 "weather_provider_status":weather_provider_status,
                 "geocode_provider_status":geocode_provider_status,
