@@ -1497,7 +1497,7 @@ def _ai_query_analyze(query):
             pass
 
     if journey_like:
-        title = places[0]["name"] if places else "Phân tích Hành Trình AI"
+        title = places[0]["name"] if places else "Phân tích Hành Trình Thông Minh"
         result, error = _safe_journey_analyze(title, q, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
@@ -1513,7 +1513,7 @@ def _ai_query_analyze(query):
         result = conversation_engine.answer(q, journey=remembered_journey)
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
-        result["title"] = remembered_journey.get("title") or "Hành Trình AI"
+        result["title"] = remembered_journey.get("title") or "Hành Trình Thông Minh"
         result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
@@ -1539,7 +1539,7 @@ def _ai_query_analyze(query):
         return _attach_cns(journey_context), None
     _queue_knowledge_update(result)
     result = _journey_ui_labels(result)
-    result["title"] = "Hành Trình AI"
+    result["title"] = "Hành Trình Thông Minh"
     result["days"] = []
     result["weather"] = {}
     result["risk_map"] = {}
