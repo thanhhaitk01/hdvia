@@ -892,7 +892,12 @@ class JourneyIntelligenceEngine:
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
-        confidence="HIGH" if places and all(weather.get(p["name"]) for p in places) else ("MEDIUM" if places else "LOW")
+        def _has_verified_weather(name):
+            forecast=weather.get(name) or []
+            return any(isinstance(item,dict) and item.get("code",-1) >= 0 for item in forecast)
+        weather_quality=sum(1 for p in places if _has_verified_weather(p["name"]))
+        confidence=("HIGH" if places and weather_quality == len(places) else
+                    ("MEDIUM" if places and weather_quality > 0 else ("LOW" if places else "LOW")))
         # 1.7.5 quality layer: expose deterministic checks that help an HDV
         # catch incomplete itineraries before leaving for a tour.
         quality_flags=[]
