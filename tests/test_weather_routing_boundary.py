@@ -1,9 +1,14 @@
+from unittest.mock import patch
+
 from conversation_engine import ConversationIntelligenceEngine
 
 
 def test_weather_question_never_falls_back_to_destination_catalog():
     e = ConversationIntelligenceEngine()
-    r = e.answer("Đà Nẵng mùa này có mưa không?")
+    # Force provider failure so this boundary test is deterministic: a weather
+    # question must stay in WEATHER/UNKNOWN instead of reusing destination prose.
+    with patch("public_apis.weather", side_effect=RuntimeError("provider unavailable")):
+        r = e.answer("Đà Nẵng mùa này có mưa không?")
     assert r["intent"] == "WEATHER"
     assert r["data_status"] == "UNKNOWN"
     assert "thời tiết" in r["answer"].lower()
