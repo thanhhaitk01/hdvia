@@ -515,8 +515,9 @@ class ConversationIntelligenceEngine:
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
         elif primary == "PLAN_B" and not journey:
             if places:
-                lines.append(f"Chưa có đủ dữ liệu thời tiết và lịch trình để chọn phương án thay thế cụ thể cho {places[0]['name']}.")
-                lines.append("Khi có lịch trình và thời tiết, hệ thống sẽ chọn phương án phù hợp dựa trên điểm thay thế, thời gian di chuyển và mức rủi ro.")
+                lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
+                lines.append("Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
+                lines.append("Khi có lịch trình + dự báo, HDVIA sẽ ưu tiên phương án theo thời gian di chuyển, mức rủi ro và khả năng phục vụ đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Plan B Safety Guard")
         elif primary == "TOURIST_PROFILE" and not journey:
             profile_terms = [x for x in ("khách Ấn Độ", "khách Hàn", "khách Nhật", "khách Trung Quốc", "khách quốc tế") if x in qn]
@@ -600,9 +601,56 @@ class ConversationIntelligenceEngine:
                     confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence")
 
         if primary == "WEATHER" and not journey:
-            lines.append("Hiện chưa có dữ liệu thời tiết trực tiếp đủ tin cậy để trả lời câu hỏi này. Anh có thể cung cấp địa điểm và thời gian cụ thể để kiểm tra lại.")
-            confidence="LOW"; data_status="UNKNOWN"
-            sources.append("HDVIA Weather Data Boundary")
+            # Direct weather questions must not degrade into a generic
+            # "data unavailable" message when a resolved place has coordinates.
+            try:
+                from public_apis import weather as live_weather
+                live_weather_lines = []
+                live_weather_ok = False
+                for place in places[:4]:
+                    catalog = place.get("catalog") or place
+                    lat, lon = catalog.get("lat"), catalog.get("lon")
+                    if lat is None or lon is None:
+                        continue
+                    payload = live_weather(float(lat), float(lon), days=7)
+                    daily = ((payload.get("data") or {}).get("daily") or {}) if isinstance(payload, dict) else {}
+                    dates = daily.get("time") or []
+                    tmax = daily.get("temperature_2m_max") or []
+                    tmin = daily.get("temperature_2m_min") or []
+                    rain = daily.get("precipitation_probability_max") or []
+                    wind = daily.get("wind_speed_10m_max") or []
+                    if not dates:
+                        continue
+                    live_weather_ok = True
+                    today_bits = []
+                    if tmin and tmax:
+                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
+                    if rain and isinstance(rain[0], (int, float)):
+                        today_bits.append(f"khả năng mưa {rain[0]}%")
+                    if wind and isinstance(wind[0], (int, float)):
+                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
+                    if today_bits:
+                        live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
+                    valid_rain = [x for x in rain if isinstance(x, (int, float))]
+                    if valid_rain:
+                        live_weather_lines.append(f"7 ngày tới: xác suất mưa cao nhất khoảng {max(valid_rain)}%.")
+                    valid_wind = [x for x in wind if isinstance(x, (int, float))]
+                    if valid_wind:
+                        live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
+                    live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")
+                    sources.append("Open-Meteo")
+                if live_weather_ok and live_weather_lines:
+                    lines.extend(live_weather_lines)
+                    lines.append("Đây là dự báo thời tiết, không phải quan trắc thực địa; nếu đoàn sắp khởi hành, nên kiểm tra lại gần giờ đi.")
+                    confidence="HIGH"; data_status="LIVE"
+                else:
+                    lines.append("Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho địa điểm này. Không dùng mô tả chung về điểm đến để thay thế dự báo.")
+                    confidence="LOW"; data_status="UNKNOWN"
+                    sources.append("HDVIA Weather Data Boundary")
+            except Exception:
+                lines.append("Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho địa điểm này. Không dùng mô tả chung về điểm đến để thay thế dự báo.")
+                confidence="LOW"; data_status="UNKNOWN"
+                sources.append("HDVIA Weather Data Boundary")
 
         if primary == "KNOWLEDGE_GAP":
             # A request for an official/authoritative source is a provenance
@@ -680,12 +728,24 @@ class ConversationIntelligenceEngine:
                     detail=catalog["culture"]
                 elif primary == "FOOD" and catalog.get("food"):
                     detail=catalog["food"]
-                elif primary in ("DESTINATION","GUIDE_SCRIPT","GENERAL_QA") and catalog.get("overview"):
+                elif primary == "GUIDE_SCRIPT":
+                    detail = catalog.get("overview") or item.get("summary", "")
+                    if detail:
+                        lines.append(f"• Mở bài: {detail}")
+                        if catalog.get("history"):
+                            lines.append("• Bối cảnh: " + str(catalog["history"]))
+                        if catalog.get("culture"):
+                            lines.append("• Giá trị văn hóa: " + str(catalog["culture"]))
+                        if catalog.get("highlights"):
+                            lines.append("• Điểm nhấn để kể: " + ", ".join(catalog["highlights"][:5]) + ".")
+                        lines.append("• Cách kết: chốt lại giá trị nổi bật của điểm đến và liên hệ với hành trình của đoàn.")
+                elif primary in ("DESTINATION","GENERAL_QA") and catalog.get("overview"):
                     detail=catalog["overview"]
                 else:
                     detail=item.get("summary", "")
-                lines.append(f"• {item['title']}: {detail}")
-                if catalog.get("highlights") and primary in ("DESTINATION","GUIDE_SCRIPT"):
+                if primary != "GUIDE_SCRIPT":
+                    lines.append(f"• {item['title']}: {detail}")
+                if catalog.get("highlights") and primary == "DESTINATION":
                     lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
