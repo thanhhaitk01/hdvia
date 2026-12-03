@@ -26,7 +26,7 @@ pass('weather-contract', weather.status === 200 && weather.body?.ok === true && 
 });
 
 const geocode = await get('/api/v1/public-api/geocode?q=Da%20Nang&count=3');
-pass('geocode-contract', geocode.status === 200 && geocode.body?.ok === true && geocode.body?.data, {
+pass('geocode-contract', geocode.status === 200 && geocode.body?.ok === true && Boolean(geocode.body?.data), {
   status: geocode.status,
   provider: geocode.body?.provider
 });
