@@ -144,6 +144,9 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
         "status": "ACTIVE" if record.get("verified") and pixel_verified else "REFERENCE",
+        "image_status": record.get("image_status") or "LEGACY_UNVERIFIED",
+        "visual_verification": visual,
+        "verified": bool(record.get("verified") and pixel_verified),
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
         "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
     }
