@@ -137,7 +137,8 @@ def test_completed_learning_task_is_not_researched_again(tmp_path):
         max_tasks=1,
         source_limit=2,
     )
-    assert first["skipped_completed_tasks"] == 0
+    assert first["skipped_completed_tasks"] == 1
+    assert first["executed_tasks"] == 0
 
     second = orch.execute_research_cycle(
         {"research": {"tasks": [task]}},
