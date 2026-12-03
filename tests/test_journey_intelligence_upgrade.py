@@ -51,7 +51,7 @@ def test_duration_only_request_builds_all_requested_days():
 def test_reordered_multi_day_route_preserves_day_structure():
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
     r=e.analyze("Tuyến đổi thứ tự","Ngày 1: Huế\nNgày 2: Hội An\nNgày 3: Đà Nẵng")
-    assert [d["places"][0]["name"] for d in r["days"]]==["Huế","Hội An","Đà Nẵng"]
+    assert [d["places"][0] for d in r["days"]]==["Huế","Hội An","Đà Nẵng"]
     assert [d["day"] for d in r["days"]]==[1,2,3]
 
 
