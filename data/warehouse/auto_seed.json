@@ -1698,7 +1698,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
         "license": "CC BY 4.0",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-ed3d025b7e4c0ad51aeb",
         "confidence": "HIGH",
         "evidence": {
@@ -1713,7 +1713,13 @@
           ],
           "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
         },
-        "updated_at": "2026-12-02T18:29:03Z"
+        "updated_at": "2026-12-02T18:29:03Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Hoi An ancient town",
@@ -1722,7 +1728,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hoi_An_ancient_town",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-0dee69132c7a055d5b52",
         "confidence": "HIGH",
         "evidence": {
@@ -1736,7 +1742,13 @@
           ],
           "title": "Hoi An ancient town"
         },
-        "updated_at": "2026-12-02T18:29:05Z"
+        "updated_at": "2026-12-02T18:29:05Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01",
@@ -1745,7 +1757,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/2024_-_Mỹ_Sơn_Sanctuary_Temple_E7_-_img_01",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-40f673e8808597bfe558",
         "confidence": "HIGH",
         "evidence": {
@@ -1759,7 +1771,13 @@
           ],
           "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
         },
-        "updated_at": "2026-12-02T18:29:07Z"
+        "updated_at": "2026-12-02T18:29:07Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Ba Na Hills",
@@ -1768,7 +1786,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Ba_Na_Hills",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-ae7480fe451330131f71",
         "confidence": "HIGH",
         "evidence": {
@@ -1782,7 +1800,13 @@
           ],
           "title": "Ba Na Hills"
         },
-        "updated_at": "2026-12-02T18:29:09Z"
+        "updated_at": "2026-12-02T18:29:09Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Day 3: Sơn Trà banyan tree",
@@ -1791,7 +1815,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Day_3:_Sơn_Trà_banyan_tree",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-de31c63df7e5014ef647",
         "confidence": "HIGH",
         "evidence": {
@@ -1805,7 +1829,13 @@
           ],
           "title": "Day 3: Sơn Trà banyan tree"
         },
-        "updated_at": "2026-12-02T18:29:22Z"
+        "updated_at": "2026-12-02T18:29:22Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Huế",
@@ -1814,7 +1844,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Huế",
         "license": "by-sa",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-6023082baf90cbd014ce",
         "confidence": "HIGH",
         "evidence": {
@@ -1828,7 +1858,13 @@
           ],
           "title": "Huế"
         },
-        "updated_at": "2026-12-02T18:29:25Z"
+        "updated_at": "2026-12-02T18:29:25Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Hạ Long bay, 5/2014",
@@ -1837,7 +1873,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hạ_Long_bay,_5/2014",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-254bfba7534ba367380c",
         "confidence": "HIGH",
         "evidence": {
@@ -1851,7 +1887,13 @@
           ],
           "title": "Hạ Long bay, 5/2014"
         },
-        "updated_at": "2026-12-02T18:29:27Z"
+        "updated_at": "2026-12-02T18:29:27Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       },
       {
         "title": "Hang Bi - Phong Nha - Quảng Bình",
@@ -1860,7 +1902,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hang_Bi_-_Phong_Nha_-_Quảng_Bình",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-99e6916ac339df6215bb",
         "confidence": "HIGH",
         "evidence": {
@@ -1874,7 +1916,13 @@
           ],
           "title": "Hang Bi - Phong Nha - Quảng Bình"
         },
-        "updated_at": "2026-12-02T18:29:29Z"
+        "updated_at": "2026-12-02T18:29:29Z",
+        "verified": false,
+        "image_status": "LEGACY_UNVERIFIED",
+        "visual_verification": {
+          "status": "NOT_VERIFIED",
+          "reason": "legacy_record_has_no_pixel_evidence"
+        }
       }
     ]
   },
