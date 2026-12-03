@@ -15,7 +15,7 @@ def test_app_persists_and_loads_explicit_conversation_anchor():
     assert "def _load_journey_context_for_user(user, journey_id):" in src
     assert "conversation_anchor_id=request.form.get" in src
     assert "_ai_query_analyze(query, conversation_anchor_id=conversation_anchor_id)" in src
-    assert "result["conversation_anchor_id"]=int(journey_row_id)" in src
+    assert 'result["conversation_anchor_id"]=int(journey_row_id)' in src
     assert "active_anchor = _load_journey_context_for_user" in src
     assert "if anchored_followup and active_anchor and not mutation_like:" in src
 
