@@ -214,6 +214,9 @@ class ConversationIntelligenceEngine:
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
         hard_subject_rules=(
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
+            ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
+            ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
             ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
