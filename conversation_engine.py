@@ -439,7 +439,6 @@ class ConversationIntelligenceEngine:
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
             "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
-            "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
         }.get(primary, ["knowledge_search"])
         return {
             "primary_job": primary,
@@ -533,8 +532,9 @@ class ConversationIntelligenceEngine:
 
         # Current events are time-sensitive. Do not answer them from undated
         # destination summaries or old catalogue text.
-        if primary == "CURRENT_EVENTS" and not journey:
-            place_label = places[0].get("name") if places else "địa phương này"
+        if primary == "CURRENT_EVENTS":
+            event_places = places or contextual_places
+            place_label = " – ".join(str(p.get("name")) for p in event_places[:3] if p.get("name")) or "địa phương này"
             lines.append(f"Hiện chưa có thông tin sự kiện mới nhất được xác minh cho {place_label}.")
             lines.append("Để tránh cung cấp lịch đã cũ hoặc sai, cần đối chiếu thông báo mới nhất từ ban tổ chức, cơ quan quản lý điểm đến hoặc cổng thông tin địa phương.")
             lines.append("Chưa nên chốt giờ diễn ra, địa điểm tổ chức hoặc ảnh hưởng giao thông khi chưa có thông báo còn hiệu lực.")
