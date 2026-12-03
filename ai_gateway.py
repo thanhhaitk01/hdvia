@@ -6,7 +6,7 @@ when runtime credentials are configured.  It never writes directly to the
 published knowledge warehouse.
 """
 from __future__ import annotations
-import json, os, urllib.request, urllib.error
+import base64, json, mimetypes, os, urllib.request, urllib.error
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Mapping, Optional
 
@@ -27,7 +27,7 @@ class AIProvider:
             "enabled": bool(self.enabled),
             "configured": bool(os.environ.get(self.api_key_env, "").strip()),
             "model": os.environ.get(self.model_env, self.default_model),
-            "capabilities": ["generate", "classify", "knowledge_review"],
+            "capabilities": ["generate", "classify", "knowledge_review", "image_verification"],
         }
 
     def generate(self, prompt: str, *, system: str = "", temperature: float = 0.2) -> Dict[str, Any]:
@@ -56,6 +56,48 @@ class AIProvider:
         except Exception as exc:
             return {"ok": False, "provider": self.name, "status": "NETWORK_ERROR", "error": str(exc)[:240]}
 
+    def analyze_image(self, image_url: str, *, entity_name: str, context: str = "", temperature: float = 0.0) -> Dict[str, Any]:
+        """Inspect image pixels and return structured entity-match evidence."""
+        key = os.environ.get(self.api_key_env, "").strip()
+        if not self.enabled or not key:
+            return {"ok": False, "status": "NOT_CONFIGURED", "provider": self.name}
+        if self.name != "gemini":
+            return {"ok": False, "status": "VISION_UNSUPPORTED", "provider": self.name}
+        try:
+            with urllib.request.urlopen(image_url, timeout=self.timeout) as resp:
+                raw = resp.read(8 * 1024 * 1024 + 1)
+                mime = (resp.headers.get_content_type() if resp.headers else None) or mimetypes.guess_type(image_url)[0] or "image/jpeg"
+            if len(raw) > 8 * 1024 * 1024:
+                return {"ok": False, "status": "IMAGE_TOO_LARGE", "provider": self.name}
+        except Exception as exc:
+            return {"ok": False, "status": "IMAGE_FETCH_ERROR", "provider": self.name, "error": str(exc)[:240]}
+        model = os.environ.get(self.model_env, self.default_model)
+        url = f"{self.base_url.rstrip('/')}/models/{model}:generateContent?key={key}"
+        prompt = (
+            "You are HDVIA's image truth verifier. Inspect the actual pixels, not the filename. "
+            "Decide whether the image depicts the requested place/entity. Return JSON only with keys "
+            "match_score (0-100), verdict (MATCH/UNCERTAIN/MISMATCH), observed_subjects (array), "
+            "location_cues (array), contradictions (array), explanation (string). "
+            f"Target entity: {entity_name}. Context: {context[:3000]}"
+        )
+        body = {"contents": [{"role": "user", "parts": [
+            {"text": prompt},
+            {"inline_data": {"mime_type": mime, "data": base64.b64encode(raw).decode("ascii")}},
+        ]}], "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
+        try:
+            req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode(),
+                headers={"Content-Type": "application/json", "Accept": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", "replace"))
+            parsed = json.loads(self._extract(data))
+            return {"ok": True, "provider": self.name, "model": model, "analysis": parsed}
+        except json.JSONDecodeError:
+            return {"ok": False, "status": "INVALID_VISION_JSON", "provider": self.name}
+        except urllib.error.HTTPError as exc:
+            return {"ok": False, "provider": self.name, "status": "HTTP_ERROR", "http_status": exc.code}
+        except Exception as exc:
+            return {"ok": False, "provider": self.name, "status": "NETWORK_ERROR", "error": str(exc)[:240]}
+
     def _extract(self, data: Mapping[str, Any]) -> str:
         if self.name == "gemini":
             parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
@@ -64,12 +106,25 @@ class AIProvider:
 
 
 class AIGateway:
-    VERSION = "1.23.1"
+    VERSION = "1.24.0-image-truth"
     def __init__(self, providers: Iterable[AIProvider]):
         self.providers={p.name:p for p in providers}
 
     def status(self):
         return {"version":self.VERSION,"providers":[p.status() for p in self.providers.values()]}
+
+    def verify_image(self, image_url: str, *, entity_name: str, context: str = "", providers: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+        order = list(providers or self.providers.keys())
+        attempts = []
+        for name in order:
+            p = self.providers.get(name)
+            if not p:
+                continue
+            result = p.analyze_image(image_url, entity_name=entity_name, context=context)
+            attempts.append({"provider": name, "ok": bool(result.get("ok")), "status": result.get("status", "")})
+            if result.get("ok"):
+                return {"ok": True, "result": result, "attempts": attempts}
+        return {"ok": False, "status": "NO_VISION_PROVIDER_AVAILABLE", "attempts": attempts}
 
     def ask(self, prompt: str, *, system: str = "", providers: Optional[Iterable[str]] = None) -> Dict[str, Any]:
         # Bound external calls so a malformed client request cannot consume
