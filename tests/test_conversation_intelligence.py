@@ -161,6 +161,7 @@ def test_followups_use_current_events_primary_intent():
 
 def test_current_events_guard_also_applies_when_journey_context_exists():
     e = ConversationIntelligenceEngine()
+    e.resolve_places = lambda _query: []
     journey = {
         "title": "Huế 2 ngày",
         "places": [{"name": "Huế"}],
