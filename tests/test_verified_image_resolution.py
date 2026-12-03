@@ -78,6 +78,7 @@ class TestVerifiedImageResolution(unittest.TestCase):
 
     def test_pixel_mismatch_cannot_pass_on_filename_or_metadata(self):
         class VisionReject(FakeAdapter):
+            live_image_vision = True
             def wikidata_entity(self, entity_id):
                 return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
             def image(self, name):
@@ -99,6 +100,45 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertIn("visual", " ".join(r["evidence"]["reasons"]))
         self.assertEqual(r["visual_verification"]["verdict"], "MISMATCH")
+
+    def test_pixel_match_requires_explicit_match_and_observed_subject(self):
+        class VisionAccept(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Japanese_Bridge_Hoi_An.jpg",
+                         "https://commons.example/right.jpg",
+                         "Japanese Bridge, Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                return {"ok": True, "result": {"analysis": {
+                    "match_score": 91, "verdict": "MATCH",
+                    "observed_subjects": ["Japanese Bridge in Hoi An"],
+                    "location_cues": ["Hoi An"],
+                    "contradictions": [],
+                    "explanation": "Observed subject matches the requested landmark."
+                }}}
+        r = VerifiedImageResolver(VisionAccept()).resolve("Chùa Cầu Hội An")
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
+        self.assertEqual(r["visual_verification"]["score"], 91.0)
+
+    def test_pixel_verification_unavailable_fails_closed_when_enabled(self):
+        class VisionUnavailable(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Japanese_Bridge_Hoi_An.jpg",
+                         "https://commons.example/right.jpg",
+                         "Japanese Bridge, Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                return {"ok": False, "status": "VISION_UNAVAILABLE"}
+        r = VerifiedImageResolver(VisionUnavailable()).resolve("Chùa Cầu Hội An")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["reason"], "pixel_verification_unavailable")
 
     def test_sovereignty_context_is_explicit_for_hoang_sa_truong_sa(self):
         class NoImage(FakeAdapter):
