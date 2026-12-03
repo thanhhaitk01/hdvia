@@ -160,7 +160,7 @@ def _requires_verified_detail(query: str, intent: str) -> bool:
 
 
 class ConversationIntelligenceEngine:
-    VERSION = "1.2.0-smart-reasoning-point-intelligence"
+    VERSION = "1.3.0-contextual-reasoning-brain"
 
     def __init__(self, external_enricher=None):
         self.external_enricher = external_enricher
@@ -925,4 +925,10 @@ class ConversationIntelligenceEngine:
                          "knowledge_mode": "verified-first; editorial reference is labeled and unknown facts are surfaced instead of invented",
                          "retrieval": "intent-aware multi-signal ranking",
                          "point_intelligence": "enabled"},
+            "contextual_reasoning": {
+                "version": "1.0",
+                "active_journey_context": bool(contextual_places),
+                "inherited_places": [p.get("name") for p in contextual_places[:8] if p.get("name")],
+                "knowledge_query_scoped": bool(contextual_places and knowledge_query != q),
+            },
         }
