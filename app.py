@@ -1229,7 +1229,7 @@ def _trusted_representative_media(destination):
         return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
                 "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
     vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}
+    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
     if not vision_enabled and not fail_closed:
         return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
                 "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
