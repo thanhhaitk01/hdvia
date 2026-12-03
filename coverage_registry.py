@@ -35,6 +35,22 @@ for d in DESTINATIONS:
                 "region": d.get("region"), "kind": "destination" if raw == d.get("name") else "landmark",
                 "catalog": d}
 
+# Important landmarks that must remain recognizable even before their full
+# coordinate/knowledge records have been curated.
+for _name, _province, _region in (
+    ("Bản Giốc", "Tỉnh Cao Bằng", "Đông Bắc"),
+    ("Nhà hát Lớn Hà Nội", "Thành phố Hà Nội", "Miền Bắc"),
+    ("Cầu ngói Thanh Toàn", "Thành phố Huế", "Miền Trung"),
+):
+    _key = _norm(_name)
+    _item = dict(RECOGNIZED_PLACES.get(_key, {}))
+    _item.update({"name": _name, "province": _province, "region": _region, "kind": "landmark"})
+    if _name == "Bản Giốc":
+        _catalog = next((d for d in DESTINATIONS if _norm(d.get("name")) == _key), None)
+        if _catalog:
+            _item["catalog"] = _catalog
+    RECOGNIZED_PLACES[_key] = _item
+
 # High-frequency guide aliases that are commonly used without the full catalog name.
 # Recognition remains separate from detailed fact coverage.
 _LANDMARK_ALIASES = {
@@ -45,6 +61,13 @@ _LANDMARK_ALIASES = {
     "linh ung": "Chùa Linh Ứng Sơn Trà",
     "chùa linh ứng": "Chùa Linh Ứng Sơn Trà",
     "chua linh ung": "Chùa Linh Ứng Sơn Trà",
+    "thác bản giốc": "Bản Giốc",
+    "thac ban gioc": "Bản Giốc",
+    "ban gioc": "Bản Giốc",
+    "nhà hát lớn hà nội": "Nhà hát Lớn Hà Nội",
+    "nha hat lon ha noi": "Nhà hát Lớn Hà Nội",
+    "cầu ngói thanh toàn": "Cầu ngói Thanh Toàn",
+    "cau ngoi thanh toan": "Cầu ngói Thanh Toàn",
 }
 for _alias, _canonical in _LANDMARK_ALIASES.items():
     _a = _norm(_alias); _c = _norm(_canonical)
