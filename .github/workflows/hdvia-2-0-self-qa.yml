@@ -35,6 +35,8 @@ jobs:
           PY
       - name: 100-itinerary real-world regression matrix
         run: python -m pytest -q tests/test_journey_realworld_matrix.py
+      - name: Journey weather risk route plan-b regression
+        run: python -m pytest -q tests/test_engine.py tests/test_journey_intelligence_upgrade.py tests/test_journey_hardening_141.py tests/test_journey_hardening_1231.py
       - name: 1M Vietnam tourism question stress matrix
         env:
           HDVIA_STRESS_QUESTIONS: "1000000"
