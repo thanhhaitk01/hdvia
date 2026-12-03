@@ -25,9 +25,17 @@ class TestSixLayerMediaFusion(unittest.TestCase):
         self.assertEqual(r["source"], "openverse")
         self.assertIn("license_metadata_present", r["evidence"]["reasons"])
 
+    def test_metadata_only_media_cannot_be_marked_verified(self):
+        rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu",
+            candidate={"url":"https://x/a.jpg","_source":"openverse","image_status":"SOURCE_VERIFIED"},
+            score=99, confidence="HIGH", evidence={"reasons":["exact_title"]})
+        self.assertFalse(rec["verified"])
+        self.assertEqual(rec["status"], "CANDIDATE")
+
     def test_media_record_has_provenance(self):
-        rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu", candidate={"url":"https://x/a.jpg","_source":"openverse","license":"cc-by"}, score=91, confidence="HIGH", evidence={"reasons":["entity"]})
-        self.assertEqual(rec["status"], "VERIFIED")
+        rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu", candidate={"url":"https://x/a.jpg","_source":"openverse","license":"cc-by","image_status":"PIXEL_VERIFIED","visual_verification":{"status":"VERIFIED","score":91,"verdict":"MATCH","observed_subjects":["Japanese Bridge"],"contradictions":[]}}, score=91, confidence="HIGH", evidence={"reasons":["entity"]})
+        self.assertEqual(rec["status"], "PIXEL_VERIFIED")
+        self.assertTrue(rec["verified"])
         self.assertEqual(rec["license"], "cc-by")
         self.assertTrue(rec["media_id"].startswith("media-"))
 
