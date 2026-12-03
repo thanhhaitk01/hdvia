@@ -1,0 +1,150 @@
+"""HDVIA Continuous Self-QA Loop.
+
+Creates its own tourism questions, answers them through the real conversation
+engine, evaluates the visible answer against user-facing contracts, and emits
+bounded lessons for the next cycle.
+
+Safety rule: self-generated answers are never promoted to verified knowledge.
+Only evaluation signals and failure patterns are retained automatically.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable, List
+
+from conversation_engine import ConversationIntelligenceEngine
+from question_brain import QuestionBrain
+
+VERSION = "2.1.0-self-question-answer-evaluate"
+BASE = Path(__file__).resolve().parent
+REPORT_DIR = BASE / "data" / "self_qa"
+REPORT_PATH = REPORT_DIR / "latest_report.json"
+
+INTERNAL_TERMS = (
+    "discovery", "retrieval", "candidate", "provider", "warehouse",
+    "coverage registry", "source registry", "query contract",
+    "knowledge evidence", "self-healing", "routing boundary",
+    "knowledge boundary", "ai connect", "trạng thái nguồn",
+    "đối chiếu nguồn", "kho tri thức", "kho dữ liệu",
+    "hdvia đã nhận diện", "hdvia đã dùng dữ liệu",
+)
+
+REQUIRED_BY_DOMAIN = {
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính"),
+    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc"),
+    "CULTURE": ("văn hóa", "phong tục", "truyền thống"),
+    "FOOD": ("ẩm thực", "món", "đặc sản"),
+    "FESTIVAL": ("lễ hội", "sự kiện"),
+    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió"),
+    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển"),
+    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu"),
+    "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu"),
+    "TOURISM": ("tham quan", "trải nghiệm", "du lịch", "điểm"),
+}
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+def _norm(value: Any) -> str:
+    return re.sub(r"\s+", " ", str(value or "").strip().casefold())
+
+def _domain_aliases(domain: str) -> set[str]:
+    d = str(domain or "").upper()
+    return {
+        "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
+        "SAFETY": {"SAFETY", "RISK"},
+        "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
+        "DESTINATION": {"DESTINATION", "TOURISM"},
+        "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
+        "FESTIVAL": {"FESTIVAL", "CULTURE"},
+    }.get(d, {d})
+
+def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
+    answer = str(result.get("answer") or "").strip()
+    actual = str(result.get("intent") or "").upper()
+    norm_answer = _norm(answer)
+    failures: List[str] = []
+
+    if not answer:
+        failures.append("empty_answer")
+    if actual not in _domain_aliases(expected_domain):
+        failures.append(f"intent:{actual or 'EMPTY'}")
+    leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
+    if leaked:
+        failures.append("internal_language")
+    if expected_domain in REQUIRED_BY_DOMAIN:
+        # Requirement is deliberately broad: this checks whether the answer
+        # speaks to the requested topic, not whether a single canned sentence
+        # is reproduced.
+        if not any(term in norm_answer for term in REQUIRED_BY_DOMAIN[expected_domain]):
+            failures.append("topic_missing")
+
+    return {
+        "ok": not failures,
+        "query": query,
+        "expected_domain": expected_domain,
+        "actual_intent": actual,
+        "answer_chars": len(answer),
+        "failures": failures,
+        "answer": answer,
+    }
+
+class SelfQALoop:
+    VERSION = VERSION
+
+    def __init__(self, engine: ConversationIntelligenceEngine | None = None,
+                 brain: QuestionBrain | None = None):
+        self.engine = engine or ConversationIntelligenceEngine()
+        self.brain = brain or QuestionBrain()
+
+    def generate(self, entity: Dict[str, Any], *, limit: int = 100,
+                 domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
+        return self.brain.generate(entity, domains=domains, limit=limit)
+
+    def run(self, entity: Dict[str, Any], *, limit: int = 100,
+            domains: Iterable[str] | None = None,
+            save_report: bool = True) -> Dict[str, Any]:
+        questions = self.generate(entity, limit=limit, domains=domains)
+        results = []
+        failures = []
+        domain_counts = Counter()
+
+        for item in questions:
+            domain = str(item.get("domain") or "GENERAL").upper()
+            query = str(item.get("question") or "").strip()
+            if not query:
+                continue
+            domain_counts[domain] += 1
+            result = self.engine.answer(query)
+            evaluated = evaluate_case(query, domain, result)
+            results.append(evaluated)
+            if not evaluated["ok"]:
+                failures.append(evaluated)
+
+        report = {
+            "version": self.VERSION,
+            "generated_at": now(),
+            "entity": entity,
+            "questions_generated": len(questions),
+            "questions_evaluated": len(results),
+            "passed": len(results) - len(failures),
+            "failed": len(failures),
+            "pass_rate": round((len(results) - len(failures)) / len(results), 4) if results else 0.0,
+            "domain_distribution": dict(domain_counts),
+            "failure_types": dict(Counter(
+                failure for row in failures for failure in row["failures"]
+            )),
+            "failures": failures[:100],
+            "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
+        }
+        if save_report:
+            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            REPORT_PATH.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        return report
