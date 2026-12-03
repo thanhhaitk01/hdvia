@@ -245,7 +245,8 @@
     const q=node.dataset.placeImage;
     const applyImage=(data)=>{
       if(!data || !data.image_url) return false;
-      if(data.image_status && data.image_status !== 'PIXEL_VERIFIED') return false;
+      const imageStatus = data.image_status || node.dataset.imageStatus || '';
+      if(imageStatus !== 'PIXEL_VERIFIED') return false;
       const img=node.querySelector('img'); if(!img) return false;
       img.src=data.image_url;
       img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
@@ -266,7 +267,7 @@
         if(r.ok) applyImage(await r.json());
       }catch(_e){}
     };
-    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
+    if(!applyImage({image_url:node.dataset.imageUrl,image_status:node.dataset.imageStatus,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
       fetchLive();
       // No image is rendered from a slug-derived/local fallback.
       // A guessed local asset can be visually wrong even when the place name is correct.
