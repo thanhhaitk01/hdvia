@@ -17,7 +17,6 @@ def test_compact_multi_place_duration_preserves_all_days():
 
 
 def test_unknown_weather_metrics_are_not_marked_low():
-    result = JourneyIntelligenceEngine().analyze("Hành trình", "Đà Nẵng 2 ngày")
+    engine = JourneyIntelligenceEngine(weather_provider=lambda _place: [])
+    result = engine.analyze("Hành trình", "Đà Nẵng 2 ngày")
     assert all(item["level"] == "UNKNOWN" for item in result["weather_impact"])
-
-
