@@ -76,6 +76,40 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertEqual(r["confidence"], "NONE")
 
+    def test_pixel_mismatch_cannot_pass_on_filename_or_metadata(self):
+        class VisionReject(FakeAdapter):
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Hoang_Sa_Vietnam.jpg",
+                         "https://commons.example/wrong.jpg",
+                         "Hoang Sa, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                return {"ok": True, "result": {"analysis": {
+                    "match_score": 12, "verdict": "MISMATCH",
+                    "observed_subjects": ["unrelated landmark"],
+                    "location_cues": [], "contradictions": ["visual content does not match target"],
+                    "explanation": "Pixel-level review rejects the candidate."
+                }}}
+        r = VerifiedImageResolver(VisionReject()).resolve(
+            "Hoàng Sa",
+            lat=16.5, lon=111.7,
+        )
+        self.assertFalse(r["ok"])
+        self.assertIn("visual", " ".join(r["evidence"]["reasons"]))
+        self.assertEqual(r["visual_verification"]["verdict"], "MISMATCH")
+
+    def test_sovereignty_context_is_explicit_for_hoang_sa_truong_sa(self):
+        class NoImage(FakeAdapter):
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                return {"ok": True, "data": {"query": {"pages": {}}}}
+        r = VerifiedImageResolver(NoImage()).resolve("Trường Sa")
+        self.assertIn("lập trường chính thức của Việt Nam", r["sovereignty_context"])
+        self.assertIn("Trường Sa", r["sovereignty_context"])
+
 
 if __name__ == "__main__":
     unittest.main()
