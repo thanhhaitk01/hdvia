@@ -79,11 +79,26 @@ class VerifiedImageResolver:
                     "resolver_version": self.VERSION}
         score = float(visual.get("score", 0))
         verdict = str(visual.get("verdict", "")).upper()
-        approved = score >= 85 and verdict != "MISMATCH"
+        contradictions = visual.get("contradictions") or []
+        observed = visual.get("observed_subjects") or []
+        # A high numeric score is not sufficient by itself. The model must
+        # explicitly say MATCH, observe a subject, and report no contradiction.
+        approved = (
+            score >= 85
+            and verdict == "MATCH"
+            and bool(observed)
+            and not contradictions
+        )
         return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
                 "score": round(score, 1), "visual_verification": visual,
                 "sovereignty_context": context, "resolver_version": self.VERSION,
-                "reason": "pixel_match" if approved else "pixel_mismatch_or_uncertain"}
+                "reason": "pixel_match" if approved else "pixel_mismatch_or_uncertain",
+                "evidence_gate": {
+                    "score_threshold": 85,
+                    "verdict_required": "MATCH",
+                    "observed_subject_required": True,
+                    "contradictions_allowed": False,
+                }}
 
     def _wikidata_id(self, entity: Optional[Dict[str, Any]]) -> Optional[str]:
         if not isinstance(entity, dict):
@@ -408,6 +423,35 @@ class VerifiedImageResolver:
 
         score, best, evidence = scored[0]
         confidence = "HIGH" if score >= self.ACCEPT_CONFIDENCE else ("MEDIUM" if score >= self.MIN_CONFIDENCE else "LOW")
+        visual = best.get("_visual") or {}
+        vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
+        # When pixel verification is enabled, metadata/entity/geography can only
+        # nominate a candidate; the final gate requires independent pixel evidence.
+        if vision_enabled and visual.get("status") != "VERIFIED":
+            return {
+                "ok": False, "name": original, "image_url": None,
+                "confidence": confidence, "score": round(score, 1),
+                "reason": "pixel_verification_unavailable",
+                "entity_id": entity_id, "evidence": evidence,
+                "best_candidate": {"title": best.get("title"), "source": best.get("_source")},
+                "visual_verification": visual or {"status": "NOT_RUN"},
+                "sovereignty_context": sovereignty_context,
+                "resolver_version": self.VERSION,
+            }
+        if vision_enabled:
+            vscore = float(visual.get("score", 0) or 0)
+            vverdict = str(visual.get("verdict", "")).upper()
+            if vscore < 85 or vverdict != "MATCH" or visual.get("contradictions"):
+                return {
+                    "ok": False, "name": original, "image_url": None,
+                    "confidence": confidence, "score": round(score, 1),
+                    "reason": "pixel_evidence_rejected",
+                    "entity_id": entity_id, "evidence": evidence,
+                    "best_candidate": {"title": best.get("title"), "source": best.get("_source")},
+                    "visual_verification": visual,
+                    "sovereignty_context": sovereignty_context,
+                    "resolver_version": self.VERSION,
+                }
         # Fail closed: medium/low candidates never become representative images.
         if score < self.ACCEPT_CONFIDENCE:
             return {
