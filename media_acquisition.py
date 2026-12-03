@@ -27,7 +27,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
     entity_resolver = EntityResolver(adapter)
     image_resolver = VerifiedImageResolver(adapter)
     records = []
-    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "errors": []}
+    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "pixel_rejected": 0, "errors": []}
     for name in targets:
         try:
             entity = entity_resolver.resolve(name)
@@ -73,19 +73,33 @@ def run(targets: List[str]) -> Dict[str, Any]:
                                     "provenance": {"source": "official_source", "license": "REVIEW_REQUIRED"},
                                 }
                                 break
-            if result.get("ok"):
+            visual = result.get("visual_verification") or {}
+            pixel_verified = (
+                result.get("ok")
+                and result.get("image_status") == "PIXEL_VERIFIED"
+                and visual.get("status") == "VERIFIED"
+                and float(visual.get("score", 0) or 0) >= 85
+                and str(visual.get("verdict") or "").upper() == "MATCH"
+                and bool(visual.get("observed_subjects"))
+                and not visual.get("contradictions")
+            )
+            if pixel_verified:
                 record = build_media_record(
                     entity_id=str(result.get("entity_id") or ""), entity_name=name,
                     candidate={
                         "url": result.get("image_url"), "title": result.get("title"),
                         "license": (result.get("provenance") or {}).get("license"),
                         "_source": result.get("source"), "source_url": result.get("source_url"),
+                        "image_status": result.get("image_status"),
+                        "visual_verification": visual,
                     }, score=result.get("score", 0), confidence=result.get("confidence", "LOW"),
                     evidence=result.get("evidence") or {},
                 )
                 records.append(record); stats["verified"] += 1
             else:
                 stats["rejected"] += 1
+                if result.get("ok") and not pixel_verified:
+                    stats["pixel_rejected"] += 1
         except Exception as exc:
             stats["errors"].append({"target": name, "error": str(exc)[:300]})
     if records:
