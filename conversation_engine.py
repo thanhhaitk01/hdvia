@@ -76,6 +76,7 @@ FOLLOWUPS = {
     "TRANSPORT": ["Có những cách di chuyển nào phù hợp?", "Thông tin giao thông nào cần dữ liệu LIVE trước khi tư vấn?"],
     "SHOPPING": ["Đặc sản nào có thể giới thiệu?", "Khi tư vấn mua sắm cần xác minh giá và nguồn gốc thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện nào nổi bật?", "Thông tin thời gian tổ chức cần xác minh từ nguồn nào?"],
+    "CURRENT_EVENTS": ["Sự kiện nào đang diễn ra tại địa phương?", "Thông báo mới nhất từ ban tổ chức là gì?", "Sự kiện có ảnh hưởng đến giao thông hoặc lịch tham quan không?"],
     "SUSTAINABILITY": ["HDV nên hướng dẫn khách du lịch có trách nhiệm thế nào?", "Có điểm nào cần lưu ý về bảo tồn và môi trường?"],
 }
 
