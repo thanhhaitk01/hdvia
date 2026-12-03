@@ -51,7 +51,7 @@ from source_registry import list_sources as list_registered_sources, status as s
 from persistent_db import connect as persistent_db_connect, database_url
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="2.4.2.3"
+HDVIA_RELEASE_VERSION="2.5.0"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
