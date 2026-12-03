@@ -147,3 +147,29 @@ def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypat
     names={p["name"] for p in r["places"]}
     assert "Điểm Có Tọa Độ" in names
     assert r["days"][0]["routing_confidence"] == "ESTIMATE" or r["route_provider_status"] == {}
+
+
+def test_osm_adapter_normalizes_nominatim_top_level_list(monkeypatch):
+    a=OpenAPIAdapter()
+    monkeypatch.setattr("api_adapters.osm_search_place", lambda *args: {
+        "ok": True, "provider": "osm_nominatim", "data": [
+            {"name": "Chùa Cầu", "lat": "15.8777", "lon": "108.3268"},
+            None,
+            "invalid-row",
+        ]
+    })
+    out=a.osm_search("Chùa Cầu", 5)
+    assert out["ok"] is True
+    assert out["data"]["results"] == [
+        {"name": "Chùa Cầu", "lat": "15.8777", "lon": "108.3268"}
+    ]
+
+
+def test_osm_adapter_preserves_existing_object_payload(monkeypatch):
+    a=OpenAPIAdapter()
+    expected=[{"name": "Đà Nẵng", "display_name": "Đà Nẵng, Việt Nam"}]
+    monkeypatch.setattr("api_adapters.osm_search_place", lambda *args: {
+        "ok": True, "provider": "osm_nominatim", "data": {"results": expected}
+    })
+    out=a.osm_search("Đà Nẵng", 5)
+    assert out["data"]["results"] == expected
