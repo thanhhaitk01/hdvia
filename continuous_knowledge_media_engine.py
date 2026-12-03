@@ -123,10 +123,14 @@ def smart_to_knowledge(profile: Dict[str, Any]) -> list[Dict[str, Any]]:
 def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
     visual = record.get("visual_verification") or {}
     observed = visual.get("observed_subjects")
+    try:
+        visual_score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        visual_score = -1
     pixel_verified = (
         record.get("image_status") == "PIXEL_VERIFIED"
         and visual.get("status") == "VERIFIED"
-        and float(visual.get("score", 0) or 0) >= 85
+        and visual_score >= 85
         and str(visual.get("verdict") or "").upper() == "MATCH"
         and isinstance(observed, list)
         and any(str(x).strip() for x in observed)
