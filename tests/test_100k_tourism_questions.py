@@ -230,7 +230,7 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
             "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
             "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
             "DESTINATION": {"DESTINATION", "TOURISM"},
-            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN"},
+            "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
             "FESTIVAL": {"FESTIVAL", "CULTURE"},
             "ROUTE": {"ROUTE"},
         }
