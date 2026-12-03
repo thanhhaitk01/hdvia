@@ -85,6 +85,53 @@ def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
 
 
+def _clean_user_answer(lines: List[str]) -> List[str]:
+    """Hide internal reasoning/retrieval terminology from the user-facing answer.
+
+    Internal metadata, provenance, routing and evidence remain available in the
+    structured response for QA/audit, but the visible answer contains only the
+    useful travel result and a short data-availability note when necessary.
+    """
+    out = []
+    hidden_fragments = (
+        "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
+        "kho tri thức", "warehouse", "retrieval", "routing boundary",
+        "knowledge boundary", "domain boundary", "coverage registry",
+        "source registry", "smart knowledge acquisition", "ai connect",
+        "candidate", "external provider", "provider error", "provider",
+        "query contract", "knowledge evidence", "self-healing",
+    )
+    process_prefixes = (
+        "hdvia đã nhận diện", "hdvia vừa tự bổ sung", "hdvia đã dùng dữ liệu",
+        "hdvia đã tạo", "hdvia đã hiểu câu hỏi", "hdvia đã đăng ký",
+        "hdvia đã liên kết", "hdvia đã gọi",
+    )
+    for raw in lines:
+        line = str(raw or "").strip()
+        low = _norm(line)
+        if not line:
+            continue
+        if any(fragment in low for fragment in hidden_fragments):
+            # Preserve useful content only when the line is an actual result.
+            if low.startswith(("kho tri thức", "trạng thái nguồn", "theo nguồn", "theo tri thức")):
+                continue
+        if any(low.startswith(prefix) for prefix in process_prefixes):
+            line = re.sub(
+                r"^HDVIA\s+(đã\s+nhận\s+diện|đã\s+dùng\s+dữ\s+liệu|đã\s+tạo|đã\s+hiểu\s+câu\s+hỏi)\s*",
+                "",
+                line,
+                flags=re.IGNORECASE,
+            ).strip()
+            if not line:
+                continue
+        if low.startswith("chức năng đã được định tuyến đúng"):
+            continue
+        if low.startswith("hdvia vừa tự bổ sung dữ liệu tham khảo"):
+            continue
+        out.append(line)
+    return out
+
+
 def _requires_verified_detail(query: str, intent: str) -> bool:
     """Detect questions whose answer would require a specific verified fact.
 
@@ -689,6 +736,10 @@ class ConversationIntelligenceEngine:
                     "valid_to": item.get("valid_to"),
                     "confidence": "HIGH" if self._source_class(item) == "CURATED_CATALOG" else "MEDIUM",
                 })
+        # The structured response keeps internal metadata for QA/audit.
+        # Only the cleaned answer is rendered to the user.
+        lines = _clean_user_answer(lines)
+
         return {
             "ok": True,
             "engine": self.VERSION,
