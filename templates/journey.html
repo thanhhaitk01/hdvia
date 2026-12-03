@@ -134,7 +134,7 @@
                 <div class="journey-place-intel">
                   <div class="journey-place-visual journey-place-image-wrap"
                        data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
-                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
                     <span>{{place_name}}</span>
@@ -248,6 +248,7 @@
     const q=node.dataset.placeImage;
     const applyImage=(data)=>{
       if(!data || !data.image_url) return false;
+      if(data.image_status && data.image_status !== 'PIXEL_VERIFIED') return false;
       const img=node.querySelector('img'); if(!img) return false;
       img.src=data.image_url;
       img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
@@ -270,19 +271,9 @@
     };
     if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
       fetchLive();
-      const slug=(q||'').toLowerCase()
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
-        .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-      const localFallback=slug ? '/static/destinations/'+slug+'.svg' : '';
-      if(localFallback){
-        const img=node.querySelector('img');
-        if(img){
-          img.addEventListener('error',()=>{img.hidden=true; const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=false;},{once:true});
-          img.src=localFallback;
-          img.hidden=false;
-          const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
-        }
-      }
+      // No image is rendered from a slug-derived/local fallback.
+      // A guessed local asset can be visually wrong even when the place name is correct.
+      // Keep the truth gate fail-closed: unresolved imagery stays as the neutral placeholder.
     }
   });
 })();
