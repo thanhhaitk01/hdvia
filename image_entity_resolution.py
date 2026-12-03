@@ -33,12 +33,41 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
 
 
 class VerifiedImageResolver:
-    VERSION = "1.30.2-hdv-giau-kinh-nghiem"
+    VERSION = "1.31.0-image-truth"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
+    VISION_MISMATCH_CUTOFF = 40
+    VISION_VERIFY_LIMIT = 3
 
     def __init__(self, adapter):
         self.adapter = adapter
+
+    @staticmethod
+    def _sovereignty_context(name: str, entity: Optional[Dict[str, Any]]) -> str:
+        text = normalize(" ".join([str(name or ""), str((entity or {}).get("canonical_name") or ""), str((entity or {}).get("label") or "")]))
+        if any(term in text for term in ("hoang sa", "paracel", "paracel islands", "truong sa", "spratly", "spratly islands")):
+            return ("Ngữ cảnh chủ quyền: theo lập trường chính thức của Việt Nam, quần đảo Hoàng Sa và Trường Sa thuộc chủ quyền Việt Nam. Không suy diễn từ tên file hoặc metadata của nguồn ảnh.")
+        return ""
+
+    def _vision_verify(self, candidate: Dict[str, Any], name: str, context: str) -> Dict[str, Any]:
+        verify = getattr(self.adapter, "verify_image", None)
+        if not callable(verify) or not candidate.get("url"):
+            return {}
+        try:
+            result = verify(candidate.get("url"), name, context)
+        except Exception as exc:
+            return {"status": "VISION_ERROR", "error": str(exc)[:200]}
+        if not isinstance(result, dict) or not result.get("ok"):
+            return {"status": result.get("status", "VISION_UNAVAILABLE")} if isinstance(result, dict) else {"status": "VISION_UNAVAILABLE"}
+        nested = result.get("result") or {}
+        analysis = nested.get("analysis") if isinstance(nested, dict) else None
+        if not isinstance(analysis, dict):
+            return {"status": "INVALID_VISION_RESULT"}
+        try:
+            score = max(0.0, min(100.0, float(analysis.get("match_score", 0))))
+        except Exception:
+            score = 0.0
+        return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000]}
 
     def _wikidata_id(self, entity: Optional[Dict[str, Any]]) -> Optional[str]:
         if not isinstance(entity, dict):
@@ -173,6 +202,20 @@ class VerifiedImageResolver:
         if candidate.get("license"):
             score += 4
             reasons.append("license_metadata_present")
+        visual = candidate.get("_visual") or {}
+        if visual.get("status") == "VERIFIED":
+            vscore = float(visual.get("score", 0))
+            if vscore >= 85:
+                score += 30; reasons.append("visual_match_strong")
+            elif vscore >= 70:
+                score += 20; reasons.append("visual_match_good")
+            elif vscore >= 55:
+                score += 8; reasons.append("visual_match_weak")
+            else:
+                score -= 40; reasons.append("visual_mismatch")
+            if str(visual.get("verdict", "")).upper() == "MISMATCH":
+                score -= 20; reasons.append("vision_verdict_mismatch")
+
 
         c_lat = self._parse_coord(candidate.get("lat"))
         c_lon = self._parse_coord(candidate.get("lon"))
@@ -318,6 +361,15 @@ class VerifiedImageResolver:
             except Exception:
                 pass
 
+        sovereignty_context = self._sovereignty_context(original, entity)
+        prefiltered = []
+        for candidate in candidates:
+            base_score, _ = self._candidate_score(candidate, original, aliases, lat, lon, entity_id, direct_entity=bool(candidate.get("_direct_entity")), geo_source=candidate.get("_source") == "commons_geosearch")
+            prefiltered.append((base_score, candidate))
+        prefiltered.sort(key=lambda x: (-x[0], str(x[1].get("title") or "")))
+        for _, candidate in prefiltered[:self.VISION_VERIFY_LIMIT]:
+            candidate["_visual"] = self._vision_verify(candidate, original, sovereignty_context)
+
         scored = []
         for candidate in candidates:
             score, evidence = self._candidate_score(
@@ -355,6 +407,8 @@ class VerifiedImageResolver:
             "title": best.get("title"), "source": best.get("_source"),
             "source_url": "https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_"),
             "entity_id": entity_id, "evidence": evidence,
+            "visual_verification": best.get("_visual") or {"status": "NOT_RUN"},
+            "sovereignty_context": sovereignty_context,
             "resolver_version": self.VERSION,
             "candidates_considered": len(scored),
             "provenance": {
