@@ -6,7 +6,7 @@
 <meta name="description" content="{{ seo.description if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam, trợ lý thông minh cho Hướng dẫn viên Việt Nam.' }}">
 <link rel="canonical" href="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
 <meta property="og:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
-<meta property="og:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam, Hành Trình AI và trợ lý dành cho HDV.' }}">
+<meta property="og:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam, Hành Trình Thông Minh và trợ lý dành cho HDV.' }}">
 <meta property="og:type" content="{{ seo.og_type if seo is defined else 'website' }}">
 <meta property="og:url" content="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
 <meta property="og:site_name" content="HDVIA">
@@ -49,7 +49,7 @@
     {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
   </div></details>
 </header>
-{% if request.path.startswith('/kinh-nghiem') %}<nav class="mobile-module-nav" aria-label="Điều hướng module"><a href="/">⌂ <span>Trang chủ</span></a><a href="/journey">✦ <span>Hành Trình AI</span></a><a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm</span></a><a href="/profile">👤 <span>Tài khoản</span></a></nav>{% endif %}
+{% if request.path.startswith('/kinh-nghiem') %}<nav class="mobile-module-nav" aria-label="Điều hướng module"><a href="/">⌂ <span>Trang chủ</span></a><a href="/journey">✦ <span>Hành Trình Thông Minh</span></a><a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm</span></a><a href="/profile">👤 <span>Tài khoản</span></a></nav>{% endif %}
 <div class="workspace">
 <aside class="sidebar">
   {% if user %}<div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
