@@ -1,0 +1,43 @@
+name: HDVIA Continuous Self-QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Số câu hỏi tự sinh cho mỗi chu kỳ"
+        required: false
+        default: "100"
+  schedule:
+    - cron: "*/15 * * * *"
+
+jobs:
+  self-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cài đặt
+        run: pip install -r requirements.txt
+      - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
+        env:
+          SELF_QA_LIMIT: ${{ github.event.inputs.limit || '100' }}
+        run: |
+          python - <<'PY'
+          import os
+          from self_qa_loop import SelfQALoop
+          loop = SelfQALoop()
+          report = loop.run(
+              {"name": "Việt Nam", "entity_id": "selfqa-vietnam"},
+              limit=int(os.getenv("SELF_QA_LIMIT", "100")),
+          )
+          print("SELF_QA_REPORT", report)
+          assert report["questions_evaluated"] > 0
+          PY
+      - name: Lưu báo cáo
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-self-qa-report
+          path: data/self_qa/latest_report.json
