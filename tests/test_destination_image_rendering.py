@@ -16,5 +16,13 @@ def test_destination_detail_template_renders_representative_image_url():
 
 def test_rendering_is_backed_by_destination_context_metadata():
     app=(ROOT / "app.py").read_text(encoding="utf-8")
-    assert '"image_url":media_for_slug(d["slug"]).get("image_url")' in app
-    assert '"image_source_url":media_for_slug(d["slug"]).get("source_url")' in app
+    assert '"image_url":media.get("image_url")' in app
+    assert '"image_source_url":media.get("source_url")' in app
+
+
+def test_journey_image_pipeline_has_single_truth_gate():
+    app=(ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def _trusted_representative_media(destination):" in app
+    assert "resolver.verify_known_image(" in app
+    assert '"image_status":media.get("status")' in app
+    assert '"image_verification":media.get("visual_verification")' in app
