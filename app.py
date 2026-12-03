@@ -1787,8 +1787,14 @@ def place_image_api():
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
 
-    if verified.get("ok"):
+    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
+    if verified.get("ok") and verified.get("image_status") == "PIXEL_VERIFIED":
         return jsonify(verified)
+    if verified.get("ok") and not fail_closed:
+        return jsonify(verified)
+    if verified.get("ok"):
+        verified.update({"ok":False,"image_url":None,"image_status":"IMAGE_TRUTH_REJECTED",
+                         "reason":"pixel_verification_required"})
     # 404 is intentional: fail closed rather than displaying a potentially
     # wrong tourist image.
     verified.setdefault("source","Wikimedia Commons")
