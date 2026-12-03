@@ -23,6 +23,7 @@ name: HDVIA Autonomous Learning PR QA
       - "media_defaults.py"
       - "continuous_knowledge_media_engine.py"
       - "data/warehouse/media_index.json"
+      - "data/warehouse/auto_seed.json"
       - "tests/test_self_qa_engine.py"
       - "templates/journey.html"
       - "tests/test_journey_*.py"
