@@ -45,3 +45,11 @@ def test_conversation_merge_preserves_journey_intelligence_fields():
     assert merged["briefing"] == journey["briefing"]
     assert merged["answer"] == conversation["answer"]
     assert merged["intent"] == "WEATHER"
+
+def test_suggested_question_form_carries_the_active_journey_anchor():
+    html = (ROOT / "templates/journey.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'name="conversation_anchor_id"' in html
+    assert "result.get('conversation_anchor_id','')" in html
+    assert 'request.form.get("conversation_anchor_id","").strip() or None' in app
+    assert "_ai_query_analyze(query, conversation_anchor_id=conversation_anchor_id)" in app
