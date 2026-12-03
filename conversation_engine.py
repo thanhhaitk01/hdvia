@@ -393,7 +393,8 @@ class ConversationIntelligenceEngine:
         # recommendation feed. Using every detected intent here can mix domains
         # (for example HISTORY + WEATHER) and make the next click feel unrelated.
         # The ranked primary intent is the conversation anchor.
-        active_intents = [intents[0]] if intents else ["GENERAL_QA"]
+        primary_intent = self._primary_intent(query, intents)
+        active_intents = [primary_intent]
         for intent in active_intents:
             for q in FOLLOWUPS.get(intent, []):
                 # A follow-up suggestion must be self-contained. The previous
