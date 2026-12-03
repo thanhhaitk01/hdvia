@@ -132,10 +132,17 @@ def test_completed_learning_task_is_not_researched_again(tmp_path):
         {"status": "VERIFIED", "independent_sources": 2, "source_families": 2},
     )
 
-    result = orch.build_cycle(
-        [{"entity": "Đà Nẵng", "entity_id": "da-nang", "description": ""}],
-        limit_per_entity=1,
-        max_tasks=10,
+    first = orch.execute_research_cycle(
+        {"research": {"tasks": [task]}},
+        max_tasks=1,
+        source_limit=2,
     )
+    assert first["skipped_completed_tasks"] == 0
 
-    assert result["research"]["skipped_completed"] >= 0
+    second = orch.execute_research_cycle(
+        {"research": {"tasks": [task]}},
+        max_tasks=1,
+        source_limit=2,
+    )
+    assert second["executed_tasks"] == 0
+    assert second["skipped_completed_tasks"] == 1
