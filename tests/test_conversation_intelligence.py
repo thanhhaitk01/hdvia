@@ -142,6 +142,7 @@ def test_current_events_followups_stay_on_the_event_topic():
 
 def test_followups_use_resolved_primary_intent_not_incidental_weather_terms():
     e = ConversationIntelligenceEngine()
+    e.resolve_places = lambda _query: [{"name": "Tháp Bà Ponagar"}]
     query = "Lịch sử Tháp Bà Ponagar có gì đáng kể? trong mùa mưa"
     result = e.answer(query)
     assert result["intent"] == "HISTORY"
