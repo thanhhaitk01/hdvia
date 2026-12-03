@@ -126,6 +126,26 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertEqual(r["visual_verification"]["score"], 91.0)
         self.assertEqual(r["image_status"], "PIXEL_VERIFIED")
 
+    def test_pixel_match_without_observed_subject_is_rejected(self):
+        class VisionNoSubject(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Japanese_Bridge_Hoi_An.jpg",
+                         "https://commons.example/right.jpg",
+                         "Japanese Bridge, Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                return {"ok": True, "result": {"analysis": {
+                    "match_score": 98, "verdict": "MATCH", "observed_subjects": [],
+                    "location_cues": ["Hoi An"], "contradictions": [],
+                    "explanation": "No observed subject was returned."
+                }}}
+        r = VerifiedImageResolver(VisionNoSubject()).resolve("Chùa Cầu Hội An")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["reason"], "pixel_evidence_rejected")
+
     def test_pixel_verification_can_fall_back_to_next_candidate(self):
         class FirstVisualMismatch(FakeAdapter):
             live_image_vision = True
