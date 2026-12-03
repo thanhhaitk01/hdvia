@@ -82,6 +82,8 @@ jobs:
       - name: Run Journey external data contract QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
+          HDVIA_ENABLE_LIVE_ROUTING: "true"
+          HDVIA_LIVE_ROUTING: "true"
         run: node qa/journey-external-contract.mjs
 
       - name: Run Journey intelligence wiring contract QA
