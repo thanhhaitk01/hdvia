@@ -53,3 +53,37 @@ def test_reordered_multi_day_route_preserves_day_structure():
     r=e.analyze("Tuyến đổi thứ tự","Ngày 1: Huế\nNgày 2: Hội An\nNgày 3: Đà Nẵng")
     assert [d["places"][0]["name"] for d in r["days"]]==["Huế","Hội An","Đà Nẵng"]
     assert [d["day"] for d in r["days"]]==[1,2,3]
+
+
+def test_calendar_date_mapping_exposes_evidence_for_day_1_to_day_7():
+    def weather_slots(_p):
+        return [
+            {"date":f"2026-12-{i:02d}","condition":"Ngày "+str(i-1),"code":0,"tmin":20,"tmax":25,"rain":5,"wind":10}
+            for i in range(3,10)
+        ]
+    e=JourneyIntelligenceEngine(weather_provider=weather_slots)
+    r=e.analyze("Tour 7 ngày","Ngày 1: Đà Nẵng
+Ngày 2: Hội An
+Ngày 3: Huế
+Ngày 4: Huế
+Ngày 5: Huế
+Ngày 6: Huế
+Ngày 7: Huế",start_date="2026-12-03")
+    assert [x["forecast_dates"] for x in r["weather_impact"]] == [
+        ["2026-12-03"],["2026-12-04"],["2026-12-05"],["2026-12-06"],
+        ["2026-12-07"],["2026-12-08"],["2026-12-09"]
+    ]
+    assert all(x["forecast_basis"]=="calendar_date" for x in r["weather_impact"])
+
+
+def test_calendar_date_mapping_marks_missing_day_unknown_instead_of_low():
+    def weather_slots(_p):
+        return [
+            {"date":"2026-12-03","condition":"Trời quang","code":0,"tmin":20,"tmax":25,"rain":5,"wind":10}
+        ]
+    e=JourneyIntelligenceEngine(weather_provider=weather_slots)
+    r=e.analyze("Tour 3 ngày","Ngày 1: Đà Nẵng
+Ngày 2: Hội An
+Ngày 3: Huế",start_date="2026-12-03")
+    assert [x["level"] for x in r["weather_impact"]] == ["LOW","UNKNOWN","UNKNOWN"]
+    assert r["weather_impact"][1]["forecast_dates"] == []
