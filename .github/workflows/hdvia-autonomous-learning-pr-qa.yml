@@ -1,6 +1,8 @@
 name: HDVIA Autonomous Learning PR QA
 
 "on":
+  push:
+    branches: ["qa/image-truth-fallback-loop"]
   pull_request:
     branches: ["main"]
     paths:
