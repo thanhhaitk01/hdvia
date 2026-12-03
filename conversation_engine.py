@@ -270,8 +270,6 @@ class ConversationIntelligenceEngine:
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
             ("GEOGRAPHY", ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
-            ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
-            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("ADMIN", ("hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "thuộc tỉnh", "thuộc thành phố")),
             ("RELIGION", ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ")),
             ("NATURE", ("thiên nhiên", "hệ sinh thái", "địa chất", "cảnh quan", "rừng", "hang động", "sông", "núi")),
@@ -527,6 +525,16 @@ class ConversationIntelligenceEngine:
         if primary == "GENERAL_QA" and concept_key in concept_answers:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
+
+        # Current events are time-sensitive. Do not answer them from undated
+        # destination summaries or old catalogue text.
+        if primary == "CURRENT_EVENTS" and not journey:
+            place_label = places[0].get("name") if places else "địa phương này"
+            lines.append(f"Hiện chưa có thông tin sự kiện mới nhất được xác minh cho {place_label}.")
+            lines.append("Để tránh cung cấp lịch đã cũ hoặc sai, cần đối chiếu thông báo mới nhất từ ban tổ chức, cơ quan quản lý điểm đến hoặc cổng thông tin địa phương.")
+            lines.append("Chưa nên chốt giờ diễn ra, địa điểm tổ chức hoặc ảnh hưởng giao thông khi chưa có thông báo còn hiệu lực.")
+            confidence="LOW"; data_status="UNKNOWN"
+            sources.append("HDVIA Current Events Verification Guard")
 
         # Route questions without a Journey context can still be useful when two
         # curated places have coordinates. This is deliberately labelled ESTIMATE
