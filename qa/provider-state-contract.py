@@ -19,7 +19,8 @@ from journey_intelligence_2_4 import JourneyIntelligence24
 
 def main():
     adapter = OpenAPIAdapter()
-    adapter.cache_ttl = 1
+    # Weather uses the provider-specific TTL, not the adapter-wide fallback TTL.
+    adapter.cache_ttls["weather"] = 1
 
     calls = {"count": 0}
 
