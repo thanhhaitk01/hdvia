@@ -837,6 +837,13 @@ class JourneyIntelligenceEngine:
         if any((x.get("estimated_drive_minutes") or 0)>240 for x in route):
             rec.append("Có ngày có thời gian di chuyển ước tính trên 4 giờ; nên rà lại nhịp tour và điểm nghỉ.")
         calendar_weather=self._calendarized_weather(weather,start_date,days)
+        weather_by_day = {}
+        for day in days:
+            day_key = str(day["day"])
+            weather_by_day[day_key] = {}
+            for place in day.get("places", []):
+                item = (calendar_weather or {}).get(place["name"], {}).get(day["day"])
+                weather_by_day[day_key][place["name"]] = [item] if isinstance(item, dict) else []
         briefing=[]; plan_b=[]; weather_impact=[]
         for d in days:
             day_places=d["places"]
@@ -892,7 +899,17 @@ class JourneyIntelligenceEngine:
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
-        confidence="HIGH" if places and all(weather.get(p["name"]) for p in places) else ("MEDIUM" if places else "LOW")
+        def _has_verified_weather(place_name):
+            forecast = weather.get(place_name) or []
+            return any(
+                isinstance(item, dict)
+                and isinstance(item.get("code"), (int, float))
+                and item.get("code",-1) >= 0
+                and any(item.get(metric) is not None for metric in ("tmin", "tmax", "rain", "wind"))
+                for item in forecast
+            )
+        weather_quality=sum(1 for p in places if _has_verified_weather(p["name"]))
+        confidence="HIGH" if places and weather_quality == len(places) else ("MEDIUM" if weather_quality else "LOW")
         # 1.7.5 quality layer: expose deterministic checks that help an HDV
         # catch incomplete itineraries before leaving for a tour.
         quality_flags=[]
@@ -947,7 +964,7 @@ class JourneyIntelligenceEngine:
         tour_quality=self.build_tour_quality(result_preview)
         return {"engine":"HDVIA Journey Intelligence Engine","version":self.VERSION,
                 "title":title,"generated_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
-                "itinerary":raw,"days":route,"places":places,"weather":weather,
+                "itinerary":raw,"days":route,"places":places,"weather":weather,"weather_by_day":weather_by_day,"weather_quality":weather_quality,
                 "risk_map":risk_map,"risks":risks,"recommendations":rec,
                 "briefing":briefing,"plan_b":plan_b,"weather_impact":weather_impact,
                 "journey_memory":journey_memory,"confidence":confidence,"quality":quality,
