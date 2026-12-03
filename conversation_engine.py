@@ -104,17 +104,25 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     process_prefixes = (
         "hdvia đã nhận diện", "hdvia vừa tự bổ sung", "hdvia đã dùng dữ liệu",
         "hdvia đã tạo", "hdvia đã hiểu câu hỏi", "hdvia đã đăng ký",
-        "hdvia đã liên kết", "hdvia đã gọi",
+        "hdvia đã liên kết", "hdvia đã gọi", "hdvia có", "hdvia vừa",
+        "hdvia đã tìm thấy", "hdvia nhận diện",
+    )
+    internal_line_markers = (
+        "kho tri thức hiện tại", "kho dữ liệu", "coverage", "registry nguồn",
+        "registry tri thức", "chế độ kiểm chứng", "tri thức đã xác minh",
+        "nguồn dữ liệu đủ tin cậy", "nguồn chính thức đủ dữ liệu",
+        "được định tuyến", "đã được định tuyến", "data live", "live trong ngữ cảnh",
+        "nguồn thời tiết", "domain boundary", "knowledge boundary",
+        "source registry", "coverage registry", "smart knowledge acquisition",
+        "ai connect", "candidate",
     )
     for raw in lines:
         line = str(raw or "").strip()
         low = _norm(line)
         if not line:
             continue
-        if any(fragment in low for fragment in hidden_fragments):
-            # Preserve useful content only when the line is an actual result.
-            if low.startswith(("kho tri thức", "trạng thái nguồn", "theo nguồn", "theo tri thức")):
-                continue
+        if any(fragment in low for fragment in hidden_fragments) or any(marker in low for marker in internal_line_markers):
+            continue
         if any(low.startswith(prefix) for prefix in process_prefixes):
             line = re.sub(
                 r"^HDVIA\s+(đã\s+nhận\s+diện|đã\s+dùng\s+dữ\s+liệu|đã\s+tạo|đã\s+hiểu\s+câu\s+hỏi)\s*",
