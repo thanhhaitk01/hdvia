@@ -9,6 +9,7 @@ operational topics can be routed without crashing or producing an empty intent.
 from __future__ import annotations
 
 import time
+import os
 
 from conversation_engine import ConversationIntelligenceEngine
 from question_brain import QuestionBrain
@@ -99,7 +100,7 @@ def build_questions(n=100_000_000):
 def test_100m_tourism_questions_route_without_empty_intent():
     engine = ConversationIntelligenceEngine()
     questions = build_questions()
-    total = 100_000_000
+    total = int(os.getenv("HDVIA_STRESS_QUESTIONS", "100000000"))
 
     started = time.perf_counter()
     empty = 0
