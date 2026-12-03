@@ -69,7 +69,12 @@ class LanguageInteractionEngine:
         if not raw.strip() or max(scores.values(), default=0) == 0:
             language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else "vi"
         intent_scores = {k: _score(q, v) for k, v in INTENT_PATTERNS.items()}
-        intent = max(intent_scores, key=intent_scores.get) if max(intent_scores.values(), default=0) else "GENERAL"
+        # A greeting is often only an opener; route by the substantive request when present.
+        substantive = {k: v for k, v in intent_scores.items() if k not in {"GREETING", "THANKS"}}
+        if max(substantive.values(), default=0):
+            intent = max(substantive, key=substantive.get)
+        else:
+            intent = max(intent_scores, key=intent_scores.get) if max(intent_scores.values(), default=0) else "GENERAL"
         audience_scores = {k: _score(q, v) for k, v in AUDIENCE_HINTS.items()}
         inferred_audience = max(audience_scores, key=audience_scores.get) if max(audience_scores.values(), default=0) else (audience or "GENERAL")
         register = "FORMAL" if any(x in q for x in ("kính", "thưa", "please", "could you", "xin vui lòng")) else "FRIENDLY" if any(x in q for x in ("anh", "em", "bạn", "hi", "hello", "chào")) else "NEUTRAL"
