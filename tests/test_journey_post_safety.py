@@ -40,3 +40,15 @@ def test_journey_keeps_cns_as_mandatory_query_routing_layer():
     block=src[start:end]
     assert 'hdvia21_orchestrator.plan_user_query' in block
     assert 'result["central_nervous_system"] = cns' in block
+
+
+def test_journey_confidence_requires_real_weather_evidence():
+    src=(ROOT/'journey_engine'/'engine.py').read_text(encoding='utf-8')
+    assert 'weather_quality=sum(1 for p in places if _has_verified_weather(p["name"]))' in src
+    assert 'all(weather.get(p["name"]) for p in places)' not in src
+
+
+def test_journey_weather_fallback_is_not_treated_as_verified_forecast():
+    src=(ROOT/'journey_engine'/'engine.py').read_text(encoding='utf-8')
+    assert 'item.get("code",-1) >= 0' in src
+    assert '"Chưa có dữ liệu"' in src
