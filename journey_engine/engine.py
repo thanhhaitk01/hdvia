@@ -819,7 +819,9 @@ class JourneyIntelligenceEngine:
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
-            route.append({"day":d["day"],"text":d["text"],
+            journey_start = self._parse_start_date(start_date)
+            journey_day_date = journey_start + timedelta(days=d["day"]-1) if journey_start else None
+            route.append({"day":d["day"],"date":str(journey_day_date) if journey_day_date else None,"text":d["text"],
                           "places":[p["name"] for p in d["places"]],
                           "distance_km":live_distance_km,
                           "routing_source":"osrm-live" if live_route else "hdvia-haversine-estimate",
