@@ -23,7 +23,7 @@ def test_compact_multi_place_journey_preserves_all_days_and_calendar_weather():
     )
 
     assert [d["day"] for d in result["days"]] == [1, 2, 3]
-    assert [[p["name"] for p in d["places"]] for d in result["days"]] == [
+    assert [d["places"] for d in result["days"]] == [
         ["Đà Nẵng"], ["Hội An"], ["Huế"]
     ]
     assert [d["date"] for d in result["days"]] == [
@@ -61,4 +61,4 @@ def test_compact_brief_does_not_collapse_all_destinations_into_first_day():
         "Đà Nẵng – Hội An – Huế 3 ngày",
         "Đà Nẵng – Hội An – Huế 3 ngày",
     )
-    assert [d["places"][0]["name"] for d in result["days"]] == ["Đà Nẵng", "Hội An", "Huế"]
+    assert [d["places"][0] for d in result["days"]] == ["Đà Nẵng", "Hội An", "Huế"]
