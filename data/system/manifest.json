@@ -1,20 +1,20 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-03T04:59:27Z",
+  "updated_at": "2026-12-03T19:53:15Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 794893,
+      "bytes": 836619,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 152433,
-      "record_count": 101
+      "bytes": 158291,
+      "record_count": 106
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 20381,
+      "bytes": 21123,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -24,7 +24,7 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 799,
+      "bytes": 1282,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
@@ -39,7 +39,7 @@
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 154,
+      "bytes": 153,
       "record_count": 0
     },
     "data/destination_media.json": {
@@ -99,18 +99,18 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 352149,
+      "bytes": 363615,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 371712,
+      "bytes": 398280,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
       "exists": true,
-      "bytes": 57737,
-      "record_count": 142
+      "bytes": 59509,
+      "record_count": 146
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
@@ -119,8 +119,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 8962,
-      "record_count": 9
+      "bytes": 10288,
+      "record_count": 10
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -144,7 +144,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 7347,
+      "bytes": 7444,
       "record_count": 2
     }
   }

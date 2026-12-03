@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-02T21:55:06Z",
+  "updated_at": "2026-12-03T19:52:56Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -192,67 +192,71 @@
   },
   "last_run": {
     "requested": 12,
-    "ok": 1,
-    "errors": 11,
-    "cursor": 8,
-    "next_cursor": 20,
+    "ok": 0,
+    "errors": 12,
+    "cursor": 20,
+    "next_cursor": 32,
     "targets": [
-      "Hội An",
-      "Nha Trang",
-      "Đà Lạt",
-      "TP. Hồ Chí Minh",
-      "Cần Thơ",
-      "Phú Quốc",
-      "Mỹ Sơn",
-      "Bản Giốc",
-      "Pác Bó",
-      "Đồng Văn",
-      "Chợ nổi Cái Răng",
-      "Tháp Bà Ponagar"
+      "Cố đô Hoa Lư",
+      "Cát Bà",
+      "Cao Bằng",
+      "Tuyên Quang",
+      "Điện Biên",
+      "Lai Châu",
+      "Sơn La",
+      "Lào Cai",
+      "Thái Nguyên",
+      "Lạng Sơn",
+      "Quảng Ninh",
+      "Bắc Ninh"
     ],
     "error_details": [
       {
-        "target": "Hội An",
+        "target": "Cố đô Hoa Lư",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Nha Trang",
+        "target": "Cát Bà",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Đà Lạt",
+        "target": "Cao Bằng",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "TP. Hồ Chí Minh",
+        "target": "Tuyên Quang",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Cần Thơ",
+        "target": "Điện Biên",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Phú Quốc",
+        "target": "Lai Châu",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Mỹ Sơn",
+        "target": "Sơn La",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Bản Giốc",
+        "target": "Lào Cai",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Pác Bó",
+        "target": "Thái Nguyên",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Đồng Văn",
+        "target": "Lạng Sơn",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Chợ nổi Cái Răng",
+        "target": "Quảng Ninh",
+        "error": "AttributeError: 'list' object has no attribute 'get'"
+      },
+      {
+        "target": "Bắc Ninh",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       }
     ],

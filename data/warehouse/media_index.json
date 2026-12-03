@@ -57,7 +57,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:17Z",
+      "retrieved_at": "2026-12-03T19:52:11Z",
       "status": "VERIFIED"
     },
     {
@@ -86,7 +86,7 @@
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:18Z",
+      "retrieved_at": "2026-12-03T19:52:12Z",
       "status": "VERIFIED"
     },
     {
@@ -115,7 +115,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:20Z",
+      "retrieved_at": "2026-12-03T19:52:13Z",
       "status": "VERIFIED"
     },
     {
@@ -144,7 +144,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:21Z",
+      "retrieved_at": "2026-12-03T19:52:14Z",
       "status": "VERIFIED"
     },
     {
@@ -173,7 +173,7 @@
         "title": "Huế"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:35Z",
+      "retrieved_at": "2026-12-03T19:52:15Z",
       "status": "VERIFIED"
     },
     {
@@ -202,7 +202,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:37Z",
+      "retrieved_at": "2026-12-03T19:52:28Z",
       "status": "VERIFIED"
     },
     {
@@ -231,7 +231,7 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:38Z",
+      "retrieved_at": "2026-12-03T19:52:29Z",
       "status": "VERIFIED"
     },
     {
@@ -260,10 +260,40 @@
         "title": "1 thoáng Hà Nội"
       },
       "verified": true,
-      "retrieved_at": "2026-12-02T21:54:36Z",
+      "retrieved_at": "2026-12-03T19:52:16Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-1499c048fa67e432dac2",
+      "entity_id": "Q1091054",
+      "entity_name": "Chùa Cầu Hội An",
+      "media_type": "image",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "source": "wikidata_p18",
+      "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+      "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
+      "description": "",
+      "license": "CC BY 4.0",
+      "artist": "",
+      "score": 100.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "wikidata_p18",
+          "source_trust_wikidata_p18",
+          "license_metadata_present"
+        ],
+        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-03T19:52:10Z",
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-12-02T21:54:38Z",
+  "updated_at": "2026-12-03T19:52:29Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }
