@@ -63,3 +63,32 @@ def test_media_index_accepts_only_pixel_verified_records(tmp_path, monkeypatch):
     result = qa.audit_media_index(path)
     assert result["passed"] is True
     assert result["failed_records"] == 0
+
+def test_auto_seed_does_not_allow_active_media_without_pixel_evidence(tmp_path, monkeypatch):
+    monkeypatch.setattr(qa, "ROOT", tmp_path)
+    path = tmp_path / "data" / "warehouse" / "auto_seed.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"legacy": {"media": [{
+        "media_id": "media:legacy", "status": "ACTIVE", "verified": True,
+        "confidence": "HIGH",
+    }]}}), encoding="utf-8")
+    result = qa.audit_auto_seed_media(path)
+    assert result["passed"] is False
+    assert result["failed_records"] == 1
+
+
+def test_auto_seed_accepts_active_media_with_pixel_evidence(tmp_path, monkeypatch):
+    monkeypatch.setattr(qa, "ROOT", tmp_path)
+    path = tmp_path / "data" / "warehouse" / "auto_seed.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"legacy": {"media": [{
+        "media_id": "media:pixel", "status": "ACTIVE", "verified": True,
+        "image_status": "PIXEL_VERIFIED",
+        "visual_verification": {
+            "status": "VERIFIED", "score": 95, "verdict": "MATCH",
+            "observed_subjects": ["Japanese Bridge"], "contradictions": [],
+        },
+    }]}}), encoding="utf-8")
+    result = qa.audit_auto_seed_media(path)
+    assert result["passed"] is True
+    assert result["failed_records"] == 0
