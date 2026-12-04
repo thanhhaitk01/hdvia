@@ -41,6 +41,7 @@ for _name, _province, _region in (
     ("Bản Giốc", "Tỉnh Cao Bằng", "Đông Bắc"),
     ("Nhà hát Lớn Hà Nội", "Thành phố Hà Nội", "Miền Bắc"),
     ("Cầu ngói Thanh Toàn", "Thành phố Huế", "Miền Trung"),
+    ("Núi Langbiang", "Tỉnh Lâm Đồng", "Tây Nguyên"),
 ):
     _key = _norm(_name)
     _item = dict(RECOGNIZED_PLACES.get(_key, {}))
@@ -68,6 +69,11 @@ _LANDMARK_ALIASES = {
     "nha hat lon ha noi": "Nhà hát Lớn Hà Nội",
     "cầu ngói thanh toàn": "Cầu ngói Thanh Toàn",
     "cau ngoi thanh toan": "Cầu ngói Thanh Toàn",
+    "langbiang": "Núi Langbiang",
+    "lang biang": "Núi Langbiang",
+    "đỉnh langbiang": "Núi Langbiang",
+    "đỉnh lang biang": "Núi Langbiang",
+    "núi lang biang": "Núi Langbiang",
 }
 for _alias, _canonical in _LANDMARK_ALIASES.items():
     _a = _norm(_alias); _c = _norm(_canonical)
