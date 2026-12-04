@@ -5,7 +5,9 @@ not made here; provider connectivity is covered by the existing smoke test.
 """
 from __future__ import annotations
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -20,6 +22,14 @@ def fail(msg: str) -> None:
 def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
+
+    # Keep install/build metadata aligned with the runtime release identifier.
+    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    if package.get("version") != EXPECTED:
+        fail(f"package.json version={package.get('version')!r}, expected {EXPECTED!r}")
+    if project.get("project", {}).get("version") != EXPECTED:
+        fail(f"pyproject.toml version={project.get('project', {}).get('version')!r}, expected {EXPECTED!r}")
 
     runtime_files = [
         ROOT / "VERSION",
@@ -64,6 +74,7 @@ def main() -> None:
 
     print(f"RELEASE_QA_PASS: {EXPECTED}")
     print("runtime_version_sync=PASS")
+    print("package_metadata_sync=PASS")
     print("forbidden_artifacts=PASS")
     print("bundled_secret_scan=PASS")
 
