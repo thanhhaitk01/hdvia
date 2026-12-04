@@ -34,7 +34,7 @@ INTERNAL_TERMS = (
 )
 
 REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng", "đồng bằng", "miền", "phía", "nằm", "thuộc", "tỉnh", "thành phố", "khu vực"),
     "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản"),
     "FOOD": ("ẩm thực", "món", "đặc sản"),
