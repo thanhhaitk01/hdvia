@@ -6,12 +6,14 @@ def test_destinations_template_renders_representative_image_url():
     html=(ROOT / "templates" / "destinations.html").read_text(encoding="utf-8")
     assert "destination-representative-image" in html
     assert "d.get('image_url')" in html
+    assert "d.get('image_status') == 'PIXEL_VERIFIED'" in html
     assert 'alt="Ảnh đại diện {{d.name}}"' in html
 
 def test_destination_detail_template_renders_representative_image_url():
     html=(ROOT / "templates" / "destination_detail.html").read_text(encoding="utf-8")
     assert "destination-detail-image" in html
     assert "destination.get('image_url')" in html
+    assert "destination.get('image_status') == 'PIXEL_VERIFIED'" in html
     assert 'alt="Ảnh đại diện {{destination.name}}"' in html
 
 def test_rendering_is_backed_by_destination_context_metadata():
