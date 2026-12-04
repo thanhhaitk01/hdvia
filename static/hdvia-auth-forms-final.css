@@ -1,0 +1,76 @@
+/* HDVIA AUTH FORMS — focused layout and accessibility corrections */
+body.auth-body .auth{width:min(100% - 32px,780px);max-width:780px;margin:34px auto 52px}
+body.auth-body .auth>.card{
+  width:100%;margin:0!important;padding:clamp(22px,4vw,38px)!important;
+  text-align:left!important;background:rgba(248,253,255,.94)!important;
+  color:#12364c!important;border:1px solid rgba(27,173,211,.58)!important;
+  box-shadow:0 18px 55px rgba(0,28,55,.24)!important;
+}
+body.auth-body .auth>.card h1{color:#073b5c!important;font-size:clamp(25px,3vw,34px);line-height:1.2;margin:12px 0}
+body.auth-body .auth>.card>p{color:#35596d!important;line-height:1.6}
+body.auth-body .auth form{text-align:left!important}
+body.auth-body .auth .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+body.auth-body .auth .form-grid>div{min-width:0}
+body.auth-body .auth .form-grid label{display:block;color:#123f59!important;font-size:13px;font-weight:800;margin:0 0 6px}
+body.auth-body .auth .form-grid input,
+body.auth-body .auth .form-grid select{
+  display:block;width:100%;min-width:0;min-height:48px;padding:11px 13px;
+  border:1px solid #9bbdcd!important;border-radius:11px;
+  background:#fff!important;color:#17384b!important;font-size:14px;
+}
+body.auth-body .auth .form-grid input::placeholder{color:#6a8492!important;opacity:1}
+body.auth-body .auth button[type="submit"]{
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;
+  margin:18px 0 0;padding:11px 22px;border-radius:12px;
+  background:linear-gradient(100deg,#087fca,#12c7e8)!important;
+  color:#fff!important;font-weight:850;border:0;box-shadow:0 6px 18px rgba(0,135,190,.22)
+}
+body.auth-body .register-policy{
+  display:flex!important;align-items:flex-start!important;gap:11px!important;
+  width:100%;margin:14px 0 4px!important;padding:13px 15px;
+  border:1px solid #b7d3df;border-radius:12px;background:#f2f9fc;
+  color:#234b60!important;font-size:13px!important;line-height:1.55!important;
+  cursor:pointer;
+}
+body.auth-body .register-policy input[type="checkbox"]{
+  appearance:auto!important;-webkit-appearance:checkbox!important;
+  display:block!important;flex:0 0 18px!important;width:18px!important;
+  min-width:18px!important;height:18px!important;margin:2px 0 0!important;
+  padding:0!important;accent-color:#078fc7;cursor:pointer;
+}
+body.auth-body .register-policy span{display:block;flex:1;min-width:0;color:#234b60!important}
+body.auth-body .register-policy a{color:#006da8!important;text-decoration:underline;font-weight:800}
+body.auth-body .auth .card>div:has(>#register-google){display:flex;gap:10px;flex-wrap:wrap;margin-top:16px!important}
+body.auth-body #register-google,body.auth-body #register-facebook{
+  min-height:46px;padding:10px 16px;border-radius:12px;
+  background:#fff!important;color:#17445c!important;border:1px solid #9bbdcd!important;
+}
+body.auth-body #register-google:hover,body.auth-body #register-facebook:hover{background:#eaf8fc!important}
+body.auth-body .auth .card>p:last-child{color:#557386!important;font-size:12px!important}
+body.auth-body .login-form-panel .login-form label{color:#eaf8fc!important}
+body.auth-body .login-options{gap:14px;flex-wrap:wrap}
+body.auth-body .login-options .remember{
+  display:inline-flex!important;align-items:center!important;gap:8px!important;
+  width:auto!important;white-space:nowrap;color:#eaf8fc!important;
+}
+body.auth-body .login-options .remember input,
+body.auth-body .policy-consent input[type="checkbox"]{
+  appearance:auto!important;-webkit-appearance:checkbox!important;
+  width:18px!important;min-width:18px!important;height:18px!important;
+  flex:0 0 18px!important;margin:0!important;padding:0!important;
+}
+body.auth-body .policy-consent label{
+  display:flex!important;align-items:flex-start!important;gap:10px!important;
+  color:#eaf8fc!important;line-height:1.5!important;font-size:13px!important;
+}
+body.auth-body .policy-consent label span{flex:1;min-width:0}
+body.auth-body .policy-consent a{color:#45e5f6!important;text-decoration:underline}
+@media(max-width:600px){
+  body.auth-body .auth{width:calc(100% - 20px);margin:20px auto 32px}
+  body.auth-body .auth>.card{padding:20px 16px!important;border-radius:18px}
+  body.auth-body .auth .form-grid{grid-template-columns:1fr;gap:12px}
+  body.auth-body .auth button[type="submit"]{width:100%}
+  body.auth-body .auth .card>div:has(>#register-google){display:grid;grid-template-columns:1fr}
+  body.auth-body #register-google,body.auth-body #register-facebook{width:100%;justify-content:center}
+  body.auth-body .login-options{align-items:flex-start}
+}
