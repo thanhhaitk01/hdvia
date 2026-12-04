@@ -181,10 +181,26 @@ def search_knowledge(query, limit=5, intent=None):
 
 
 def answer_from_knowledge(query, limit=3):
+    """Build reader-facing prose only from curated/verified knowledge.
+
+    Editorial references remain attached to the returned evidence for internal
+    review, but their titles, publisher names and raw excerpts are never rendered.
+    """
     hits = search_knowledge(query, limit=limit)
     if not hits:
         return None, []
-    lines = ["HDVIA tham chiếu các mục trong Kho tri thức đã được kiểm duyệt:"]
-    for item in hits:
-        lines.append(f"• {item['title']}: {item['summary']}")
-    return "\n".join(lines), hits
+    approved = [
+        item for item in hits
+        if str(item.get("status", "VERIFIED")).upper() not in ("REFERENCE", "DISCOVERY_SOURCE", "CANDIDATE")
+        and item.get("source_type") != "editorial_reference"
+    ]
+    if not approved:
+        return "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này.", hits
+    lines = []
+    for item in approved:
+        catalog = item.get("catalog") or {}
+        title = str(catalog.get("name") or item.get("destination") or "").strip()
+        detail = str(item.get("summary") or item.get("content") or "").strip()
+        if detail:
+            lines.append(f"{title}: {detail}" if title else detail)
+    return ("\n".join(lines) if lines else "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này."), hits
