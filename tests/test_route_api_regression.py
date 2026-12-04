@@ -115,3 +115,43 @@ def test_route_api_does_not_treat_one_unresolved_place_as_zero_distance(monkeypa
     assert payload["total_km"] is None
     assert payload["routing_confidence"] == "UNRESOLVED"
     assert payload["route_status"] == "MISSING_COORDINATES"
+
+
+def test_route_api_rejects_out_of_range_single_stop_coordinates(monkeypatch):
+    import app as app_module
+
+    class InvalidCoordinateEngine:
+        def detect_places(self, name):
+            return [{"name": name, "lat": 200, "lon": 108}]
+
+    monkeypatch.setattr(app_module, "engine", InvalidCoordinateEngine())
+    client = app_module.app.test_client()
+    response = client.get("/api/v1/route?places=Invalid%20Point")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["total_km"] is None
+    assert payload["routing_confidence"] == "UNRESOLVED"
+    assert payload["route_status"] == "MISSING_COORDINATES"
+
+
+def test_route_api_passes_osrm_coordinates_in_lon_lat_order(monkeypatch):
+    import app as app_module
+
+    monkeypatch.setattr(app_module, "engine", _fake_engine())
+    seen = {}
+
+    def fake_route(coords):
+        seen["coords"] = coords
+        return {
+            "ok": True,
+            "provider": "osrm",
+            "data": {"routes": [{"distance": 1000.0, "duration": 60.0}]},
+        }
+
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "route", fake_route)
+    client = app_module.app.test_client()
+    response = client.get("/api/v1/route?places=Ha%20Noi,Ninh%20Binh")
+
+    assert response.status_code == 200
+    assert seen["coords"] == "105.8542,21.0285;105.9745,20.2506"
