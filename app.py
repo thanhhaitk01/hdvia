@@ -1300,7 +1300,9 @@ def _live_research_image_is_publishable(image, verification):
     source_url = str(image.get("source_url") or "").strip()
     provenance = image.get("provenance") if isinstance(image.get("provenance"), dict) else {}
     license_value = provenance.get("license") or image.get("license") or ""
-    visual = verification.get("visual_verification") or {}
+    visual = verification.get("visual_verification")
+    if not isinstance(visual, dict):
+        return False
     observed = visual.get("observed_subjects")
     try:
         score = float(visual.get("score", 0) or 0)
