@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-04T10:03:38Z",
+  "updated_at": "2026-12-04T14:47:15Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -114,12 +114,12 @@
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
-      "bytes": 9739,
+      "bytes": 9747,
       "record_count": 10
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 13408,
+      "bytes": 13409,
       "record_count": 13
     },
     "data/warehouse/schema.json": {
