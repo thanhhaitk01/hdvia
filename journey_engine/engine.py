@@ -231,6 +231,19 @@ class JourneyIntelligenceEngine:
                 p = self.geocoder(part)
                 if p:
                     found.append(p)
+        # Re-establish source-text order after combining cache, coverage-catalog
+        # and live-geocoder results. Catalog hits are appended in registry order,
+        # so without this pass a later cached city can jump ahead of the first
+        # newly geocoded stop in a mixed itinerary.
+        def _mention_position(place):
+            name=str(place.get("name") or "")
+            candidates=[name, name.replace(" Hills","")]
+            for alias, canonical in self.PLACE_ALIASES.items():
+                if canonical == name:
+                    candidates.append(alias)
+            positions=[low.find(x.lower()) for x in candidates if x and low.find(x.lower()) >= 0]
+            return min(positions) if positions else len(low)
+        found.sort(key=_mention_position)
         # Final entity collapse is deliberately done before Weather/Routing so
         # aliases cannot trigger duplicate API calls or duplicate visible cards.
         return deduplicate_places(found)
