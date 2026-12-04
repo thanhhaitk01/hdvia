@@ -13,6 +13,13 @@ def test_four_workstreams_core_graph_is_integrity_checked():
     assert report["counts"]["knowledge"]>=10
     assert report["counts"]["experiences"]>=10
     assert report["counts"]["market"]>=10
+    # Expanded nodes distinguish curated references from genuinely missing field data.
+    graph=seed()
+    assert any(x.get("status")=="REFERENCE" and x.get("source")=="HDVIA Destination Catalog" for x in graph["knowledge"])
+    for kind in ("experiences","market"):
+        gaps=[x for x in graph[kind] if x.get("source")=="HDVIA Coverage Gap Registry"]
+        assert len(gaps)>=10
+        assert all(x.get("status")=="CANDIDATE" and x.get("confidence")=="UNASSESSED" for x in gaps)
 
 
 def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
