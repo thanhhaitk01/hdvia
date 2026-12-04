@@ -86,9 +86,10 @@ name: HDVIA Autonomous Learning PR QA
   workflow_dispatch:
 
 concurrency:
-  # Keep one current QA run per branch so outdated checks do not pile up.
+  # Let the active run finish; keep only the newest pending run for this branch.
+  # This avoids cancelling every test run while autonomous commits are arriving.
   group: hdvia-pr-qa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
