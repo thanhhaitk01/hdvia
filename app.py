@@ -1275,6 +1275,7 @@ def _destination_with_verified_media(destination):
     media=_trusted_representative_media(item)
     item["image_url"]=media.get("image_url") if media.get("status") == "PIXEL_VERIFIED" else None
     item["image_source_url"]=media.get("source_url","") if item["image_url"] else ""
+    item["image_source"]=media.get("source_label") or media.get("source","") if item["image_url"] else ""
     item["image_license"]=media.get("license","") if item["image_url"] else ""
     item["image_artist"]=media.get("artist","") if item["image_url"] else ""
     item["image_status"]=media.get("status","IMAGE_TRUTH_REJECTED" if media else "NO_VERIFIED_IMAGE")
@@ -1302,7 +1303,7 @@ def _destination_context_for_places(places):
             card={"slug":d["slug"],"name":d["name"],"region":d["region"],"type":d["type"],"overview":d["overview"],
                   "highlights":d.get("highlights",[]),"culture":d.get("culture",""),"history":d.get("history",""),"food":d.get("food",""),
                   "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media.get("image_url"),
-                  "image_source_url":media.get("source_url"),"image_license":media.get("license"),"image_artist":media.get("artist"),
+                  "image_source_url":media.get("source_url"),"image_source":media.get("source_label") or media.get("source",""),"image_license":media.get("license"),"image_artist":media.get("artist"),
                   "image_verification":media.get("visual_verification"),"image_status":media.get("status"),
                   "image_verification_required":media.get("verification_required",False),
                   "sovereignty_context":media.get("sovereignty_context",""),"knowledge_status":"CURATED"}
