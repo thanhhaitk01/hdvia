@@ -37,3 +37,11 @@ def test_shared_glass_tokens_precede_final_mobile_surface_reset():
     mobile_reset = html.index("filename='hdvia-one-surface-final.css'")
 
     assert glass < mobile_reset
+
+
+def test_base_template_declares_a_real_favicon_asset():
+    html = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+
+    assert 'rel="icon"' in html
+    assert "assets/hdvia-logo.png" in html
+    assert (ROOT / "static" / "assets" / "hdvia-logo.png").is_file()
