@@ -87,8 +87,13 @@ jobs:
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
 
-      - name: Refresh verified representative media
+      # Image Truth uses a paid multimodal provider when configured. Keep that
+      # refresh bounded to manual runs here; the daily Open Data Agent handles
+      # scheduled pixel verification with the dedicated GEMINI_API_KEY secret.
+      - name: Refresh verified representative media (manual dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python media_acquisition.py
 
