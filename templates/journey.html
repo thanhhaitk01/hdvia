@@ -78,11 +78,7 @@
       <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
-        <form method="post" class="ai-predicted-form">
-          <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-          <input type="hidden" name="query" value="{{suggestion}}">
-          <button type="submit" class="ai-predicted-question">{{suggestion}}</button>
-        </form>
+        <button type="button" class="ai-predicted-question" data-journey-query="{{suggestion|e}}">{{suggestion}}</button>
         {% endfor %}
       </div>
     </div>
@@ -94,7 +90,14 @@
       <label for="query">Anh cần HDVIA hỗ trợ điều gì cho hành trình?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của anh. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
       <p class="journey-unified-hint">Một khung trao đổi duy nhất · HDVIA tự nhận diện và kết hợp các nghiệp vụ cần thiết.</p>
-      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
+      <div class="journey-chat-suggestions" aria-label="Gợi ý câu hỏi">
+        <span class="journey-chat-suggestions-title">Gợi ý bắt đầu</span>
+        <button type="button" class="journey-suggestion-chip" data-journey-query="Lập lịch trình Đà Nẵng – Hội An – Huế trong 3 ngày, tối ưu thời gian di chuyển.">🗺 Lập lịch trình</button>
+        <button type="button" class="journey-suggestion-chip" data-journey-query="Giới thiệu điểm đến Bà Nà Hills và soạn bài thuyết minh hấp dẫn cho hướng dẫn viên.">📍 Tìm hiểu điểm đến</button>
+        <button type="button" class="journey-suggestion-chip" data-journey-query="Kiểm tra thời tiết 7 ngày tới tại Đà Nẵng, Hội An và Huế, nêu các cảnh báo cần lưu ý.">☁ Kiểm tra thời tiết</button>
+        <button type="button" class="journey-suggestion-chip" data-journey-query="Nếu ngày tham quan Huế có mưa lớn, hãy đề xuất phương án dự phòng phù hợp.">🛡 Phương án dự phòng</button>
+      </div>
+      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
     </form>
 
     {% if result and result.get('days') %}
@@ -295,8 +298,14 @@
 })();
 function setJourneyQuery(v){
   const q=document.getElementById('query');
+  if(!q)return;
   q.value=v;q.focus();q.dispatchEvent(new Event('input'));
 }
+document.addEventListener('click',function(event){
+  const chip=event.target.closest('[data-journey-query]');
+  if(!chip)return;
+  setJourneyQuery(chip.getAttribute('data-journey-query')||'');
+});
 (function(){
   const q=document.getElementById('query');
   if(!q)return;
