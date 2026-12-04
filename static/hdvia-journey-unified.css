@@ -799,3 +799,20 @@
 .hdvia-chat-result-note{margin-top:10px!important;color:#b9dce8;font-size:.86rem}
 .journey-chat-submit:disabled{opacity:.7;cursor:wait}
 @media(max-width:640px){.hdvia-chat-message{max-width:100%;padding:12px 13px}.hdvia-chat-log{gap:9px}}
+
+/* Unified chat result panels — desktop and mobile */
+.journey-page .hdvia-analysis-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 22px;min-width:0}
+.journey-page .hdvia-analysis-card{min-width:0;padding:18px 20px;border:1px solid rgba(37,217,245,.46);border-radius:20px;background:rgba(5,43,65,.90);box-shadow:0 10px 26px rgba(0,25,40,.12);color:#f4fcff}
+.journey-page .hdvia-analysis-card:first-child{grid-column:1/-1}
+.journey-page .hdvia-analysis-card h3{margin:0 0 6px;color:#f4fcff;font-size:18px}
+.journey-page .hdvia-analysis-subtitle{margin:0 0 12px;color:#b9dce6;font-size:13px;line-height:1.5}
+.journey-page .hdvia-day-grid,.journey-page .hdvia-weather-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.journey-page .hdvia-day-card,.journey-page .hdvia-metric-card,.journey-page .hdvia-weather-place,.journey-page .hdvia-risk-item,.journey-page .hdvia-plan-item,.journey-page .hdvia-destination-item{min-width:0;padding:12px;border:1px solid rgba(90,194,220,.25);border-radius:13px;background:rgba(8,79,103,.28)}
+.journey-page .hdvia-day-card p,.journey-page .hdvia-metric-card p,.journey-page .hdvia-risk-item p,.journey-page .hdvia-plan-item p,.journey-page .hdvia-destination-item p{margin:5px 0 0;color:#d7eaf0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.journey-page .hdvia-day-card small,.journey-page .hdvia-risk-item small{display:block;margin-top:6px;color:#a9d4df}
+.journey-page .hdvia-weather-place summary{cursor:pointer;font-weight:800;color:#f4fcff}
+.journey-page .hdvia-weather-days{display:grid;gap:7px;margin-top:10px}
+.journey-page .hdvia-weather-day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding-top:7px;border-top:1px solid rgba(90,194,220,.2);font-size:12px}
+.journey-page .hdvia-weather-day span{color:#d7eaf0;overflow-wrap:anywhere}
+@media(max-width:800px){.journey-page .hdvia-analysis-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}.journey-page .hdvia-analysis-card{padding:13px;border-radius:16px}.journey-page .hdvia-analysis-card:first-child{grid-column:1/-1}.journey-page .hdvia-analysis-card h3{font-size:15px}.journey-page .hdvia-day-grid,.journey-page .hdvia-weather-grid{grid-template-columns:1fr;gap:8px}}
+@media(max-width:420px){.journey-page .hdvia-analysis-results{grid-template-columns:1fr}.journey-page .hdvia-analysis-card:first-child{grid-column:auto}}

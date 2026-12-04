@@ -1,24 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
-<script>
-(function(){
-  const q = (document.getElementById('query')?.value || '').toLowerCase();
-  const has = (...words)=>words.some(w=>q.includes(w));
-  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
-  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
-  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
-  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
-  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
-    const title=(el.innerText||'').toLowerCase();
-    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
-  });
-  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
-  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
-  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
-})();
-</script>
-
-{% endblock %}
+{% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
   <section class="ai-assistant-shell">
@@ -100,6 +81,8 @@
       </div>
       <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
     </form>
+
+    <section id="hdvia-analysis-results" class="hdvia-analysis-results" aria-live="polite" hidden></section>
 
     {% if result and result.get('days') %}
     {% set weather_map = result.weather if result.weather is mapping else {} %}
@@ -281,6 +264,94 @@
     });
     log.appendChild(wrap);
   }
+  function renderAnalysis(result){
+    const root=document.getElementById('hdvia-analysis-results');
+    if(!root)return;
+    root.replaceChildren();
+    const add=(tag,parent,cls,value)=>{
+      const el=document.createElement(tag);if(cls)el.className=cls;
+      if(value!==undefined&&value!==null)el.textContent=String(value);
+      parent.appendChild(el);return el;
+    };
+    const section=(title,subtitle)=>{
+      const card=add('section',root,'hdvia-analysis-card',null);
+      add('h3',card,'',title);if(subtitle)add('p',card,'hdvia-analysis-subtitle',subtitle);return card;
+    };
+    const has=v=>v!==undefined&&v!==null&&v!=='';
+    let rendered=false;
+    if(Array.isArray(result.days)&&result.days.length){
+      const card=section('Lịch trình chi tiết',result.title||result.itinerary||'');
+      const grid=add('div',card,'hdvia-day-grid');
+      result.days.forEach((day,index)=>{
+        const item=add('article',grid,'hdvia-day-card');
+        add('strong',item,'','Ngày '+(day.day||index+1));
+        add('p',item,'',day.text||(Array.isArray(day.places)?day.places.join(' → '):''));
+        const meta=[has(day.distance_km)?day.distance_km+' km':null,has(day.estimated_drive_minutes)?day.estimated_drive_minutes+' phút di chuyển':null].filter(Boolean).join(' · ');
+        if(meta)add('small',item,'',meta);
+      });rendered=true;
+    }
+    const weather=result.weather&&typeof result.weather==='object'?result.weather:{};
+    const entries=Object.entries(weather).filter(([,v])=>Array.isArray(v)&&v.length);
+    if(entries.length){
+      const card=section('Thời tiết 7 ngày theo từng điểm','Chỉ hiển thị dữ liệu dự báo có trong kết quả.');
+      const grid=add('div',card,'hdvia-weather-grid');
+      entries.forEach(([place,days])=>{
+        const details=add('details',grid,'hdvia-weather-place');details.open=entries.length<=2;
+        add('summary',details,'',place);
+        const list=add('div',details,'hdvia-weather-days');
+        days.slice(0,7).forEach((w,i)=>{
+          const row=add('div',list,'hdvia-weather-day');
+          add('b',row,'','Ngày '+(w.day||i+1));
+          const vals=[w.condition,has(w.tmax)&&has(w.tmin)?w.tmin+'°–'+w.tmax+'°':null,has(w.rain)?'Mưa '+w.rain+'%':null,has(w.wind)?'Gió '+w.wind+' km/h':null].filter(has);
+          add('span',row,'',vals.join(' · ')||'Chưa có chỉ số chi tiết');
+        });
+      });rendered=true;
+    }
+    const live=result.live_data_fusion&&result.live_data_fusion.destinations;
+    if(live&&typeof live==='object'){
+      const rows=Object.entries(live).filter(([,d])=>d&&d.marine&&d.marine.summary);
+      if(rows.length){
+        const card=section('Gió và sóng','Chỉ số theo điểm khi nguồn dữ liệu có cung cấp.');
+        const grid=add('div',card,'hdvia-weather-grid');
+        rows.forEach(([name,d])=>{
+          const m=d.marine.summary||{},item=add('article',grid,'hdvia-metric-card');
+          add('strong',item,'',name);
+          const vals=[has(m.wind_speed)?'Gió '+m.wind_speed:null,has(m.wind_direction)?'Hướng '+m.wind_direction:null,has(m.wave_height)?'Sóng '+m.wave_height+' m':null,has(m.wave_period)?'Chu kỳ '+m.wave_period+' giây':null].filter(Boolean);
+          add('p',item,'',vals.join(' · ')||'Có dữ liệu biển nhưng thiếu chỉ số chi tiết.');
+        });rendered=true;
+      }
+    }
+    const risks=result.risk_map&&typeof result.risk_map==='object'?Object.entries(result.risk_map):[];
+    if(risks.length){
+      const card=section('Cảnh báo an toàn','Cảnh báo từ kết quả phân tích.');
+      risks.forEach(([place,risk])=>{
+        const item=add('article',card,'hdvia-risk-item');
+        add('strong',item,'','⚠ '+place+(risk.level?' · '+risk.level:''));
+        if(risk.reason)add('p',item,'',risk.reason);
+        if(risk.action)add('small',item,'','Khuyến nghị: '+risk.action);
+      });rendered=true;
+    }
+    if(Array.isArray(result.plan_b)&&result.plan_b.length){
+      const card=section('Phương án dự phòng – Plan B','');
+      result.plan_b.forEach(plan=>{
+        const item=add('article',card,'hdvia-plan-item');
+        add('strong',item,'',plan.day?'Ngày '+plan.day:'Phương án thay thế');
+        if(plan.action)add('p',item,'',plan.action);
+        if(plan.plan_c)add('p',item,'','Phương án bổ sung: '+plan.plan_c);
+      });rendered=true;
+    }
+    if(Array.isArray(result.destination_context)&&result.destination_context.length){
+      const card=section('Thông tin điểm đến','Văn hóa, lịch sử và trải nghiệm liên quan.');
+      result.destination_context.forEach(place=>{
+        const item=add('article',card,'hdvia-destination-item');
+        add('strong',item,'','📍 '+(place.name||'Điểm đến'));
+        [['overview',''],['highlights','Điểm nổi bật: '],['culture','Văn hóa: '],['history','Lịch sử: '],['food','Ẩm thực: ']].forEach(([key,label])=>{
+          if(has(place[key]))add('p',item,'',label+(Array.isArray(place[key])?place[key].join(' · '):place[key]));
+        });
+      });rendered=true;
+    }
+    if(rendered){root.hidden=false;root.scrollIntoView({block:'start',behavior:'smooth'});}
+  }
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(busy)return;
@@ -296,9 +367,10 @@
       if(!response.ok||!data.ok)throw new Error(data.error||'Không thể nhận phản hồi từ HDVIA.');
       pending.querySelector('p').textContent=data.answer||'HDVIA đã hoàn tất yêu cầu.';
       suggestions(data.predicted_questions);
-      if(data.result&&data.result.days&&data.result.days.length){
+      renderAnalysis(data.result||{});
+      if(data.result&&(data.result.days||data.result.weather||data.result.risk_map)){
         const note=document.createElement('p');note.className='hdvia-chat-result-note';
-        note.textContent='HDVIA đã tạo dữ liệu hành trình chi tiết. Kết quả đã được lưu trong lịch sử hành trình.';
+        note.textContent='Các phân tích phù hợp với yêu cầu đã được cập nhật bên dưới cuộc hội thoại.';
         pending.appendChild(note);
       }
     }catch(error){
