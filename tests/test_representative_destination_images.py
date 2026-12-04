@@ -17,15 +17,18 @@ def test_curated_representative_image_registry_is_complete():
 
 def test_destination_context_code_surfaces_curated_image_metadata():
     app = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert '"image_url":media_for_slug(d["slug"]).get("image_url")' in app
-    assert '"image_source_url":media_for_slug(d["slug"]).get("source_url")' in app
-    assert '"image_license":media_for_slug(d["slug"]).get("license")' in app
-    assert '"image_artist":media_for_slug(d["slug"]).get("artist")' in app
+    assert "media=_trusted_representative_media(d)" in app
+    assert '"image_url":media.get("image_url")' in app
+    assert '"image_source_url":media.get("source_url")' in app
+    assert '"image_license":media.get("license")' in app
+    assert '"image_artist":media.get("artist")' in app
+    assert '"image_status":media.get("status")' in app
+    assert '"image_verification_required":media.get("verification_required",False)' in app
 
 
 def test_journey_template_prefers_curated_image_then_live_fallback():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert "data-image-url" in html
-    assert "if(node.dataset.imageUrl)" in html
+    assert "if(!applyImage({image_url:node.dataset.imageUrl" in html
     assert "fetchLive()" in html
-    assert "node.dataset.liveFallbackTried" in html
+    assert "localFallback" in html
