@@ -22,9 +22,9 @@ INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
     "HISTORY": ("lịch sử", "lịch sử hình thành", "vua", "triều đại", "chiến tranh"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
-    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
+    "FOOD": ("ẩm thực", "món ăn", "món gì", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
     "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản"),
-    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
+    "ROUTE": ("lộ trình", "đi bao xa", "bao xa", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
     "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa"),
     "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "mưa bão", "đường xấu"),
@@ -178,7 +178,7 @@ class ConversationIntelligenceEngine:
                 scores[intent] = score
         boosts = {
             "ITINERARY": ("lập lịch trình", "lập hành trình", "phân tích hành trình", "phân tích lịch trình", "tối ưu hành trình", "kiểm tra hành trình"),
-            "ROUTE": ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
+            "ROUTE": ("đi bao xa", "bao xa", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
             "WEATHER": ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió thế nào", "dự báo"),
             "CURRENT_STATUS": ("hôm nay thế nào", "hôm nay ra sao", "hiện tại thế nào", "bây giờ thế nào", "tình hình hôm nay"),
             "PLAN_B": ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế"),
@@ -265,7 +265,7 @@ class ConversationIntelligenceEngine:
             ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
             ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "món gì", "ăn gì")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
@@ -865,6 +865,21 @@ class ConversationIntelligenceEngine:
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines)
+        # A cleanup rule may correctly suppress an internal-only acquisition
+        # trace. Never let that suppression turn a recognized tourism query into
+        # an empty answer; replace it with a concise, honest user-facing boundary.
+        if not lines:
+            if places:
+                place_names = " – ".join(str(p.get("name") or "") for p in places[:3] if p.get("name"))
+                lines = [
+                    f"HDVIA đã nhận diện địa điểm: {place_names}.",
+                    "Hiện chưa có đủ thông tin đã kiểm chứng cho đúng nội dung này; không nên suy đoán khi thiếu căn cứ.",
+                ]
+            else:
+                lines = [
+                    "Hiện chưa có đủ dữ liệu đã kiểm chứng để trả lời trực tiếp.",
+                    "Anh có thể nêu rõ tên địa điểm hoặc chủ đề cần tìm hiểu để HDVIA xác định đúng phạm vi.",
+                ]
 
         return {
             "ok": True,
