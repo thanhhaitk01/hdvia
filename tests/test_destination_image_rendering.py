@@ -50,3 +50,13 @@ def test_official_image_discovery_cannot_bypass_pixel_truth_gate():
     assert "pixel = image_resolver.verify_known_image(" in media
     assert 'if pixel.get("ok"):' in media
     assert '"image_status": "PIXEL_VERIFIED"' in media
+
+
+def test_public_destination_routes_use_the_same_pixel_truth_gate():
+    app=(ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def _destination_with_verified_media(destination):" in app
+    assert 'item["image_url"]=media.get("image_url") if media.get("status") == "PIXEL_VERIFIED" else None' in app
+    assert 'destinations=_destinations_with_verified_media(DESTINATIONS)' in app
+    assert 'destination=_destination_with_verified_media(d)' in app
+    assert 'data=_destinations_with_verified_media([' in app
+    assert 'return jsonify(_destination_with_verified_media(d))' in app
