@@ -60,3 +60,17 @@ def test_public_destination_routes_use_the_same_pixel_truth_gate():
     assert 'destination=_destination_with_verified_media(d)' in app
     assert 'data=_destinations_with_verified_media([' in app
     assert 'return jsonify(_destination_with_verified_media(d))' in app
+
+
+def test_destination_surfaces_do_not_use_generic_or_legacy_photo_backgrounds():
+    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    marker = "/* IMAGE TRUTH: destination surfaces must never fall back to generic or legacy photos."
+    assert marker in css
+    safe_rules = css.split(marker, 1)[1]
+    assert ".dest-hero,.knowledge-hero" in safe_rules
+    assert ".dest-photo" in safe_rules
+    assert ".hdvia-path-destination .hdvia-path-image" in safe_rules
+    assert ".hdvia-da-nang-scene" in safe_rules
+    assert "background-image:none!important" in safe_rules
+    assert "images.unsplash.com" not in safe_rules
+    assert "thumb.wikimedia.org" not in safe_rules
