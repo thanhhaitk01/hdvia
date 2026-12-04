@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from media_warehouse import media_is_publishable, pixel_verification_passes
@@ -57,7 +58,7 @@ def test_live_place_image_endpoint_uses_shared_publication_gate():
     assert 'verified["status"] = "PIXEL_VERIFICATION_REQUIRED"' in app
 
 def test_legacy_metadata_only_media_is_quarantined_in_committed_warehouse():
-    media_index = __import__("json").loads(
+    media_index = json.loads(
         (ROOT / "data" / "warehouse" / "media_index.json").read_text(encoding="utf-8")
     )
     legacy = __import__("json").loads(
