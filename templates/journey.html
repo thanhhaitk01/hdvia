@@ -24,8 +24,9 @@
   <section class="ai-assistant-shell">
     <div class="ai-assistant-header">
       <div>
-        <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
-        <h1>Hướng Dẫn Viên AI</h1>
+        <div class="eyebrow cyan">✦ TRỢ LÝ DU LỊCH TÍCH HỢP</div>
+        <h1>Hành Trình AI</h1>
+        <p>Một nơi để lập lịch trình, tìm hiểu điểm đến, theo dõi thời tiết và chuẩn bị phương án dự phòng.</p>
       </div>
     </div>
 
@@ -90,16 +91,9 @@
 
     <form method="post" class="ai-assistant-input">
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-      <label for="query">Anh muốn HDVIA xử lý hành trình nào?</label>
-      <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Ví dụ: Đà Nẵng – Hội An – Huế 3 ngày, kiểm tra thời tiết, lộ trình và phương án dự phòng...">{{query or request.form.get('query','')}}</textarea>
-      <div class="journey-chatbox-tools">
-        <div class="ai-query-hints">
-          <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 3 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
-          <button type="button" onclick="setJourneyQuery('Bà Nà Hills có gì nổi bật và nên thuyết minh như thế nào?')">📍 Điểm đến</button>
-          <button type="button" onclick="setJourneyQuery('Thời tiết Đà Nẵng, Hội An và Huế 7 ngày tới thế nào?')">☁ Thời tiết</button>
-          <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
-        </div>
-      </div>
+      <label for="query">Anh cần HDVIA hỗ trợ điều gì cho hành trình?</label>
+      <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của anh. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
+      <p class="journey-unified-hint">Một khung trao đổi duy nhất · HDVIA tự nhận diện và kết hợp các nghiệp vụ cần thiết.</p>
       <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
     </form>
 
