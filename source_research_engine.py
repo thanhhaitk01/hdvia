@@ -389,6 +389,7 @@ class SourceResearchEngine:
             "source": source,
             "value": data,
             "confidence": confidence,
+            "source_trust": confidence,
             "attribution": result.get("attribution", ""),
             "raw_provider": source,
             "atomic_claims": [
