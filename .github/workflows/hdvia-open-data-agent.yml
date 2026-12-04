@@ -20,6 +20,7 @@ jobs:
       - name: Collect open/free data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-OpenDataAgent/1.0 (+https://hdvia.vn)'
+          HDVIA_API_USER_AGENT: 'HDVIA/2.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
       - name: Collect and pixel-verify reusable media
@@ -31,6 +32,7 @@ jobs:
         env:
           HDVIA_SMART_SYNC_BATCH: '12'
           HDVIA_OPEN_API_TIMEOUT: '8'
+          HDVIA_API_USER_AGENT: 'HDVIA/2.0 (+https://hdvia.vn)'
         run: python scripts_smart_knowledge_sync.py
       - name: Commit legacy acquisition snapshots
         run: |
