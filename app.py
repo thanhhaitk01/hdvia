@@ -12,6 +12,7 @@ from journey_engine import JourneyIntelligenceEngine
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
+from media_warehouse import media_is_publishable
 from media_warehouse import license_reuse_allowed
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
@@ -1744,6 +1745,19 @@ def place_image_api():
             "ok":False, "name":name, "error":"image_resolution_error",
             "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
         }), 502
+
+    publish_candidate = {
+        "verified": verified.get("ok") is True,
+        "image_url": verified.get("image_url"),
+        "source_url": verified.get("source_url"),
+        "license": (verified.get("provenance") or {}).get("license"),
+        "visual_verification": verified.get("visual_verification") or {},
+    }
+    if not media_is_publishable(publish_candidate):
+        verified["ok"] = False
+        verified["image_url"] = None
+        verified["status"] = "PIXEL_VERIFICATION_REQUIRED"
+        verified["reason"] = "pixel_evidence_and_reusable_license_required"
 
     verified["entity_resolution"]={
         "canonical_name":entity.get("canonical_name",name),
