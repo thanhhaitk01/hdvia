@@ -53,6 +53,15 @@ def seed():
             if alias and aid:
                 admin_lookup[key(alias)]=aid
 
+    admin_by_id={str(x.get("admin_id")):x for x in data.get("administrative",[]) if x.get("admin_id")}
+    # Named tourism hubs are mapped to their current 34-province administrative parent.
+    special_admin={
+        "Bản Giốc":"adm:04","Pác Bó":"adm:04","Đồng Văn":"adm:08",
+        "Cố đô Hoa Lư":"adm:37","Chợ nổi Cái Răng":"adm:92",
+        "Tháp Bà Ponagar":"adm:56","Cát Bà":"adm:31",
+    }
+    for place, aid in special_admin.items():
+        admin_lookup[key(place)]=aid
     existing_dest={str(x.get("destination_id")):x for x in data["destinations"] if x.get("destination_id")}
     existing_by_name={key(x.get("name")):x for x in data["destinations"] if x.get("name")}
     def has_child(kind,did):
@@ -75,9 +84,16 @@ def seed():
         did=f"dst:{slug}"
         destination=existing_dest.get(did) or existing_by_name.get(key(name))
         admin_id=admin_lookup.get(key(name))
+        if not admin_id:
+            candidates=[(alias,aid) for alias,aid in admin_lookup.items() if alias and (alias in key(name) or key(name) in alias)]
+            if candidates:
+                admin_id=max(candidates,key=lambda pair:len(pair[0]))[1]
+        province=admin_by_id.get(str(admin_id)) if admin_id else None
+        province_code=str(province.get("code")) if province and province.get("code") else ""
         if not destination:
             destination={
                 "destination_id":did,"slug":slug,"name":name,
+                "admin_id":admin_id or "","province_code":province_code,
                 "type":item.get("type") or "điểm đến",
                 "overview":item.get("overview") or "",
                 "region":item.get("region") or "",
@@ -85,8 +101,6 @@ def seed():
                 "source":"HDVIA Destination Catalog",
                 "confidence":"REFERENCE","status":"REFERENCE",
             }
-            if admin_id:
-                destination["admin_id"]=admin_id
             data["destinations"].append(destination)
             existing_dest[did]=destination
             existing_by_name[key(name)]=destination
@@ -94,6 +108,10 @@ def seed():
         else:
             did=str(destination.get("destination_id") or did)
             admin_id=destination.get("admin_id") or admin_id
+            if admin_id and not destination.get("admin_id"):
+                destination["admin_id"]=admin_id
+            if province_code and not destination.get("province_code"):
+                destination["province_code"]=province_code
             for field in ("region","lat","lon","highlights","history","culture","food","best_for"):
                 if not destination.get(field) and item.get(field):
                     destination[field]=item[field]
