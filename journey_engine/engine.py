@@ -57,6 +57,11 @@ class JourneyIntelligenceEngine:
         "thanh dia my son": "Mỹ Sơn", "thánh địa mỹ sơn": "Mỹ Sơn",
         "san bay da nang": "Đà Nẵng", "sân bay đà nẵng": "Đà Nẵng",
         "son tra": "Sơn Trà", "sơn trà": "Sơn Trà",
+        # Ho Chi Minh City guide abbreviations; normalize punctuation variants
+        # before place lookup so "TP.HCM" is not lost as an unrecognized stop.
+        "tp.hcm": "TP. Hồ Chí Minh", "tp hcm": "TP. Hồ Chí Minh",
+        "tphcm": "TP. Hồ Chí Minh", "sài gòn": "TP. Hồ Chí Minh",
+        "sai gon": "TP. Hồ Chí Minh", "saigon": "TP. Hồ Chí Minh",
     }
 
     AMBIGUOUS_PLACES = {
