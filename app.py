@@ -1423,8 +1423,8 @@ def _ai_query_analyze(query):
     if not q:
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
-    intents = conversation_engine.detect_intents(q)
     places = conversation_engine.resolve_places(q)
+    intents = conversation_engine.detect_intents(q, places=places)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
     # This is intentionally planning-only here; live collection remains owned
@@ -1518,14 +1518,8 @@ def _ai_query_analyze(query):
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
 
-    # Knowledge / destination / natural-language question path. We still enrich
-    # the response with a small Journey result when a recognized place exists,
-    # so the same screen can show weather/risk context without forcing an itinerary.
-    journey_context = None
-    if places:
-        context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
-        place_title = " – ".join(p["name"] for p in places[:3])
-        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
+    # Knowledge-only questions stay on the knowledge path. Live weather,
+    # route and itinerary engines are dispatched only for an explicit request.
     result = conversation_engine.answer(q, intents=intents, places=places)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only

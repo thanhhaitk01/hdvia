@@ -211,7 +211,7 @@ class ConversationIntelligenceEngine:
     def set_external_enricher(self, external_enricher):
         self.external_enricher = external_enricher
 
-    def detect_intents(self, query: str) -> List[str]:
+    def detect_intents(self, query: str, *, places: List[Dict[str, Any]] | None = None) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
         scores: Dict[str, int] = {}
@@ -236,7 +236,8 @@ class ConversationIntelligenceEngine:
         # explicit words "lịch trình" or "hành trình". Treat duration +
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
-        place_count = len(self.resolve_places(query))
+        resolved_places = places if places is not None else self.resolve_places(query)
+        place_count = len(resolved_places)
         if duration_match and place_count >= 2:
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
@@ -476,11 +477,13 @@ class ConversationIntelligenceEngine:
             "no_unrelated_expansion": True,
         }
 
-    def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def answer(self, query: str, *, journey: Dict[str, Any] | None = None,
+               intents: List[str] | None = None,
+               places: List[Dict[str, Any]] | None = None) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
-        intents=self.detect_intents(q)
-        places=self.resolve_places(q)
+        intents = intents if intents is not None else self.detect_intents(q, places=places)
+        places = places if places is not None else self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
         # Primary intent is selected by the evidence-ranked router above.
