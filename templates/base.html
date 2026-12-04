@@ -16,18 +16,13 @@
 <meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-mobile-background.css')}}">
+<!-- One shared background + responsive layer; duplicate background overrides removed. -->
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-background-final.css')}}?v=20261204a">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-responsive-hotfix.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-pc-background.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-mobile-global-background.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-legibility-final.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-unified-visual-system.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-mobile-one-surface.css')}}">
+<!-- Journey layout, shared tokens, then the final mobile one-surface reset. -->
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-journey-unified.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-one-surface-final.css')}}?v=20261201">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-background-final.css')}}?v=20261201b">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-contrast-glass-final.css')}}?v=20261201c">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-global-glass-balance.css')}}?v=20261201d">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-global-glass-balance.css')}}?v=20261204a">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-one-surface-final.css')}}?v=20261204a">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
