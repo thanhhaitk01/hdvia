@@ -43,7 +43,9 @@ Every defect record must include: symptom, minimal reproduction, first failing b
 - Image Truth runtime gate commits: `c599fc62d36f49a2562d850150f7609e0baa6446` and `3c329b97689f6e36c46fb6376110a1f728540070`.
 - Answer-time research image gate commits: `f6027180e467aaaa4fb0d5d93b921c7bf7f235af` and `e180292a25e7642376d8763514d37d3e6d5318ae`.
 - Latest recorded documentation checkpoint: `522c3b641b00b76f9327d6918403019327573ae0`.
-- Latest verified CI run: [#47302642964](https://github.com/thanhhaitk01/hdvia/actions/runs/47302642964) — **4/4 jobs passed** (self-QA contract, compile/smoke, evidence/routes regression, core regression).
+- Latest verified CI run: [#47302642964](https://github.com/thanhhaitk01/hdvia/actions/runs/47302642964) — **4/4 jobs passed** for the prior Image Truth revision (self-QA contract, compile/smoke, evidence/routes regression, core regression).
+- New hardening commits: `00ae64c6d4782796fa28395639f65bcfebf6f44a` rejects malformed visual-evidence payloads safely; `7e7a545677fd96d7bf81d1b8113e6efbb37743a8` adds regression cases for malformed evidence, missing license, medium confidence, HTTP image URL, and vision-provider failure.
+- New CI run: [#47304453735](https://github.com/thanhhaitk01/hdvia/actions/runs/47304453735) — **pending** at checkpoint update; do not treat these newest changes as verified until it completes.
 - CI proves the automated QA suite passed for the tested QA revision. It does not prove that every live image is accurate, that live provider results are fresh, or that field/pilot gates have passed.
 - QA media warehouse currently contains no approved records (`records: []`); fail-closed behavior is expected until qualifying media is acquired and verified.
 - Production branch, Production data, secrets, and deployment were not changed.
