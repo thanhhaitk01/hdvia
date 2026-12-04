@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-04T10:03:31Z",
+  "updated_at": "2026-12-04T11:15:43.068Z",
   "legacy": {
     "destinations": [],
     "knowledge": [
@@ -1766,7 +1766,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
         "license": "CC BY 4.0",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-ed3d025b7e4c0ad51aeb",
         "confidence": "HIGH",
         "evidence": {
@@ -1781,7 +1781,9 @@
           ],
           "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
         },
-        "updated_at": "2026-12-02T21:54:15Z"
+        "updated_at": "2026-12-02T21:54:15Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Hoi An ancient town",
@@ -1790,7 +1792,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hoi_An_ancient_town",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-0dee69132c7a055d5b52",
         "confidence": "HIGH",
         "evidence": {
@@ -1804,7 +1806,9 @@
           ],
           "title": "Hoi An ancient town"
         },
-        "updated_at": "2026-12-04T10:02:57Z"
+        "updated_at": "2026-12-04T10:02:57Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01",
@@ -1813,7 +1817,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/2024_-_Mỹ_Sơn_Sanctuary_Temple_E7_-_img_01",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-40f673e8808597bfe558",
         "confidence": "HIGH",
         "evidence": {
@@ -1827,7 +1831,9 @@
           ],
           "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
         },
-        "updated_at": "2026-12-04T10:02:58Z"
+        "updated_at": "2026-12-04T10:02:58Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Ba Na Hills",
@@ -1836,7 +1842,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Ba_Na_Hills",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-ae7480fe451330131f71",
         "confidence": "HIGH",
         "evidence": {
@@ -1850,7 +1856,9 @@
           ],
           "title": "Ba Na Hills"
         },
-        "updated_at": "2026-12-04T10:02:59Z"
+        "updated_at": "2026-12-04T10:02:59Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Day 3: Sơn Trà banyan tree",
@@ -1859,7 +1867,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Day_3:_Sơn_Trà_banyan_tree",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-de31c63df7e5014ef647",
         "confidence": "HIGH",
         "evidence": {
@@ -1873,7 +1881,9 @@
           ],
           "title": "Day 3: Sơn Trà banyan tree"
         },
-        "updated_at": "2026-12-04T10:03:01Z"
+        "updated_at": "2026-12-04T10:03:01Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Huế",
@@ -1882,7 +1892,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Huế",
         "license": "by-sa",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-6023082baf90cbd014ce",
         "confidence": "HIGH",
         "evidence": {
@@ -1896,7 +1906,9 @@
           ],
           "title": "Huế"
         },
-        "updated_at": "2026-12-04T01:21:49Z"
+        "updated_at": "2026-12-04T01:21:49Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Hạ Long bay, 5/2014",
@@ -1905,7 +1917,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hạ_Long_bay,_5/2014",
         "license": "by-nc",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-254bfba7534ba367380c",
         "confidence": "HIGH",
         "evidence": {
@@ -1919,7 +1931,9 @@
           ],
           "title": "Hạ Long bay, 5/2014"
         },
-        "updated_at": "2026-12-04T10:03:08Z"
+        "updated_at": "2026-12-04T10:03:08Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "Hang Bi - Phong Nha - Quảng Bình",
@@ -1928,7 +1942,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/Hang_Bi_-_Phong_Nha_-_Quảng_Bình",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-99e6916ac339df6215bb",
         "confidence": "HIGH",
         "evidence": {
@@ -1942,7 +1956,9 @@
           ],
           "title": "Hang Bi - Phong Nha - Quảng Bình"
         },
-        "updated_at": "2026-12-04T10:03:09Z"
+        "updated_at": "2026-12-04T10:03:09Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "1 thoáng Hà Nội",
@@ -1951,7 +1967,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/1_thoáng_Hà_Nội",
         "license": "by",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-c60258c2ab81a6afcc0f",
         "confidence": "HIGH",
         "evidence": {
@@ -1965,7 +1981,9 @@
           ],
           "title": "1 thoáng Hà Nội"
         },
-        "updated_at": "2026-12-03T19:52:16Z"
+        "updated_at": "2026-12-03T19:52:16Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
@@ -1974,7 +1992,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
         "license": "CC BY 4.0",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-1499c048fa67e432dac2",
         "confidence": "HIGH",
         "evidence": {
@@ -1989,7 +2007,9 @@
           ],
           "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
         },
-        "updated_at": "2026-12-04T10:02:54Z"
+        "updated_at": "2026-12-04T10:02:54Z",
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED",
+        "verified": false
       },
       {
         "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
@@ -1998,7 +2018,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/1967-_USO_xmas_Da-Nang,_Vietnam-_Raquel-Welch",
         "license": "by-nc-sa",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-13466e1e5f82f3938996",
         "confidence": "HIGH",
         "evidence": {
@@ -2012,7 +2032,9 @@
           ],
           "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch"
         },
-        "updated_at": "2026-12-04T10:03:04Z"
+        "updated_at": "2026-12-04T10:03:04Z",
+        "verified": false,
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED"
       },
       {
         "title": "File:Hoàng thành Huế.jpg",
@@ -2021,7 +2043,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/File:Hoàng_thành_Huế.jpg",
         "license": "CC BY-SA 3.0",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-6af6ce2cc5699d7021e6",
         "confidence": "HIGH",
         "evidence": {
@@ -2036,7 +2058,9 @@
           ],
           "title": "File:Hoàng thành Huế.jpg"
         },
-        "updated_at": "2026-12-04T10:03:05Z"
+        "updated_at": "2026-12-04T10:03:05Z",
+        "verified": false,
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED"
       },
       {
         "title": "File:Hanoi Skyline - NKS.jpg",
@@ -2045,7 +2069,7 @@
         "caption": "",
         "source": "https://commons.wikimedia.org/wiki/File:Hanoi_Skyline_-_NKS.jpg",
         "license": "CC BY-SA 4.0",
-        "status": "ACTIVE",
+        "status": "REFERENCE",
         "media_id": "media-14853d2ae216334d3552",
         "confidence": "HIGH",
         "evidence": {
@@ -2060,7 +2084,9 @@
           ],
           "title": "File:Hanoi Skyline - NKS.jpg"
         },
-        "updated_at": "2026-12-04T10:03:07Z"
+        "updated_at": "2026-12-04T10:03:07Z",
+        "verified": false,
+        "publication_policy": "PIXEL_VERIFICATION_REQUIRED"
       }
     ]
   },

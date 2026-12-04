@@ -28,10 +28,15 @@ class CopilotEngine:
             recommendations.append("Lịch trình hiện chưa có cảnh báo lớn từ dữ liệu đã phân tích.")
         if context:
             recommendations.append("Kiểm tra lại thời gian di chuyển, buffer và nhu cầu khách trước mỗi chặng.")
+        journey_title=str(context.get("title") or context.get("itinerary") or "").strip()
         if q:
             answer = f"Tôi đã đưa yêu cầu của anh vào ngữ cảnh HDVIA. {q}"
+            if journey_title:
+                answer += f" Ngữ cảnh hành trình: {journey_title}."
         else:
             answer = "Tôi đã tổng hợp ngữ cảnh hành trình, thời tiết, rủi ro và Plan B để hỗ trợ HDV."
+            if journey_title:
+                answer += f" Hành trình đang xét: {journey_title}."
         return {
             "ok": True,
             "engine": "HDVIA AI Copilot",

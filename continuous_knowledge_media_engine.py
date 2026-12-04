@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable
 
+from media_warehouse import media_is_publishable
+
 ROOT = Path(__file__).resolve().parent
 ACQ = ROOT / "data" / "acquisition"
 WH = ROOT / "data" / "warehouse"
@@ -128,7 +130,7 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         "caption": record.get("description") or "",
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
-        "status": "ACTIVE" if record.get("verified") else "REFERENCE",
+        "status": "ACTIVE" if media_is_publishable(record) else "REFERENCE",
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
         "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
     }
@@ -152,6 +154,19 @@ def run_once() -> Dict[str, Any]:
     candidates = load(CANDIDATES, {"records": []}).get("records", [])
     smart = load(SMART, {"profiles": {}}).get("profiles", {})
     media = load(MEDIA, {"records": []}).get("records", [])
+    quarantined_media = 0
+    for record in media:
+        if not media_is_publishable(record):
+            if record.get("verified") or record.get("status") == "VERIFIED":
+                quarantined_media += 1
+            record["verified"] = False
+            record["status"] = "CANDIDATE"
+            record["publication_policy"] = "PIXEL_VERIFICATION_REQUIRED"
+    if quarantined_media:
+        media_index = load(MEDIA, {"version": "1.0.0", "records": []})
+        media_index["records"] = media
+        media_index["updated_at"] = now()
+        save(MEDIA, media_index)
     seed = load(AUTO_SEED, {})
     legacy = {k: list(seed.get("legacy", {}).get(k, [])) for k in LEGACY_KINDS}
     core = {k: list(seed.get("core", {}).get(k, [])) for k in CORE_KINDS}
@@ -207,7 +222,7 @@ def run_once() -> Dict[str, Any]:
                 changed += 1
     state = {"version": "1.0", "updated_at": now(), "fingerprints": current,
              "last_run": {"selected": len(selected), "rejected": rejected, "knowledge_changed": knowledge_changed,
-                           "core_changed": core_changed, "media_changed": media_changed, "lineage_changed": lineage_changed,
+                           "core_changed": core_changed, "media_changed": media_changed, "media_quarantined": quarantined_media, "lineage_changed": lineage_changed,
                            "material_changes": changed},
              "policy": "CONTINUOUS_DISCOVERY + AUTO_SELECTION + PROVENANCE + REVIEWABLE_REFERENCE"}
     save(STATE, state)

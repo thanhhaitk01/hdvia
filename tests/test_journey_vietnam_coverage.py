@@ -3,6 +3,8 @@ from journey_engine import JourneyIntelligenceEngine
 
 def test_known_vietnam_tourism_hub_is_not_silently_dropped():
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [])
+    e._open_api_geocoder=lambda name: None
+    e.geocoder=lambda name: None
     r=e.analyze('VN coverage', 'Ngày 1: Bản Giốc → Hà Nội')
     names=r['days'][0]['places']
     assert 'Bản Giốc' in names and 'Hà Nội' in names
@@ -26,6 +28,6 @@ def test_mixed_known_and_new_route_segments_are_all_resolved(monkeypatch):
         return None
     e.geocoder=fake_geocoder
     r=e.analyze('Mixed coverage', 'Ngày 1: Điểm Mới → Đà Nẵng')
-    assert [p["name"] for p in r["days"][0]["places"]] == ["Điểm Mới","Đà Nẵng"]
+    assert r["days"][0]["places"] == ["Điểm Mới","Đà Nẵng"]
     assert "Điểm Mới" in calls
     assert r["days"][0]["distance_km"] is not None

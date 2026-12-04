@@ -12,6 +12,8 @@ from journey_engine import JourneyIntelligenceEngine
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
+from media_warehouse import media_is_publishable
+from media_warehouse import license_reuse_allowed
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
@@ -788,7 +790,7 @@ def register():
             return redirect(url_for("register", provider=provider, next=nxt))
         session["policies_accepted"] = True
         session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 2.4.2"
+        session["policies_version"] = f"HDVIA BETA {HDVIA_RELEASE_VERSION}"
         if provider in ("google","facebook","zalo"):
             session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
@@ -1212,31 +1214,51 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
 
 
 def _trusted_representative_media(destination):
-    """Single image gate for curated media before it reaches Journey/UI."""
-    media=media_for_slug(destination.get("slug", ""))
-    if not media.get("image_url"):
+    """Fail-closed image gate: publish only pixel-matched, reusable HTTPS media."""
+    media = media_for_slug(destination.get("slug", ""))
+    if not isinstance(media, dict):
         return {}
-    resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
-    verified=resolver.verify_known_image(
-        media["image_url"], destination.get("name", ""),
+    image_url = str(media.get("image_url") or "").strip()
+    source_url = str(media.get("source_url") or "").strip()
+    if not image_url.lower().startswith("https://"):
+        return {}
+    if not source_url.lower().startswith("https://"):
+        return {}
+    if not license_reuse_allowed(media.get("license")):
+        return {}
+
+    resolver = VerifiedImageResolver(OPEN_API_ADAPTER)
+    verified = resolver.verify_known_image(
+        image_url,
+        destination.get("name", ""),
         entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
     )
-    # Compatibility mode is controlled by the adapter capability, not by the
-    # resolver's failure-status string. This prevents a configured-but-failing
-    # vision provider from silently falling back to unverified media, while still
-    # allowing legacy curated media when pixel verification is genuinely disabled.
-    if verified.get("ok"):
-        return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
-                "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
-    vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}
-    if not vision_enabled and not fail_closed:
-        return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
-                "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
-                "sovereignty_context": verified.get("sovereignty_context", "")}
-    return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
-            "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
-            "sovereignty_context": verified.get("sovereignty_context", "")}
+    visual = verified.get("visual_verification") if isinstance(verified, dict) else None
+    if not isinstance(visual, dict):
+        return {}
+    try:
+        score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return {}
+    observed = visual.get("observed_subjects")
+    pixel_match = (
+        verified.get("ok") is True
+        and visual.get("status") == "VERIFIED"
+        and score >= 85
+        and str(visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(observed, list)
+        and any(str(item).strip() for item in observed)
+        and not visual.get("contradictions")
+    )
+    if not pixel_match:
+        return {}
+    return {
+        **media,
+        "status": "PIXEL_VERIFIED",
+        "visual_verification": visual,
+        "sovereignty_context": verified.get("sovereignty_context", ""),
+        "verification_required": False,
+    }
 
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
@@ -1281,13 +1303,21 @@ def _destination_context_for_places(places):
                             img.get("image_url"), name,
                             entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
                         )
-                        if live_image.get("ok"):
+                        live_license=(img.get("provenance") or {}).get("license") or img.get("license","")
+                        live_media_candidate={
+                            "verified": live_image.get("ok") is True,
+                            "image_url": img.get("image_url"),
+                            "source_url": img.get("source_url",""),
+                            "license": live_license,
+                            "visual_verification": live_image.get("visual_verification") or {},
+                        }
+                        if live_image.get("ok") and media_is_publishable(live_media_candidate):
                             card["image_url"]=img.get("image_url")
                             card["image_source_url"]=img.get("source_url","")
-                            card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
+                            card["image_license"]=live_license
                             card["image_artist"]=(img.get("provenance") or {}).get("artist","")
                             card["image_verification"]=live_image.get("visual_verification")
-                            card["image_status"]=live_image.get("status")
+                            card["image_status"]="PIXEL_VERIFIED"
                             card["image_verification_required"]=False
                             card["sovereignty_context"]=live_image.get("sovereignty_context","")
                         elif not card.get("image_url"):
@@ -1723,6 +1753,19 @@ def place_image_api():
             "ok":False, "name":name, "error":"image_resolution_error",
             "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
         }), 502
+
+    publish_candidate = {
+        "verified": verified.get("ok") is True,
+        "image_url": verified.get("image_url"),
+        "source_url": verified.get("source_url"),
+        "license": (verified.get("provenance") or {}).get("license"),
+        "visual_verification": verified.get("visual_verification") or {},
+    }
+    if not media_is_publishable(publish_candidate):
+        verified["ok"] = False
+        verified["image_url"] = None
+        verified["status"] = "PIXEL_VERIFICATION_REQUIRED"
+        verified["reason"] = "pixel_evidence_and_reusable_license_required"
 
     verified["entity_resolution"]={
         "canonical_name":entity.get("canonical_name",name),

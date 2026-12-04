@@ -2,19 +2,19 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 
-def test_destination_page_hides_province_grid_until_search():
-    html=(ROOT/'templates/destinations.html').read_text(encoding='utf8')
-    assert 'id="searchResults" hidden' in html
-    assert 'id="emptySearch"' in html
-    assert 'const PROVINCES=' in html
-    assert 'filterDest()' in html
-    assert 'province-grid' in html
-    assert '34 TỈNH' not in html
 
-def test_destination_page_supports_province_and_destination_search():
+def test_destination_page_keeps_current_province_catalog_visible():
     html=(ROOT/'templates/destinations.html').read_text(encoding='utf8')
-    assert 'PROVINCES.filter' in html
-    assert 'DESTINATIONS.filter' in html
-    assert 'p.tourism_hubs' in html
-    assert 'd.overview' in html
-    assert 'tojson' in html
+    assert 'province-grid' in html
+    assert '34 TỈNH, THÀNH PHỐ' in html
+    assert 'class="province-card"' in html
+    assert 'id="q"' in html
+    assert 'filterDest()' in html
+
+
+def test_destination_search_filters_both_destinations_and_provinces():
+    html=(ROOT/'templates/destinations.html').read_text(encoding='utf8')
+    assert 'data-name="{{ (p.name' in html
+    assert "document.querySelectorAll('.dest-tile,.province-card')" in html
+    assert "x.hidden=!!q&&!name.includes(q)" in html
+    assert "p.tourism_hubs" in html

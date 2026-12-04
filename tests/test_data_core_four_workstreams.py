@@ -13,6 +13,13 @@ def test_four_workstreams_core_graph_is_integrity_checked():
     assert report["counts"]["knowledge"]>=10
     assert report["counts"]["experiences"]>=10
     assert report["counts"]["market"]>=10
+    # Expanded nodes distinguish curated references from genuinely missing field data.
+    graph=seed()
+    assert any(x.get("status")=="REFERENCE" and x.get("source")=="HDVIA Destination Catalog" for x in graph["knowledge"])
+    for kind in ("experiences","market"):
+        gaps=[x for x in graph[kind] if x.get("source")=="HDVIA Coverage Gap Registry"]
+        assert len(gaps)>=10
+        assert all(x.get("status")=="CANDIDATE" and x.get("confidence")=="UNASSESSED" for x in gaps)
 
 
 def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
@@ -33,8 +40,11 @@ def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
     counts=result["data_core"]["counts"]
     assert set(result["data_core"]["destination_ids"])=={"dst:da-nang","dst:hoi-an","dst:hue"}
     assert counts["administrative"]>=2 and counts["knowledge"]>=3 and counts["experiences"]>=3 and counts["market"]>=3
-    assert counts["weather_risk"]>=6
-    assert any(x.get("forecast_type")=="LIVE_JOURNEY" for x in result["data_context"]["weather_risk"])
+    assert counts["weather_risk"]>=8
+    assert result["data_core"]["runtime_weather_count"]==3
+    assert result["data_core"]["runtime_risk_count"]==3
+    assert any(x.get("forecast_type")=="JOURNEY_CONTEXT" for x in result["data_context"]["weather_risk"])
+    assert any(x.get("forecast_type")=="JOURNEY_RISK_CONTEXT" for x in result["data_context"]["weather_risk"])
 
 
 def test_acquisition_pipeline_stays_candidate_until_review():

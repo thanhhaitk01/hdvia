@@ -37,10 +37,14 @@ class ResearchCompletionLedger:
         ])
         return "state:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
-    def _record_id(self, completion_id: str, state_fingerprint: str) -> str:
-        return "rcr:" + hashlib.sha256(
-            f"{completion_id}|{state_fingerprint}".encode("utf-8")
-        ).hexdigest()[:24]
+    def _record_id(self, completion_id: str, state_fingerprint: str,
+                   previous_record_id: Optional[str] = None) -> str:
+        # Include the previous event so A -> B -> A gets a new ID, while
+        # an immediate repeat of A remains idempotent.
+        identity = f"{completion_id}|{state_fingerprint}"
+        if previous_record_id:
+            identity += f"|after:{previous_record_id}"
+        return "rcr:" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
     def get(self, task: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Return the latest state for a task, not the first historical transition."""
@@ -73,9 +77,17 @@ class ResearchCompletionLedger:
         decision = str(evaluation.get("decision") or "ESCALATE").upper()
         status = "COMPLETED" if decision == "DONE" else "OPEN"
         state_fingerprint = self._state_fingerprint(cid, decision, status, evidence)
+
+        existing = self.get(task)
+        if existing and existing.get("state_fingerprint") == state_fingerprint:
+            return {**existing, "idempotent": True}
+
         record = {
             "completion_id": cid,
-            "record_id": self._record_id(cid, state_fingerprint),
+            "record_id": self._record_id(
+                cid, state_fingerprint,
+                existing.get("record_id") if existing else None,
+            ),
             "state_fingerprint": state_fingerprint,
             "task_id": task.get("task_id"),
             "entity_id": task.get("entity_id"),
@@ -87,14 +99,9 @@ class ResearchCompletionLedger:
             "source_count": evidence.get("independent_sources", evidence.get("source_count", 0)),
             "source_families": evidence.get("source_families", 0),
             "evidence_status": evidence.get("status"),
-            "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
+            "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
             "version": self.VERSION,
         }
-        existing = self.get(task)
-        if existing:
-            if existing.get("record_id") == record["record_id"]:
-                return {**existing, "idempotent": True}
         with self.path.open("a", encoding="utf8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
         return record
-

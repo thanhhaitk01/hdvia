@@ -8,5 +8,6 @@ def test_unified_session_contract_is_present():
     assert 'def establish_session(u):' in src
     assert 'session["user_snapshot"] = _user_snapshot(u)' in src
     assert 'def current_user():' in src
-    assert 'snap=session.get("user_snapshot")' in src
+    assert 'session.pop("user_snapshot",None)' in src
+    assert 'The persistent store is authoritative' in src
     assert 'session.clear()' in src

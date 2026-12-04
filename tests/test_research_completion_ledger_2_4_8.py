@@ -57,3 +57,21 @@ def test_completion_ledger_can_complete_again_after_reopen():
         assert latest["status"] == "COMPLETED"
         assert ledger.is_completed(t)
         assert ledger.get(t)["record_id"] == latest["record_id"]
+
+
+
+def test_completion_ledger_allows_return_to_a_prior_state_with_unique_event_ids():
+    with tempfile.TemporaryDirectory() as tmp:
+        ledger = ResearchCompletionLedger(Path(tmp))
+        t = task()
+        first = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
+        second = ledger.mark(t, evaluation("RESEARCH_AGAIN"), {"independent_sources": 1, "status": "CONFLICT"})
+        third = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
+        repeated = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
+
+        assert first["record_id"] != second["record_id"]
+        assert third["record_id"] not in {first["record_id"], second["record_id"]}
+        assert repeated["idempotent"] is True
+        rows = [json.loads(line) for line in ledger.path.read_text(encoding="utf8").splitlines() if line.strip()]
+        assert len(rows) == 3
+        assert len({row["record_id"] for row in rows}) == 3

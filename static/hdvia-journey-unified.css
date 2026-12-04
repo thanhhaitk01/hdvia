@@ -696,3 +696,40 @@
 .journey-page .analysis-result.ai-conversation-context *{
   box-sizing:border-box;
 }
+
+
+/* Integrated journey navigation and quality surfaces — additive, mobile-first. */
+.journey-analysis-tabs{
+  display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:8px 0 14px;
+  scrollbar-width:thin;scroll-behavior:smooth;
+}
+.journey-analysis-tabs a{
+  flex:0 0 auto;padding:8px 12px;border:1px solid var(--line,#214b68);
+  border-radius:999px;color:var(--text,#eef8ff);text-decoration:none;
+  background:rgba(14,45,68,.72);font-size:13px;font-weight:650;
+}
+.journey-analysis-tabs a:focus-visible{outline:2px solid var(--blue,#39a9ff);outline-offset:2px}
+.journey-integrated-title{margin:10px 0 6px;font-size:15px;letter-spacing:.04em}
+.journey-confidence,.journey-quality-summary,.journey-weather-impact,.journey-feedback{
+  margin:12px 0;padding:14px;border:1px solid var(--line,#214b68);
+  border-radius:14px;background:rgba(11,34,53,.72);color:var(--text,#eef8ff)
+}
+.journey-quality-summary h3,.journey-weather-impact h3,.journey-feedback h3{
+  margin:0 0 9px;font-size:15px
+}
+.journey-quality-summary p,.journey-weather-impact p{margin:6px 0;line-height:1.5}
+.journey-feedback{display:grid;gap:10px}
+.journey-feedback label{display:grid;gap:6px}
+.journey-feedback select,.journey-feedback textarea{
+  width:100%;min-width:0;padding:10px;border:1px solid var(--line,#214b68);
+  border-radius:10px;background:rgba(6,21,34,.9);color:var(--text,#eef8ff)
+}
+.journey-feedback button{
+  justify-self:start;padding:10px 14px;border:0;border-radius:10px;
+  background:var(--blue,#39a9ff);color:#061522;font-weight:700
+}
+.journey-feedback-status{font-size:13px;color:var(--muted,#9eb8c9)}
+@media (max-width:700px){
+  .journey-analysis-tabs{margin-left:-2px;margin-right:-2px}
+  .journey-analysis-tabs a{padding:8px 10px;font-size:12px}
+}

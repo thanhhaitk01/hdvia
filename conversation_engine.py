@@ -22,9 +22,9 @@ INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
     "HISTORY": ("lịch sử", "lịch sử hình thành", "vua", "triều đại", "chiến tranh"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
-    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
+    "FOOD": ("ẩm thực", "món ăn", "món gì", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
     "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản"),
-    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
+    "ROUTE": ("lộ trình", "đi bao xa", "bao xa", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
     "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa"),
     "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "mưa bão", "đường xấu"),
@@ -37,7 +37,7 @@ INTENTS = {
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
     "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí địa lý", "địa hình địa lý", "thuộc vùng"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
@@ -94,7 +94,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     """
     out = []
     hidden_fragments = (
-        "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
+        "discovery", "đối chiếu nguồn", "trạng thái nguồn",
         "kho tri thức", "warehouse", "retrieval", "routing boundary",
         "knowledge boundary", "domain boundary", "coverage registry",
         "source registry", "smart knowledge acquisition", "ai connect",
@@ -110,7 +110,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     internal_line_markers = (
         "kho tri thức hiện tại", "kho dữ liệu", "coverage", "registry nguồn",
         "registry tri thức", "chế độ kiểm chứng", "tri thức đã xác minh",
-        "nguồn dữ liệu đủ tin cậy", "nguồn chính thức đủ dữ liệu",
+        "nguồn chính thức đủ dữ liệu",
         "được định tuyến", "đã được định tuyến", "data live", "live trong ngữ cảnh",
         "nguồn thời tiết", "domain boundary", "knowledge boundary",
         "source registry", "coverage registry", "smart knowledge acquisition",
@@ -178,7 +178,7 @@ class ConversationIntelligenceEngine:
                 scores[intent] = score
         boosts = {
             "ITINERARY": ("lập lịch trình", "lập hành trình", "phân tích hành trình", "phân tích lịch trình", "tối ưu hành trình", "kiểm tra hành trình"),
-            "ROUTE": ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
+            "ROUTE": ("đi bao xa", "bao xa", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
             "WEATHER": ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió thế nào", "dự báo"),
             "CURRENT_STATUS": ("hôm nay thế nào", "hôm nay ra sao", "hiện tại thế nào", "bây giờ thế nào", "tình hình hôm nay"),
             "PLAN_B": ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế"),
@@ -187,6 +187,10 @@ class ConversationIntelligenceEngine:
         for intent, markers in boosts.items():
             if any(marker in q for marker in markers):
                 scores[intent] = scores.get(intent, 0) + 4
+        # Rain/unsafe-weather phrasing often inserts a destination between
+        # "nếu" and "mưa" (for example: "Nếu Huế mưa thì đưa khách đi đâu?").
+        if re.search(r"\bnếu\b.{0,48}\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\b", q):
+            scores["PLAN_B"] = scores.get("PLAN_B", 0) + 6
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
         # is still an itinerary request even when it contains none of the
@@ -221,10 +225,21 @@ class ConversationIntelligenceEngine:
             if any(m in q for m in markers):
                 return intent
 
+        if re.search(r"\bnếu\b.{0,48}\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\b", q) and any(
+            marker in q for marker in ("đi đâu", "đưa khách", "thay thế", "phương án", "đổi lịch", "plan b")
+        ):
+            return "PLAN_B"
+        # A current-event question contains both a date/current marker and an
+        # event noun. Give that explicit subject priority over the generic
+        # CURRENT_STATUS signal contributed by "hôm nay".
+        if any(marker in q for marker in ("sự kiện", "lễ hội", "ngày hội")) and any(
+            marker in q for marker in ("hôm nay", "ngày mai", "đang diễn ra", "lịch sự kiện")
+        ):
+            return "CURRENT_EVENTS"
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
-            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
+            ("ROUTE", ("đi bao xa", "bao xa", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
             ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
@@ -257,7 +272,7 @@ class ConversationIntelligenceEngine:
             ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
             ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "món gì", "ăn gì")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
@@ -386,17 +401,44 @@ class ConversationIntelligenceEngine:
         return "VERIFIED_SOURCE"
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
+        """Create follow-up queries that retain the subject of the current turn.
+
+        The UI submits a suggestion as a new request. A short follow-up such as
+        "Ngày nào cần lưu ý nhất?" therefore must carry the previous question,
+        otherwise the next request can be routed to an unrelated domain.
+        """
         intents = intents or self.detect_intents(query)
         places = places or self.resolve_places(query)
-        place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
+        place = " – ".join(p["name"] for p in places[:3]) if places else ""
+        context = " ".join((query or "").split())
+        if len(context) > 140:
+            context = context[:137].rstrip() + "…"
+
+        def keep_context(question: str) -> str:
+            question = question.strip()
+            if context:
+                return f"Liên quan đến câu hỏi “{context}”, {question[:1].lower() + question[1:]}"
+            if place:
+                return f"Về {place}, {question[:1].lower() + question[1:]}"
+            return question
+
         out=[]
         for intent in intents:
-            for q in FOLLOWUPS.get(intent, []):
-                if "này" in q and place:
-                    q=q.replace("điểm này", place).replace("nơi này", place).replace("điểm đến này", place)
-                out.append(q)
+            for question in FOLLOWUPS.get(intent, []):
+                if place:
+                    question = (question
+                        .replace("điểm này", place)
+                        .replace("nơi này", place)
+                        .replace("điểm đến này", place)
+                        .replace("địa phương này", place))
+                out.append(keep_context(question))
         if not out:
-            out=[f"{place} có gì nổi bật?", f"Có câu chuyện nào hay để thuyết minh về {place}?", f"Thời tiết 7 ngày tới tại {place} thế nào?"]
+            fallback = [
+                f"{place or 'Địa điểm đang hỏi'} có gì nổi bật?",
+                f"Có câu chuyện nào hay để thuyết minh về {place or 'địa điểm đang hỏi'}?",
+                f"Thời tiết 7 ngày tới tại {place or 'địa điểm đang hỏi'} thế nào?",
+            ]
+            out = [keep_context(question) for question in fallback]
         # Stable dedupe.
         return list(dict.fromkeys(out))[:6]
 
@@ -473,7 +515,12 @@ class ConversationIntelligenceEngine:
                 "Điểm quan trọng là người dân địa phương không chỉ là đối tượng được giới thiệu mà còn tham gia vào việc tạo ra và hưởng lợi từ hoạt động du lịch."
             ),
         }
-        concept_key = _norm(q).rstrip("?")
+        # Strip the question suffix so a definition request maps to its concept.
+        concept_key = re.sub(
+            r"\s+(?:là gì|nghĩa là gì|được hiểu là gì)\s*$",
+            "",
+            _norm(q),
+        ).strip()
         if primary == "GENERAL_QA" and concept_key in concept_answers:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
@@ -516,7 +563,7 @@ class ConversationIntelligenceEngine:
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
-                lines.append("Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
+                lines.append("Không tự bịa địa điểm thay thế khi chưa có dữ liệu xác minh. Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
                 lines.append("Khi có lịch trình + dự báo, HDVIA sẽ ưu tiên phương án theo thời gian di chuyển, mức rủi ro và khả năng phục vụ đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Plan B Safety Guard")
         elif primary == "TOURIST_PROFILE" and not journey:
@@ -524,7 +571,7 @@ class ConversationIntelligenceEngine:
             profile_name = profile_terms[0] if profile_terms else "nhóm khách này"
             if places:
                 lines.append(f"Với {profile_name} tại {places[0]['name']}, hiện chưa có đủ thông tin về đoàn để đưa ra khuyến nghị thật sự phù hợp.")
-                lines.append("Không nên suy đoán khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần biết đặc điểm thực tế của đoàn.")
+                lines.append("Không suy diễn khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần biết đặc điểm thực tế của đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Tourist Profile Safety Guard")
 
         if journey:
@@ -810,7 +857,7 @@ class ConversationIntelligenceEngine:
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")
             else:
-                lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
+                lines.append("Chưa có nguồn dữ liệu đủ tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
                 confidence="LOW"
                 data_status="UNKNOWN"
 
@@ -852,6 +899,21 @@ class ConversationIntelligenceEngine:
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines)
+        # A cleanup rule may correctly suppress an internal-only acquisition
+        # trace. Never let that suppression turn a recognized tourism query into
+        # an empty answer; replace it with a concise, honest user-facing boundary.
+        if not lines:
+            if places:
+                place_names = " – ".join(str(p.get("name") or "") for p in places[:3] if p.get("name"))
+                lines = [
+                    f"HDVIA đã nhận diện địa điểm: {place_names}.",
+                    "Hiện chưa có đủ thông tin đã kiểm chứng cho đúng nội dung này; không nên suy đoán khi thiếu căn cứ.",
+                ]
+            else:
+                lines = [
+                    "Hiện chưa có đủ dữ liệu đã kiểm chứng để trả lời trực tiếp.",
+                    "Anh có thể nêu rõ tên địa điểm hoặc chủ đề cần tìm hiểu để HDVIA xác định đúng phạm vi.",
+                ]
 
         return {
             "ok": True,

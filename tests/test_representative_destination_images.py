@@ -15,17 +15,23 @@ def test_curated_representative_image_registry_is_complete():
         assert media["artist"]
 
 
-def test_destination_context_code_surfaces_curated_image_metadata():
+def test_destination_compatibility_route_does_not_bypass_journey_image_gate():
     app = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert '"image_url":media_for_slug(d["slug"]).get("image_url")' in app
-    assert '"image_source_url":media_for_slug(d["slug"]).get("source_url")' in app
-    assert '"image_license":media_for_slug(d["slug"]).get("license")' in app
-    assert '"image_artist":media_for_slug(d["slug"]).get("artist")' in app
+    assert '@app.get("/destinations/<slug>")' in app
+    assert 'return redirect(url_for("journey", q=f"Thông tin điểm đến {d[\'name\']}"))' in app
+    assert "def _trusted_representative_media(destination):" in app
+    gate = app[app.index("def _trusted_representative_media(destination):"):app.index("def _destination_context_for_places(places):")]
+    assert "license_reuse_allowed(media.get(\"license\"))" in gate
+    assert 'verified.get("ok") is True' in gate
+    assert 'visual.get("status") == "VERIFIED"' in gate
 
 
-def test_journey_template_prefers_curated_image_then_live_fallback():
+def test_journey_template_uses_live_fail_closed_image_flow_and_neutral_fallback():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
-    assert "data-image-url" in html
-    assert "if(node.dataset.imageUrl)" in html
-    assert "fetchLive()" in html
+    assert "data-place-image" in html
+    assert "data-image-url=" in html
+    assert "const applyImage=(data)=>" in html
+    assert "if(!applyImage({image_url:node.dataset.imageUrl" in html
+    assert "const fetchLive=async()=>" in html
     assert "node.dataset.liveFallbackTried" in html
+    assert "'/static/destinations/'+slug+'.svg'" in html
