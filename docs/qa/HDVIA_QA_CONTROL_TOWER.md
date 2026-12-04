@@ -1,0 +1,60 @@
+# HDVIA QA Control Tower
+
+> Scope: QA branch only. This document coordinates evidence; it does not certify production readiness.
+
+## Operating rules
+
+1. Trace the failing request through input normalization, entity/place resolution, data lookup, provider adapters, orchestration, response rendering, and user-facing contract before changing code.
+2. Record the first broken boundary and the smallest reproducible input. Fix the shared cause, not an individual symptom.
+3. Add a regression test at the boundary where the defect originates and retain downstream contract tests.
+4. Never weaken assertions, replace real behavior with mocks to obtain a green result, or label deterministic fixtures as field validation.
+5. Do not publish unverified destination facts or images. Image Truth remains fail-closed.
+6. Keep all changes on `qa/image-truth-fallback-loop`. No merge to `main`, Production deployment, or secret/configuration changes under this QA plan.
+
+## Parallel QA workstreams
+
+| Stream | Scope | Primary evidence | Severity |
+|---|---|---|---|
+| A — Journey & place resolution | aliases, canonical place, province, itinerary day coverage, route order | route matrix + place-resolution regression | P0/P1 |
+| B — Image Truth | entity match, pixel verification, rights gate, fallback/withhold behavior | image truth and media acquisition tests | P0 |
+| C — Knowledge & evidence | source provenance, claim support, freshness, confidence, unsupported-claim handling | evidence fusion and user-facing answer contract | P0/P1 |
+| D — Weather & Plan B | forecast coverage per stop, provider freshness, alert impact, alternative plan | adapter tests + route/weather integration tests | P1 |
+| E — Conversation & UI contract | follow-up continuity, context retention, Vietnamese output, hiding internal diagnostics | conversation and journey UI contract tests | P1/P2 |
+
+## Severity and triage
+
+- **P0:** wrong destination/entity, wrong or unverified image displayed, unsupported high-impact fact, data loss, security/privacy exposure. Block release.
+- **P1:** itinerary day/stop omitted, weather/route mismatch, broken Plan B, lost conversation context. Block pilot for affected flow.
+- **P2:** non-blocking presentation, wording, or performance issue. Track after P0/P1.
+
+Every defect record must include: symptom, minimal reproduction, first failing boundary, root cause, affected flows/dependencies, code commit, regression test, CI run, and residual risk.
+
+## Test layers
+
+1. **Fast checks:** compile + focused unit/contract tests for each changed boundary.
+2. **Integration:** affected end-to-end flow (e.g. alias → canonical place → province → itinerary → weather/route → rendered answer).
+3. **Full regression:** existing autonomous-learning, conversation, media, readiness, and route suites.
+4. **Field validation:** real guide itineraries and live provider observations, separately recorded. Mocked/deterministic CI cannot pass this gate.
+
+## Current checkpoint
+
+- Branch: `qa/image-truth-fallback-loop`
+- PR: [#22](https://github.com/thanhhaitk01/hdvia/pull/22)
+- Latest known QA head: `302b91edb2a0539545ada360b96778bb90b3c9ba`
+- Latest known CI run: [#47292815749](https://github.com/thanhhaitk01/hdvia/actions/runs/47292815749) — **in progress** at last check.
+- Completed steps at last check: dependency install, compile, route/image smoke.
+- In progress: autonomous-learning regression. Self-QA has not run yet.
+- Latest route-matrix defect previously observed: missing Langbiang aliases; aliases and a focused regression test were committed at the checkpoint above. This is not considered fixed until CI completes successfully.
+
+## Release gates
+
+| Gate | Required proof | Status |
+|---|---|---|
+| System stability | compile, focused checks, full regression, no unresolved P0 | NOT PASSED |
+| Intelligence/evidence | source-backed claims, freshness, confidence and abstention tests | NOT PASSED |
+| Real routes | real itinerary/provider observations; not only fixtures | NOT PASSED |
+| Pilot users | documented feedback from invited guides and issue closure | NOT PASSED |
+| Monitoring | actionable errors, freshness and failure visibility | NOT PASSED |
+| Recovery | tested rollback/restore and incident procedure | NOT PASSED |
+
+Update the checkpoint only from a fresh GitHub run or test artifact. A green CI run alone does not pass field, pilot, monitoring, or recovery gates.
