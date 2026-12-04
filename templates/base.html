@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/png" href="{{url_for('static',filename='assets/hdvia-logo.png')}}">
 <meta name="description" content="{{ seo.description if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam, trợ lý thông minh cho Hướng dẫn viên Việt Nam.' }}">
 <link rel="canonical" href="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
 <meta property="og:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
