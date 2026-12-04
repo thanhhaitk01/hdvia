@@ -1,0 +1,160 @@
+/* HDVIA — DESIGN SYSTEM UNIFIED / ACCESSIBLE READING
+   Shared visual tokens for PC + mobile. Presentation-only: no layout, route,
+   permission, form-validation or application logic changes.
+*/
+:root{
+  color-scheme:dark;
+  --hdvia-font: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --hdvia-ink:#F5FAFC;
+  --hdvia-ink-strong:#FFFFFF;
+  --hdvia-ink-muted:#D0E0E8;
+  --hdvia-ink-subtle:#B8CCD7;
+  --hdvia-accent:#65DDF2;
+  --hdvia-accent-strong:#22C8E8;
+  --hdvia-surface:rgba(4,35,54,.76);
+  --hdvia-surface-strong:rgba(3,29,46,.86);
+  --hdvia-surface-soft:rgba(7,49,70,.70);
+  --hdvia-surface-border:rgba(110,202,225,.34);
+  --hdvia-divider:rgba(180,220,233,.18);
+  --hdvia-shadow:0 12px 34px rgba(0,18,31,.18);
+  --hdvia-radius:18px;
+}
+html,body,button,input,textarea,select{
+  font-family:var(--hdvia-font)!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body{font-size:15px;line-height:1.6}
+.page{color:var(--hdvia-ink)!important}
+.page h1,.page h2,.page h3,.page h4,.page h5,.page h6,
+.page b,.page strong{
+  color:var(--hdvia-ink-strong)!important;
+  letter-spacing:normal;
+}
+.page h1{font-size:clamp(30px,3.2vw,42px);line-height:1.18;font-weight:800}
+.page h2{font-size:clamp(22px,2.4vw,30px);line-height:1.25;font-weight:780}
+.page h3{font-size:clamp(17px,1.8vw,21px);line-height:1.32;font-weight:750}
+.page h4{font-size:16px;line-height:1.35;font-weight:720}
+.page p,.page li,.page dd,.page dt,.page small,
+.page .muted,.page .secondary,.page .description{
+  color:var(--hdvia-ink-muted)!important;
+  opacity:1!important;
+  line-height:1.65;
+}
+.page small{font-size:12px}
+.page a:not(.btn):not(.button){color:var(--hdvia-accent)!important}
+.page a:not(.btn):not(.button):hover,
+.page a:not(.btn):not(.button):focus-visible{color:#B8F3FC!important}
+.page :focus-visible,.topbar :focus-visible{
+  outline:2px solid #8CEBFA!important;
+  outline-offset:3px!important;
+}
+.page > .card,.page > .panel,.page > .module,.page > .post,
+.page > .dest-card,.page > .cta,.page > .article,.page > .result,
+.page > .narrow,.page > .detail > div,.page > .grid2 > *,
+.page > .grid2 .card,.page > .summary-grid > .metric,
+.community-hero,.knowledge-hero,.dest-hero,.location-hero,
+.community-grid .member-card,.knowledge-list .knowledge-post,
+.post-list .post,.dest-section .dest-tile,.dest-section .info-card,
+.dest-section .province-card,.journey-page .ai-assistant-shell,
+.journey-page .journey-overview-card,.admin-mobile-shell{
+  background-color:var(--hdvia-surface)!important;
+  color:var(--hdvia-ink)!important;
+  border-color:var(--hdvia-surface-border)!important;
+  box-shadow:var(--hdvia-shadow)!important;
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+  border-radius:var(--hdvia-radius);
+}
+.page > .card p,.page > .panel p,.page > .module p,
+.page > .post p,.page > .article p,
+.page > .card li,.page > .panel li,.page > .article li,
+.journey-page .ai-assistant-shell p,
+.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li{
+  color:var(--hdvia-ink-muted)!important;
+}
+.page .eyebrow,.page .section-kicker,.page .overline{
+  color:#9BEAF5!important;font-weight:750;letter-spacing:.06em;
+}
+.page .badge,.page .pill,.page .status-pill{
+  color:#DDF8FC!important;
+}
+.page .table-wrap table,.page table{
+  color:var(--hdvia-ink)!important;
+}
+.page .table-wrap th,.page th{
+  color:#A9EFF8!important;
+  background:rgba(3,29,46,.86)!important;
+}
+.page .table-wrap td,.page td{
+  color:var(--hdvia-ink-muted)!important;
+  border-color:var(--hdvia-divider)!important;
+}
+.page input:not([type=checkbox]):not([type=radio]),
+.page textarea,.page select{
+  color:#12394F!important;
+  background:rgba(249,253,255,.94)!important;
+  border:1px solid rgba(107,164,187,.72)!important;
+  border-radius:11px;
+}
+.page input::placeholder,.page textarea::placeholder{
+  color:#607D8D!important;opacity:1!important;
+}
+.page .btn,.page button,.page a.btn{
+  font-family:var(--hdvia-font)!important;font-weight:750;
+}
+.page .btn.primary,.page button.primary,.page .btn-primary,
+.page .primary-btn{
+  color:#07364D!important;
+  background:linear-gradient(100deg,#55D9EF,#28BFE3)!important;
+  border:1px solid rgba(9,89,117,.38)!important;
+  box-shadow:0 5px 16px rgba(0,40,60,.16)!important;
+}
+.topbar,.mobile-menu-panel,.admin-bottom-nav{
+  font-family:var(--hdvia-font)!important;
+}
+.topbar{color:#F5FAFC!important}
+.topbar a,.mobile-menu-panel a{color:#E7F3F7!important}
+.site-footer{color:#C3D5DE!important}
+.site-footer a{color:#8DE6F3!important}
+
+/* Keep intentionally light account/auth surfaces dark-text-on-light. */
+body.auth-body .auth>.card,
+.auth-card,.profile-card,.page .glass-light,
+.page .card.glass-light,.page .panel.glass-light{
+  color:#173E53!important;
+  background:rgba(248,253,255,.94)!important;
+}
+body.auth-body .auth>.card h1,body.auth-body .auth>.card h2,
+.auth-card h1,.auth-card h2,.auth-card h3,
+.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:#073B5C!important;
+}
+body.auth-body .auth>.card p,.auth-card p,.profile-card p,.glass-light p,
+.auth-card small,.profile-card small,.glass-light small{
+  color:#466A7F!important;
+}
+body.auth-body .auth>.card input,body.auth-body .auth>.card select,
+.auth-card input,.auth-card textarea,.auth-card select,
+.profile-card input,.profile-card textarea,.profile-card select{
+  color:#173E53!important;background:#fff!important;
+}
+body.auth-body .login-form-panel .login-form label,
+body.auth-body .policy-consent label{color:#EAF8FC!important}
+@media(max-width:800px){
+  :root{--hdvia-surface:rgba(4,35,54,.82);--hdvia-surface-strong:rgba(3,29,46,.90)}
+  body{font-size:15px}
+  .page h1{font-size:clamp(28px,7.5vw,36px)}
+  .page h2{font-size:clamp(21px,6vw,26px)}
+  .page h3{font-size:18px}
+  .page p,.page li{line-height:1.62}
+}
+@media(prefers-reduced-transparency:reduce){
+  :root{--hdvia-surface:rgba(4,35,54,.96);--hdvia-surface-strong:rgba(3,29,46,.98)}
+  .page > .card,.page > .panel,.page > .module,.page > .post,
+  .page > .dest-card,.page > .article,.journey-page .ai-assistant-shell{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
