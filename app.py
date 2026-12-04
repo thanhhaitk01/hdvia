@@ -1510,7 +1510,7 @@ def _ai_query_analyze(query):
     # This keeps the conversation anchored to the active tour instead of falling
     # back to generic knowledge search.
     if remembered_journey:
-        result = conversation_engine.answer(q, journey=remembered_journey)
+        result = conversation_engine.answer(q, journey=remembered_journey, intents=intents, places=places)
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
         result["title"] = remembered_journey.get("title") or "Hành Trình AI"
@@ -1526,7 +1526,7 @@ def _ai_query_analyze(query):
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
         journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
-    result = conversation_engine.answer(q, journey=journey_context)
+    result = conversation_engine.answer(q, intents=intents, places=places)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only
         # conversational fields. Do not overwrite route/weather/risk/Plan B.
