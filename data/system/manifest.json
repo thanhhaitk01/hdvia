@@ -9,8 +9,8 @@
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 152433,
-      "record_count": 101
+      "bytes": 160077,
+      "record_count": 108
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
