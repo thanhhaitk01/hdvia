@@ -8,6 +8,9 @@ def test_journey_suggestion_form_carries_conversation_anchor():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert 'name="conversation_anchor_id"' in html
     assert "result.get('conversation_anchor_id'" in html
+    input_form = html.split('<form method="post" class="ai-assistant-input">', 1)[1].split('</form>', 1)[0]
+    assert 'name="conversation_anchor_id"' in input_form
+    assert "result.get('conversation_anchor_id'" in input_form
 
 
 def test_app_persists_and_loads_explicit_conversation_anchor():
