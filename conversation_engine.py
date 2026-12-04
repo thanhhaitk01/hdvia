@@ -239,7 +239,7 @@ class ConversationIntelligenceEngine:
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
-            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
+            ("ROUTE", ("đi bao xa", "bao xa", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
             ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
