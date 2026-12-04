@@ -401,17 +401,44 @@ class ConversationIntelligenceEngine:
         return "VERIFIED_SOURCE"
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
+        """Create follow-up queries that retain the subject of the current turn.
+
+        The UI submits a suggestion as a new request. A short follow-up such as
+        "Ngày nào cần lưu ý nhất?" therefore must carry the previous question,
+        otherwise the next request can be routed to an unrelated domain.
+        """
         intents = intents or self.detect_intents(query)
         places = places or self.resolve_places(query)
-        place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
+        place = " – ".join(p["name"] for p in places[:3]) if places else ""
+        context = " ".join((query or "").split())
+        if len(context) > 140:
+            context = context[:137].rstrip() + "…"
+
+        def keep_context(question: str) -> str:
+            question = question.strip()
+            if context:
+                return f"Liên quan đến câu hỏi “{context}”, {question[:1].lower() + question[1:]}"
+            if place:
+                return f"Về {place}, {question[:1].lower() + question[1:]}"
+            return question
+
         out=[]
         for intent in intents:
-            for q in FOLLOWUPS.get(intent, []):
-                if "này" in q and place:
-                    q=q.replace("điểm này", place).replace("nơi này", place).replace("điểm đến này", place)
-                out.append(q)
+            for question in FOLLOWUPS.get(intent, []):
+                if place:
+                    question = (question
+                        .replace("điểm này", place)
+                        .replace("nơi này", place)
+                        .replace("điểm đến này", place)
+                        .replace("địa phương này", place))
+                out.append(keep_context(question))
         if not out:
-            out=[f"{place} có gì nổi bật?", f"Có câu chuyện nào hay để thuyết minh về {place}?", f"Thời tiết 7 ngày tới tại {place} thế nào?"]
+            fallback = [
+                f"{place or 'Địa điểm đang hỏi'} có gì nổi bật?",
+                f"Có câu chuyện nào hay để thuyết minh về {place or 'địa điểm đang hỏi'}?",
+                f"Thời tiết 7 ngày tới tại {place or 'địa điểm đang hỏi'} thế nào?",
+            ]
+            out = [keep_context(question) for question in fallback]
         # Stable dedupe.
         return list(dict.fromkeys(out))[:6]
 
