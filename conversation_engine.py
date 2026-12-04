@@ -209,6 +209,20 @@ class ConversationIntelligenceEngine:
         """Choose the user's requested action, not incidental context words."""
         q=_norm(query)
 
+        # Generic definition requests must be resolved before broad subject
+        # keywords (for example, "di sản văn hóa là gì" contains "văn hóa"
+        # but asks for a definition, not a destination/culture dossier).
+        concept_patterns = (
+            r"^(di sản|văn hóa|du lịch bền vững|du lịch cộng đồng|di sản văn hóa|di sản thiên nhiên)\\s+(là gì|nghĩa là gì|được hiểu là gì)\\s*[?]*$",
+        )
+        if any(re.search(p, q) for p in concept_patterns):
+            return "GENERAL_QA"
+
+        # Action intent takes precedence over incidental weather wording.
+        # "Nếu Huế mưa thì đưa khách đi đâu?" is a Plan B request.
+        if re.search(r"\\bnếu\\b.*\\bmưa\\b", q) and any(x in q for x in ("đi đâu", "đưa khách", "thay thế", "phương án", "plan b")):
+            return "PLAN_B"
+
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
@@ -216,7 +230,7 @@ class ConversationIntelligenceEngine:
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
             ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "món gì", "món nào", "ăn gì")),
             ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
@@ -225,9 +239,9 @@ class ConversationIntelligenceEngine:
                 return intent
 
         rules=(
-            ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
+            ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế", "mưa thì nên đưa khách đi đâu")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
-            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
+            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "bao xa", "thời gian di chuyển", "đi từ", "lộ trình")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
             ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
@@ -778,7 +792,7 @@ class ConversationIntelligenceEngine:
                 if _claim_key: _seen_claims.add(_claim_key)
                 _deduped.append(_h)
             hits=_deduped
-        if hits and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
+        if hits and primary not in ("WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
             reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
             # Keep provenance in structured metadata; the answer itself should
