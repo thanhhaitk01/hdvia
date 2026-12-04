@@ -747,7 +747,16 @@ class ConversationIntelligenceEngine:
         hits=search_knowledge(q, limit=12, intent=primary)
         if places:
             place_names={_norm(p.get("name")) for p in places}
-            hits=[h for h in hits if _norm(h.get("destination")) in place_names or any(_norm(p.get("name")) in _norm(h.get("content","")) for p in places)]
+            # Match evidence to the resolved entity itself. A parent city's prose
+            # may mention a landmark in passing; that mention is not a landmark
+            # knowledge record and must not answer the landmark query.
+            def _hit_matches_resolved_place(hit):
+                for field in ("destination", "place"):
+                    if _norm(hit.get(field, "")) in place_names:
+                        return True
+                title = _norm(hit.get("title", ""))
+                return any(title == name or title.startswith(name + " ") for name in place_names if name)
+            hits=[h for h in hits if _hit_matches_resolved_place(h)]
         # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
         if hits:
             _seen_claims=set(); _deduped=[]
