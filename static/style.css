@@ -612,7 +612,7 @@ body:has(.journey-page){
   position:relative;min-height:480px;padding:62px 7vw 45px;display:flex;align-items:flex-start;justify-content:center;text-align:center;
   background:
     linear-gradient(180deg,rgba(2,18,43,.08) 0%,rgba(2,24,46,.08) 38%,rgba(2,19,38,.60) 100%),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat;
+    none center/cover no-repeat;
 }
 .hdvia-home-hero:after{content:"";position:absolute;inset:auto 0 0;height:150px;background:linear-gradient(180deg,transparent,#031b2d)}
 .hdvia-hero-copy{position:relative;z-index:1;max-width:1100px}
@@ -705,11 +705,11 @@ body:has(.journey-page){
 .hv-entry{height:330px;border:2px solid #17c9f1;border-radius:24px;overflow:hidden;position:relative;background:#07304a;box-shadow:0 0 18px rgba(13,205,242,.25);transition:transform .18s ease,box-shadow .18s ease}
 .hv-entry:hover{transform:translateY(-5px);box-shadow:0 0 32px rgba(13,205,242,.42)}
 .hv-entry-photo{position:absolute;inset:0;background-position:center;background-size:cover}
-.hv-guide .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=85')}
-.hv-tour .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=85')}
-.hv-transport .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85')}
-.hv-food .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=85')}
-.hv-hotel .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85')}
+.hv-guide .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-tour .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-transport .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-food .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-hotel .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
 .hv-entry-label{position:absolute;left:0;right:0;bottom:0;min-height:112px;padding:16px 14px 18px;display:flex;align-items:flex-end;gap:10px;background:linear-gradient(180deg,transparent,rgba(0,14,28,.92) 30%)}
 .hv-entry-label b{font-size:20px;line-height:1.08;text-shadow:0 2px 8px rgba(0,0,0,.85)}
 .hv-entry-icon{font-size:28px;width:40px;text-align:center;color:#fff;flex:0 0 40px}
@@ -750,7 +750,7 @@ body:has(.journey-page){
   background:
     linear-gradient(180deg,rgba(1,15,27,.28) 0%,rgba(1,20,34,.34) 48%,rgba(1,13,24,.94) 100%),
     linear-gradient(90deg,rgba(1,15,27,.66) 0%,rgba(1,15,27,.18) 62%,rgba(1,15,27,.38) 100%),
-    url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat;
+    none center/cover no-repeat;
   box-shadow:inset 0 -100px 90px rgba(1,15,27,.62);
 }
 .home-body .hv-hero-v2:before{
@@ -860,7 +860,7 @@ body:has(.journey-page){
   position:relative;
   background:
     linear-gradient(180deg,rgba(1,13,26,.12),rgba(1,16,29,.92) 86%),
-    url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90') center top/cover no-repeat;
+    none center top/cover no-repeat;
 }
 .hdvia-landing-hero{
   min-height:610px;
@@ -1307,10 +1307,10 @@ input::placeholder,textarea::placeholder{color:#607e91!important}
 }
 .hdvia-master-home .hdvia-path-card:hover{transform:translateY(-6px);border-color:#66efff!important;box-shadow:0 18px 48px rgba(0,105,176,.28),0 0 30px rgba(25,218,248,.16)!important}
 .hdvia-path-image{position:absolute;inset:0;background-position:center;background-size:cover;z-index:0;opacity:.96}
-.hdvia-path-destination .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1559592413-7cec4d0cae3a?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-journey .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-optimize .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-partner .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=85')}
+.hdvia-path-destination .hdvia-path-image{background-image:none}
+.hdvia-path-journey .hdvia-path-image{background-image:none}
+.hdvia-path-optimize .hdvia-path-image{background-image:none}
+.hdvia-path-partner .hdvia-path-image{background-image:none}
 .hdvia-master-home .hdvia-path-icon,.hdvia-master-home .hdvia-path-title{position:relative;z-index:2}
 .hdvia-master-home .hdvia-path-icon{font-size:44px;line-height:1;margin-bottom:11px;filter:drop-shadow(0 4px 10px rgba(0,40,80,.28))}
 .hdvia-master-home .hdvia-path-title{
@@ -1424,27 +1424,27 @@ body.home-body .hdvia-master-home .hdvia-landing-copy h1 span{
 .brand{min-width:220px!important;width:220px!important;position:relative}.brand img{width:154px!important;height:54px!important;object-fit:contain!important}
 .home-body .brand:after{content:"Beta 1.9 Việt Nam";position:absolute;left:30px;bottom:-2px;color:#20e1f5;font-size:10px;font-weight:900;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .topnav{display:flex!important;align-items:center;justify-content:center;gap:5px!important}.topnav a{display:inline-flex!important;align-items:center;gap:7px;padding:9px 13px!important;border:1px solid transparent!important;border-radius:999px!important;color:#f5fdff!important;font-size:12px!important;font-weight:800!important;background:transparent!important}.topnav a.active,.topnav a:hover{background:rgba(18,205,245,.28)!important;border-color:rgba(83,235,255,.86)!important;box-shadow:0 0 22px rgba(31,224,250,.22)!important}.top-login{display:flex!important;align-items:center;gap:8px;padding:10px 22px!important;border:2px solid #53e9ff!important;border-radius:999px!important;background:rgba(3,49,86,.45)!important;color:#fff!important;font-weight:900!important}
-body{background:linear-gradient(180deg,rgba(235,249,255,.08),rgba(219,244,255,.58) 72%,rgba(227,248,255,.82)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90") center top/cover fixed no-repeat!important;color:#07345d!important}
+body{background:linear-gradient(180deg,rgba(235,249,255,.08),rgba(219,244,255,.58) 72%,rgba(227,248,255,.82)),none center top/cover fixed no-repeat!important;color:#07345d!important}
 .page{background:transparent!important}.site-footer{background:rgba(4,62,108,.86)!important;color:#effcff!important;border-top:1px solid rgba(51,222,248,.72)!important}.site-footer a{color:#fff!important}
 
 /* HOME reference */
 body.home-body{background:#031d34!important}.home-body .page{padding:0!important;max-width:none!important}.home-body .desktop-brand-title{display:none!important}.home-body .topnav a{display:inline-flex!important}
 .hdvia-home-final{min-height:calc(100vh - 74px)!important;overflow:hidden!important;background:#031d34!important}
-.hdvia-landing-hero{min-height:610px!important;padding:48px 24px 155px!important;align-items:flex-start!important;background:linear-gradient(180deg,rgba(2,22,39,.03),rgba(2,31,58,.08) 46%,rgba(1,25,48,.52)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center top/cover no-repeat!important}
+.hdvia-landing-hero{min-height:610px!important;padding:48px 24px 155px!important;align-items:flex-start!important;background:linear-gradient(180deg,rgba(2,22,39,.03),rgba(2,31,58,.08) 46%,rgba(1,25,48,.52)),none center top/cover no-repeat!important}
 .hdvia-landing-overlay{background:radial-gradient(circle at 50% 25%,rgba(21,213,245,.1),transparent 36%),linear-gradient(180deg,rgba(0,27,55,.02),rgba(0,49,94,.06) 50%,rgba(1,26,49,.62) 100%)!important}
 .hdvia-landing-copy{width:min(1080px,100%)!important;margin-top:48px!important}.hdvia-landing-copy .hdvia-beta{padding:7px 17px!important;border:2px solid #28e3f8!important;background:rgba(4,94,149,.3)!important;color:#fff!important;font-size:12px!important}.hdvia-landing-copy h1{margin:17px 0 5px!important;font-size:clamp(54px,7.2vw,88px)!important;line-height:.96!important;color:#fff!important;text-shadow:0 5px 30px rgba(0,28,56,.52)!important}.hdvia-landing-copy h1 span{margin-top:13px!important;color:#18e0f5!important;font-size:.56em!important;line-height:1.04!important}.hdvia-home-tagline{margin:20px auto 27px!important;color:#fff!important;font-size:clamp(15px,1.9vw,21px)!important;font-weight:700!important}
 .hdvia-home-search-final{width:min(900px,100%)!important;height:70px!important;padding:7px 9px 7px 23px!important;border:2px solid rgba(255,255,255,.88)!important;border-radius:999px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 10px 42px rgba(0,66,120,.25),0 0 28px rgba(28,220,247,.28)!important}.hdvia-home-search-final input{height:54px!important;color:#073d69!important;font-size:18px!important;font-weight:700!important}.hdvia-home-search-final input::placeholder{color:#164e75!important;opacity:1!important}.hdvia-search-submit{width:56px!important;height:56px!important;background:linear-gradient(135deg,#19c9ef,#138cf0)!important;color:#fff!important;font-size:27px!important}
 .hdvia-four-paths{width:min(1120px,calc(100% - 56px))!important;margin:-86px auto 38px!important;grid-template-columns:repeat(4,1fr)!important;gap:18px!important;padding-bottom:0!important}
 .hdvia-path-card{min-height:275px!important;padding:22px 16px 0!important;position:relative!important;overflow:hidden!important;justify-content:flex-start!important;border:2px solid rgba(72,230,251,.9)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(12,137,202,.82),rgba(2,67,124,.76))!important;box-shadow:0 12px 38px rgba(0,66,120,.28),inset 0 0 30px rgba(29,222,247,.1)!important}
 .hdvia-path-card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,rgba(1,33,57,0),rgba(1,24,42,.18)),var(--card-image) center/cover no-repeat;z-index:0}.hdvia-path-card:before{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,transparent,rgba(1,31,53,.28));z-index:1}.hdvia-path-card .hdvia-path-icon,.hdvia-path-card .hdvia-path-title{position:relative;z-index:3}.hdvia-path-icon{font-size:49px!important;line-height:1!important;margin:2px 0 12px!important}.hdvia-path-title{font-size:20px!important;line-height:1.12!important;color:#fff!important;text-shadow:0 2px 10px rgba(0,33,60,.55)!important}
-.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=88")}.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=88")}.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=88")}.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=88")}
-.hdvia-da-nang-scene{display:block!important;width:100%!important;height:285px!important;margin-top:6px!important;background:linear-gradient(180deg,rgba(2,30,55,.05),rgba(1,25,47,.18)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1280px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG") center/cover no-repeat!important;border-top:1px solid rgba(52,225,249,.55)!important}
+.hdvia-path-destination{--card-image:none}.hdvia-path-journey{--card-image:none}.hdvia-path-optimize{--card-image:none}.hdvia-path-partner{--card-image:none}
+.hdvia-da-nang-scene{display:block!important;width:100%!important;height:285px!important;margin-top:6px!important;background:linear-gradient(180deg,rgba(2,30,55,.05),rgba(1,25,47,.18)),none center/cover no-repeat!important;border-top:1px solid rgba(52,225,249,.55)!important}
 
 /* INNER PAGES */
 .page-hero,.knowledge-hero,.dest-hero{max-width:1200px!important;margin:18px auto 0!important;min-height:280px!important;border-radius:28px!important;padding:52px 42px 36px!important;background:linear-gradient(90deg,rgba(0,68,125,.8),rgba(13,151,213,.36) 62%,rgba(0,74,132,.18)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=1800") center/cover no-repeat!important}.page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:44px!important}.page-hero p,.knowledge-hero p,.dest-hero p{font-size:15px!important;color:#f3fbff!important}
-.knowledge-search,.destination-search{background:rgba(255,255,255,.9)!important;border:2px solid #32d9f4!important}.knowledge-post,.dest-tile,.info-card,.card,.profile-card,.result-card,.journey-input,.auth-card{background:rgba(255,255,255,.84)!important;border:1px solid rgba(35,177,224,.55)!important;color:#07345d!important;box-shadow:0 12px 36px rgba(0,75,132,.14)!important}.knowledge-post h2,.dest-tile b,.info-card h3,.card h2,.card h3,.profile-card h2{color:#07345d!important}.knowledge-post p,.dest-tile small,.info-card p,.card p{color:#527089!important}.chips a{background:rgba(255,255,255,.82)!important;color:#073d67!important}.chips a.active{background:#16cfe9!important;color:#07345d!important}.post-thumb,.dest-photo{background:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=88") center/cover!important}
-.journey-page .ai-assistant-shell{background:rgba(255,255,255,.78)!important;border:1px solid rgba(38,184,229,.58)!important;box-shadow:0 18px 52px rgba(0,82,140,.16)!important}.journey-page .ai-assistant-header{background:linear-gradient(90deg,rgba(0,64,119,.82),rgba(11,149,212,.48)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat!important;border-radius:24px!important}.journey-page .ai-assistant-header h1,.journey-page .ai-assistant-header p{color:#fff!important}.journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{background:rgba(255,255,255,.72)!important;border-color:rgba(38,173,219,.42)!important}.journey-page .ai-live-answer-text,.journey-page .ai-predicted-question{color:#073d67!important}.journey-page .ai-assistant-input textarea{background:rgba(255,255,255,.9)!important;color:#07345d!important}.journey-page .ai-query-hints button{background:rgba(8,151,213,.1)!important;color:#075078!important;border-color:rgba(21,171,220,.38)!important}
-.profile-hero,.admin-hero,.community-hero{background:linear-gradient(90deg,rgba(0,65,120,.8),rgba(10,151,213,.4)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat!important;border-color:rgba(38,210,243,.55)!important;color:#fff!important;border-radius:26px!important}
+.knowledge-search,.destination-search{background:rgba(255,255,255,.9)!important;border:2px solid #32d9f4!important}.knowledge-post,.dest-tile,.info-card,.card,.profile-card,.result-card,.journey-input,.auth-card{background:rgba(255,255,255,.84)!important;border:1px solid rgba(35,177,224,.55)!important;color:#07345d!important;box-shadow:0 12px 36px rgba(0,75,132,.14)!important}.knowledge-post h2,.dest-tile b,.info-card h3,.card h2,.card h3,.profile-card h2{color:#07345d!important}.knowledge-post p,.dest-tile small,.info-card p,.card p{color:#527089!important}.chips a{background:rgba(255,255,255,.82)!important;color:#073d67!important}.chips a.active{background:#16cfe9!important;color:#07345d!important}.post-thumb,.dest-photo{background:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1)),none center/cover!important}
+.journey-page .ai-assistant-shell{background:rgba(255,255,255,.78)!important;border:1px solid rgba(38,184,229,.58)!important;box-shadow:0 18px 52px rgba(0,82,140,.16)!important}.journey-page .ai-assistant-header{background:linear-gradient(90deg,rgba(0,64,119,.82),rgba(11,149,212,.48)),none center/cover no-repeat!important;border-radius:24px!important}.journey-page .ai-assistant-header h1,.journey-page .ai-assistant-header p{color:#fff!important}.journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{background:rgba(255,255,255,.72)!important;border-color:rgba(38,173,219,.42)!important}.journey-page .ai-live-answer-text,.journey-page .ai-predicted-question{color:#073d67!important}.journey-page .ai-assistant-input textarea{background:rgba(255,255,255,.9)!important;color:#07345d!important}.journey-page .ai-query-hints button{background:rgba(8,151,213,.1)!important;color:#075078!important;border-color:rgba(21,171,220,.38)!important}
+.profile-hero,.admin-hero,.community-hero{background:linear-gradient(90deg,rgba(0,65,120,.8),rgba(10,151,213,.4)),none center/cover no-repeat!important;border-color:rgba(38,210,243,.55)!important;color:#fff!important;border-radius:26px!important}
 
 /* RESPONSIVE */
 @media(max-width:900px){.topbar{padding:8px 16px!important}.brand{min-width:150px!important;width:150px!important}.brand img{width:128px!important}.home-body .topnav{display:none!important}.home-body .mobile-home{display:flex!important}.hdvia-landing-hero{min-height:570px!important;padding:40px 15px 125px!important}.hdvia-landing-copy{margin-top:34px!important}.hdvia-landing-copy h1{font-size:56px!important}.hdvia-four-paths{width:calc(100% - 28px)!important;grid-template-columns:repeat(2,1fr)!important;gap:11px!important;margin-top:-68px!important}.hdvia-path-card{min-height:225px!important}.hdvia-path-title{font-size:16px!important}.hdvia-da-nang-scene{height:220px!important}}
@@ -1619,15 +1619,15 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
 .hdvia-reference-header .top-login .nav-ico svg{width:21px;height:21px}
 .hdvia-home-final{background-color:#087fca!important;background-image:
 linear-gradient(180deg,rgba(0,24,55,.04),rgba(0,74,143,.03) 50%,rgba(0,35,75,.14)),
-url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg")!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
-.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90")!important}
+none!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
+.hdvia-path-destination{--card-image:none!important}
+.hdvia-path-journey{--card-image:none!important}
+.hdvia-path-optimize{--card-image:none!important}
+.hdvia-path-partner{--card-image:none!important}
 .hdvia-path-image{display:block!important}
 .hdvia-da-nang-scene{background-image:
 linear-gradient(180deg,rgba(0,33,67,.04),rgba(0,23,49,.08)),
-url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1280px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG")!important;background-position:center!important;background-size:cover!important}
+none!important;background-position:center!important;background-size:cover!important}
 .home-body .brand{position:relative!important}
 .home-body .brand:after{display:none!important}
 .hdvia-reference-brand .hdvia-brand-version{display:inline-block!important}
@@ -1684,7 +1684,7 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .hdvia-home-final{
   background:
     linear-gradient(180deg,rgba(0,45,92,.10) 0%,rgba(0,73,139,.08) 48%,rgba(0,35,78,.24) 100%),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1600px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg")
+    none
     center top/cover no-repeat !important;
 }
 .hdvia-landing-hero{
@@ -1773,16 +1773,16 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   background-repeat:no-repeat !important;
 }
 .hdvia-path-destination .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-journey .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-optimize .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-partner .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-icon{
   position:relative !important;
@@ -1805,7 +1805,7 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   border-top:2px solid rgba(38,225,249,.65) !important;
   background:
     linear-gradient(180deg,rgba(0,20,55,.02),rgba(0,20,55,.08)),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1600px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG")
+    none
     center/cover no-repeat !important;
 }
 @media(max-width:900px){

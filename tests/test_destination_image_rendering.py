@@ -101,3 +101,14 @@ def test_unverified_scenic_backgrounds_are_removed_and_not_referenced():
     safe = css.split(marker, 1)[1]
     assert "background-image:none!important" in safe
     assert "linear-gradient(135deg,#06345b,#087fa8)" in safe
+
+
+def test_stylesheets_do_not_keep_unverified_external_photo_fallbacks():
+    css_paths = (
+        "style.css", "hdvia-pc-background.css", "hdvia-background-final.css",
+        "hdvia-mobile-global-background.css", "hdvia-mobile-background.css",
+    )
+    for name in css_paths:
+        content = (ROOT / "static" / name).read_text(encoding="utf-8")
+        assert "images.unsplash.com" not in content
+        assert "thumb.wikimedia.org" not in content
