@@ -35,6 +35,7 @@ ROUTE_SEEDS = [
     ("CHAU-DOC", "Châu Đốc → Hà Tiên", ["Châu Đốc","Hà Tiên"], "bien_gioi"),
     ("HANOI-HUE-SG", "Hà Nội → Huế → TP.HCM", ["Hà Nội","Huế","TP.HCM"], "xuyen_viet"),
     ("XUYENVIET", "Hà Nội → Cà Mau", ["Hà Nội","Ninh Bình","Huế","Đà Nẵng","TP.HCM","Cà Mau"], "xuyen_viet"),
+    ("DN-HANOI", "Đà Nẵng → Hà Nội", ["Đà Nẵng","Hà Nội"], "xuyen_viet"),
 ]
 
 CONDITIONS = [
