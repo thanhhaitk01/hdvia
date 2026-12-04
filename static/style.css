@@ -430,6 +430,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 .ai-knowledge-item b{color:#72e8ff}
 .ai-knowledge-image-wrap{margin-top:13px;overflow:hidden;border-radius:15px;min-height:0}
 .ai-knowledge-image-wrap img{display:block;width:100%;max-height:300px;object-fit:cover}
+.ai-knowledge-image-wrap .journey-image-placeholder{min-height:130px;border-radius:15px;background:linear-gradient(145deg,#0a3c59,#071d31)}
+.journey-image-pending{font-size:9px;color:#9bc9d8;font-weight:500}
 .ai-followup-inline{margin-top:14px;padding:18px 20px;border:0;border-radius:20px;background:transparent}
 .ai-followup-inline .eyebrow{margin-bottom:7px}
 .ai-followup-title{font-size:14px;margin-bottom:10px}
