@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-03T04:59:27Z",
+  "updated_at": "2026-12-04T00:13:00Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -44,7 +44,7 @@
     },
     "data/destination_media.json": {
       "exists": true,
-      "bytes": 667,
+      "bytes": 308,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
