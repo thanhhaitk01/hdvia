@@ -97,10 +97,10 @@ name: HDVIA Autonomous Learning PR QA
   workflow_dispatch:
 
 concurrency:
-  # Let the active run finish; keep only the newest pending run for this branch.
-  # This avoids cancelling every test run while autonomous commits are arriving.
+  # A new code revision supersedes an older test run on this QA branch.
+  # Data-only autonomous-learning commits do not match the push path filters.
   group: hdvia-pr-qa-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
