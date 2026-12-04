@@ -1292,6 +1292,36 @@ def _destination_with_verified_media(destination):
 def _destinations_with_verified_media(destinations):
     return [_destination_with_verified_media(item) for item in destinations or []]
 
+def _live_research_image_is_publishable(image, verification):
+    """Apply the complete Image Truth and reuse-rights gate to answer-time discoveries."""
+    if not isinstance(image, dict) or not isinstance(verification, dict):
+        return False
+    image_url = str(image.get("image_url") or "").strip()
+    source_url = str(image.get("source_url") or "").strip()
+    provenance = image.get("provenance") if isinstance(image.get("provenance"), dict) else {}
+    license_value = provenance.get("license") or image.get("license") or ""
+    visual = verification.get("visual_verification") or {}
+    observed = visual.get("observed_subjects")
+    try:
+        score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return False
+    return bool(
+        image_url.lower().startswith("https://")
+        and source_url.lower().startswith("https://")
+        and license_reuse_allowed(license_value)
+        and image.get("confidence") == "HIGH"
+        and verification.get("ok") is True
+        and verification.get("status") == "PIXEL_VERIFIED"
+        and visual.get("status") == "VERIFIED"
+        and score >= 85
+        and str(visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(observed, list)
+        and any(str(item).strip() for item in observed)
+        and not visual.get("contradictions")
+    )
+
+
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
@@ -1335,13 +1365,13 @@ def _destination_context_for_places(places):
                             img.get("image_url"), name,
                             entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
                         )
-                        if live_image.get("ok"):
+                        if _live_research_image_is_publishable(img, live_image):
                             card["image_url"]=img.get("image_url")
                             card["image_source_url"]=img.get("source_url","")
                             card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
                             card["image_artist"]=(img.get("provenance") or {}).get("artist","")
                             card["image_verification"]=live_image.get("visual_verification")
-                            card["image_status"]=live_image.get("status")
+                            card["image_status"]="PIXEL_VERIFIED"
                             card["image_verification_required"]=False
                             card["sovereignty_context"]=live_image.get("sovereignty_context","")
                         elif not card.get("image_url"):
