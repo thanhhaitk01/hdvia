@@ -293,3 +293,22 @@ def test_orchestrator_health_reports_missing_verified_warehouse(tmp_path):
     assert result["records"] == 0
     assert result["overall"] == 0.0
     assert result["warehouse_file_exists"] is False
+
+
+def test_source_observation_uses_registry_trust_as_prior():
+    from source_research_engine import SourceResearchEngine
+    from source_registry import SOURCES
+    row=SourceResearchEngine._observation("wikipedia","Hue","History?",{"data":{"summary":"x"}})
+    assert row["confidence"] == SOURCES["wikipedia"]["trust"]
+    assert row["source_trust"] == SOURCES["wikipedia"]["trust"]
+    assert row["value"] == {"summary":"x"}
+
+
+def test_registry_trust_does_not_bypass_independent_family_policy():
+    from source_research_engine import SourceResearchEngine
+    from evidence_engine import EvidenceEngine
+    wiki=SourceResearchEngine._observation("wikipedia","Hue","History?",{"data":"fact"})
+    wikidata=SourceResearchEngine._observation("wikidata","Hue","History?",{"data":"fact"})
+    result=EvidenceEngine().assess([wiki,wikidata],"HISTORY")
+    assert result["source_families"] == 1
+    assert result["status"] != "VERIFIED"
