@@ -239,14 +239,17 @@ class OpenAPIAdapter:
             "image": lambda: wikimedia_image_search(place),
         }
         out: Dict[str, Any] = {}
+        # Capture each provider's start time before submission. Starting the
+        # timer after future.result() only measured result-serialization time
+        # and made slow live providers appear to respond in ~0 ms.
+        started_at = {name: _time.perf_counter() for name in checks}
         with ThreadPoolExecutor(max_workers=len(checks)) as ex:
             futures = {ex.submit(fn): name for name, fn in checks.items()}
             for future in as_completed(futures):
                 name = futures[future]
-                started = _time.perf_counter()
                 try:
                     r = future.result()
-                    elapsed_ms = round((_time.perf_counter() - started) * 1000, 1)
+                    elapsed_ms = round((_time.perf_counter() - started_at[name]) * 1000, 1)
                     ok = bool(isinstance(r, dict) and r.get("ok"))
                     out[name] = {
                         "status": "LIVE" if ok else "ERROR",
@@ -261,7 +264,7 @@ class OpenAPIAdapter:
                 except Exception as exc:
                     out[name] = {
                         "status": "ERROR", "ok": False, "provider": name,
-                        "status_code": None, "response_ms": round((_time.perf_counter() - started) * 1000, 1),
+                        "status_code": None, "response_ms": round((_time.perf_counter() - started_at[name]) * 1000, 1),
                         "error": str(exc)[:300],
                     }
         live = sum(1 for v in out.values() if v.get("ok"))
