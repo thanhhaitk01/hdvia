@@ -1852,10 +1852,9 @@ def place_image_api():
             "ok":False, "image_url":None, "image_status":"IMAGE_RIGHTS_REJECTED",
             "reason":"reuse_rights_not_verified",
         })
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
+    # Image Truth is unconditional: no environment flag may allow a
+    # source/metadata-only candidate to reach clients without pixel evidence.
     if verified.get("ok") and verified.get("image_status") == "PIXEL_VERIFIED":
-        return jsonify(verified)
-    if verified.get("ok") and not fail_closed:
         return jsonify(verified)
     if verified.get("ok"):
         verified.update({"ok":False,"image_url":None,"image_status":"IMAGE_TRUTH_REJECTED",
