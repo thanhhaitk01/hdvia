@@ -32,5 +32,5 @@ def test_route_matrix_summary_never_hides_failures():
     assert summary["total_routes"] == 3
     assert summary["passed_routes"] == 2
     assert summary["failed_routes"] == 1
-    assert summary["pass_rate"] == 2 / 3
+    assert summary["pass_rate"] == round(2 / 3, 4)
     assert summary["blocking_routes"] == ["dn-hue"]
