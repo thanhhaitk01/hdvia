@@ -61,7 +61,9 @@ name: HDVIA Autonomous Learning PR QA
   workflow_dispatch:
 
 concurrency:
-  group: hdvia-pr-qa-${{ github.ref }}
+  # A unique group per commit prevents a stream of branch pushes from
+  # repeatedly replacing the single pending run before the QA job starts.
+  group: hdvia-pr-qa-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
