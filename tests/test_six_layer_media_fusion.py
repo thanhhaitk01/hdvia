@@ -29,7 +29,7 @@ class TestSixLayerMediaFusion(unittest.TestCase):
         self.assertIn("license_metadata_present", r["evidence"]["reasons"])
 
     def test_media_record_has_provenance(self):
-        rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu", candidate={"url":"https://x/a.jpg","_source":"openverse","license":"cc-by"}, score=91, confidence="HIGH", evidence={"reasons":["entity"], "visual_verification":{"status":"VERIFIED","score":96,"verdict":"MATCH","observed_subjects":["Japanese Bridge"],"contradictions":[]}})
+        rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu", candidate={"url":"https://x/a.jpg","source_url":"https://openverse.org/x","_source":"openverse","license":"cc-by"}, score=91, confidence="HIGH", evidence={"reasons":["entity"], "visual_verification":{"status":"VERIFIED","score":96,"verdict":"MATCH","observed_subjects":["Japanese Bridge"],"contradictions":[]}})
         self.assertEqual(rec["status"], "VERIFIED")
         self.assertEqual(rec["license"], "cc-by")
         self.assertTrue(rec["verified"])
