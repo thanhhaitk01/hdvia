@@ -11,7 +11,7 @@ from public_apis import (
     overpass_tourism, rest_countries, wikimedia_image_search, openverse_image_search,
     weather, opentripmap_places, route, air_quality, marine, sun_times
 )
-from source_registry import source_keys_for, status as registry_status
+from source_registry import SOURCES, source_keys_for, status as registry_status
 from universal_connector_manager import UniversalConnectorManager
 
 VERSION = "2.4.1"
@@ -103,6 +103,17 @@ class SourceResearchEngine:
     @staticmethod
     def _observation(source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
         data = result.get("data")
+        # A registry trust score is a source prior, not a truth assertion.
+        # EvidenceEngine still requires independent families, agreement and
+        # domain-specific thresholds before promoting any claim.
+        source_meta = SOURCES.get(source, {})
+        try:
+            source_trust = float(source_meta.get("trust", 0.55))
+        except (TypeError, ValueError):
+            source_trust = 0.55
+        source_trust = max(0.0, min(1.0, source_trust))
         return {"claim_key": f"{entity}|{question}", "entity": entity, "question": question,
-                "source": source, "value": data, "confidence": 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55,
+                "source": source, "value": data, "confidence": source_trust,
+                "source_trust": source_trust,
+                "source_family": source_meta.get("source_family"),
                 "attribution": result.get("attribution", ""), "raw_provider": source}
