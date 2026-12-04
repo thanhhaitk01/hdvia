@@ -92,3 +92,12 @@ def test_legacy_media_propagation_keeps_pixel_verified_record_active():
     })
     assert legacy["status"] == "ACTIVE"
     assert legacy["image_status"] == "PIXEL_VERIFIED"
+
+
+def test_legacy_media_warehouse_is_purged_until_pixel_verified():
+    import json
+
+    index = json.loads((ROOT / "data" / "warehouse" / "media_index.json").read_text(encoding="utf-8"))
+    state = json.loads((ROOT / "data" / "acquisition" / "continuous_knowledge_media_state.json").read_text(encoding="utf-8"))
+    assert index["records"] == []
+    assert not any(key.startswith("media:") or key.startswith("lineage:media:") for key in state.get("fingerprints", {}))

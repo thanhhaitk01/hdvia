@@ -120,7 +120,7 @@
     "data/warehouse/media_index.json": {
       "exists": true,
       "bytes": 183,
-      "record_count": 9
+      "record_count": 0
     },
     "data/warehouse/schema.json": {
       "exists": true,
