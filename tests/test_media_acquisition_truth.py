@@ -166,3 +166,17 @@ def test_media_warehouse_requires_reusable_license_and_source_page():
         score=99, confidence="HIGH", evidence={},
     )
     assert no_source["verified"] is False
+
+
+
+def test_license_policy_allows_attribution_and_share_alike_but_rejects_noncommercial():
+    from media_warehouse import license_reuse_allowed
+
+    assert license_reuse_allowed("CC BY 4.0") is True
+    assert license_reuse_allowed("by-sa") is True
+    assert license_reuse_allowed("CC BY-SA 4.0") is True
+    assert license_reuse_allowed("CC0 1.0") is True
+    assert license_reuse_allowed("by-nc") is False
+    assert license_reuse_allowed("CC BY-NC-SA 4.0") is False
+    assert license_reuse_allowed("REVIEW_REQUIRED") is False
+    assert license_reuse_allowed("") is False
