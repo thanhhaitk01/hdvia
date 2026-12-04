@@ -1849,11 +1849,96 @@ def place_image_api():
 
 @app.get("/api/v1/route")
 def route_api():
-    names=[x.strip() for x in request.args.get("places","").split(",") if x.strip()]; points=[]
-    for n in names:
-        p=engine.detect_places(n)
-        if p: points.append(p[0])
-    return jsonify({"points":points,"total_km":round(sum(haversine_km(points[i],points[i+1]) for i in range(len(points)-1)),1) if len(points)>1 else 0})
+    """Return road distance only when the live routing provider confirms it.
+
+    Straight-line distance is exposed separately as an estimate and is never
+    mislabeled as a drivable route.
+    """
+    import math
+
+    names=[x.strip() for x in request.args.get("places","").split(",") if x.strip()]
+    points=[]
+    for name in names:
+        matches=engine.detect_places(name)
+        if matches:
+            point=dict(matches[0])
+            point.setdefault("name",name)
+            points.append(point)
+        else:
+            points.append({"name":name,"route_ready":False,"resolution_status":"UNRESOLVED"})
+
+    if not points:
+        return jsonify({
+            "points": [], "total_km": 0, "estimated_straight_line_km": 0,
+            "route_source": "none", "routing_confidence": "NOT_APPLICABLE",
+            "route_status": "NOT_REQUESTED",
+        })
+
+    coordinates=[]
+    for point in points:
+        try:
+            lat=float(point.get("lat"))
+            lon=float(point.get("lon"))
+        except (TypeError,ValueError):
+            coordinates=[]
+            break
+        if not math.isfinite(lat) or not math.isfinite(lon) or not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+            coordinates=[]
+            break
+        coordinates.append((lat,lon))
+
+    if len(points)==1:
+        return jsonify({
+            "points": points, "total_km": 0, "estimated_straight_line_km": 0,
+            "route_source": "none", "routing_confidence": "NOT_APPLICABLE",
+            "route_status": "NOT_REQUIRED",
+        })
+
+    if len(coordinates) != len(points):
+        return jsonify({
+            "points": points, "total_km": None, "estimated_straight_line_km": None,
+            "route_source": "none", "routing_confidence": "UNRESOLVED",
+            "route_status": "MISSING_COORDINATES",
+            "message": "Chưa xác định đủ tọa độ để tính tuyến đường bộ.",
+        })
+
+    straight_line_km=round(sum(
+        haversine_km(
+            {"lat":coordinates[i][0],"lon":coordinates[i][1]},
+            {"lat":coordinates[i+1][0],"lon":coordinates[i+1][1]},
+        ) for i in range(len(coordinates)-1)
+    ),1)
+    coords=";".join(f"{lon},{lat}" for lat,lon in coordinates)
+    live=OPEN_API_ADAPTER.route(coords)
+    routes=((live.get("data") or {}).get("routes") or []) if isinstance(live,dict) and live.get("ok") else []
+    if routes and isinstance(routes[0],dict):
+        try:
+            distance_m=float(routes[0].get("distance"))
+            duration_s=float(routes[0].get("duration"))
+            if math.isfinite(distance_m) and distance_m > 0 and math.isfinite(duration_s) and duration_s >= 0:
+                return jsonify({
+                    "points": points,
+                    "total_km": round(distance_m/1000,1),
+                    "estimated_drive_minutes": round(duration_s/60),
+                    "estimated_straight_line_km": straight_line_km,
+                    "route_source": live.get("provider","osrm"),
+                    "routing_confidence": "LIVE",
+                    "route_status": "OK",
+                    "freshness": live.get("freshness"),
+                })
+        except (TypeError,ValueError):
+            pass
+
+    return jsonify({
+        "points": points,
+        "total_km": None,
+        "estimated_straight_line_km": straight_line_km,
+        "route_source": "haversine-estimate",
+        "routing_confidence": "ESTIMATE",
+        "route_status": "PROVIDER_UNAVAILABLE",
+        "provider_error": (live.get("error") if isinstance(live,dict) else None),
+        "message": "Chưa lấy được quãng đường đường bộ; số km đường chim bay chỉ là ước tính.",
+    })
 
 def _load_latest_journey_for_user(u):
     c=db(); row=c.execute("SELECT result_json FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone(); c.close()
