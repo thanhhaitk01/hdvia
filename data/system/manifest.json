@@ -102,11 +102,6 @@
       "bytes": 352149,
       "record_count": 0
     },
-    "data/warehouse/autonomous_learning_memory.json": {
-      "exists": true,
-      "bytes": 371712,
-      "record_count": 0
-    },
     "data/warehouse/coordinate_index.json": {
       "exists": true,
       "bytes": 57737,
