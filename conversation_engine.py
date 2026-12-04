@@ -229,6 +229,13 @@ class ConversationIntelligenceEngine:
             marker in q for marker in ("đi đâu", "đưa khách", "thay thế", "phương án", "đổi lịch", "plan b")
         ):
             return "PLAN_B"
+        # A current-event question contains both a date/current marker and an
+        # event noun. Give that explicit subject priority over the generic
+        # CURRENT_STATUS signal contributed by "hôm nay".
+        if any(marker in q for marker in ("sự kiện", "lễ hội", "ngày hội")) and any(
+            marker in q for marker in ("hôm nay", "ngày mai", "đang diễn ra", "lịch sự kiện")
+        ):
+            return "CURRENT_EVENTS"
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
