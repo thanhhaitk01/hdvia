@@ -31,3 +31,17 @@ def test_hanh_trinh_ai_uses_one_unified_request_composer():
     # All capabilities remain represented in the integrated result surface.
     for phrase in ("Thời tiết", "Phương án dự phòng", "Thuyết minh", "journey-timeline"):
         assert phrase in html
+
+
+def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
+    html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
+    assert 'class="journey-chat-suggestions"' in html
+    assert 'data-journey-query=' in html
+    assert "Lập lịch trình" in html
+    assert "Tìm hiểu điểm đến" in html
+    assert "Kiểm tra thời tiết" in html
+    assert "Phương án dự phòng" in html
+    assert "event.target.closest('[data-journey-query]')" in html
+    # Follow-up suggestions only populate the single composer; they must not
+    # submit a separate form and lose the active conversation context.
+    assert 'type="submit" class="ai-predicted-question"' not in html
