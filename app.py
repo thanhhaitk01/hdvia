@@ -1504,7 +1504,7 @@ def _ai_query_analyze(query, conversation_anchor_id=None):
             active_anchor = _load_journey_context_for_user(u, conversation_anchor_id)
             if active_anchor:
                 remembered_journey = active_anchor
-            elif not places and (weather_intent or journey_like):
+            elif not conversation_anchor_id and not places and (weather_intent or journey_like):
                 remembered_journey = _load_latest_journey_for_user(u)
     except Exception:
         remembered_journey = None
