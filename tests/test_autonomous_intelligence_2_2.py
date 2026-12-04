@@ -258,7 +258,7 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
     import self_qa_engine as qa
     path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"completion_id":"rc:1"})+"\\n"+json.dumps({"completion_id":"rc:1"})+"\\n")
+    path.write_text(json.dumps({"completion_id":"rc:1"})+"\n"+json.dumps({"completion_id":"rc:1"})+"\n")
     original=qa.ROOT
     qa.ROOT=tmp_path
     try:
