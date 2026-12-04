@@ -87,6 +87,20 @@ def test_rights_gate_cannot_be_disabled_with_pixel_fail_open_setting(monkeypatch
     assert payload["reason"] == "reuse_rights_not_verified"
 
 
+def test_pixel_fail_open_flag_cannot_publish_source_verified_image_with_valid_rights(monkeypatch):
+    response = call_endpoint(
+        monkeypatch,
+        result_for(license_name="CC BY 4.0", image_status="SOURCE_VERIFIED"),
+        fail_closed="0",
+    )
+    assert response.status_code == 404
+    payload = response.get_json()
+    assert payload["ok"] is False
+    assert payload["image_url"] is None
+    assert payload["image_status"] == "IMAGE_TRUTH_REJECTED"
+    assert payload["reason"] == "pixel_verification_required"
+
+
 def test_place_image_rejects_non_https_image_url(monkeypatch):
     response = call_endpoint(monkeypatch, result_for(image_url="http://images.example.test/photo.jpg"))
     assert response.status_code == 404
