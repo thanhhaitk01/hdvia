@@ -53,4 +53,5 @@ def test_http_image_or_source_is_not_publishable():
 def test_live_place_image_endpoint_uses_shared_publication_gate():
     app = (ROOT / "app.py").read_text(encoding="utf-8")
     assert "if not media_is_publishable(publish_candidate):" in app
+    assert "if live_image.get(\"ok\") and media_is_publishable(live_media_candidate):" in app
     assert 'verified["status"] = "PIXEL_VERIFICATION_REQUIRED"' in app
