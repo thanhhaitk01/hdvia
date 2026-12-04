@@ -37,7 +37,7 @@ INTENTS = {
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
     "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí địa lý", "địa hình địa lý", "thuộc vùng"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
@@ -94,7 +94,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     """
     out = []
     hidden_fragments = (
-        "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
+        "discovery", "đối chiếu nguồn", "trạng thái nguồn",
         "kho tri thức", "warehouse", "retrieval", "routing boundary",
         "knowledge boundary", "domain boundary", "coverage registry",
         "source registry", "smart knowledge acquisition", "ai connect",
@@ -187,6 +187,10 @@ class ConversationIntelligenceEngine:
         for intent, markers in boosts.items():
             if any(marker in q for marker in markers):
                 scores[intent] = scores.get(intent, 0) + 4
+        # Rain/unsafe-weather phrasing often inserts a destination between
+        # "nếu" and "mưa" (for example: "Nếu Huế mưa thì đưa khách đi đâu?").
+        if re.search(r"\\bnếu\\b.{0,48}\\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\\b", q):
+            scores["PLAN_B"] = scores.get("PLAN_B", 0) + 6
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
         # is still an itinerary request even when it contains none of the
@@ -221,6 +225,10 @@ class ConversationIntelligenceEngine:
             if any(m in q for m in markers):
                 return intent
 
+        if re.search(r"\\bnếu\\b.{0,48}\\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\\b", q) and any(
+            marker in q for marker in ("đi đâu", "đưa khách", "thay thế", "phương án", "đổi lịch", "plan b")
+        ):
+            return "PLAN_B"
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
@@ -473,7 +481,12 @@ class ConversationIntelligenceEngine:
                 "Điểm quan trọng là người dân địa phương không chỉ là đối tượng được giới thiệu mà còn tham gia vào việc tạo ra và hưởng lợi từ hoạt động du lịch."
             ),
         }
-        concept_key = _norm(q).rstrip("?")
+        # Strip the question suffix so a definition request maps to its concept.
+        concept_key = re.sub(
+            r"\\s+(?:là gì|nghĩa là gì|được hiểu là gì)\\s*$",
+            "",
+            _norm(q),
+        ).strip()
         if primary == "GENERAL_QA" and concept_key in concept_answers:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
