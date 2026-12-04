@@ -138,7 +138,7 @@ def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkey
         "answer":"","confidence":0.2,"domain":"TOURISM"
     }])
     assert result["task_count"] == 0
-    assert result["skipped_verified_tasks"] == 1
+    assert result["skipped_completed_tasks"] == 1
 
 
 def test_continuous_learning_keeps_temporal_gap_refreshable(tmp_path, monkeypatch):
