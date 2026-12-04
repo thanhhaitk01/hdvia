@@ -25,7 +25,7 @@ def test_journey_template_does_not_render_raw_result_json():
     assert '{{result.weather}}' not in html
     assert '{{result.risk_map}}' not in html
     assert '{{result.risks}}' not in html
-    assert "result.places|map(attribute='name')|join(' · ')" in html
+    assert "result.places|map(attribute='name')|join(' → ')" in html
 
 
 def test_journey_template_unifies_destination_and_briefing_without_separate_module():
