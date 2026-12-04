@@ -6,7 +6,7 @@ from unified_destination_search import unified_search
 
 def test_hanh_trinh_ai_module_replaces_destination_nav():
     html=(ROOT/'templates/base.html').read_text(encoding='utf8')
-    assert 'Hành trình AI' in html
+    assert 'Hành Trình AI' in html
     assert 'Điểm đến & thông tin' not in html
 
 def test_unified_search_recognizes_hanoi_and_returns_destination_context():
