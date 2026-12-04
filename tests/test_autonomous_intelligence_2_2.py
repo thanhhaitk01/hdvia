@@ -268,3 +268,28 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
         qa.ROOT=original
     assert result["duplicates"] == 1
     assert result["passed"] is False
+
+
+def test_orchestrator_health_loads_only_canonical_verified_knowledge(tmp_path):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    path=tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
+    path.parent.mkdir(parents=True)
+    rows=[
+        {"knowledge_id":"k1","entity_id":"e1","entity":"Hue","question":"History?","value":"Verified fact","status":"VERIFIED","source":"official"},
+        {"knowledge_id":"k2","entity_id":"e1","entity":"Hue","question":"Unverified?","value":"Candidate fact","status":"CANDIDATE","source":"unverified"},
+    ]
+    path.write_text("\n".join(json.dumps(row) for row in rows)+"\nnot-json\n",encoding="utf-8")
+    result=IntelligenceOrchestrator(tmp_path).health()["knowledge_health"]
+    assert result["records"] == 1
+    assert result["verification"] == 1.0
+    assert result["provenance"] == 1.0
+    assert result["source"] == "validated_knowledge.jsonl"
+    assert result["warehouse_file_exists"] is True
+
+
+def test_orchestrator_health_reports_missing_verified_warehouse(tmp_path):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    result=IntelligenceOrchestrator(tmp_path).health()["knowledge_health"]
+    assert result["records"] == 0
+    assert result["overall"] == 0.0
+    assert result["warehouse_file_exists"] is False
