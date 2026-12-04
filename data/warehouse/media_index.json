@@ -57,7 +57,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:44Z",
+      "retrieved_at": "2026-12-04T10:02:57Z",
       "status": "VERIFIED"
     },
     {
@@ -86,7 +86,7 @@
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:45Z",
+      "retrieved_at": "2026-12-04T10:02:58Z",
       "status": "VERIFIED"
     },
     {
@@ -115,7 +115,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:47Z",
+      "retrieved_at": "2026-12-04T10:02:59Z",
       "status": "VERIFIED"
     },
     {
@@ -144,7 +144,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:48Z",
+      "retrieved_at": "2026-12-04T10:03:01Z",
       "status": "VERIFIED"
     },
     {
@@ -202,7 +202,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:50Z",
+      "retrieved_at": "2026-12-04T10:03:08Z",
       "status": "VERIFIED"
     },
     {
@@ -231,7 +231,7 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:22:03Z",
+      "retrieved_at": "2026-12-04T10:03:09Z",
       "status": "VERIFIED"
     },
     {
@@ -290,10 +290,99 @@
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:42Z",
+      "retrieved_at": "2026-12-04T10:02:54Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-13466e1e5f82f3938996",
+      "entity_id": "Q25282",
+      "entity_name": "Đà Nẵng",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/594e53db-8e05-48be-b953-de830250693e/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/1967-_USO_xmas_Da-Nang,_Vietnam-_Raquel-Welch",
+      "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
+      "description": "",
+      "license": "by-nc-sa",
+      "artist": "",
+      "score": 89.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-04T10:03:04Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-6af6ce2cc5699d7021e6",
+      "entity_id": "Q36167",
+      "entity_name": "Huế",
+      "media_type": "image",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "source": "wikidata_p18",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hoàng_thành_Huế.jpg",
+      "title": "File:Hoàng thành Huế.jpg",
+      "description": "",
+      "license": "CC BY-SA 3.0",
+      "artist": "",
+      "score": 100.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "wikidata_p18",
+          "source_trust_wikidata_p18",
+          "license_metadata_present"
+        ],
+        "title": "File:Hoàng thành Huế.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-04T10:03:05Z",
+      "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-14853d2ae216334d3552",
+      "entity_id": "Q1858",
+      "entity_name": "Hà Nội",
+      "media_type": "image",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Hanoi_Skyline_-_NKS.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "source": "wikidata_p18",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Skyline_-_NKS.jpg",
+      "title": "File:Hanoi Skyline - NKS.jpg",
+      "description": "",
+      "license": "CC BY-SA 4.0",
+      "artist": "",
+      "score": 100.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "strong_alias_title_match",
+          "title_token_match",
+          "metadata_token_match",
+          "wikidata_p18",
+          "source_trust_wikidata_p18",
+          "license_metadata_present"
+        ],
+        "title": "File:Hanoi Skyline - NKS.jpg"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-04T10:03:07Z",
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-12-04T01:22:03Z",
+  "updated_at": "2026-12-04T10:03:09Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }

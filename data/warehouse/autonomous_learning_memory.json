@@ -133,6 +133,44 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:52:59Z"
+      },
+      {
+        "claim_id": "c:7fcda2ec5781fda466bf83b5",
+        "entity_id": "Đà Nẵng",
+        "question": "Thông tin nào về Đà Nẵng đã thay đổi gần đây và cần cập nhật?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:34Z"
       }
     ],
     "c:80d92d216aedd131bba5c8ec": [
@@ -211,6 +249,44 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:52:59Z"
+      },
+      {
+        "claim_id": "c:80d92d216aedd131bba5c8ec",
+        "entity_id": "Đà Nẵng",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Đà Nẵng?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:34Z"
       }
     ],
     "c:5cd1dc91124c6039bfca5f11": [
@@ -289,6 +365,44 @@
         "confidence": 0.455,
         "status": "CONFLICT",
         "updated_at": "2026-12-03T19:52:59Z"
+      },
+      {
+        "claim_id": "c:5cd1dc91124c6039bfca5f11",
+        "entity_id": "352c0cff99353c66e255",
+        "question": "Từ các điểm du lịch phổ biến đến đây mất bao xa và bao lâu?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.455,
+        "status": "CONFLICT",
+        "updated_at": "2026-12-04T10:03:35Z"
       }
     ],
     "c:f682a1653a87c611aa48d6ae": [
@@ -367,6 +481,44 @@
         "confidence": 0.455,
         "status": "CONFLICT",
         "updated_at": "2026-12-03T19:53:00Z"
+      },
+      {
+        "claim_id": "c:f682a1653a87c611aa48d6ae",
+        "entity_id": "352c0cff99353c66e255",
+        "question": "Có tuyến thay thế hoặc phương án di chuyển nào phù hợp khi thời tiết xấu?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.455,
+        "status": "CONFLICT",
+        "updated_at": "2026-12-04T10:03:36Z"
       }
     ],
     "c:fc51d368b2dacd8cff2358d5": [
@@ -445,6 +597,44 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:53:00Z"
+      },
+      {
+        "claim_id": "c:fc51d368b2dacd8cff2358d5",
+        "entity_id": "352c0cff99353c66e255",
+        "question": "Những cảnh báo an toàn nào du khách và HDV cần biết?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:36Z"
       }
     ],
     "c:855aac45649180046a5bf6ba": [
@@ -523,6 +713,44 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:53:00Z"
+      },
+      {
+        "claim_id": "c:855aac45649180046a5bf6ba",
+        "entity_id": "352c0cff99353c66e255",
+        "question": "Có hạn chế, quy định hoặc thay đổi vận hành nào cần kiểm tra trước chuyến đi?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:36Z"
       }
     ],
     "c:f07418eeadd11f363cea9b81": [
@@ -706,6 +934,44 @@
         "confidence": 0.455,
         "status": "CONFLICT",
         "updated_at": "2026-12-03T19:53:01Z"
+      },
+      {
+        "claim_id": "c:f07418eeadd11f363cea9b81",
+        "entity_id": "352c0cff99353c66e255",
+        "question": "Thông tin nào về Đà Nẵng đã thay đổi gần đây và cần xác minh lại?",
+        "answer": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:36Z"
       }
     ],
     "c:93193e3456aac705c86d9dc1": [
@@ -962,6 +1228,133 @@
         "confidence": 0.455,
         "status": "CONFLICT",
         "updated_at": "2026-12-03T19:53:01Z"
+      },
+      {
+        "claim_id": "c:93193e3456aac705c86d9dc1",
+        "entity_id": "Hội An",
+        "question": "Thông tin nào về Hội An đã thay đổi gần đây và cần cập nhật?",
+        "answer": [
+          {
+            "place_id": 255118579,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7062047,
+            "lat": "15.8880397",
+            "lon": "108.3367883",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.48889225584380797,
+            "addresstype": "historic",
+            "name": "Thành phố Hội An",
+            "display_name": "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam",
+            "address": {
+              "historic": "Thành phố Hội An",
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "islet": "Hòn Cụ",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8112127",
+              "15.9810386",
+              "108.2896384",
+              "108.6980241"
+            ]
+          },
+          {
+            "place_id": 258352564,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 110506070,
+            "lat": "15.8795863",
+            "lon": "108.3319406",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.48889225584380797,
+            "addresstype": "city",
+            "name": "Hội An",
+            "display_name": "Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.7195863",
+              "16.0395863",
+              "108.1719406",
+              "108.4919406"
+            ]
+          },
+          {
+            "place_id": 258714447,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 6539106498,
+            "lat": "10.4319196",
+            "lon": "105.5504686",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.3623846332493779,
+            "addresstype": "town",
+            "name": "Hội An",
+            "display_name": "Hội An, Xã Hội An, Tỉnh An Giang, 90221, Việt Nam",
+            "address": {
+              "town": "Hội An",
+              "county": "Xã Hội An",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "90221",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.3919196",
+              "10.4719196",
+              "105.5104686",
+              "105.5904686"
+            ]
+          },
+          {
+            "place_id": 258585729,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19337535,
+            "lat": "15.8794260",
+            "lon": "108.3325425",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2924747081334101,
+            "addresstype": "suburb",
+            "name": "Phường Hội An",
+            "display_name": "Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "suburb": "Phường Hội An",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8545820",
+              "15.8860890",
+              "108.3036750",
+              "108.3611960"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:37Z"
       }
     ],
     "c:149005807f89c9d1784b399e": [
@@ -1218,6 +1611,133 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:53:01Z"
+      },
+      {
+        "claim_id": "c:149005807f89c9d1784b399e",
+        "entity_id": "Hội An",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Hội An?",
+        "answer": [
+          {
+            "place_id": 255118579,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7062047,
+            "lat": "15.8880397",
+            "lon": "108.3367883",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.48889225584380797,
+            "addresstype": "historic",
+            "name": "Thành phố Hội An",
+            "display_name": "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam",
+            "address": {
+              "historic": "Thành phố Hội An",
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "islet": "Hòn Cụ",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8112127",
+              "15.9810386",
+              "108.2896384",
+              "108.6980241"
+            ]
+          },
+          {
+            "place_id": 258352564,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 110506070,
+            "lat": "15.8795863",
+            "lon": "108.3319406",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.48889225584380797,
+            "addresstype": "city",
+            "name": "Hội An",
+            "display_name": "Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.7195863",
+              "16.0395863",
+              "108.1719406",
+              "108.4919406"
+            ]
+          },
+          {
+            "place_id": 258714447,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 6539106498,
+            "lat": "10.4319196",
+            "lon": "105.5504686",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.3623846332493779,
+            "addresstype": "town",
+            "name": "Hội An",
+            "display_name": "Hội An, Xã Hội An, Tỉnh An Giang, 90221, Việt Nam",
+            "address": {
+              "town": "Hội An",
+              "county": "Xã Hội An",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "90221",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.3919196",
+              "10.4719196",
+              "105.5104686",
+              "105.5904686"
+            ]
+          },
+          {
+            "place_id": 258585729,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19337535,
+            "lat": "15.8794260",
+            "lon": "108.3325425",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2924747081334101,
+            "addresstype": "suburb",
+            "name": "Phường Hội An",
+            "display_name": "Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "suburb": "Phường Hội An",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8545820",
+              "15.8860890",
+              "108.3036750",
+              "108.3611960"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "CANDIDATE",
+        "updated_at": "2026-12-04T10:03:37Z"
       }
     ],
     "c:f25d72d2d83a589dcad16172": [
@@ -1474,6 +1994,133 @@
         "confidence": 0.65,
         "status": "CANDIDATE",
         "updated_at": "2026-12-03T19:53:14Z"
+      },
+      {
+        "claim_id": "c:f25d72d2d83a589dcad16172",
+        "entity_id": "69971bc88d56102daf2c",
+        "question": "Từ các điểm du lịch phổ biến đến đây mất bao xa và bao lâu?",
+        "answer": [
+          {
+            "place_id": 255118579,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7062047,
+            "lat": "15.8880397",
+            "lon": "108.3367883",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.48889225584380797,
+            "addresstype": "historic",
+            "name": "Thành phố Hội An",
+            "display_name": "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam",
+            "address": {
+              "historic": "Thành phố Hội An",
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "islet": "Hòn Cụ",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8112127",
+              "15.9810386",
+              "108.2896384",
+              "108.6980241"
+            ]
+          },
+          {
+            "place_id": 258352564,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 110506070,
+            "lat": "15.8795863",
+            "lon": "108.3319406",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.48889225584380797,
+            "addresstype": "city",
+            "name": "Hội An",
+            "display_name": "Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.7195863",
+              "16.0395863",
+              "108.1719406",
+              "108.4919406"
+            ]
+          },
+          {
+            "place_id": 258714447,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 6539106498,
+            "lat": "10.4319196",
+            "lon": "105.5504686",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.3623846332493779,
+            "addresstype": "town",
+            "name": "Hội An",
+            "display_name": "Hội An, Xã Hội An, Tỉnh An Giang, 90221, Việt Nam",
+            "address": {
+              "town": "Hội An",
+              "county": "Xã Hội An",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "90221",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.3919196",
+              "10.4719196",
+              "105.5104686",
+              "105.5904686"
+            ]
+          },
+          {
+            "place_id": 258585729,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19337535,
+            "lat": "15.8794260",
+            "lon": "108.3325425",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2924747081334101,
+            "addresstype": "suburb",
+            "name": "Phường Hội An",
+            "display_name": "Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "suburb": "Phường Hội An",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8545820",
+              "15.8860890",
+              "108.3036750",
+              "108.3611960"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.455,
+        "status": "CONFLICT",
+        "updated_at": "2026-12-04T10:03:38Z"
       }
     ]
   },
@@ -2470,10 +3117,10 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:c3555e68be5dff4a5341": {
       "task_id": "r:c3555e68be5dff4a5341",
@@ -2495,10 +3142,10 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:7a05368a49e36414c7f2": {
       "task_id": "r:7a05368a49e36414c7f2",
@@ -2520,10 +3167,10 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:2ccdca7b9babd3d14713": {
       "task_id": "r:2ccdca7b9babd3d14713",
@@ -2544,10 +3191,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:acdeb3ee776551d31b38": {
       "task_id": "r:acdeb3ee776551d31b38",
@@ -2568,10 +3215,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:d17a5569f96041874f9d": {
       "task_id": "r:d17a5569f96041874f9d",
@@ -2592,10 +3239,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:53:14Z",
+      "created_at": "2026-12-04T10:03:38Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-03T19:53:14Z"
+      "updated_at": "2026-12-04T10:03:38Z"
     },
     "r:23765f47b893d5289fc7": {
       "task_id": "r:23765f47b893d5289fc7",
@@ -2691,7 +3338,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2704,7 +3351,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:8a33c1b6ecd8b722f190": {
       "task_id": "r:8a33c1b6ecd8b722f190",
@@ -2719,7 +3366,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2732,7 +3379,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:bcfc75300126bd076a2f": {
       "task_id": "r:bcfc75300126bd076a2f",
@@ -2747,7 +3394,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2760,7 +3407,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:7c7d4f48021a9549cc8a": {
       "task_id": "r:7c7d4f48021a9549cc8a",
@@ -2775,7 +3422,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2788,7 +3435,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9ee62ebd6c18fc3ad64e": {
       "task_id": "r:9ee62ebd6c18fc3ad64e",
@@ -2803,7 +3450,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2816,7 +3463,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:42cdea7374b562245490": {
       "task_id": "r:42cdea7374b562245490",
@@ -2831,7 +3478,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2844,7 +3491,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c19ddc363befa717d052": {
       "task_id": "r:c19ddc363befa717d052",
@@ -2859,7 +3506,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2872,7 +3519,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:d833f8cf51d566eac8cd": {
       "task_id": "r:d833f8cf51d566eac8cd",
@@ -2887,7 +3534,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2900,7 +3547,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:5ba5c524c49a75672aa5": {
       "task_id": "r:5ba5c524c49a75672aa5",
@@ -2915,7 +3562,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2928,7 +3575,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:61efbf80298c34689fb6": {
       "task_id": "r:61efbf80298c34689fb6",
@@ -2943,7 +3590,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2956,7 +3603,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:3484429ed0aa1f7efe59": {
       "task_id": "r:3484429ed0aa1f7efe59",
@@ -2971,7 +3618,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -2984,7 +3631,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:280151e32ad1823d0836": {
       "task_id": "r:280151e32ad1823d0836",
@@ -2999,7 +3646,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3012,7 +3659,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:d7a7a90b8e693beffe1a": {
       "task_id": "r:d7a7a90b8e693beffe1a",
@@ -3027,7 +3674,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3040,7 +3687,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:b9715ef2e8726750fae3": {
       "task_id": "r:b9715ef2e8726750fae3",
@@ -3055,7 +3702,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3068,7 +3715,7 @@
       "score": 0.696,
       "priority": "HIGH",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:53347d718230618d3fe7": {
       "task_id": "r:53347d718230618d3fe7",
@@ -3093,7 +3740,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3106,7 +3753,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:1a102b3282e97fd349f6": {
       "task_id": "r:1a102b3282e97fd349f6",
@@ -3127,7 +3774,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3140,7 +3787,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:b0280db1590f29a4e77f": {
       "task_id": "r:b0280db1590f29a4e77f",
@@ -3162,7 +3809,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3175,7 +3822,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e0342f0423b390390d31": {
       "task_id": "r:e0342f0423b390390d31",
@@ -3197,7 +3844,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3210,7 +3857,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:7ee9d1c5c02c4ccd34f9": {
       "task_id": "r:7ee9d1c5c02c4ccd34f9",
@@ -3231,7 +3878,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3244,7 +3891,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:3abd895df537d3918082": {
       "task_id": "r:3abd895df537d3918082",
@@ -3265,7 +3912,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3278,7 +3925,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:384215f900f5a8d42ef4": {
       "task_id": "r:384215f900f5a8d42ef4",
@@ -3303,7 +3950,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3316,7 +3963,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e179db08d9cc3852541a": {
       "task_id": "r:e179db08d9cc3852541a",
@@ -3341,7 +3988,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3354,7 +4001,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c5b254732810c00be276": {
       "task_id": "r:c5b254732810c00be276",
@@ -3375,7 +4022,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3388,7 +4035,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:aa90766c9c760c9cca15": {
       "task_id": "r:aa90766c9c760c9cca15",
@@ -3410,7 +4057,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3423,7 +4070,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:778b928753ac9e4a05f7": {
       "task_id": "r:778b928753ac9e4a05f7",
@@ -3445,7 +4092,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3458,7 +4105,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:74087d9e1ec52f9ca7dd": {
       "task_id": "r:74087d9e1ec52f9ca7dd",
@@ -3479,7 +4126,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3492,7 +4139,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:71590514b31f2b12c74b": {
       "task_id": "r:71590514b31f2b12c74b",
@@ -3513,7 +4160,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3526,7 +4173,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:31c9e691cfc31a787530": {
       "task_id": "r:31c9e691cfc31a787530",
@@ -3551,7 +4198,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3564,7 +4211,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0082b7279ea80debe04d": {
       "task_id": "r:0082b7279ea80debe04d",
@@ -3589,7 +4236,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3602,7 +4249,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:fb145612b282060bfa5e": {
       "task_id": "r:fb145612b282060bfa5e",
@@ -3623,7 +4270,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3636,7 +4283,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:8eacd25a54b097b46245": {
       "task_id": "r:8eacd25a54b097b46245",
@@ -3658,7 +4305,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3671,7 +4318,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:d935572ca59673d05ef3": {
       "task_id": "r:d935572ca59673d05ef3",
@@ -3693,7 +4340,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3706,7 +4353,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:08c13cbc6e1fd60de967": {
       "task_id": "r:08c13cbc6e1fd60de967",
@@ -3727,7 +4374,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3740,7 +4387,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9e3041e94ec5485d9067": {
       "task_id": "r:9e3041e94ec5485d9067",
@@ -3761,7 +4408,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3774,7 +4421,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:7ffbb839ce47c8a85827": {
       "task_id": "r:7ffbb839ce47c8a85827",
@@ -3799,7 +4446,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3812,7 +4459,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:d8873d1f4700216ff7af": {
       "task_id": "r:d8873d1f4700216ff7af",
@@ -3837,7 +4484,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3850,7 +4497,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9f9dccd3b2425118581a": {
       "task_id": "r:9f9dccd3b2425118581a",
@@ -3871,7 +4518,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3884,7 +4531,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f4092ac0ee8d23c2bd97": {
       "task_id": "r:f4092ac0ee8d23c2bd97",
@@ -3906,7 +4553,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3919,7 +4566,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:56Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:fb9a641c103935be0c0a": {
       "task_id": "r:fb9a641c103935be0c0a",
@@ -3941,7 +4588,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3954,7 +4601,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:76728d0fcdc7876323ce": {
       "task_id": "r:76728d0fcdc7876323ce",
@@ -3975,7 +4622,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -3988,7 +4635,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:06e486c8f0147bb4dcef": {
       "task_id": "r:06e486c8f0147bb4dcef",
@@ -4009,7 +4656,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4022,7 +4669,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2bd134dc6a626ce79402": {
       "task_id": "r:2bd134dc6a626ce79402",
@@ -4047,7 +4694,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4060,7 +4707,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:165ab81f1addbe0549f6": {
       "task_id": "r:165ab81f1addbe0549f6",
@@ -4085,7 +4732,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4098,7 +4745,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:56be86905c0f970abeed": {
       "task_id": "r:56be86905c0f970abeed",
@@ -4119,7 +4766,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4132,7 +4779,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:1473023bd7355cda21dd": {
       "task_id": "r:1473023bd7355cda21dd",
@@ -4154,7 +4801,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4167,7 +4814,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:6d254b2ab24f81afe19e": {
       "task_id": "r:6d254b2ab24f81afe19e",
@@ -4189,7 +4836,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4202,7 +4849,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2ad9e09cf4f7cc8d5b17": {
       "task_id": "r:2ad9e09cf4f7cc8d5b17",
@@ -4223,7 +4870,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4236,7 +4883,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:15127f62ed67c7e9c56f": {
       "task_id": "r:15127f62ed67c7e9c56f",
@@ -4257,7 +4904,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4270,7 +4917,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:a2379b3bbfc2b86137d4": {
       "task_id": "r:a2379b3bbfc2b86137d4",
@@ -4295,7 +4942,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4308,7 +4955,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:8e9fcf66881d641d2d6d": {
       "task_id": "r:8e9fcf66881d641d2d6d",
@@ -4333,7 +4980,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4346,7 +4993,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:039a552c31ab996cb7c0": {
       "task_id": "r:039a552c31ab996cb7c0",
@@ -4367,7 +5014,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4380,7 +5027,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2b3e755d0f9c1dd1c905": {
       "task_id": "r:2b3e755d0f9c1dd1c905",
@@ -4402,7 +5049,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4415,7 +5062,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:09bb7f51a7b271b8ab74": {
       "task_id": "r:09bb7f51a7b271b8ab74",
@@ -4437,7 +5084,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4450,7 +5097,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c59386d0d601fa2c0924": {
       "task_id": "r:c59386d0d601fa2c0924",
@@ -4471,7 +5118,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4484,7 +5131,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:836987a92d0ef2cb8ee2": {
       "task_id": "r:836987a92d0ef2cb8ee2",
@@ -4505,7 +5152,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4518,7 +5165,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:435334480b3278bcfb67": {
       "task_id": "r:435334480b3278bcfb67",
@@ -4543,7 +5190,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4556,7 +5203,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f2939dada14428dc08a8": {
       "task_id": "r:f2939dada14428dc08a8",
@@ -4581,7 +5228,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4594,7 +5241,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:4243219da5a908a5b01a": {
       "task_id": "r:4243219da5a908a5b01a",
@@ -4615,7 +5262,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4628,7 +5275,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f4e6e106e58e673e2898": {
       "task_id": "r:f4e6e106e58e673e2898",
@@ -4650,7 +5297,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4663,7 +5310,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:a92663247db9085d89a0": {
       "task_id": "r:a92663247db9085d89a0",
@@ -4685,7 +5332,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4698,7 +5345,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:4f053f05d0e8d0f22d7c": {
       "task_id": "r:4f053f05d0e8d0f22d7c",
@@ -4719,7 +5366,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4732,7 +5379,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9698107debab0974b8b9": {
       "task_id": "r:9698107debab0974b8b9",
@@ -4753,7 +5400,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4766,7 +5413,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c5347268ed8484fb4df7": {
       "task_id": "r:c5347268ed8484fb4df7",
@@ -4791,7 +5438,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -4804,7 +5451,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f5178e490c7cd7a05099": {
       "task_id": "r:f5178e490c7cd7a05099",
@@ -4815,7 +5462,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Đà Nẵng?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4828,7 +5475,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c3cc6a4fe36084631e67": {
       "task_id": "r:c3cc6a4fe36084631e67",
@@ -4839,7 +5486,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Hội An?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4852,7 +5499,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:bfde594ab9a208bf7cdb": {
       "task_id": "r:bfde594ab9a208bf7cdb",
@@ -4863,7 +5510,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Làng rau Trà Quế?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4876,7 +5523,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:96f0b887a18c997c8658": {
       "task_id": "r:96f0b887a18c997c8658",
@@ -4887,7 +5534,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Làng gốm Phước Tích?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4900,7 +5547,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:3c15959fdb6ff3450ba4": {
       "task_id": "r:3c15959fdb6ff3450ba4",
@@ -4911,7 +5558,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cầu ngói Thanh Toàn?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4924,7 +5571,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:b6143d9ca9fab557c985": {
       "task_id": "r:b6143d9ca9fab557c985",
@@ -4935,7 +5582,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Huế?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4948,7 +5595,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:708ef13a675008d94d4a": {
       "task_id": "r:708ef13a675008d94d4a",
@@ -4959,7 +5606,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Việt Nam?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4972,7 +5619,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:62d9f03f75f1278d4881": {
       "task_id": "r:62d9f03f75f1278d4881",
@@ -4983,7 +5630,7 @@
       "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Đồng Nai?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -4996,7 +5643,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:de05f40c7892c12f5dd0": {
       "task_id": "r:de05f40c7892c12f5dd0",
@@ -5020,7 +5667,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5033,7 +5680,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2d1ea988a7c21afe725b": {
       "task_id": "r:2d1ea988a7c21afe725b",
@@ -5053,7 +5700,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5066,7 +5713,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e746c432f35705c1a5e0": {
       "task_id": "r:e746c432f35705c1a5e0",
@@ -5087,7 +5734,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5100,7 +5747,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:427a9267099545170b6f": {
       "task_id": "r:427a9267099545170b6f",
@@ -5111,7 +5758,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đà Nẵng?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5124,7 +5771,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:bacd29c5e1e3e69a19df": {
       "task_id": "r:bacd29c5e1e3e69a19df",
@@ -5135,7 +5782,7 @@
       "question": "Đà Nẵng liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5148,7 +5795,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:5d379b01b2176be30f8a": {
       "task_id": "r:5d379b01b2176be30f8a",
@@ -5164,7 +5811,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5177,7 +5824,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:298f5a4f4032a24a22e5": {
       "task_id": "r:298f5a4f4032a24a22e5",
@@ -5200,7 +5847,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5213,7 +5860,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:1bc07db108f3d8d3bc36": {
       "task_id": "r:1bc07db108f3d8d3bc36",
@@ -5237,7 +5884,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5250,7 +5897,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ce7bc43d5a24d4df7a1b": {
       "task_id": "r:ce7bc43d5a24d4df7a1b",
@@ -5274,7 +5921,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5287,7 +5934,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:cd6c7730e16d8938c400": {
       "task_id": "r:cd6c7730e16d8938c400",
@@ -5307,7 +5954,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5320,7 +5967,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:5406c65b19f130a32ae7": {
       "task_id": "r:5406c65b19f130a32ae7",
@@ -5344,7 +5991,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5357,7 +6004,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:8ca49ee9212d3078e2e6": {
       "task_id": "r:8ca49ee9212d3078e2e6",
@@ -5381,7 +6028,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5394,7 +6041,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:81c8acc24a4f4d40f22c": {
       "task_id": "r:81c8acc24a4f4d40f22c",
@@ -5414,7 +6061,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5427,7 +6074,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0d050bc8cb0432f01e9b": {
       "task_id": "r:0d050bc8cb0432f01e9b",
@@ -5447,7 +6094,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5460,7 +6107,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f500463c9538a47779d0": {
       "task_id": "r:f500463c9538a47779d0",
@@ -5481,7 +6128,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5494,7 +6141,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:fb294769034f1effb850": {
       "task_id": "r:fb294769034f1effb850",
@@ -5515,7 +6162,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5528,7 +6175,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:95d40a84a9aa0e1e72e5": {
       "task_id": "r:95d40a84a9aa0e1e72e5",
@@ -5544,7 +6191,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5557,7 +6204,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ed617a7898fffedadcbd": {
       "task_id": "r:ed617a7898fffedadcbd",
@@ -5573,7 +6220,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5586,7 +6233,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:b56f02d570ceaa87f41b": {
       "task_id": "r:b56f02d570ceaa87f41b",
@@ -5609,7 +6256,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5622,7 +6269,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e5b36193b5eeb1b2061d": {
       "task_id": "r:e5b36193b5eeb1b2061d",
@@ -5645,7 +6292,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5658,7 +6305,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0f5c6e8d95a2b1084cb6": {
       "task_id": "r:0f5c6e8d95a2b1084cb6",
@@ -5683,7 +6330,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5696,7 +6343,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:b0e8a73c1c157a8b952b": {
       "task_id": "r:b0e8a73c1c157a8b952b",
@@ -5721,7 +6368,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5734,7 +6381,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:a6a6fba40d2a24c46786": {
       "task_id": "r:a6a6fba40d2a24c46786",
@@ -5758,7 +6405,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5771,7 +6418,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:3a5a6c664847419f7859": {
       "task_id": "r:3a5a6c664847419f7859",
@@ -5795,7 +6442,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5808,7 +6455,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:068bbece33a276a8fd9d": {
       "task_id": "r:068bbece33a276a8fd9d",
@@ -5832,7 +6479,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5845,7 +6492,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:6bd03347231a65b180dc": {
       "task_id": "r:6bd03347231a65b180dc",
@@ -5869,7 +6516,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5882,7 +6529,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:242c97b5a8dc0b7bd975": {
       "task_id": "r:242c97b5a8dc0b7bd975",
@@ -5902,7 +6549,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5915,7 +6562,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ecab5f4e4e95a67e57a5": {
       "task_id": "r:ecab5f4e4e95a67e57a5",
@@ -5935,7 +6582,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5948,7 +6595,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:6650e420f7748be060c6": {
       "task_id": "r:6650e420f7748be060c6",
@@ -5972,7 +6619,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -5985,7 +6632,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:28362bed125d7bf37f6d": {
       "task_id": "r:28362bed125d7bf37f6d",
@@ -6009,7 +6656,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6022,7 +6669,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:297f4f665409062fb457": {
       "task_id": "r:297f4f665409062fb457",
@@ -6045,7 +6692,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6058,7 +6705,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:17cbcc68632eecabbce9": {
       "task_id": "r:17cbcc68632eecabbce9",
@@ -6081,7 +6728,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6094,7 +6741,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:75315b90a9928fdbcf9d": {
       "task_id": "r:75315b90a9928fdbcf9d",
@@ -6118,7 +6765,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6131,7 +6778,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f6dda7a5a60501bea726": {
       "task_id": "r:f6dda7a5a60501bea726",
@@ -6151,7 +6798,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6164,7 +6811,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:962ec20105d141bdd166": {
       "task_id": "r:962ec20105d141bdd166",
@@ -6185,7 +6832,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6198,7 +6845,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:7b5d63f6957df65837c6": {
       "task_id": "r:7b5d63f6957df65837c6",
@@ -6209,7 +6856,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Hội An?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6222,7 +6869,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:124b82bf1b209261180f": {
       "task_id": "r:124b82bf1b209261180f",
@@ -6233,7 +6880,7 @@
       "question": "Hội An liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6246,7 +6893,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:13a089f6f5deec3c2cee": {
       "task_id": "r:13a089f6f5deec3c2cee",
@@ -6262,7 +6909,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6275,7 +6922,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c10e7f005079d8d04ff5": {
       "task_id": "r:c10e7f005079d8d04ff5",
@@ -6298,7 +6945,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6311,7 +6958,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e75d3293f86e9a04c7a8": {
       "task_id": "r:e75d3293f86e9a04c7a8",
@@ -6335,7 +6982,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6348,7 +6995,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0071fe773ca5396e0e93": {
       "task_id": "r:0071fe773ca5396e0e93",
@@ -6372,7 +7019,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6385,7 +7032,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:c0c25bebb93f5524a7e8": {
       "task_id": "r:c0c25bebb93f5524a7e8",
@@ -6405,7 +7052,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6418,7 +7065,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e5bb1bf1bafe819f36db": {
       "task_id": "r:e5bb1bf1bafe819f36db",
@@ -6442,7 +7089,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6455,7 +7102,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ba300c76d67657066ecc": {
       "task_id": "r:ba300c76d67657066ecc",
@@ -6479,7 +7126,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6492,7 +7139,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:eaa84f953eb5ba81f31d": {
       "task_id": "r:eaa84f953eb5ba81f31d",
@@ -6512,7 +7159,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6525,7 +7172,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9df91c4d116856309a85": {
       "task_id": "r:9df91c4d116856309a85",
@@ -6545,7 +7192,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6558,7 +7205,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:8b176fc436039d125e47": {
       "task_id": "r:8b176fc436039d125e47",
@@ -6579,7 +7226,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6592,7 +7239,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2663546145db43b9aa2b": {
       "task_id": "r:2663546145db43b9aa2b",
@@ -6613,7 +7260,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6626,7 +7273,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:e66c2c56ecfbbaee10d0": {
       "task_id": "r:e66c2c56ecfbbaee10d0",
@@ -6642,7 +7289,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6655,7 +7302,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:79f712cd1ce41664278a": {
       "task_id": "r:79f712cd1ce41664278a",
@@ -6671,7 +7318,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6684,7 +7331,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:d0f3ccd8158f6865218f": {
       "task_id": "r:d0f3ccd8158f6865218f",
@@ -6707,7 +7354,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6720,7 +7367,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:45af2ee9bb5bff3d4f8e": {
       "task_id": "r:45af2ee9bb5bff3d4f8e",
@@ -6743,7 +7390,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6756,7 +7403,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:07631fc872b7c6099928": {
       "task_id": "r:07631fc872b7c6099928",
@@ -6781,7 +7428,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6794,7 +7441,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ddf2405da49839194389": {
       "task_id": "r:ddf2405da49839194389",
@@ -6819,7 +7466,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6832,7 +7479,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:ccc72c6ca22a50eaa9e9": {
       "task_id": "r:ccc72c6ca22a50eaa9e9",
@@ -6856,7 +7503,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6869,7 +7516,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:fed7a9add7b2c6f54e25": {
       "task_id": "r:fed7a9add7b2c6f54e25",
@@ -6893,7 +7540,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6906,7 +7553,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:a2fc277a7818a239131a": {
       "task_id": "r:a2fc277a7818a239131a",
@@ -6930,7 +7577,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6943,7 +7590,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:08d690ea27d42915a792": {
       "task_id": "r:08d690ea27d42915a792",
@@ -6967,7 +7614,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -6980,7 +7627,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:4a23759cb89da87eb312": {
       "task_id": "r:4a23759cb89da87eb312",
@@ -7000,7 +7647,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7013,7 +7660,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:5e38c4ceaa2cd7453b9b": {
       "task_id": "r:5e38c4ceaa2cd7453b9b",
@@ -7033,7 +7680,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7046,7 +7693,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9a9abbc1eb1eab2bf7c4": {
       "task_id": "r:9a9abbc1eb1eab2bf7c4",
@@ -7070,7 +7717,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7083,7 +7730,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:54ba2d1ae7e2bad30869": {
       "task_id": "r:54ba2d1ae7e2bad30869",
@@ -7107,7 +7754,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7120,7 +7767,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0fec797432bb283decf0": {
       "task_id": "r:0fec797432bb283decf0",
@@ -7143,7 +7790,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7156,7 +7803,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:73cfd197a334f75d56a9": {
       "task_id": "r:73cfd197a334f75d56a9",
@@ -7179,7 +7826,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7192,7 +7839,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:698a849b18032da2ba3f": {
       "task_id": "r:698a849b18032da2ba3f",
@@ -7216,7 +7863,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7229,7 +7876,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:4f0448976a89fcf7f118": {
       "task_id": "r:4f0448976a89fcf7f118",
@@ -7249,7 +7896,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7262,7 +7909,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:9afbd80da9fe9ee3e007": {
       "task_id": "r:9afbd80da9fe9ee3e007",
@@ -7283,7 +7930,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7296,7 +7943,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:69de177c140e1767b885": {
       "task_id": "r:69de177c140e1767b885",
@@ -7307,7 +7954,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Làng rau Trà Quế?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7320,7 +7967,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f87d629c17ca318c0a0d": {
       "task_id": "r:f87d629c17ca318c0a0d",
@@ -7331,7 +7978,7 @@
       "question": "Làng rau Trà Quế liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7344,7 +7991,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:bbe29f8d610dc4247ad8": {
       "task_id": "r:bbe29f8d610dc4247ad8",
@@ -7360,7 +8007,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7373,7 +8020,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:f33a93945e5abaf8a1ae": {
       "task_id": "r:f33a93945e5abaf8a1ae",
@@ -7396,7 +8043,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7409,7 +8056,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:338a7407225fbff68f4f": {
       "task_id": "r:338a7407225fbff68f4f",
@@ -7433,7 +8080,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7446,7 +8093,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:aaab8f437b5f654460ec": {
       "task_id": "r:aaab8f437b5f654460ec",
@@ -7470,7 +8117,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7483,7 +8130,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:0fa63d5d120286c7a7a0": {
       "task_id": "r:0fa63d5d120286c7a7a0",
@@ -7503,7 +8150,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7516,7 +8163,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:035593e93faef2057599": {
       "task_id": "r:035593e93faef2057599",
@@ -7540,7 +8187,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7553,7 +8200,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:56efba18032f0c669e3d": {
       "task_id": "r:56efba18032f0c669e3d",
@@ -7577,7 +8224,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7590,7 +8237,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:2890aef3793be062a973": {
       "task_id": "r:2890aef3793be062a973",
@@ -7610,7 +8257,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7623,7 +8270,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:4a7371f3acdf084d3824": {
       "task_id": "r:4a7371f3acdf084d3824",
@@ -7643,7 +8290,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7656,7 +8303,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:da2b8c9d174d9abc8973": {
       "task_id": "r:da2b8c9d174d9abc8973",
@@ -7677,7 +8324,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7690,7 +8337,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:32Z"
     },
     "r:509e29cda1162b5ba784": {
       "task_id": "r:509e29cda1162b5ba784",
@@ -7711,7 +8358,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7724,7 +8371,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4816ac6729da81f1ad83": {
       "task_id": "r:4816ac6729da81f1ad83",
@@ -7740,7 +8387,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7753,7 +8400,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:65b4d15a3c28fb957b00": {
       "task_id": "r:65b4d15a3c28fb957b00",
@@ -7769,7 +8416,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7782,7 +8429,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7fcf8f5da0f33d20a5a5": {
       "task_id": "r:7fcf8f5da0f33d20a5a5",
@@ -7805,7 +8452,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7818,7 +8465,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:bc8917504163f27b95a4": {
       "task_id": "r:bc8917504163f27b95a4",
@@ -7841,7 +8488,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7854,7 +8501,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:cefc90baf09212ef6ea1": {
       "task_id": "r:cefc90baf09212ef6ea1",
@@ -7879,7 +8526,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7892,7 +8539,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:dec9d855bcde386f0b36": {
       "task_id": "r:dec9d855bcde386f0b36",
@@ -7917,7 +8564,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7930,7 +8577,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c3bad05f3edea0ee4d57": {
       "task_id": "r:c3bad05f3edea0ee4d57",
@@ -7954,7 +8601,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -7967,7 +8614,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:881a7d9fe9384cb54a13": {
       "task_id": "r:881a7d9fe9384cb54a13",
@@ -7991,7 +8638,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8004,7 +8651,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c29f3e5ae3c2d2845ae2": {
       "task_id": "r:c29f3e5ae3c2d2845ae2",
@@ -8028,7 +8675,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8041,7 +8688,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:0ac4a13162e4ab297d5d": {
       "task_id": "r:0ac4a13162e4ab297d5d",
@@ -8065,7 +8712,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8078,7 +8725,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5e804fce5afe18ea8414": {
       "task_id": "r:5e804fce5afe18ea8414",
@@ -8098,7 +8745,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8111,7 +8758,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:721c9cb4ae70b1a3c185": {
       "task_id": "r:721c9cb4ae70b1a3c185",
@@ -8131,7 +8778,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8144,7 +8791,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:cc5c400906499e7a901e": {
       "task_id": "r:cc5c400906499e7a901e",
@@ -8168,7 +8815,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8181,7 +8828,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a4deb6c543d2fcc310d9": {
       "task_id": "r:a4deb6c543d2fcc310d9",
@@ -8205,7 +8852,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8218,7 +8865,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:499a382be33c8dd32064": {
       "task_id": "r:499a382be33c8dd32064",
@@ -8241,7 +8888,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8254,7 +8901,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:11c4b082c39f0dc81fc2": {
       "task_id": "r:11c4b082c39f0dc81fc2",
@@ -8277,7 +8924,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8290,7 +8937,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:6906cb8f6e14d6586233": {
       "task_id": "r:6906cb8f6e14d6586233",
@@ -8314,7 +8961,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8327,7 +8974,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a128cf654b81fe53e64d": {
       "task_id": "r:a128cf654b81fe53e64d",
@@ -8347,7 +8994,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8360,7 +9007,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:cb64bb5ca0605cbf6975": {
       "task_id": "r:cb64bb5ca0605cbf6975",
@@ -8381,7 +9028,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8394,7 +9041,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7ff86ea4991b436c020c": {
       "task_id": "r:7ff86ea4991b436c020c",
@@ -8405,7 +9052,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Làng gốm Phước Tích?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8418,7 +9065,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:018b14a0923c7148b297": {
       "task_id": "r:018b14a0923c7148b297",
@@ -8429,7 +9076,7 @@
       "question": "Làng gốm Phước Tích liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8442,7 +9089,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5a68aea2f3f734ed270e": {
       "task_id": "r:5a68aea2f3f734ed270e",
@@ -8458,7 +9105,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8471,7 +9118,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ce4348d41c9cc4c42c37": {
       "task_id": "r:ce4348d41c9cc4c42c37",
@@ -8494,7 +9141,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8507,7 +9154,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:307b97636300e33126bc": {
       "task_id": "r:307b97636300e33126bc",
@@ -8531,7 +9178,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8544,7 +9191,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4849ece6f27e03c2cc99": {
       "task_id": "r:4849ece6f27e03c2cc99",
@@ -8568,7 +9215,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8581,7 +9228,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a5ff328e541c5ceecba7": {
       "task_id": "r:a5ff328e541c5ceecba7",
@@ -8601,7 +9248,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8614,7 +9261,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:edde1228f2596ea60578": {
       "task_id": "r:edde1228f2596ea60578",
@@ -8638,7 +9285,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8651,7 +9298,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b64c27647f282a58ca58": {
       "task_id": "r:b64c27647f282a58ca58",
@@ -8675,7 +9322,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8688,7 +9335,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:9c45630499818af01df6": {
       "task_id": "r:9c45630499818af01df6",
@@ -8708,7 +9355,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8721,7 +9368,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7f4859c30667f48c5008": {
       "task_id": "r:7f4859c30667f48c5008",
@@ -8741,7 +9388,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8754,7 +9401,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:57Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:baa5a0de88c9f4c3a1a4": {
       "task_id": "r:baa5a0de88c9f4c3a1a4",
@@ -8775,7 +9422,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8788,7 +9435,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:d11a8ef242f9fdf5c883": {
       "task_id": "r:d11a8ef242f9fdf5c883",
@@ -8809,7 +9456,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8822,7 +9469,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:9b3e66d7bacdf2bb7369": {
       "task_id": "r:9b3e66d7bacdf2bb7369",
@@ -8838,7 +9485,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8851,7 +9498,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4785d9d920aec37057b4": {
       "task_id": "r:4785d9d920aec37057b4",
@@ -8867,7 +9514,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8880,7 +9527,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:bd8464b16eb2af7be1b6": {
       "task_id": "r:bd8464b16eb2af7be1b6",
@@ -8903,7 +9550,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8916,7 +9563,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:0fbddbf644f9617fafdc": {
       "task_id": "r:0fbddbf644f9617fafdc",
@@ -8939,7 +9586,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8952,7 +9599,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4a6dd9bc4029b8034972": {
       "task_id": "r:4a6dd9bc4029b8034972",
@@ -8977,7 +9624,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -8990,7 +9637,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e47a3b60fed978287066": {
       "task_id": "r:e47a3b60fed978287066",
@@ -9015,7 +9662,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9028,7 +9675,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a20b13cf56fe2fca5365": {
       "task_id": "r:a20b13cf56fe2fca5365",
@@ -9052,7 +9699,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9065,7 +9712,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:d89c2821df95bb045bf1": {
       "task_id": "r:d89c2821df95bb045bf1",
@@ -9089,7 +9736,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9102,7 +9749,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7656d97f7c602e988106": {
       "task_id": "r:7656d97f7c602e988106",
@@ -9126,7 +9773,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9139,7 +9786,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:12f1754c03be6e0c8448": {
       "task_id": "r:12f1754c03be6e0c8448",
@@ -9163,7 +9810,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9176,7 +9823,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:03a8bf85d0f3877183f7": {
       "task_id": "r:03a8bf85d0f3877183f7",
@@ -9196,7 +9843,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9209,7 +9856,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:169fea0aed1977a82273": {
       "task_id": "r:169fea0aed1977a82273",
@@ -9229,7 +9876,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9242,7 +9889,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:6784533f9a1d4fc2222d": {
       "task_id": "r:6784533f9a1d4fc2222d",
@@ -9266,7 +9913,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9279,7 +9926,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b84a8976b4c30777718a": {
       "task_id": "r:b84a8976b4c30777718a",
@@ -9303,7 +9950,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9316,7 +9963,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:55551f52f7ac698df41a": {
       "task_id": "r:55551f52f7ac698df41a",
@@ -9339,7 +9986,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9352,7 +9999,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ec8db3c23f8aaf51f4e6": {
       "task_id": "r:ec8db3c23f8aaf51f4e6",
@@ -9375,7 +10022,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9388,7 +10035,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5abbf620c7e55980145f": {
       "task_id": "r:5abbf620c7e55980145f",
@@ -9412,7 +10059,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9425,7 +10072,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:fda55750591c6ed42820": {
       "task_id": "r:fda55750591c6ed42820",
@@ -9445,7 +10092,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9458,7 +10105,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5e551b0371f1ee5b12a3": {
       "task_id": "r:5e551b0371f1ee5b12a3",
@@ -9479,7 +10126,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9492,7 +10139,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b7c91fa5bc6e139f880a": {
       "task_id": "r:b7c91fa5bc6e139f880a",
@@ -9503,7 +10150,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Cầu ngói Thanh Toàn?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9516,7 +10163,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5ebc152924188df6bd80": {
       "task_id": "r:5ebc152924188df6bd80",
@@ -9527,7 +10174,7 @@
       "question": "Cầu ngói Thanh Toàn liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9540,7 +10187,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:84462d449e7afc5b1edf": {
       "task_id": "r:84462d449e7afc5b1edf",
@@ -9556,7 +10203,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9569,7 +10216,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:0fd13e774a34b6cc44ef": {
       "task_id": "r:0fd13e774a34b6cc44ef",
@@ -9592,7 +10239,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9605,7 +10252,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:6261e3b285142c423b6e": {
       "task_id": "r:6261e3b285142c423b6e",
@@ -9629,7 +10276,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9642,7 +10289,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:428ce7789bc56733e4d4": {
       "task_id": "r:428ce7789bc56733e4d4",
@@ -9666,7 +10313,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9679,7 +10326,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e377d69a8dd641b1afb6": {
       "task_id": "r:e377d69a8dd641b1afb6",
@@ -9699,7 +10346,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9712,7 +10359,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ef3113a56e37385a40f0": {
       "task_id": "r:ef3113a56e37385a40f0",
@@ -9736,7 +10383,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9749,7 +10396,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ace8f74ce6db46e4f5d5": {
       "task_id": "r:ace8f74ce6db46e4f5d5",
@@ -9773,7 +10420,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9786,7 +10433,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:2a5af226348d8be63bc7": {
       "task_id": "r:2a5af226348d8be63bc7",
@@ -9806,7 +10453,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9819,7 +10466,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ca4fd8c81087c5e020a8": {
       "task_id": "r:ca4fd8c81087c5e020a8",
@@ -9839,7 +10486,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9852,7 +10499,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f5b27c40cb95b26d51fb": {
       "task_id": "r:f5b27c40cb95b26d51fb",
@@ -9873,7 +10520,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9886,7 +10533,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:19290387f63de664a142": {
       "task_id": "r:19290387f63de664a142",
@@ -9907,7 +10554,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9920,7 +10567,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:24d47f6fb73ac45a2913": {
       "task_id": "r:24d47f6fb73ac45a2913",
@@ -9936,7 +10583,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9949,7 +10596,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:770548f9685395b37b70": {
       "task_id": "r:770548f9685395b37b70",
@@ -9965,7 +10612,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -9978,7 +10625,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:82970777479a6d893fd7": {
       "task_id": "r:82970777479a6d893fd7",
@@ -10001,7 +10648,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10014,7 +10661,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:17133c680b9bb7ee78d7": {
       "task_id": "r:17133c680b9bb7ee78d7",
@@ -10037,7 +10684,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10050,7 +10697,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:989a2ed1f17af5ff670e": {
       "task_id": "r:989a2ed1f17af5ff670e",
@@ -10075,7 +10722,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10088,7 +10735,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f975f9e6970507a05248": {
       "task_id": "r:f975f9e6970507a05248",
@@ -10113,7 +10760,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10126,7 +10773,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:58ecf804cce79c6a939e": {
       "task_id": "r:58ecf804cce79c6a939e",
@@ -10150,7 +10797,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10163,7 +10810,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:9440248e4b6f206d2538": {
       "task_id": "r:9440248e4b6f206d2538",
@@ -10187,7 +10834,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10200,7 +10847,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:eadc3d3e2dd36f769d71": {
       "task_id": "r:eadc3d3e2dd36f769d71",
@@ -10224,7 +10871,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10237,7 +10884,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b75af7ae9587cf5bc6e7": {
       "task_id": "r:b75af7ae9587cf5bc6e7",
@@ -10261,7 +10908,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10274,7 +10921,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c6ea53638c27607eb19c": {
       "task_id": "r:c6ea53638c27607eb19c",
@@ -10294,7 +10941,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10307,7 +10954,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:eff6810016abfd754abf": {
       "task_id": "r:eff6810016abfd754abf",
@@ -10327,7 +10974,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10340,7 +10987,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7968307a8b9b1ddfe55e": {
       "task_id": "r:7968307a8b9b1ddfe55e",
@@ -10364,7 +11011,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10377,7 +11024,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5cc8250fac59bb8e4738": {
       "task_id": "r:5cc8250fac59bb8e4738",
@@ -10401,7 +11048,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10414,7 +11061,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:af60fed2251acc77f464": {
       "task_id": "r:af60fed2251acc77f464",
@@ -10437,7 +11084,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10450,7 +11097,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:28e41ffee37dd65d3f7e": {
       "task_id": "r:28e41ffee37dd65d3f7e",
@@ -10473,7 +11120,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10486,7 +11133,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:8b85d784dcf6339cb6bc": {
       "task_id": "r:8b85d784dcf6339cb6bc",
@@ -10510,7 +11157,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10523,7 +11170,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7f74e2f09491334627e5": {
       "task_id": "r:7f74e2f09491334627e5",
@@ -10543,7 +11190,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10556,7 +11203,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:3004bf8082a74018fa39": {
       "task_id": "r:3004bf8082a74018fa39",
@@ -10577,7 +11224,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10590,7 +11237,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:0f72e0b7d508cd28023a": {
       "task_id": "r:0f72e0b7d508cd28023a",
@@ -10601,7 +11248,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Huế?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10614,7 +11261,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:5765f93728bb5ce8ff94": {
       "task_id": "r:5765f93728bb5ce8ff94",
@@ -10625,7 +11272,7 @@
       "question": "Huế liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10638,7 +11285,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:259085bf25db9ed3a034": {
       "task_id": "r:259085bf25db9ed3a034",
@@ -10654,7 +11301,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10667,7 +11314,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e5825ea09656a0304ac6": {
       "task_id": "r:e5825ea09656a0304ac6",
@@ -10690,7 +11337,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10703,7 +11350,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c9fd298fad95be074042": {
       "task_id": "r:c9fd298fad95be074042",
@@ -10727,7 +11374,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10740,7 +11387,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:0b67a59079981c71bb06": {
       "task_id": "r:0b67a59079981c71bb06",
@@ -10764,7 +11411,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10777,7 +11424,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f95f7ebb09ce1e7f02e7": {
       "task_id": "r:f95f7ebb09ce1e7f02e7",
@@ -10797,7 +11444,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10810,7 +11457,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:65326b7550e00652c0db": {
       "task_id": "r:65326b7550e00652c0db",
@@ -10834,7 +11481,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10847,7 +11494,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a74ad537794472a7c76b": {
       "task_id": "r:a74ad537794472a7c76b",
@@ -10871,7 +11518,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10884,7 +11531,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:68a31ecb1f7769ef981f": {
       "task_id": "r:68a31ecb1f7769ef981f",
@@ -10904,7 +11551,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10917,7 +11564,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:49aa47b38c64fc436539": {
       "task_id": "r:49aa47b38c64fc436539",
@@ -10937,7 +11584,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10950,7 +11597,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f01997327e64d3d1c98e": {
       "task_id": "r:f01997327e64d3d1c98e",
@@ -10971,7 +11618,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -10984,7 +11631,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:32aca51fe046fc9c624f": {
       "task_id": "r:32aca51fe046fc9c624f",
@@ -11005,7 +11652,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11018,7 +11665,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e88f09c65e3bba60ed84": {
       "task_id": "r:e88f09c65e3bba60ed84",
@@ -11034,7 +11681,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11047,7 +11694,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:fc5d6cf3535702ebb287": {
       "task_id": "r:fc5d6cf3535702ebb287",
@@ -11063,7 +11710,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11076,7 +11723,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:3ea90c2d722e4cc1c08e": {
       "task_id": "r:3ea90c2d722e4cc1c08e",
@@ -11099,7 +11746,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11112,7 +11759,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:146cb9518f9eaa0d77d7": {
       "task_id": "r:146cb9518f9eaa0d77d7",
@@ -11135,7 +11782,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11148,7 +11795,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:16c6c17fa92a755d3342": {
       "task_id": "r:16c6c17fa92a755d3342",
@@ -11173,7 +11820,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11186,7 +11833,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:6efdffd02aca2b9a415a": {
       "task_id": "r:6efdffd02aca2b9a415a",
@@ -11211,7 +11858,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11224,7 +11871,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f7419833710b3cb85321": {
       "task_id": "r:f7419833710b3cb85321",
@@ -11248,7 +11895,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11261,7 +11908,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:9c702d0eb36249a281c6": {
       "task_id": "r:9c702d0eb36249a281c6",
@@ -11285,7 +11932,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11298,7 +11945,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:fe92755342bf955469e0": {
       "task_id": "r:fe92755342bf955469e0",
@@ -11322,7 +11969,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11335,7 +11982,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:8510f7f778ecf0be371f": {
       "task_id": "r:8510f7f778ecf0be371f",
@@ -11359,7 +12006,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11372,7 +12019,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:fb4449be5d81916285a7": {
       "task_id": "r:fb4449be5d81916285a7",
@@ -11392,7 +12039,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11405,7 +12052,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:3c0beea029da0e766ce3": {
       "task_id": "r:3c0beea029da0e766ce3",
@@ -11425,7 +12072,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11438,7 +12085,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c358d66f2374472bfc25": {
       "task_id": "r:c358d66f2374472bfc25",
@@ -11462,7 +12109,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11475,7 +12122,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:253b7b5caba701aa50b9": {
       "task_id": "r:253b7b5caba701aa50b9",
@@ -11499,7 +12146,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11512,7 +12159,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7280ba34fe38fe37406e": {
       "task_id": "r:7280ba34fe38fe37406e",
@@ -11535,7 +12182,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11548,7 +12195,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ca9fea9bc5d02b31a0db": {
       "task_id": "r:ca9fea9bc5d02b31a0db",
@@ -11571,7 +12218,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11584,7 +12231,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:12e9c7c972a3f537a158": {
       "task_id": "r:12e9c7c972a3f537a158",
@@ -11608,7 +12255,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11621,7 +12268,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:af3519468d03934ea1ec": {
       "task_id": "r:af3519468d03934ea1ec",
@@ -11641,7 +12288,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11654,7 +12301,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:196210dc55ae8f37a616": {
       "task_id": "r:196210dc55ae8f37a616",
@@ -11675,7 +12322,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11688,7 +12335,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:df78fdddc69e3dc8606b": {
       "task_id": "r:df78fdddc69e3dc8606b",
@@ -11699,7 +12346,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Việt Nam?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11712,7 +12359,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:cdf23ad21ce3ea7f85ad": {
       "task_id": "r:cdf23ad21ce3ea7f85ad",
@@ -11723,7 +12370,7 @@
       "question": "Việt Nam liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11736,7 +12383,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4ee9053a8935f1ee0fd6": {
       "task_id": "r:4ee9053a8935f1ee0fd6",
@@ -11752,7 +12399,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11765,7 +12412,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:fbcb13f0a28ea245f52f": {
       "task_id": "r:fbcb13f0a28ea245f52f",
@@ -11788,7 +12435,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11801,7 +12448,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:bfa03ce76df99715749a": {
       "task_id": "r:bfa03ce76df99715749a",
@@ -11825,7 +12472,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11838,7 +12485,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:094b36e7e4e3c26f00c6": {
       "task_id": "r:094b36e7e4e3c26f00c6",
@@ -11862,7 +12509,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11875,7 +12522,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f2babe7ec516366f9045": {
       "task_id": "r:f2babe7ec516366f9045",
@@ -11895,7 +12542,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11908,7 +12555,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b5c20df26d9cf39af8dc": {
       "task_id": "r:b5c20df26d9cf39af8dc",
@@ -11932,7 +12579,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11945,7 +12592,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7d7802e04050bd3c2fce": {
       "task_id": "r:7d7802e04050bd3c2fce",
@@ -11969,7 +12616,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -11982,7 +12629,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:92adacfbfa15c50e53e6": {
       "task_id": "r:92adacfbfa15c50e53e6",
@@ -12002,7 +12649,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12015,7 +12662,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:6eae85ed9507be25505a": {
       "task_id": "r:6eae85ed9507be25505a",
@@ -12035,7 +12682,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12048,7 +12695,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:8f6f1d3e992a087c3093": {
       "task_id": "r:8f6f1d3e992a087c3093",
@@ -12069,7 +12716,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12082,7 +12729,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:74ba5773e0f307f3b66a": {
       "task_id": "r:74ba5773e0f307f3b66a",
@@ -12103,7 +12750,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12116,7 +12763,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b6ab98e58111b507bfa8": {
       "task_id": "r:b6ab98e58111b507bfa8",
@@ -12132,7 +12779,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12145,7 +12792,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:750b6039f80a4c5247ed": {
       "task_id": "r:750b6039f80a4c5247ed",
@@ -12161,7 +12808,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12174,7 +12821,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:87e62662a562f492b4d4": {
       "task_id": "r:87e62662a562f492b4d4",
@@ -12197,7 +12844,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12210,7 +12857,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:4160b9b13dcc0e8f49b4": {
       "task_id": "r:4160b9b13dcc0e8f49b4",
@@ -12233,7 +12880,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12246,7 +12893,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a76db7443052f7ae9f10": {
       "task_id": "r:a76db7443052f7ae9f10",
@@ -12271,7 +12918,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12284,7 +12931,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:626ae274a6af40f67916": {
       "task_id": "r:626ae274a6af40f67916",
@@ -12309,7 +12956,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12322,7 +12969,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e7d58a3fa80947420af1": {
       "task_id": "r:e7d58a3fa80947420af1",
@@ -12346,7 +12993,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12359,7 +13006,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:af577e841531d1c60ed8": {
       "task_id": "r:af577e841531d1c60ed8",
@@ -12383,7 +13030,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12396,7 +13043,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:80143b60dbca3be9ae96": {
       "task_id": "r:80143b60dbca3be9ae96",
@@ -12420,7 +13067,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12433,7 +13080,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:7607006a8a34d40171b0": {
       "task_id": "r:7607006a8a34d40171b0",
@@ -12457,7 +13104,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12470,7 +13117,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:e646c1261300356b38ac": {
       "task_id": "r:e646c1261300356b38ac",
@@ -12490,7 +13137,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12503,7 +13150,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:bc38765c287a008e7f3b": {
       "task_id": "r:bc38765c287a008e7f3b",
@@ -12523,7 +13170,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12536,7 +13183,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:ca4690044139ccc1d30c": {
       "task_id": "r:ca4690044139ccc1d30c",
@@ -12560,7 +13207,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12573,7 +13220,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:a22f71d956552c6e7fdf": {
       "task_id": "r:a22f71d956552c6e7fdf",
@@ -12597,7 +13244,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12610,7 +13257,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:f5e31363a1f8fde4ea5c": {
       "task_id": "r:f5e31363a1f8fde4ea5c",
@@ -12633,7 +13280,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12646,7 +13293,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c85b2cd2690fdce22114": {
       "task_id": "r:c85b2cd2690fdce22114",
@@ -12669,7 +13316,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12682,7 +13329,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:c83f3a188bf54f71292b": {
       "task_id": "r:c83f3a188bf54f71292b",
@@ -12706,7 +13353,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12719,7 +13366,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:aafeb966c507377c646b": {
       "task_id": "r:aafeb966c507377c646b",
@@ -12739,7 +13386,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12752,7 +13399,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:b76e80f2e690940b7a4c": {
       "task_id": "r:b76e80f2e690940b7a4c",
@@ -12773,7 +13420,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12786,7 +13433,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:034a3b612e782e43c64d": {
       "task_id": "r:034a3b612e782e43c64d",
@@ -12797,7 +13444,7 @@
       "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đồng Nai?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12810,7 +13457,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     },
     "r:2ea67ad0801624cc64f5": {
       "task_id": "r:2ea67ad0801624cc64f5",
@@ -12821,7 +13468,7 @@
       "question": "Đồng Nai liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-03T19:52:56Z",
+      "created_at": "2026-12-04T10:03:31Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -12834,8 +13481,8 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-03T19:52:58Z"
+      "updated_at": "2026-12-04T10:03:33Z"
     }
   },
-  "updated_at": "2026-12-03T19:53:14Z"
+  "updated_at": "2026-12-04T10:03:38Z"
 }
