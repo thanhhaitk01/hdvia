@@ -8,6 +8,7 @@ name: HDVIA Autonomous Learning PR QA
     paths:
       - "autonomous_learning_loop.py"
       - "intelligence_orchestrator.py"
+      - "source_research_engine.py"
       - "continuous_learning_worker.py"
       - "continuous_knowledge_media_engine.py"
       - "self_qa_engine.py"
@@ -67,7 +68,7 @@ jobs:
         run: python -m pip install --upgrade pip pytest
       - name: Compile autonomous learning modules
         run: |
-          python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             conversation_engine.py             coverage_registry.py             entity_resolution.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py \
+          python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             source_research_engine.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             conversation_engine.py             coverage_registry.py             entity_resolution.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py \
             smart_knowledge_acquisition.py
       - name: Autonomous learning loop regression
         run: |
