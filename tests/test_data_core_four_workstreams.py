@@ -39,7 +39,7 @@ def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
     })
     counts=result["data_core"]["counts"]
     assert set(result["data_core"]["destination_ids"])=={"dst:da-nang","dst:hoi-an","dst:hue"}
-    assert counts["administrative"]>=2 and counts["knowledge"]>=3 and counts["experiences"]>=2 and counts["market"]>=2
+    assert counts["administrative"]>=2 and counts["knowledge"]>=3 and counts["experiences"]>=3 and counts["market"]>=3
     assert counts["weather_risk"]>=8
     assert result["data_core"]["runtime_weather_count"]==3
     assert result["data_core"]["runtime_risk_count"]==3
