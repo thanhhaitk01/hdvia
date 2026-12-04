@@ -26,6 +26,5 @@ def test_app_persists_and_loads_explicit_conversation_anchor():
 def test_app_never_uses_latest_journey_when_explicit_anchor_exists():
     src = (ROOT / "app.py").read_text(encoding="utf-8")
     anchor_pos = src.index("active_anchor = _load_journey_context_for_user")
-    fallback_pos = src.index("elif not places and (weather_intent or journey_like):", anchor_pos)
+    fallback_pos = src.index("elif not conversation_anchor_id and not places and (weather_intent or journey_like):", anchor_pos)
     assert anchor_pos < fallback_pos
-    assert "elif not conversation_anchor_id and not places and (weather_intent or journey_like):" in src
