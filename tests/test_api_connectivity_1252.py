@@ -29,3 +29,25 @@ def test_air_quality_and_marine_public_routes_use_adapter():
     src = (ROOT / 'app.py').read_text(encoding='utf-8')
     assert 'return jsonify(OPEN_API_ADAPTER.air_quality' in src
     assert 'return jsonify(OPEN_API_ADAPTER.marine' in src
+
+
+def test_connectivity_probe_measures_provider_elapsed_time(monkeypatch):
+    import time
+    import api_adapters
+
+    def slow_provider(*args, **kwargs):
+        time.sleep(0.04)
+        return {"ok": True, "provider": "test-provider", "status_code": 200}
+
+    provider_functions = (
+        "open_meteo_weather", "open_meteo_geocode", "osrm_route",
+        "open_meteo_air_quality", "open_meteo_marine", "osm_search_place",
+        "wikipedia_search", "wikidata_search", "sun_times",
+        "wikimedia_image_search",
+    )
+    for name in provider_functions:
+        monkeypatch.setattr(api_adapters, name, slow_provider)
+
+    result = OpenAPIAdapter().probe_connectivity()
+    assert result["summary"] == {"live": 10, "error": 0, "total": 10}
+    assert all(check["response_ms"] >= 30 for check in result["checks"].values())
