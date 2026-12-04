@@ -43,7 +43,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99,
+      "score": 99.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -57,7 +57,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:02:57Z",
+      "retrieved_at": "2026-12-04T18:57:18Z",
       "status": "VERIFIED"
     },
     {
@@ -72,7 +72,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89,
+      "score": 89.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -86,7 +86,7 @@
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:02:58Z",
+      "retrieved_at": "2026-12-04T18:57:19Z",
       "status": "VERIFIED"
     },
     {
@@ -101,7 +101,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99,
+      "score": 99.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -115,7 +115,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:02:59Z",
+      "retrieved_at": "2026-12-04T18:57:22Z",
       "status": "VERIFIED"
     },
     {
@@ -130,7 +130,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89,
+      "score": 89.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -144,7 +144,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:03:01Z",
+      "retrieved_at": "2026-12-04T18:57:24Z",
       "status": "VERIFIED"
     },
     {
@@ -159,7 +159,7 @@
       "description": "",
       "license": "by-sa",
       "artist": "",
-      "score": 99,
+      "score": 99.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -173,7 +173,7 @@
         "title": "Huế"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T01:21:49Z",
+      "retrieved_at": "2026-12-04T18:57:25Z",
       "status": "VERIFIED"
     },
     {
@@ -188,7 +188,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 89,
+      "score": 89.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -202,7 +202,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:03:08Z",
+      "retrieved_at": "2026-12-04T18:57:40Z",
       "status": "VERIFIED"
     },
     {
@@ -217,7 +217,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89,
+      "score": 89.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -231,7 +231,7 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:03:09Z",
+      "retrieved_at": "2026-12-04T18:57:41Z",
       "status": "VERIFIED"
     },
     {
@@ -246,7 +246,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89,
+      "score": 89.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -260,7 +260,7 @@
         "title": "1 thoáng Hà Nội"
       },
       "verified": true,
-      "retrieved_at": "2026-12-03T19:52:16Z",
+      "retrieved_at": "2026-12-04T18:57:27Z",
       "status": "VERIFIED"
     },
     {
@@ -275,7 +275,7 @@
       "description": "",
       "license": "CC BY 4.0",
       "artist": "",
-      "score": 100,
+      "score": 100.0,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -290,7 +290,7 @@
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
       },
       "verified": true,
-      "retrieved_at": "2026-12-04T10:02:54Z",
+      "retrieved_at": "2026-12-04T18:57:15Z",
       "status": "VERIFIED"
     },
     {
@@ -382,6 +382,6 @@
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-12-04T11:27:07.443Z",
+  "updated_at": "2026-12-04T18:57:41Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }

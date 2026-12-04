@@ -1,6 +1,6 @@
 {
   "version": "2.4.4",
-  "checked_at": "2026-12-04T10:03:38Z",
+  "checked_at": "2026-12-04T18:58:35Z",
   "passed": false,
   "checks": [
     {
@@ -413,7 +413,7 @@
       "path": "data/warehouse/research_completion_ledger.jsonl",
       "id_field": "record_id",
       "duplicates": 3,
-      "checked": 31,
+      "checked": 32,
       "passed": false
     },
     {
