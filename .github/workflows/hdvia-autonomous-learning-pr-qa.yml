@@ -126,6 +126,15 @@ jobs:
             real_world_route_matrix_runner.py \
             data/system/real_world_route_matrix.py \
             data/tourism_question_bank_100k.py
+      - name: Route and image truth smoke tests
+        run: |
+          python -m pytest -q \
+            tests/test_route_api_regression.py \
+            tests/test_route_endpoint_resolution.py \
+            tests/test_destination_image_rendering.py \
+            tests/test_verified_image_resolution.py \
+            tests/test_media_acquisition_truth.py \
+            tests/test_ai_gateway_image_provider.py
       - name: Autonomous learning loop regression
         run: |
           python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
