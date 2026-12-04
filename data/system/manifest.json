@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-04T10:03:38Z",
+  "updated_at": "2026-12-04T11:01:59Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -64,7 +64,7 @@
     },
     "data/system/self_qa_report.json": {
       "exists": true,
-      "bytes": 9189,
+      "bytes": 1779,
       "record_count": 0
     },
     "data/system/workflow_state/continuous-knowledge-media.json": {
@@ -99,7 +99,7 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 371888,
+      "bytes": 369783,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
@@ -119,7 +119,7 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 13408,
+      "bytes": 14343,
       "record_count": 13
     },
     "data/warehouse/schema.json": {
