@@ -1,4 +1,12 @@
-from pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\n\nimport media_acquisition as acquisition
+"""Regression tests for fail-closed media acquisition."""
+
+from pathlib import Path
+
+import json
+
+import media_acquisition as acquisition
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeAdapter:
@@ -69,6 +77,7 @@ def test_media_acquisition_persists_only_pixel_verified_candidates(monkeypatch):
     assert saved[0]["status"] == "PIXEL_VERIFIED"
     assert saved[0]["verified"] is True
 
+
 def test_legacy_media_propagation_downgrades_metadata_only_record():
     from continuous_knowledge_media_engine import media_to_legacy
     legacy = media_to_legacy({
@@ -95,8 +104,6 @@ def test_legacy_media_propagation_keeps_pixel_verified_record_active():
 
 
 def test_legacy_media_warehouse_is_purged_until_pixel_verified():
-    import json
-
     index = json.loads((ROOT / "data" / "warehouse" / "media_index.json").read_text(encoding="utf-8"))
     state = json.loads((ROOT / "data" / "acquisition" / "continuous_knowledge_media_state.json").read_text(encoding="utf-8"))
     assert index["records"] == []
