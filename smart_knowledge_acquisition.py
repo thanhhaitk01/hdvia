@@ -198,7 +198,21 @@ class SmartKnowledgeAcquirer:
                 if count>=3: break
 
         osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
+        # Nominatim returns a top-level JSON array; other OSM adapters may
+        # return an object envelope with a results/items array. Normalize both
+        # shapes at the provider boundary and ignore malformed rows.
+        osm_rows = []
+        if isinstance(osm, dict) and osm.get("ok"):
+            osm_data = osm.get("data")
+            if isinstance(osm_data, list):
+                osm_rows = osm_data
+            elif isinstance(osm_data, dict):
+                nested = osm_data.get("results")
+                if nested is None:
+                    nested = osm_data.get("items")
+                if isinstance(nested, list):
+                    osm_rows = nested
+            osm_rows = [row for row in osm_rows if isinstance(row, dict)]
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]
