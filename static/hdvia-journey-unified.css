@@ -696,3 +696,45 @@
 .journey-page .analysis-result.ai-conversation-context *{
   box-sizing:border-box;
 }
+
+
+/* HDVIA editorial answer presentation */
+.journey-page .ai-live-answer{
+  padding:clamp(18px,2.2vw,28px)!important;
+  background:linear-gradient(145deg,rgba(5,39,61,.94),rgba(4,25,43,.92))!important;
+  border:1px solid rgba(70,205,230,.28)!important;
+  border-radius:22px!important;
+}
+.journey-page .ai-answer-heading h2{
+  margin:7px 0 14px!important;
+  color:#f5fbff!important;
+  font-size:clamp(20px,2vw,26px)!important;
+  line-height:1.25!important;
+  letter-spacing:-.02em;
+}
+.journey-page .ai-live-answer-text{
+  max-width:980px;
+  color:#e7f3f8!important;
+  font-size:clamp(15px,1.15vw,17px)!important;
+  font-weight:400!important;
+  line-height:1.82!important;
+  white-space:normal!important;
+}
+.journey-page .ai-live-answer-text p{
+  margin:0 0 13px!important;
+  color:inherit!important;
+  line-height:inherit!important;
+}
+.journey-page .ai-live-answer-text p:last-child{margin-bottom:0!important}
+.journey-page .ai-live-answer-text .ai-answer-point{
+  position:relative;
+  margin:8px 0 8px 3px!important;
+  padding:10px 14px 10px 18px!important;
+  border-left:2px solid rgba(54,207,231,.68);
+  border-radius:0 10px 10px 0;
+  background:rgba(23,112,143,.12);
+}
+@media(max-width:800px){
+  .journey-page .ai-live-answer{padding:17px!important;border-radius:17px!important}
+  .journey-page .ai-live-answer-text{font-size:15px!important;line-height:1.75!important}
+}
