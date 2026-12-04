@@ -1221,19 +1221,12 @@ def _trusted_representative_media(destination):
         media["image_url"], destination.get("name", ""),
         entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
     )
-    # Compatibility mode is controlled by the adapter capability, not by the
-    # resolver's failure-status string. This prevents a configured-but-failing
-    # vision provider from silently falling back to unverified media, while still
-    # allowing legacy curated media when pixel verification is genuinely disabled.
+    # Image Truth is fail-closed: provenance/license metadata does not prove
+    # that the pixels depict the requested destination. If pixel-level vision
+    # is disabled, unavailable, or inconclusive, do not render the image.
     if verified.get("ok"):
         return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
                 "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
-    vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}
-    if not vision_enabled and not fail_closed:
-        return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
-                "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
-                "sovereignty_context": verified.get("sovereignty_context", "")}
     return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
