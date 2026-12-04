@@ -10,13 +10,14 @@ def test_journey_title_block_contains_only_page_title_metadata():
     assert "document.querySelectorAll" not in title_block
 
 
-def test_result_visibility_logic_runs_in_scripts_block_after_page_markup():
+def test_result_sections_are_not_hidden_by_frontend_keyword_heuristics():
     scripts_block = JOURNEY.split("{% block scripts %}", 1)[1]
-    assert "Run after the Journey DOM exists" in scripts_block
-    assert "document.querySelectorAll('.journey-integrated-section')" in scripts_block
-    assert "document.querySelectorAll('.journey-risk-list')" in scripts_block
-    assert "document.querySelectorAll('.journey-backup-list')" in scripts_block
-    assert "document.querySelectorAll('.journey-briefing-section')" in scripts_block
+    assert "Result sections are rendered only when the backend has data" in scripts_block
+    assert "showWeather" not in scripts_block
+    assert "showRisk" not in scripts_block
+    assert "showPlanB" not in scripts_block
+    assert "showBrief" not in scripts_block
+    assert "el.hidden=true" not in scripts_block
 
 
 def test_journey_suggestions_only_fill_input_and_do_not_auto_submit():
