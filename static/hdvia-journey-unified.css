@@ -758,3 +758,30 @@
 @media(max-width:800px){
   .journey-page .journey-unified-hint{font-size:11px!important}
 }
+
+
+/* Chat-style prompt suggestions for the unified Journey AI composer. */
+.journey-page .journey-chat-suggestions{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:12px 0 16px;
+}
+.journey-page .journey-chat-suggestions-title{
+  flex:0 0 100%;font-size:12px;font-weight:700;
+  color:#47788d;letter-spacing:.02em;margin-bottom:1px;
+}
+.journey-page .journey-suggestion-chip{
+  appearance:none;border:1px solid rgba(18,169,205,.3);
+  border-radius:999px;background:rgba(10,104,139,.09);
+  color:#075b78;padding:9px 13px;font:600 12px/1.35 inherit;
+  cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.journey-page .journey-suggestion-chip:hover,
+.journey-page .journey-suggestion-chip:focus-visible{
+  background:rgba(16,177,213,.18);border-color:#16b5d5;outline:none;
+}
+.journey-page .ai-predicted-list{display:flex;flex-wrap:wrap;gap:8px}
+.journey-page .ai-predicted-form{display:contents}
+@media(max-width:700px){
+  .journey-page .journey-chat-suggestions{gap:7px}
+  .journey-page .journey-suggestion-chip{padding:8px 11px;font-size:11px}
+}
