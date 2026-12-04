@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "updated_at": "2026-12-02T18:30:15Z",
+  "updated_at": "2026-12-04T00:25:00Z",
   "fingerprints": {
     "knowledge:kn:auto:bc10d578709d30202bd6eb092181b9d6": "c0c8f25e35e00ac91ad7cac6236faeaf",
     "knowledge:kn:auto:cf9d55f09318179163c41a36f8555f0e": "be9e7041013311b8344ac35d0a560415",
@@ -101,14 +101,6 @@
     "knowledge:kn:auto:a9f1091c1f78d57a41aef5fbc8f697a2": "60da866bb37e834c2b6432c5c6cd2180",
     "knowledge:kn:auto:dbc8562b13a90708642783df61b59dab": "8525c2b1926d6d7e64c88623aab265c5",
     "knowledge:kn:auto:da00a4054295013c4b170295787015df": "c58ed4df7e2231baab2162b66dcae68f",
-    "media:media-ed3d025b7e4c0ad51aeb": "c09784fefed1c748da49f1ab2b819fe2",
-    "media:media-0dee69132c7a055d5b52": "df743fd5001715c4c14761ea8ed10905",
-    "media:media-40f673e8808597bfe558": "0e0f96b13c3abd573336c22853f61d96",
-    "media:media-ae7480fe451330131f71": "06052a5d58b3dca97e90984c13112052",
-    "media:media-de31c63df7e5014ef647": "af84e26006f0d68dfccd1b21dfd6b91c",
-    "media:media-6023082baf90cbd014ce": "b862bf34668c06c67c93c6149d4558ce",
-    "media:media-254bfba7534ba367380c": "de9cf8919de72a36fe5175c5897a9c6f",
-    "media:media-99e6916ac339df6215bb": "10053b00450d26c70d195830d22898e0",
     "lineage:knowledge:kn:auto:bc10d578709d30202bd6eb092181b9d6": "671cea0c5508bc796508a20ea3cccfd6",
     "lineage:knowledge:kn:auto:cf9d55f09318179163c41a36f8555f0e": "ecdc52bf316b3dbe6ec02473cca0aea4",
     "lineage:knowledge:kn:auto:4f850d2d645b799463980c9e6136cecc": "86dbcb82b787cf23264ea33b7e1cbd2d",
