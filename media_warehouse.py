@@ -78,7 +78,9 @@ def media_is_publishable(record: Any) -> bool:
         return False
     image_url = str(record.get("url") or record.get("image_url") or "").strip()
     source_url = str(record.get("source_url") or "").strip()
-    license_value = record.get("license") or (record.get("provenance") or {}).get("license")
+    provenance = record.get("provenance")
+    provenance = provenance if isinstance(provenance, dict) else {}
+    license_value = record.get("license") or provenance.get("license")
     return (
         pixel_verification_passes(record)
         and image_url.lower().startswith("https://")
@@ -86,9 +88,19 @@ def media_is_publishable(record: Any) -> bool:
         and license_reuse_allowed(license_value)
     )
 
+
 def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str, Any],
                        score: float, confidence: str, evidence: Dict[str, Any]) -> Dict[str, Any]:
     url = str(candidate.get("url") or "").strip()
+    source_url = str(candidate.get("source_url") or "").strip()
+    reusable = license_reuse_allowed(candidate.get("license"))
+    pixel_verified = pixel_verification_passes(evidence)
+    verified = (
+        pixel_verified
+        and url.lower().startswith("https://")
+        and source_url.lower().startswith("https://")
+        and reusable
+    )
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,
@@ -96,7 +108,7 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "media_type": "image",
         "url": url,
         "source": candidate.get("_source") or candidate.get("source") or "unknown",
-        "source_url": candidate.get("source_url") or "",
+        "source_url": source_url,
         "title": candidate.get("title") or "",
         "description": candidate.get("description") or "",
         "license": clean_license(candidate.get("license")),
@@ -104,9 +116,9 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "score": round(float(score), 1),
         "confidence": confidence,
         "evidence": evidence,
-        "verified": (\n            pixel_verification_passes(evidence)\n            and url.lower().startswith("https://")\n            and str(candidate.get("source_url") or "").strip().lower().startswith("https://")\n            and license_reuse_allowed(candidate.get("license"))\n        ),
+        "verified": verified,
         "retrieved_at": now(),
-        "status": "VERIFIED" if (\n            pixel_verification_passes(evidence)\n            and url.lower().startswith("https://")\n            and str(candidate.get("source_url") or "").strip().lower().startswith("https://")\n            and license_reuse_allowed(candidate.get("license"))\n        ) else "CANDIDATE",
+        "status": "VERIFIED" if verified else "CANDIDATE",
     }
 
 
