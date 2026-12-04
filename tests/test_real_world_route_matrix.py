@@ -32,6 +32,16 @@ def test_ho_chi_minh_city_common_aliases_resolve_without_geocoding():
         assert places[0]["name"] == "TP. Hồ Chí Minh", (alias, places)
 
 
+def test_langbiang_common_names_resolve_to_lam_dong_landmark(monkeypatch):
+    engine = JourneyIntelligenceEngine(geocoder=lambda _name: None)
+    monkeypatch.setattr(engine, "_open_api_geocoder", lambda _name: None)
+    for alias in ("Langbiang", "Lang Biang", "Đỉnh Langbiang", "Núi Lang Biang"):
+        places = engine.detect_places(alias)
+        assert places, f"unresolved Langbiang alias: {alias}"
+        assert places[0]["name"] == "Núi Langbiang", (alias, places)
+        assert places[0]["province"] == "Tỉnh Lâm Đồng", (alias, places)
+
+
 def test_route_matrix_executes_without_losing_days_or_places(monkeypatch):
     def fake_route(_coords):
         return {
