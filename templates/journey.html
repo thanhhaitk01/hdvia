@@ -137,11 +137,11 @@
                 <div class="journey-place-intel">
                   <div class="journey-place-visual journey-place-image-wrap"
                        data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
-                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-source-url="{{ns.place_info.get('image_source_url','')|e}}" data-image-source="{{ns.place_info.get('image_source','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
                     <span>{{place_name}}</span>
-                    <small class="journey-image-source" hidden></small>
+                    <small class="journey-image-source" hidden><a class="journey-image-source-link" target="_blank" rel="noopener noreferrer">Nguồn ảnh</a><span class="journey-image-source-meta"></span></small>
                   </div>
 
                   <div class="journey-place-main">
@@ -272,8 +272,13 @@
       if(source){
         const artist=data.artist || node.dataset.imageArtist;
         const license=data.license || node.dataset.imageLicense;
-        source.textContent='Ảnh: Wikimedia Commons'+(artist?' · '+artist:'')+(license?' · '+license:'');
-        source.hidden=false;
+        const sourceUrl=data.source_url || node.dataset.imageSourceUrl;
+        const sourceLabel=data.source_label || data.source || node.dataset.imageSource || 'Nguồn đã xác minh';
+        const link=source.querySelector('.journey-image-source-link');
+        const meta=source.querySelector('.journey-image-source-meta');
+        if(link && sourceUrl){link.href=sourceUrl;link.hidden=false;}
+        if(meta){meta.textContent=(sourceLabel?' · '+sourceLabel:'')+(artist?' · '+artist:'')+(license?' · '+license:'');}
+        source.hidden=!sourceUrl;
       }
       return true;
     };
