@@ -178,3 +178,4 @@ jobs:
             tests/test_visual_css_cascade_contract.py
       - name: Self-QA contract
         run: python self_qa_engine.py
+# QA diagnostic refresh: include route-matrix failure context in the next run.
