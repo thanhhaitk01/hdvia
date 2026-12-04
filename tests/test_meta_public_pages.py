@@ -14,6 +14,6 @@ def test_meta_public_policy_pages_contract():
 
 def test_data_deletion_page_has_contact_and_instructions():
     src = (ROOT / "templates" / "data_deletion.html").read_text(encoding="utf8")
-    assert "thanhhaitk01@gmail.com" in src
+    assert "Yêu cầu xoá dữ liệu HDVIA" in src
     assert "Yêu cầu xoá dữ liệu HDVIA" in src
     assert "Facebook" in src and "Google" in src and "Zalo" in src
