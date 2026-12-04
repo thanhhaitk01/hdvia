@@ -51,6 +51,7 @@
           {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
           {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
           <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}">
+            <div class="journey-image-placeholder">📍 {{d.get('name')}} · Ảnh chưa được xác minh</div>
             <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
           </div>
         </article>
@@ -137,10 +138,11 @@
                 <div class="journey-place-intel">
                   <div class="journey-place-visual journey-place-image-wrap"
                        data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
-                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-source-url="{{ns.place_info.get('image_source_url','')|e}}" data-image-source="{{ns.place_info.get('image_source','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                       {% if ns.place_info and ns.place_info.get('image_url') and ns.place_info.get('image_status') == 'PIXEL_VERIFIED' %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-source-url="{{ns.place_info.get('image_source_url','')|e}}" data-image-source="{{ns.place_info.get('image_source','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
                     <span>{{place_name}}</span>
+                    <small class="journey-image-pending">Ảnh chưa được xác minh</small>
                     <small class="journey-image-source" hidden><a class="journey-image-source-link" target="_blank" rel="noopener noreferrer">Nguồn ảnh</a><span class="journey-image-source-meta"></span></small>
                   </div>
 
@@ -268,6 +270,8 @@
       img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
       img.hidden=false;
       const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
+      const pending=node.querySelector('.journey-image-pending'); if(pending) pending.hidden=true;
+      const placeholder=node.querySelector('.journey-image-placeholder'); if(placeholder) placeholder.hidden=true;
       const source=node.querySelector('.journey-image-source');
       if(source){
         const artist=data.artist || node.dataset.imageArtist;
