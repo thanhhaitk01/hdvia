@@ -739,3 +739,22 @@
   .journey-page .ai-live-answer{padding:17px!important;border-radius:17px!important}
   .journey-page .ai-live-answer-text{font-size:15px!important;line-height:1.75!important}
 }
+
+
+/* Unified Hành Trình AI composer: one request surface for all capabilities. */
+.journey-page .ai-assistant-header>div p{
+  margin:8px 0 0!important;
+  color:#c7e7ef!important;
+  max-width:760px!important;
+  font-size:clamp(13px,1.05vw,15px)!important;
+  line-height:1.55!important;
+}
+.journey-page .journey-unified-hint{
+  margin:9px 2px 14px!important;
+  color:#47788d!important;
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+@media(max-width:800px){
+  .journey-page .journey-unified-hint{font-size:11px!important}
+}
