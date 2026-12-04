@@ -42,6 +42,8 @@ def test_curated_image_gate_requires_persisted_pixel_and_rights_evidence():
 def test_journey_client_rejects_non_pixel_verified_images_and_no_slug_fallback():
     html=(ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert "data-image-status" in html
+    assert "ns.place_info.get('image_status') == 'PIXEL_VERIFIED'" in html
+    assert "journey-image-pending" in html
     assert "const imageStatus = data.image_status || node.dataset.imageStatus || ''" in html
     assert "if(imageStatus !== 'PIXEL_VERIFIED') return false" in html
     assert "image_status:node.dataset.imageStatus" in html
