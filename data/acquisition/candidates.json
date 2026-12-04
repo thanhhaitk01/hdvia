@@ -1728,7 +1728,23 @@
       "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "4d320b94d06f3dc26d0239c368ef20f48a608097f84f1f8a697c8a2f02f6361a"
+    },
+    {
+      "candidate_id": "acq:e9abb69c0b244859c517",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/An_Giang",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-04T10:02:36Z",
+      "target": "An Giang",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "An Giang",
+      "content": "An Giang là một tỉnh thuộc vùng Đồng bằng sông Cửu Long, Việt Nam. Tỉnh nằm ở cuối đường bờ biển và biên giới trên đất liền, có đường bờ biển dài khoảng 200 km và đường biên giới trên bộ với Vương quốc Campuchia dài hơn 148 km với không gian địa lý đa dạng, trải dài từ vùng biên giới, đầu nguồn sông Mê Kông đến vùng ven biển và các đảo thuộc vịnh Thái Lan. Với diện tích là 9.893,92 km², quy mô dân số 5.062.768 người, An Giang là tỉnh có diện tích lớn nhất vùng Đồng bằng sông Cửu Long và là tỉnh có dân số đứng thứ 3 trong 34 đơn vị hành chính cấp tỉnh của Việt Nam. An Giang có thế mạnh về nông nghiệp, thủy sản, thương mại biên giới, kinh tế biển và du lịch. Về mặt hành chính, tỉnh An Giang được chia thành 102 đơn vị hành chính cấp xã, gồm 14 phường, 85 xã và 3 đặc khu. Trung tâm hành chính – chính trị của tỉnh được đặt tại phường Rạch Giá.\nQuy hoạch định hướng phát triển theo mô hình đô thị đa trung tâm kết hợp phát triển đô thị theo định hướng giao thông công cộng (TOD); mở rộng không gian đô thị về phía Tây để phát triển các khu lấn biển, đảo nhân tạo và về phía Đông Bắc gắn với trục Rạch Giá – Long Xuyên. Rạch Giá là đô thị trung tâm của tỉnh, trung tâm hành chính – chính trị, kinh tế, văn hóa, khoa học – công nghệ, y tế, thương mại và dịch vụ tổng hợp, trong khi đó Long Xuyên là trung tâm thương mại, văn hóa, y tế, giáo dục – đào tạo, đô thị đại học, trung tâm đào tạo nguồn nhân lực; đầu mối nông nghiệp, công nghiệp chế biến, dịch vụ và logistics nông nghiệp.",
+      "confidence": "UNASSESSED",
+      "content_digest": "e9abb69c0b244859c517ab059a2d50fcc6563dc8f2637ce199b14997cfcf589c"
     }
   ],
-  "updated_at": "2026-12-04T01:21:41Z"
+  "updated_at": "2026-12-04T10:02:52Z"
 }
