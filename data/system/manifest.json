@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-04T00:13:00Z",
+  "updated_at": "2026-12-04T00:25:00Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -14,7 +14,7 @@
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 20381,
+      "bytes": 19773,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -119,7 +119,7 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 8962,
+      "bytes": 183,
       "record_count": 9
     },
     "data/warehouse/schema.json": {
@@ -146,6 +146,10 @@
       "exists": true,
       "bytes": 7347,
       "record_count": 2
+    },
+    "static/style.css": {
+      "exists": true,
+      "bytes": 179460
     }
   }
 }
