@@ -144,6 +144,45 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     return out
 
 
+def _compose_guide_script(place_name: str, catalog: Dict[str, Any], fallback_detail: str = "") -> List[str]:
+    """Shape approved destination facts into a speakable, guide-ready mini script.
+
+    The structure improves oral delivery without inventing anecdotes, dates,
+    people, quotations or causal links that are absent from the approved record.
+    """
+    catalog = catalog if isinstance(catalog, dict) else {}
+    overview = str(catalog.get("overview") or fallback_detail or "").strip()
+    history = str(catalog.get("history") or "").strip()
+    culture = str(catalog.get("culture") or "").strip()
+    highlights = catalog.get("highlights") or []
+    highlights = [str(x).strip() for x in highlights if str(x).strip()][:3]
+    name = str(place_name or catalog.get("name") or "điểm đến").strip()
+
+    paragraphs = []
+    if overview:
+        paragraphs.append(
+            f"Trước khi bắt đầu tham quan {name}, quý khách có thể hình dung nơi đây qua một nét chính: {overview}"
+        )
+    if history:
+        paragraphs.append(
+            f"Để hiểu rõ hơn giá trị của địa điểm, chúng ta cùng nhìn vào bối cảnh lịch sử: {history}"
+        )
+    if culture:
+        paragraphs.append(
+            f"Bên cạnh giá trị lịch sử, bản sắc văn hóa cũng là điều đáng chú ý: {culture}"
+        )
+    if highlights:
+        joined = "; ".join(highlights)
+        paragraphs.append(
+            f"Trong lúc tham quan, xin mời quý khách chú ý đến những điểm nổi bật sau: {joined}."
+        )
+    if paragraphs:
+        paragraphs.append(
+            "HDV có thể kết nối phần giới thiệu này với trải nghiệm thực tế của đoàn bằng cách mời khách quan sát, đặt câu hỏi và chia sẻ cảm nhận tại điểm."
+        )
+    return paragraphs
+
+
 def _requires_verified_detail(query: str, intent: str) -> bool:
     """Detect questions whose answer would require a specific verified fact.
 
@@ -735,16 +774,12 @@ class ConversationIntelligenceEngine:
                 elif primary == "FOOD" and catalog.get("food"):
                     detail=catalog["food"]
                 elif primary == "GUIDE_SCRIPT":
-                    detail = catalog.get("overview") or item.get("summary", "")
-                    if detail:
-                        lines.append(f"• Mở bài: {detail}")
-                        if catalog.get("history"):
-                            lines.append("• Bối cảnh: " + str(catalog["history"]))
-                        if catalog.get("culture"):
-                            lines.append("• Giá trị văn hóa: " + str(catalog["culture"]))
-                        if catalog.get("highlights"):
-                            lines.append("• Điểm nhấn để kể: " + ", ".join(catalog["highlights"][:5]) + ".")
-                        lines.append("• Cách kết: chốt lại giá trị nổi bật của điểm đến và liên hệ với hành trình của đoàn.")
+                    script = _compose_guide_script(
+                        (catalog.get("name") or item.get("destination") or "điểm đến"),
+                        catalog,
+                        item.get("summary", ""),
+                    )
+                    lines.extend(f"• {paragraph}" for paragraph in script)
                 elif primary in ("DESTINATION","GENERAL_QA") and catalog.get("overview"):
                     detail=catalog["overview"]
                 else:
