@@ -136,6 +136,14 @@ class AdaptiveResearchEngine:
             effective_excluded_sources = observed_sources
             effective_excluded_families = observed_families
 
+        # Wikidata and Wikipedia share the Wikimedia lineage. Wikidata may
+        # enrich structured historical details, but it must never be presented
+        # or counted as independent corroboration of Wikipedia evidence.
+        if domain == "HISTORY" and "wikimedia" in observed_families_lower:
+            research_strategy = "CLAIM_DETAIL_CHECK"
+            effective_excluded_sources = observed_sources
+            effective_excluded_families = []
+
         # Resolve the provider hint once. Conflict-aware routing must win over
         # the generic domain hint below; otherwise the loop silently overwrites
         # the field-specific target before provider metadata is generated.
@@ -152,7 +160,7 @@ class AdaptiveResearchEngine:
                 elif source_hint == "WIKIMEDIA":
                     q = "hãy đối chiếu bằng nguồn địa lý độc lập về tên và vị trí của địa điểm này"
                 elif source_hint == "WIKIDATA":
-                    q = "hãy đối chiếu bằng Wikidata về mốc thời gian hoặc nhân vật liên quan đến thông tin này"
+                    q = "hãy bổ sung dữ kiện có cấu trúc từ Wikidata về mốc thời gian hoặc nhân vật; nguồn này cùng họ Wikimedia, không tính là xác minh độc lập"
                 elif source_hint == "WIKIPEDIA":
                     q = "hãy đối chiếu bằng nguồn bách khoa độc lập về địa phương và nguồn gốc của món này"
             contextual_question = q
