@@ -1212,31 +1212,62 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
 
 
 def _trusted_representative_media(destination):
-    """Single image gate for curated media before it reaches Journey/UI."""
-    media=media_for_slug(destination.get("slug", ""))
-    if not media.get("image_url"):
+    """Expose only warehouse media with stored pixel and reuse-rights evidence."""
+    media = media_for_slug(destination.get("slug", ""))
+    if (
+        not media.get("image_url")
+        or media.get("status") != "PIXEL_VERIFIED"
+        or media.get("image_status") != "PIXEL_VERIFIED"
+        or media.get("verified") is not True
+    ):
         return {}
-    resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
-    verified=resolver.verify_known_image(
-        media["image_url"], destination.get("name", ""),
-        entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
+
+    stored_visual = media.get("visual_verification") or {}
+    observed = stored_visual.get("observed_subjects")
+    try:
+        stored_score = float(stored_visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return {}
+    stored_evidence_ok = (
+        stored_visual.get("status") == "VERIFIED"
+        and stored_score >= 85
+        and str(stored_visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(observed, list)
+        and any(str(item).strip() for item in observed)
+        and not stored_visual.get("contradictions")
     )
-    # Compatibility mode is controlled by the adapter capability, not by the
-    # resolver's failure-status string. This prevents a configured-but-failing
-    # vision provider from silently falling back to unverified media, while still
-    # allowing legacy curated media when pixel verification is genuinely disabled.
-    if verified.get("ok"):
-        return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
-                "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
-    vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
-    if not vision_enabled and not fail_closed:
-        return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
-                "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
-                "sovereignty_context": verified.get("sovereignty_context", "")}
-    return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
-            "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
-            "sovereignty_context": verified.get("sovereignty_context", "")}
+    if not stored_evidence_ok:
+        return {}
+
+    # Ingestion performs pixel verification and persists the evidence. Runtime
+    # Gemini verification is an additional check when configured, not a hard
+    # dependency for displaying an already verified warehouse record.
+    if bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False)):
+        resolver = VerifiedImageResolver(OPEN_API_ADAPTER)
+        verified = resolver.verify_known_image(
+            media["image_url"], destination.get("name", ""),
+            entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
+        )
+        if not verified.get("ok"):
+            return {
+                **media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED",
+                "visual_verification": verified.get("visual_verification", {}),
+                "verification_required": True,
+            }
+        return {
+            **media, "status": "PIXEL_VERIFIED",
+            "visual_verification": verified.get("visual_verification", stored_visual),
+            "sovereignty_context": verified.get("sovereignty_context", ""),
+            "verification_required": False,
+            "verification_source": "INGESTION_AND_RUNTIME_PIXEL_VERIFICATION",
+        }
+
+    return {
+        **media, "status": "PIXEL_VERIFIED",
+        "visual_verification": stored_visual,
+        "verification_required": False,
+        "verification_source": "INGESTION_PIXEL_EVIDENCE",
+    }
 
 def _destination_with_verified_media(destination):
     """Return a safe destination copy; never expose raw catalogue image URLs."""
