@@ -197,7 +197,10 @@ class IntelligenceOrchestrator:
     self.completion_ledger.mark(task,evaluation,evidence)
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"research_round":round_no+1,"internet_pipeline":result,"evaluation":evaluation})
    followup_tasks.extend(round_followups)
-   if round_no+1 < max(1,int(research_rounds)) and round_followups:
+   if round_followups:
+    # Preserve the final bounded round's follow-ups for the next scheduled cycle.
+    # Previously queue was cleared at the start of each round, so follow-ups
+    # generated in the last round were silently discarded from next_tasks.
     followup_cap=max(1,int(max_followups_per_round))
     queue=self.research.plan(round_followups,max_tasks=max(1,min(followup_cap,len(round_followups))))
     for t in queue:self.memory.remember_task(t)
