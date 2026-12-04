@@ -70,7 +70,8 @@ class OpenAPIAdapter:
     def _cached(self, key: str, fn, *, ttl: Optional[int] = None):
         now = time.time(); hit = self._cache.get(key)
         effective_ttl = self.cache_ttl if ttl is None else ttl
-        if hit and (effective_ttl == 0 or now - hit[0] < effective_ttl):
+        # TTL <= 0 means caching is disabled, not "cache forever".
+        if hit and effective_ttl > 0 and now - hit[0] < effective_ttl:
             out = dict(hit[1]); out["cache"] = "hit"; out["freshness"] = {
                 "state": "CACHE", "fetched_at": hit[0], "age_seconds": round(now-hit[0], 1), "ttl_seconds": effective_ttl
             }; return out
@@ -79,7 +80,10 @@ class OpenAPIAdapter:
         except Exception as exc:
             out = {"ok": False, "error": str(exc)[:300]}
         if out.get("ok"):
-            self._cache[key] = (now, out)
+            if effective_ttl > 0:
+                self._cache[key] = (now, out)
+            else:
+                self._cache.pop(key, None)
             out = dict(out); out["freshness"] = {"state":"LIVE", "fetched_at":now, "age_seconds":0, "ttl_seconds":effective_ttl}
         else:
             out = dict(out); out["freshness"] = {"state":"ERROR", "fetched_at":None, "age_seconds":None, "ttl_seconds":effective_ttl}
