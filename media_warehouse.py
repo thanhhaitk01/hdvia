@@ -43,7 +43,7 @@ def license_reuse_allowed(value: Any) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", text)
     if any(term in compact for term in ("noncommercial", "bynd", "noderivatives", "reviewrequired", "unknown")):
         return False
-    if "publicdomain" in compact or compact in {"cc0", "cc01", "pdm", "publicdomainmark"}:
+    if "publicdomain" in compact or compact in {"cc0", "cc01", "cc010", "pdm", "publicdomainmark"}:
         return True
     # Accept Creative Commons Attribution and ShareAlike variants, including
     # abbreviated provider labels such as "by", "by-sa", and "cc-by-sa".
