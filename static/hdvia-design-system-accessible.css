@@ -297,3 +297,123 @@ body.auth-body .auth>.card p,.auth-card p,.profile-card p{color:#466A7F!importan
     backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   }
 }
+
+
+/* HDVIA READABILITY HOTFIX — white / ice-cyan typography on every dark glass surface.
+   Root cause: legacy journey selectors and auth templates bypassed the shared
+   .card/.auth-card rules. Keep form controls light with dark input text.
+*/
+:root{
+  --hdvia-text:#FFFFFF;
+  --hdvia-text-muted:#DDF0F6;
+  --hdvia-text-soft:#BDE8F2;
+  --hdvia-cyan:#69E5F5;
+}
+/* Registration and login template uses .auth > .card, not .auth-card. */
+body.auth-body .auth>.card{
+  color:#FFFFFF!important;
+  background:rgba(3,31,51,.84)!important;
+  border:1px solid rgba(105,229,245,.58)!important;
+}
+body.auth-body .auth>.card h1,
+body.auth-body .auth>.card h2,
+body.auth-body .auth>.card h3,
+body.auth-body .auth>.card label:not(.register-policy),
+body.auth-body .auth>.card .form-grid label{
+  color:#FFFFFF!important;
+}
+body.auth-body .auth>.card p,
+body.auth-body .auth>.card small,
+body.auth-body .auth>.card .form-hint{
+  color:#DDF0F6!important;
+  opacity:1!important;
+}
+body.auth-body .auth>.card a:not(.btn){
+  color:#69E5F5!important;
+}
+body.auth-body .auth>.card input:not([type=checkbox]):not([type=radio]),
+body.auth-body .auth>.card textarea,
+body.auth-body .auth>.card select{
+  color:#173E53!important;
+  background:#F8FCFE!important;
+}
+body.auth-body .auth>.card input::placeholder{color:#668392!important;opacity:1!important}
+body.auth-body .auth>.card .register-policy{
+  color:#173E53!important;
+  background:#F1F9FC!important;
+}
+body.auth-body .auth>.card .register-policy a{color:#087F9C!important}
+/* Journey AI: override the legacy high-specificity dark-blue text selectors. */
+.journey-page .ai-live-answer p,
+.journey-page .ai-live-answer div,
+.journey-page .ai-followup-title,
+.journey-page .ai-assistant-input label,
+.journey-page .journey-chat-suggestions-title,
+.journey-page .journey-unified-hint,
+.journey-page .journey-suggestion-chip,
+.journey-page .ai-live-answer-text,
+.journey-page .ai-live-answer-text p{
+  color:#DDF0F6!important;
+  opacity:1!important;
+}
+.journey-page .ai-followup-title,
+.journey-page .journey-chat-suggestions-title{
+  color:#FFFFFF!important;
+}
+.journey-page .journey-suggestion-chip{
+  background:rgba(24,151,183,.22)!important;
+  border-color:rgba(105,229,245,.55)!important;
+}
+.journey-page .journey-suggestion-chip:hover,
+.journey-page .journey-suggestion-chip:focus-visible{
+  color:#FFFFFF!important;
+  background:rgba(24,151,183,.38)!important;
+  border-color:#69E5F5!important;
+}
+.journey-page .ai-assistant-shell h1,
+.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,
+.journey-page .ai-assistant-shell h4,
+.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b{
+  color:#FFFFFF!important;
+}
+/* Knowledge hub: readable hero, search label, filters, empty states and actions. */
+.knowledge-hero h1,.knowledge-hero h2,.knowledge-hero h3,
+.knowledge-hero p,.knowledge-hero .eyebrow,
+.knowledge-list h1,.knowledge-list h2,.knowledge-list h3,
+.knowledge-list p,.knowledge-list small,
+.knowledge-list .post-stats{
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+.chips a,.chips a:visited{
+  color:#EAF9FC!important;
+  border-color:rgba(105,229,245,.52)!important;
+}
+.chips a.active{
+  color:#07364D!important;
+  background:#69E5F5!important;
+}
+.share-experience,.share-experience:visited{
+  color:#07364D!important;
+}
+.page .empty-state,.page .empty-state *,
+.page .no-results,.page .no-results *{
+  color:#FFFFFF!important;
+}
+/* Global safety net: any text inside dark glass modules must not inherit ink-dark. */
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card) label,
+.page .panel:not(.glass-light) label,
+.page .module label,
+.page .post label,
+.page .article label{
+  color:#EAF6FA!important;
+}
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card) .muted,
+.page .panel:not(.glass-light) .muted,
+.page .module .muted,
+.page .post .muted,
+.page .article .muted{
+  color:#CDE5ED!important;
+}
