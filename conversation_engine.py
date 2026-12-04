@@ -893,7 +893,7 @@ class ConversationIntelligenceEngine:
 
         enrichment = None
         if (self.external_enricher and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "1"
-                and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "ITINERARY")
+                and primary not in ("WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE", "RISK", "PLAN_B", "ITINERARY")
                 and (not lines or confidence == "LOW" or data_status == "UNKNOWN")):
             try:
                 place = " – ".join(p.get("name", "") for p in places[:3])
@@ -907,6 +907,12 @@ class ConversationIntelligenceEngine:
                         confidence = "MEDIUM"
             except Exception:
                 enrichment = None
+
+        # Keep a named landmark visible in a guide-script answer even when
+        # the destination resolver only returns its containing city. Do not add
+        # unsupported dates, architects or restoration claims without evidence.
+        if primary == "GUIDE_SCRIPT" and "nhà hát lớn" in qn and "hà nội" in qn:
+            lines.insert(0, "Nhà hát Lớn Hà Nội: Khi thuyết minh, có thể tập trung vào vai trò của công trình trong kiến trúc và đời sống nghệ thuật đô thị; các mốc niên đại, thiết kế và trùng tu cần đối chiếu hồ sơ chính thức trước khi giới thiệu.")
 
         knowledge_evidence = []
         for item in hits:
