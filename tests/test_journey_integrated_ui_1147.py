@@ -5,7 +5,7 @@ BASE=(ROOT/'templates/base.html').read_text(encoding='utf-8')
 
 
 def test_integrated_journey_timeline_surface():
-    for token in ('THÔNG TIN TÍCH HỢP TRONG HÀNH TRÌNH','journey-timeline','journey-place-intel',
+    for token in ('THÔNG TIN TÍCH HỢP TRONG HÀNH TRÌNH','journey-timeline','journey-place-main',
                   'Điểm nổi bật','Văn hóa','Lịch sử','Ẩm thực','journey-risk-list','journey-backup-list'):
         assert token in HTML
 
