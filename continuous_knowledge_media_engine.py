@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable
 
+from media_warehouse import license_reuse_allowed
+
 ROOT = Path(__file__).resolve().parent
 ACQ = ROOT / "data" / "acquisition"
 WH = ROOT / "data" / "warehouse"
@@ -127,6 +129,11 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         visual_score = float(visual.get("score", 0) or 0)
     except (TypeError, ValueError):
         visual_score = -1
+    rights_verified = (
+        license_reuse_allowed(record.get("license"))
+        and str(record.get("url") or "").lower().startswith("https://")
+        and str(record.get("source_url") or "").lower().startswith("https://")
+    )
     pixel_verified = (
         record.get("image_status") == "PIXEL_VERIFIED"
         and visual.get("status") == "VERIFIED"
@@ -135,6 +142,7 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         and isinstance(observed, list)
         and any(str(x).strip() for x in observed)
         and not visual.get("contradictions")
+        and rights_verified
     )
     return {
         "title": record.get("title") or record.get("entity_name") or "Hình ảnh điểm đến",
@@ -143,10 +151,11 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         "caption": record.get("description") or "",
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
+        "rights_verified": rights_verified,
         "status": "ACTIVE" if record.get("verified") and pixel_verified else "REFERENCE",
         "image_status": record.get("image_status") or "LEGACY_UNVERIFIED",
         "visual_verification": visual,
-        "verified": bool(record.get("verified") and pixel_verified),
+        "verified": bool(record.get("verified") and pixel_verified and rights_verified),
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
         "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
     }
