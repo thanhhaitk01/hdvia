@@ -36,8 +36,22 @@
 
     {% if result and result.get('answer') %}
     <article class="ai-live-answer">
-      <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
-      <div class="ai-live-answer-text">{{result.get('answer')}}</div>
+      <div class="ai-answer-heading">
+        <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
+        <h2>Phân tích từ HDVIA</h2>
+      </div>
+      <div class="ai-live-answer-text">
+        {% for answer_line in result.get('answer','').split('\\n') %}
+          {% set clean_line = answer_line.strip() %}
+          {% if clean_line %}
+            {% if clean_line.startswith('•') or clean_line.startswith('-') %}
+              <p class="ai-answer-point">{{clean_line[1:]|trim}}</p>
+            {% else %}
+              <p>{{clean_line}}</p>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
 
       {% if result.get('destination_context') and not result.get('days') %}
       <div class="ai-knowledge-results">
