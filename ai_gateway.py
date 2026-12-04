@@ -64,7 +64,14 @@ class AIProvider:
         if self.name != "gemini":
             return {"ok": False, "status": "VISION_UNSUPPORTED", "provider": self.name}
         try:
-            with urllib.request.urlopen(image_url, timeout=self.timeout) as resp:
+            image_request = urllib.request.Request(
+                image_url,
+                headers={
+                    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                    "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA/2.0 (+https://hdvia.vn)"),
+                },
+            )
+            with urllib.request.urlopen(image_request, timeout=self.timeout) as resp:
                 raw = resp.read(8 * 1024 * 1024 + 1)
                 mime = (resp.headers.get_content_type() if resp.headers else None) or mimetypes.guess_type(image_url)[0] or "image/jpeg"
             if len(raw) > 8 * 1024 * 1024:
@@ -121,7 +128,11 @@ class AIGateway:
             if not p:
                 continue
             result = p.analyze_image(image_url, entity_name=entity_name, context=context)
-            attempts.append({"provider": name, "ok": bool(result.get("ok")), "status": result.get("status", "")})
+            attempts.append({
+                "provider": name, "ok": bool(result.get("ok")),
+                "status": result.get("status", ""),
+                "http_status": result.get("http_status"),
+            })
             if result.get("ok"):
                 return {"ok": True, "result": result, "attempts": attempts}
         return {"ok": False, "status": "NO_VISION_PROVIDER_AVAILABLE", "attempts": attempts}
