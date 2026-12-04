@@ -1,5 +1,5 @@
-/* HDVIA — approved mobile background across ALL mobile pages.
-   The approved artwork is stored at /static/backgrounds/hdvia-mobile-background.jpg.
+/* HDVIA — approved mobile background across ALL mobile pages using locked portrait artwork.
+   The approved artwork is stored at /static/backgrounds/hdvia-home-mobile-approved.jpg.
 */
 @media (max-width: 800px){
   html, body{
@@ -7,7 +7,7 @@
   }
 
   body{
-    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;
@@ -47,7 +47,7 @@
   /* The home page keeps the same artwork and positioning, now shared
      with every other mobile route. */
   .home-body .hdvia-home-final{
-    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;

@@ -1,5 +1,5 @@
 /* HDVIA — approved PC-wide background
-   Uses the existing repository PC background asset matching the approved artwork.
+   Uses the locked user-approved landscape artwork.
    Mobile background remains controlled by hdvia-mobile-background.css.
 */
 @media (min-width: 801px){
@@ -8,7 +8,7 @@
   }
 
   body{
-    background-image:url("/static/backgrounds/hdvia-fixed-background.jpg") !important;
+    background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;

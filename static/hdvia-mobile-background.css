@@ -1,7 +1,7 @@
-/* HDVIA — approved mobile homepage background. Exact product-owner supplied artwork. */
+/* HDVIA — approved mobile homepage background. Exact locked user-supplied artwork. */
 @media (max-width: 560px){
   .home-body .hdvia-home-final{
-    background-image: url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
+    background-image: url("/static/backgrounds/hdvia-home-mobile-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;

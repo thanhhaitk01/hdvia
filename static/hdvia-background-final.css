@@ -1,4 +1,4 @@
-/* HDVIA — FINAL BACKGROUND RESTORE v2026-12-01
+/* HDVIA — APPROVED PC/MOBILE BACKGROUNDS v2026-12-04
    Loaded LAST. Purpose: prevent later visual layers from accidentally clearing
    the approved PC/Mobile background. No layout or functionality changes.
 */
@@ -10,7 +10,7 @@ html, body {
 /* PC */
 @media (min-width:801px){
   body{
-    background-image:url("/static/backgrounds/hdvia-fixed-background.jpg") !important;
+    background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;
@@ -31,7 +31,7 @@ html, body {
 /* Mobile */
 @media (max-width:800px){
   body{
-    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg") !important;
     background-position:center top !important;
     background-size:cover !important;
     background-repeat:no-repeat !important;
