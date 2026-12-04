@@ -536,7 +536,7 @@ class ConversationIntelligenceEngine:
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
-                lines.append("Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
+                lines.append("HDVIA không tự bịa địa điểm thay thế khi chưa có dữ liệu xác minh. Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
                 lines.append("Khi có lịch trình + dự báo, HDVIA sẽ ưu tiên phương án theo thời gian di chuyển, mức rủi ro và khả năng phục vụ đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Plan B Safety Guard")
         elif primary == "TOURIST_PROFILE" and not journey:
@@ -544,7 +544,7 @@ class ConversationIntelligenceEngine:
             profile_name = profile_terms[0] if profile_terms else "nhóm khách này"
             if places:
                 lines.append(f"Với {profile_name} tại {places[0]['name']}, hiện chưa có đủ thông tin về đoàn để đưa ra khuyến nghị thật sự phù hợp.")
-                lines.append("Không nên suy đoán khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần biết đặc điểm thực tế của đoàn.")
+                lines.append("Không suy diễn khẩu vị, tôn giáo hoặc hành vi của khách chỉ từ quốc tịch; cần biết đặc điểm thực tế của đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Tourist Profile Safety Guard")
 
         if journey:
@@ -830,7 +830,7 @@ class ConversationIntelligenceEngine:
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")
             else:
-                lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
+                lines.append("Chưa có nguồn dữ liệu đủ tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
                 confidence="LOW"
                 data_status="UNKNOWN"
 
