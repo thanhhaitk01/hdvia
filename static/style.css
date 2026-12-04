@@ -1848,3 +1848,23 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .hdvia-da-nang-scene{
   background-image:linear-gradient(135deg,#075b83,#062f52)!important;
 }
+
+
+/* IMAGE TRUTH HARDENING: remove every unverified photographic fallback from
+   destination, home, role-entry and generic hero surfaces. Keep neutral branded
+   gradients until an image has passed pixel verification for its exact entity. */
+.hdvia-landing-hero,.hdvia-home-final,.page-hero,.dest-hero,.knowledge-hero,
+.profile-hero,.admin-hero,.community-hero,.hdvia-da-nang-scene {
+  background-image:linear-gradient(135deg,#06345b,#087fa8)!important;
+}
+.hdvia-path-card .hdvia-path-image,.hdvia-path-card:after,
+.hdvia-path-destination .hdvia-path-image,.hdvia-path-journey .hdvia-path-image,
+.hdvia-path-optimize .hdvia-path-image,.hdvia-path-partner .hdvia-path-image {
+  background-image:none!important;
+  background:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
+.entry-guide,.entry-tour,.entry-transport,.entry-food,.entry-hotel,
+.hv-guide .hv-entry-photo,.hv-tour .hv-entry-photo,.hv-transport .hv-entry-photo,
+.hv-food .hv-entry-photo,.hv-hotel .hv-entry-photo {
+  background-image:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
