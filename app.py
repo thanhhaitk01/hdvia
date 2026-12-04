@@ -13,6 +13,7 @@ from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
 from image_entity_resolution import VerifiedImageResolver
+from media_warehouse import license_reuse_allowed
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
@@ -1834,6 +1835,23 @@ def place_image_api():
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
 
+    # Pixel truth and reuse rights are separate gates. A visually correct image
+    # must never be returned unless its license and both URLs are reusable/HTTPS.
+    provenance=verified.get("provenance") if isinstance(verified.get("provenance"), dict) else {}
+    image_url=str(verified.get("image_url") or "").strip()
+    source_url=str(verified.get("source_url") or "").strip()
+    license_value=provenance.get("license") or verified.get("license") or ""
+    rights_verified=(
+        license_reuse_allowed(license_value)
+        and image_url.lower().startswith("https://")
+        and source_url.lower().startswith("https://")
+    )
+    verified["rights_verified"]=bool(rights_verified)
+    if verified.get("ok") and not rights_verified:
+        verified.update({
+            "ok":False, "image_url":None, "image_status":"IMAGE_RIGHTS_REJECTED",
+            "reason":"reuse_rights_not_verified",
+        })
     fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
     if verified.get("ok") and verified.get("image_status") == "PIXEL_VERIFIED":
         return jsonify(verified)
