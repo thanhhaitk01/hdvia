@@ -4,7 +4,7 @@
 {% block content %}
 <section class="auth">
   <div class="card" style="max-width:620px;margin:60px auto;">
-    <div class="login-badge">HDVIA BETA 2.4.2</div>
+    <div class="login-badge">{{ version }}</div>
     <h1>Đăng ký tài khoản HDVIA</h1>
     <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Mọi tài khoản mới bắt đầu với quyền Người dùng HDVIA. Nếu muốn trở thành HDV hoặc Đối tác, anh/chị có thể gửi hồ sơ xác minh riêng sau khi đăng ký.</p>
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
@@ -45,7 +45,7 @@
     })();
     </script>
     <p style="margin-top:18px;font-size:13px;opacity:.8;">
-      Việc xác nhận sẽ được hệ thống ghi nhận cùng phiên bản chính sách HDVIA BETA 2.4.2.
+      Việc xác nhận sẽ được hệ thống ghi nhận cùng phiên bản chính sách {{ version }}.
     </p>
   </div>
 </section>
