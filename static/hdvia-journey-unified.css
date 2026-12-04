@@ -9,17 +9,17 @@
 .journey-page .ai-assistant-header{
   background:rgba(4,45,69,.68)!important;
   border:1px solid rgba(37,217,245,.50)!important;
-  border-radius:0 0 28px 28px!important;
-  box-shadow:0 12px 30px rgba(0,35,55,.12)!important;
+  border-radius:0 0 22px 22px!important;
+  box-shadow:0 8px 22px rgba(0,35,55,.10)!important;
   backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px);
-  padding:34px 36px!important;
+  padding:18px 26px!important;
 }
 .journey-page .ai-assistant-header h1{
   color:#f7fcff!important;
-  font-size:clamp(34px,4vw,58px)!important;
+  font-size:clamp(32px,3.6vw,52px)!important;
   line-height:1.02!important;
-  margin:6px 0 14px!important;
+  margin:2px 0 4px!important;
 }
 .journey-page .ai-assistant-header p{
   color:#eef9fd!important;
@@ -328,11 +328,12 @@
 /* Same structure on PC and mobile; only dimensions adapt. */
 @media(max-width:800px){
   .journey-page .ai-assistant-header{
-    padding:24px 20px!important;
-    border-radius:0 0 24px 24px!important;
+    padding:14px 16px!important;
+    border-radius:0 0 18px 18px!important;
   }
   .journey-page .ai-assistant-header h1{
-    font-size:clamp(30px,10vw,42px)!important;
+    font-size:clamp(28px,8vw,38px)!important;
+    margin:0 0 3px!important;
   }
   .journey-page .ai-assistant-header p{
     font-size:15px!important;
