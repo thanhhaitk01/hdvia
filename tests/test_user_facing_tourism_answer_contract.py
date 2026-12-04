@@ -167,3 +167,48 @@ def test_editorial_source_brand_is_hidden_from_user_facing_text():
 
     assert "khám phá di sản" not in rendered
     assert "3.000 bài viết" in rendered
+
+
+
+def test_editorial_reference_and_self_healing_text_never_render_as_answer(monkeypatch):
+    import conversation_engine as module
+
+    reference = {
+        "id": "reference-hoi-an-food",
+        "destination": "Hội An",
+        "title": "Khám Phá Di Sản – Ẩm thực Hội An",
+        "summary": "Nguồn mô tả các món ăn và trải nghiệm địa phương.",
+        "content": "HDVIA dùng đây như nguồn discovery để phát hiện nội dung.",
+        "source": "https://example.invalid/reference",
+        "status": "REFERENCE",
+        "source_type": "editorial_reference",
+    }
+    monkeypatch.setattr(module, "search_knowledge", lambda *args, **kwargs: [reference])
+    monkeypatch.setattr(
+        module.KnowledgeSelfHealingEngine,
+        "ensure",
+        lambda *args, **kwargs: {
+            "ok": True,
+            "status": "ACQUIRED",
+            "profile": {
+                "name": "Hội An",
+                "knowledge_blocks": [{
+                    "domain": "FOOD",
+                    "title": "Ẩm thực",
+                    "extract": "Nguồn mô tả mì Quảng và cao lầu.",
+                }],
+            },
+        },
+    )
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1")
+
+    result = module.ConversationIntelligenceEngine().answer("Hội An có món gì đặc trưng?")
+    answer = result["answer"].casefold()
+
+    assert answer
+    assert "khám phá di sản" not in answer
+    assert "nguồn mô tả" not in answer
+    assert "discovery" not in answer
+    assert "example.invalid" not in answer
+    assert result["knowledge_evidence"]
+    assert result["knowledge_evidence"][0]["source"] == "https://example.invalid/reference"
