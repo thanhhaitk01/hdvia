@@ -26,7 +26,7 @@
       <div>
         <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
         <h1>Hướng Dẫn Viên AI</h1>
-        <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
+        <p>Một giao diện duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
 
@@ -61,7 +61,7 @@
 
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
-      <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
+      <div class="ai-followup-title">CÂU HỎI GỢI Ý</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
         <form method="post" class="ai-predicted-form">
@@ -84,6 +84,7 @@
           <button type="button" onclick="setJourneyQuery('Đà Nẵng → Hội An → Huế 3 ngày, kiểm tra thời tiết và cảnh báo theo từng ngày')">🗺 Lịch trình</button>
           <button type="button" onclick="setJourneyQuery('Bà Nà Hills có gì nổi bật và nên thuyết minh như thế nào?')">📍 Điểm đến</button>
           <button type="button" onclick="setJourneyQuery('Thời tiết Đà Nẵng, Hội An và Huế 7 ngày tới thế nào?')">☁ Thời tiết</button>
+          <button type="button" onclick="setJourneyQuery('Đà Nẵng mùa này có mưa không?')">🌧 Mưa Đà Nẵng</button>
           <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
         </div>
       </div>
@@ -94,8 +95,18 @@
     {% set weather_map = result.weather if result.weather is mapping else {} %}
     {% set destination_context = result.get('destination_context',[]) %}
     <section class="analysis-result ai-itinerary-details ai-conversation-context">
-      <div class="journey-overview-card">
-        <div class="journey-overview-head">
+      <nav class="journey-analysis-tabs" aria-label="Các phần phân tích hành trình">
+        <a href="#tong-quan">Tổng quan</a>
+        <a href="#diem-den">Điểm đến</a>
+        <a href="#thoi-tiet">Thời tiết</a>
+        <a href="#canh-bao">Cảnh báo</a>
+        <a href="#lo-trinh">Lộ trình</a>
+        <a href="#du-phong">Dự phòng</a>
+      </nav>
+      <h2 class="journey-integrated-title">THÔNG TIN TÍCH HỢP TRONG HÀNH TRÌNH</h2>
+      {% if result.get('confidence') %}<p class="journey-confidence">Độ tin cậy: <b>{{result.get('confidence')}}</b></p>{% endif %}
+      <div class="journey-overview-card" id="tong-quan">
+        <div class="journey-overview-head" id="diem-den">
           <div>
             <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
             <h3>{{result.title}}</h3>
@@ -107,7 +118,7 @@
           </div>
         </div>
 
-        <div class="journey-timeline">
+        <div class="journey-timeline" id="lo-trinh">
         {% for day in result.days %}
           <article class="journey-day-intel">
             <div class="journey-day-marker">
@@ -175,7 +186,8 @@
                 {% if place in day.get('places',[]) %}{% set day_weather.items = day_weather.items + [(place, forecast)] %}{% endif %}
               {% endfor %}
               {% if day_weather.items %}
-              <div class="journey-integrated-section">
+              <div class="journey-integrated-section"{% if loop.first %} id="thoi-tiet"{% endif %}>
+                <h3>Thời tiết hành trình</h3>
                 <div class="eyebrow cyan">☁ Thời tiết</div>
                 <div class="weather-destination-list">
                   {% for wf in day_weather.items %}
@@ -196,7 +208,8 @@
               {% for place_name in day.get('places',[]) %}
                 {% set risk = risk_map.get(place_name,{}) %}
                 {% if risk %}
-                <div class="journey-risk-list">
+                <div class="journey-risk-list"{% if loop.first %} id="canh-bao"{% endif %}>
+                  <h3>Cảnh báo</h3>
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
                       <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
@@ -210,9 +223,9 @@
 
               {% for plan in result.get('plan_b',[]) %}
                 {% if plan.get('day') == day.get('day') %}
-                <div class="journey-backup-list">
+                <div class="journey-backup-list"{% if loop.first %} id="du-phong"{% endif %}>
                   <article class="journey-backup-card">
-                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p>{{plan.get('plan_c')}}</p>{% endif %}</div>
+                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p><b>Plan C:</b> {{plan.get('plan_c')}}</p>{% endif %}</div>
                   </article>
                 </div>
                 {% endif %}
@@ -221,6 +234,7 @@
               {% for brief in result.get('briefing',[]) %}
                 {% if brief.get('day') == day.get('day') %}
                 <div class="journey-briefing-section">
+                  <h3>TRỢ LÝ THUYẾT MINH</h3>
                   <div class="eyebrow cyan">🎙 Thuyết minh</div>
                   {% if brief.get('talking_points') %}
                     <ul>{% for point in brief.get('talking_points',[]) %}<li>{{point}}</li>{% endfor %}</ul>
@@ -234,6 +248,34 @@
         {% endfor %}
         </div>
       </div>
+      {% if result.get('weather_impact') %}
+      <section class="journey-integrated-section journey-weather-impact">
+        <h3>ẢNH HƯỞNG THỜI TIẾT ĐẾN HÀNH TRÌNH</h3>
+        {% for item in result.get('weather_impact',[]) %}
+        <p>Ngày {{item.get('day')}} · {{item.get('level')}}: {{item.get('action')}}</p>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% if result.get('quality') %}
+      <section class="journey-quality-summary">
+        <h3>Đánh giá kết quả</h3>
+        <p>Điểm chất lượng: {{result.get('quality',{}).get('score','—')}}/100</p>
+        {% for flag in result.get('quality',{}).get('flags',[]) %}
+        <p>{{flag.get('severity')}} · {{flag.get('message')}}</p>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% if user %}
+      <form class="journey-feedback" onsubmit="submitJourneyFeedback(event)">
+        <h3>Đánh giá kết quả</h3>
+        <label>Chấm điểm hành trình
+          <select name="score"><option value="5">5 – Rất tốt</option><option value="4">4 – Tốt</option><option value="3">3 – Tạm ổn</option><option value="2">2 – Cần cải thiện</option><option value="1">1 – Chưa đạt</option></select>
+        </label>
+        <textarea name="comment" rows="2" maxlength="2000" placeholder="Góp ý để HDVIA cải thiện kết quả"></textarea>
+        <button type="submit">Gửi đánh giá</button>
+        <span class="journey-feedback-status" role="status"></span>
+      </form>
+      {% endif %}
     </section>
     {% endif %}
   </section>
@@ -286,6 +328,17 @@
     }
   });
 })();
+async function submitJourneyFeedback(event){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const status=form.querySelector('.journey-feedback-status');
+  const payload={score:Number(form.elements.score.value),comment:form.elements.comment.value};
+  try{
+    const response=await fetch('/api/v1/journey/feedback',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();
+    status.textContent=response.ok?'Đã ghi nhận đánh giá.':(data.error||'Chưa gửi được đánh giá.');
+  }catch(_error){status.textContent='Không thể kết nối để gửi đánh giá.';}
+}
 function setJourneyQuery(v){
   const q=document.getElementById('query');
   q.value=v;q.focus();q.dispatchEvent(new Event('input'));
