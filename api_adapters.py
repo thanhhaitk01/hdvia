@@ -82,6 +82,19 @@ class OpenAPIAdapter:
             self._cache[key] = (now, out)
             out = dict(out); out["freshness"] = {"state":"LIVE", "fetched_at":now, "age_seconds":0, "ttl_seconds":effective_ttl}
         else:
+            # OSM search is reference data, not a time-critical feed. If a
+            # public endpoint rate-limits a refresh, preserve the last good
+            # response and label it STALE rather than dropping the POI context.
+            if key.startswith("osm:") and hit:
+                stale = dict(hit[1])
+                stale["freshness"] = {
+                    "state": "STALE", "fetched_at": hit[0],
+                    "age_seconds": round(max(0.0, now-hit[0]), 1),
+                    "ttl_seconds": effective_ttl,
+                }
+                stale["stale_error"] = out.get("error", "provider_refresh_failed")
+                stale["cache"] = "stale"
+                return stale
             out = dict(out); out["freshness"] = {"state":"ERROR", "fetched_at":None, "age_seconds":None, "ttl_seconds":effective_ttl}
         out["cache"] = "miss"
         return out
