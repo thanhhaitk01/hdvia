@@ -63,7 +63,12 @@ def test_osrm_result_becomes_atomic_route_claims(monkeypatch):
         "osrm",
         "Đà Nẵng",
         "Từ Đà Nẵng đến Hội An khoảng bao xa?",
-        {"domain": "ROUTE"},
+        {
+            "domain": "ROUTE",
+            # This test isolates OSRM payload normalization; endpoint resolution
+            # is covered independently by the tests above.
+            "route_coords": "108.2022,16.0544;108.335,15.8797",
+        },
     )
     observation = engine._observation(
         "osrm",
