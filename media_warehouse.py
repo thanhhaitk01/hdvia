@@ -35,6 +35,8 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     url = str(candidate.get("url") or "").strip()
     visual = candidate.get("visual_verification") or {}
     image_status = str(candidate.get("image_status") or "SOURCE_VERIFIED")
+    source_url = str(candidate.get("source_url") or "").strip()
+    license_value = clean_license(candidate.get("license"))
     pixel_verified = (
         image_status == "PIXEL_VERIFIED"
         and visual.get("status") == "VERIFIED"
@@ -44,6 +46,12 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         and any(str(x).strip() for x in visual.get("observed_subjects", []))
         and not visual.get("contradictions")
     )
+    rights_verified = (
+        license_reuse_allowed(license_value)
+        and url.lower().startswith("https://")
+        and source_url.lower().startswith("https://")
+    )
+    approved = bool(pixel_verified and rights_verified and confidence == "HIGH")
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,
@@ -51,19 +59,20 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "media_type": "image",
         "url": url,
         "source": candidate.get("_source") or candidate.get("source") or "unknown",
-        "source_url": candidate.get("source_url") or "",
+        "source_url": source_url,
         "title": candidate.get("title") or "",
         "description": candidate.get("description") or "",
-        "license": clean_license(candidate.get("license")),
+        "license": license_value,
+        "rights_verified": rights_verified,
         "artist": candidate.get("artist") or "",
         "score": round(float(score), 1),
         "confidence": confidence,
         "evidence": evidence,
         "image_status": image_status,
         "visual_verification": visual,
-        "verified": bool(pixel_verified and confidence == "HIGH"),
+        "verified": approved,
         "retrieved_at": now(),
-        "status": "PIXEL_VERIFIED" if pixel_verified and confidence == "HIGH" else "CANDIDATE",
+        "status": "PIXEL_VERIFIED" if approved else "CANDIDATE",
     }
 
 
