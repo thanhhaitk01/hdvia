@@ -189,7 +189,7 @@ class ConversationIntelligenceEngine:
                 scores[intent] = scores.get(intent, 0) + 4
         # Rain/unsafe-weather phrasing often inserts a destination between
         # "nếu" and "mưa" (for example: "Nếu Huế mưa thì đưa khách đi đâu?").
-        if re.search(r"\\bnếu\\b.{0,48}\\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\\b", q):
+        if re.search(r"\bnếu\b.{0,48}\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\b", q):
             scores["PLAN_B"] = scores.get("PLAN_B", 0) + 6
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
@@ -225,7 +225,7 @@ class ConversationIntelligenceEngine:
             if any(m in q for m in markers):
                 return intent
 
-        if re.search(r"\\bnếu\\b.{0,48}\\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\\b", q) and any(
+        if re.search(r"\bnếu\b.{0,48}\b(mưa|bão|dông|gió mạnh|thời tiết xấu)\b", q) and any(
             marker in q for marker in ("đi đâu", "đưa khách", "thay thế", "phương án", "đổi lịch", "plan b")
         ):
             return "PLAN_B"
@@ -483,7 +483,7 @@ class ConversationIntelligenceEngine:
         }
         # Strip the question suffix so a definition request maps to its concept.
         concept_key = re.sub(
-            r"\\s+(?:là gì|nghĩa là gì|được hiểu là gì)\\s*$",
+            r"\s+(?:là gì|nghĩa là gì|được hiểu là gì)\s*$",
             "",
             _norm(q),
         ).strip()
