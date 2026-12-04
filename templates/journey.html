@@ -78,6 +78,7 @@
 
     <form method="post" class="ai-assistant-input">
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+      <input type="hidden" name="conversation_anchor_id" value="{{result.get('conversation_anchor_id','') if result else ''}}">
       <label for="query">Anh muốn HDVIA xử lý hành trình nào?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Ví dụ: Đà Nẵng – Hội An – Huế 3 ngày, kiểm tra thời tiết, lộ trình và phương án dự phòng...">{{query or request.form.get('query','')}}</textarea>
       <div class="journey-chatbox-tools">
