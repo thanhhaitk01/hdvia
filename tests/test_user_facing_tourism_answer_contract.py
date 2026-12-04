@@ -212,3 +212,28 @@ def test_editorial_reference_and_self_healing_text_never_render_as_answer(monkey
     assert "example.invalid" not in answer
     assert result["knowledge_evidence"]
     assert result["knowledge_evidence"][0]["source"] == "https://example.invalid/reference"
+
+
+
+def test_guide_script_is_speakable_and_uses_only_supplied_facts():
+    from conversation_engine import _compose_guide_script
+
+    script = _compose_guide_script(
+        "Cầu ngói Thanh Toàn",
+        {
+            "name": "Cầu ngói Thanh Toàn",
+            "overview": "Cây cầu là một công trình kiến trúc đặc trưng của làng quê.",
+            "history": "Tư liệu hiện có ghi nhận giá trị lịch sử của công trình.",
+            "culture": "Công trình gắn với đời sống cộng đồng địa phương.",
+            "highlights": ["kiến trúc thượng gia hạ kiều", "không gian làng quê"],
+        },
+    )
+    rendered = " ".join(script).casefold()
+
+    assert len(script) >= 4
+    assert "quý khách" in rendered
+    assert "bối cảnh lịch sử" in rendered
+    assert "bản sắc văn hóa" in rendered
+    assert "thượng gia hạ kiều" in rendered
+    assert "năm 1776" not in rendered
+    assert "vua" not in rendered
