@@ -28,7 +28,117 @@ def load(path, default):
     except (FileNotFoundError,json.JSONDecodeError): return default
 
 def schema(): return load(SCHEMA,{"collections":{}})
-def seed(): return load(SEED,{k:[] for k in COLLECTIONS})
+
+def seed():
+    """Load the linked seed and add explicit catalog references/data-gap nodes.
+
+    Catalog references are labelled REFERENCE; missing experience/market data is
+    represented as CANDIDATE gap records, never as invented verified facts.
+    """
+    data=load(SEED,{k:[] for k in COLLECTIONS})
+    for kind in COLLECTIONS:
+        data.setdefault(kind,[])
+    try:
+        from destination_catalog import DESTINATIONS
+    except Exception:
+        return data
+
+    def key(value):
+        return " ".join(str(value or "").casefold().split())
+
+    admin_lookup={}
+    for admin in data.get("administrative",[]):
+        aid=admin.get("admin_id")
+        for alias in [admin.get("name"),admin.get("slug"),*(admin.get("aliases") or [])]:
+            if alias and aid:
+                admin_lookup[key(alias)]=aid
+
+    existing_dest={str(x.get("destination_id")):x for x in data["destinations"] if x.get("destination_id")}
+    existing_by_name={key(x.get("name")):x for x in data["destinations"] if x.get("name")}
+    def has_child(kind,did):
+        return any(str(x.get("destination_id") or "")==str(did) for x in data[kind])
+    def add_lineage(kind,rid,source,source_type,confidence):
+        ref=f"{kind}:{rid}"
+        if any(str(x.get("record_ref"))==ref for x in data["lineage"]):
+            return
+        data["lineage"].append({
+            "lineage_id":f"lin:{kind}:{rid}","record_ref":ref,"source":source,
+            "source_type":source_type,"collected_at":now(),"version":"2.4.2.3-linked",
+            "confidence":confidence,"license":"INTERNAL_SEED","status":"ACTIVE",
+        })
+
+    for item in DESTINATIONS:
+        slug=str(item.get("slug") or "").strip()
+        name=str(item.get("name") or "").strip()
+        if not slug or not name:
+            continue
+        did=f"dst:{slug}"
+        destination=existing_dest.get(did) or existing_by_name.get(key(name))
+        admin_id=admin_lookup.get(key(name))
+        if not destination:
+            destination={
+                "destination_id":did,"slug":slug,"name":name,
+                "type":item.get("type") or "điểm đến",
+                "overview":item.get("overview") or "",
+                "region":item.get("region") or "",
+                "lat":item.get("lat"),"lon":item.get("lon"),
+                "source":"HDVIA Destination Catalog",
+                "confidence":"REFERENCE","status":"REFERENCE",
+            }
+            if admin_id:
+                destination["admin_id"]=admin_id
+            data["destinations"].append(destination)
+            existing_dest[did]=destination
+            existing_by_name[key(name)]=destination
+            add_lineage("destinations",destination["destination_id"],"HDVIA Destination Catalog","curated_catalog","REFERENCE")
+        else:
+            did=str(destination.get("destination_id") or did)
+            admin_id=destination.get("admin_id") or admin_id
+            for field in ("region","lat","lon","highlights","history","culture","food","best_for"):
+                if not destination.get(field) and item.get(field):
+                    destination[field]=item[field]
+
+        if not has_child("knowledge",did):
+            details=[
+                str(item.get("overview") or "").strip(),
+                ("Lịch sử: "+str(item.get("history"))) if item.get("history") else "",
+                ("Văn hóa: "+str(item.get("culture"))) if item.get("culture") else "",
+                ("Ẩm thực: "+str(item.get("food"))) if item.get("food") else "",
+            ]
+            content=" ".join(x for x in details if x)
+            if content:
+                rid=f"kn:{slug}-catalog-reference"
+                data["knowledge"].append({
+                    "knowledge_id":rid,"destination_id":did,"admin_id":admin_id,
+                    "title":f"{name} – hồ sơ điểm đến tham khảo","place":name,
+                    "topic":"tổng quan","content":content,
+                    "source":"HDVIA Destination Catalog","confidence":"REFERENCE","status":"REFERENCE",
+                })
+                add_lineage("knowledge",rid,"HDVIA Destination Catalog","curated_catalog","REFERENCE")
+
+        if not has_child("experiences",did):
+            rid=f"exp:{slug}-coverage-gap"
+            data["experiences"].append({
+                "experience_id":rid,"destination_id":did,"admin_id":admin_id,
+                "title":f"{name} – dữ liệu kinh nghiệm HDV cần bổ sung","place":name,
+                "season":"chưa xác định","risk_level":"UNKNOWN",
+                "content":"Chưa có hồ sơ kinh nghiệm HDV đủ căn cứ cho điểm đến này. Cần bổ sung trải nghiệm thực tế và rà soát điều kiện vận hành trước khi tư vấn.",
+                "source":"HDVIA Coverage Gap Registry","confidence":"UNASSESSED","status":"CANDIDATE",
+            })
+            add_lineage("experiences",rid,"HDVIA Coverage Gap Registry","coverage_gap","UNASSESSED")
+
+        if not has_child("market",did):
+            rid=f"mkt:{slug}-coverage-gap"
+            data["market"].append({
+                "market_id":rid,"destination_id":did,"admin_id":admin_id,
+                "segment":"UNASSESSED","market":"Chưa xác định","season":"chưa xác định",
+                "insight":"Chưa có dữ liệu thị trường đã xác minh cho điểm đến này; cần khảo sát hoặc bổ sung thống kê có nguồn trước khi đưa ra nhận định về nhu cầu.",
+                "demand_signal":"DATA_GAP","source":"HDVIA Coverage Gap Registry",
+                "confidence":"UNASSESSED","status":"CANDIDATE",
+            })
+            add_lineage("market",rid,"HDVIA Coverage Gap Registry","coverage_gap","UNASSESSED")
+
+    return data
 
 def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     if kind not in COLLECTIONS: raise ValueError("Kho dữ liệu không hợp lệ")
