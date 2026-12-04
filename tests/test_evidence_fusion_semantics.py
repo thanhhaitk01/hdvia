@@ -15,7 +15,7 @@ def test_raw_provider_payload_shapes_are_not_conflicts():
 def test_explicit_atomic_claims_can_conflict():
     rows=[
         {"claim_key":"x|q","source":"wikipedia","value":{"payload":1},"claim_value":"Hue", "confidence":0.65},
-        {"claim_key":"x|q","source":"wikidata","value":{"payload":2},"claim_value":"Da Nang", "confidence":0.65},
+        {"claim_key":"x|q","source":"openstreetmap","value":{"payload":2},"claim_value":"Da Nang", "confidence":0.65},
     ]
     result=EvidenceEngine().assess(rows, "GEOGRAPHY")
     assert result["conflicts"] == 1
