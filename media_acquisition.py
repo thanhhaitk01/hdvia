@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 from api_adapters import OpenAPIAdapter
 from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
-from media_warehouse import build_media_record, upsert_records
+from media_warehouse import build_media_record, license_reuse_allowed, upsert_records
 from official_source_discovery import discover_official_sources
 
 DEFAULT_TARGETS = [
@@ -27,7 +27,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
     entity_resolver = EntityResolver(adapter)
     image_resolver = VerifiedImageResolver(adapter)
     records = []
-    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "pixel_rejected": 0, "errors": []}
+    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "pixel_rejected": 0, "rights_rejected": 0, "errors": []}
     for name in targets:
         try:
             entity = entity_resolver.resolve(name)
@@ -84,7 +84,13 @@ def run(targets: List[str]) -> Dict[str, Any]:
                 and any(str(x).strip() for x in visual.get("observed_subjects", []))
                 and not visual.get("contradictions")
             )
-            if pixel_verified:
+            provenance = result.get("provenance") or {}
+            rights_verified = (
+                license_reuse_allowed(provenance.get("license"))
+                and str(result.get("image_url") or "").lower().startswith("https://")
+                and str(result.get("source_url") or "").lower().startswith("https://")
+            )
+            if pixel_verified and rights_verified:
                 record = build_media_record(
                     entity_id=str(result.get("entity_id") or ""), entity_name=name,
                     candidate={
@@ -101,6 +107,8 @@ def run(targets: List[str]) -> Dict[str, Any]:
                 stats["rejected"] += 1
                 if result.get("ok") and not pixel_verified:
                     stats["pixel_rejected"] += 1
+                elif result.get("ok") and pixel_verified and not rights_verified:
+                    stats["rights_rejected"] += 1
         except Exception as exc:
             stats["errors"].append({"target": name, "error": str(exc)[:300]})
     if records:
