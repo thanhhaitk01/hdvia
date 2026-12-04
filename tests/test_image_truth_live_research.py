@@ -55,3 +55,26 @@ def test_live_research_image_rejects_visual_contradictions():
         "contradictions": ["Wrong landmark"],
     })
     assert not hdvia_app._live_research_image_is_publishable(_live_image(), verification)
+def test_live_research_image_rejects_malformed_visual_evidence():
+    verification = _pixel_match(visual_verification=["not", "an", "evidence", "object"])
+    assert not hdvia_app._live_research_image_is_publishable(_live_image(), verification)
+
+
+def test_live_research_image_rejects_missing_license():
+    image = _live_image(provenance={})
+    assert not hdvia_app._live_research_image_is_publishable(image, _pixel_match())
+
+
+def test_live_research_image_rejects_low_candidate_confidence():
+    image = _live_image(confidence="MEDIUM")
+    assert not hdvia_app._live_research_image_is_publishable(image, _pixel_match())
+
+
+def test_live_research_image_rejects_insecure_image_url():
+    image = _live_image(image_url="http://images.example.org/hoi-an.jpg")
+    assert not hdvia_app._live_research_image_is_publishable(image, _pixel_match())
+
+
+def test_live_research_image_rejects_vision_failure():
+    verification = {"ok": False, "status": "VISION_UNAVAILABLE"}
+    assert not hdvia_app._live_research_image_is_publishable(_live_image(), verification)
