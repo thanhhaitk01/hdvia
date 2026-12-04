@@ -664,14 +664,14 @@ class ConversationIntelligenceEngine:
                 place_names={_norm(p.get("name")) for p in places}
                 hits=[h for h in hits if _norm(h.get("destination")) in place_names]
             if hits and places:
-                labels=[h.get("source") or h.get("title") for h in hits]
-                labels=list(dict.fromkeys(x for x in labels if x))
-                lines.append("HDVIA có các nhãn nguồn/tri thức liên quan sau: " + "; ".join(labels[:3]) + ".")
-                lines.append("Đây chưa phải xác nhận rằng các nhãn trên là cơ quan phát hành chính thức. Muốn khẳng định tính chính thống cần nguồn gốc/URL hoặc registry nguồn tương ứng.")
-                confidence="MEDIUM"; data_status="UNKNOWN"; sources.extend(labels[:3])
+                # Keep publisher identity and URLs in internal provenance only.
+                lines.append(f"HDVIA có ghi nhận tài liệu liên quan đến {places[0]['name']}, nhưng chưa đủ căn cứ để xác nhận đây là nguồn chính thức.")
+                lines.append("Khi cần sử dụng cho thuyết minh hoặc điều hành tour, chỉ nên khẳng định những dữ kiện đã được kiểm chứng độc lập.")
+                confidence="MEDIUM"; data_status="UNKNOWN"
+                sources.extend([h.get("source") or h.get("title") for h in hits if h.get("source") or h.get("title")][:6])
             elif places:
-                lines.append(f"HDVIA nhận diện {places[0]['name']} nhưng chưa có registry nguồn chính thức đủ dữ liệu để xác nhận URL/cơ quan phát hành cho câu hỏi này.")
-                lines.append("Không tự gắn nhãn một nguồn bất kỳ thành nguồn chính thức.")
+                lines.append(f"Hiện HDVIA chưa có đủ căn cứ để xác nhận nguồn chính thức cho nội dung về {places[0]['name']}.")
+                lines.append("HDVIA không tự gắn nhãn chính thức khi chưa có bằng chứng phù hợp.")
                 confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Source Registry")
 
         # Additional tourism domains: keep the answer scoped and never substitute generic destination prose.
