@@ -24,7 +24,7 @@ INTENTS = {
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
     "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
     "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản"),
-    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
+    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
     "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa"),
     "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "mưa bão", "đường xấu"),
@@ -178,7 +178,7 @@ class ConversationIntelligenceEngine:
                 scores[intent] = score
         boosts = {
             "ITINERARY": ("lập lịch trình", "lập hành trình", "phân tích hành trình", "phân tích lịch trình", "tối ưu hành trình", "kiểm tra hành trình"),
-            "ROUTE": ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
+            "ROUTE": ("mất bao lâu", "bao lâu để đi", "bao xa", "khoảng cách", "quãng đường", "đi từ"),
             "WEATHER": ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió thế nào", "dự báo"),
             "CURRENT_STATUS": ("hôm nay thế nào", "hôm nay ra sao", "hiện tại thế nào", "bây giờ thế nào", "tình hình hôm nay"),
             "PLAN_B": ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế"),
@@ -551,7 +551,7 @@ class ConversationIntelligenceEngine:
             place_label = " – ".join(str(p.get("name")) for p in event_places[:3] if p.get("name")) or "địa phương này"
             lines.append(f"Hiện chưa có thông tin sự kiện mới nhất được xác minh cho {place_label}.")
             lines.append("Để tránh cung cấp lịch đã cũ hoặc sai, cần đối chiếu thông báo mới nhất từ ban tổ chức, cơ quan quản lý điểm đến hoặc cổng thông tin địa phương.")
-            lines.append("Chưa nên chốt giờ diễn ra, địa điểm tổ chức hoặc ảnh hưởng giao thông khi chưa có thông báo còn hiệu lực.")
+            lines.append("Không nên chốt giờ diễn ra, địa điểm tổ chức hoặc ảnh hưởng giao thông khi chưa có thông báo còn hiệu lực.")
             confidence="LOW"; data_status="UNKNOWN"
             sources.append("HDVIA Current Events Verification Guard")
 
