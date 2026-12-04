@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 import re
 import time
+import threading
 from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Dict, Mapping, Optional
@@ -19,6 +20,26 @@ from typing import Any, Dict, Mapping, Optional
 
 class PublicAPIError(Exception):
     pass
+
+
+_RATE_LIMIT_LOCK = threading.Lock()
+_RATE_LIMIT_LAST_REQUEST: Dict[str, float] = {}
+_RATE_LIMIT_INTERVALS = {"osm_nominatim": 1.1, "osrm": 1.1}
+
+
+def _respect_provider_rate_limit(provider_name: str) -> None:
+    """Apply a per-process throttle for public endpoints with strict usage policies."""
+    interval = _RATE_LIMIT_INTERVALS.get(provider_name, 0.0)
+    if interval <= 0:
+        return
+    with _RATE_LIMIT_LOCK:
+        now = time.monotonic()
+        previous = _RATE_LIMIT_LAST_REQUEST.get(provider_name)
+        if previous is not None:
+            wait = interval - (now - previous)
+            if wait > 0:
+                time.sleep(wait)
+        _RATE_LIMIT_LAST_REQUEST[provider_name] = time.monotonic()
 
 
 @dataclass(frozen=True)
@@ -32,9 +53,10 @@ class PublicProvider:
         base = self.base_url.rstrip("/") + "/" + path.lstrip("/")
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
-        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PublicAPI/1.25.2.4")})
+        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA/2.0 (+https://hdvia.vn)")})
         started = time.perf_counter()
         try:
+            _respect_provider_rate_limit(self.name)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(2_000_001)
                 if len(raw) > 2_000_000:
@@ -49,7 +71,8 @@ class PublicProvider:
                         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
         except Exception as exc:
             return {"ok": False, "provider": self.name, "error": str(exc)[:300],
-                    "error_type": exc.__class__.__name__, "attribution": self.attribution,
+                    "error_type": exc.__class__.__name__, "status_code": getattr(exc, "code", None),
+                    "attribution": self.attribution,
                     "latency_ms": round((time.perf_counter()-started)*1000, 1),
                     "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
 
