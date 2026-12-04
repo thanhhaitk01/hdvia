@@ -1,4 +1,4 @@
-import media_acquisition as acquisition
+from pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\n\nimport media_acquisition as acquisition
 
 
 class FakeAdapter:
