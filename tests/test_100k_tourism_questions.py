@@ -214,11 +214,8 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
             "profile": {"summary": f"Dữ liệu tham khảo {target_place} / {domain}"},
         },
     )
-    monkeypatch.setattr(
-        ce,
-        "reference_lines",
-        lambda profile, domain: [str(profile.get("summary", ""))],
-    )
+    # Newly acquired material is intentionally quarantined from live answers;
+    # only the evidence metadata is retained for review.
 
     cases = []
     for domain, phrases in TOPICS.items():
