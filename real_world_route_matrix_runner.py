@@ -43,7 +43,7 @@ def _route(_coords):
 
 
 def _checks(row, result):
-    expected_places = row["places"][:row["days"]]
+    expected_days = row["days"]
     days = result.get("days") or []
     weather = result.get("weather") or {}
     impact = result.get("weather_impact") or []
@@ -51,8 +51,8 @@ def _checks(row, result):
     quality = (result.get("quality") or {}).get("score")
 
     return {
-        "day_place_coverage": len(days) == len(expected_places) and all(d.get("places") for d in days),
-        "route_order": [d.get("day") for d in days] == list(range(1, len(expected_places) + 1)),
+        "day_place_coverage": len(days) == expected_days and all(d.get("places") for d in days),
+        "route_order": [d.get("day") for d in days] == list(range(1, expected_days + 1)),
         "weather_7_day": bool(weather) and all(len(v) == 7 for v in weather.values()),
         "weather_impact": len(impact) == len(days),
         "plan_b": len(plan_b) == len(days),
@@ -69,7 +69,7 @@ def run_matrix() -> dict:
         engine = JourneyIntelligenceEngine(weather_provider=_weather)
         for row in rows:
             raw = "\n".join(
-                f"Ngày {i+1}: {place}" for i, place in enumerate(row["places"][:row["days"]])
+                f"Ngày {i+1}: {row['places'][i % len(row['places'])]}" for i in range(row["days"])
             )
             try:
                 output = engine.analyze(row["name"], raw)
@@ -84,6 +84,8 @@ def run_matrix() -> dict:
                     "checks": checks,
                     "failed_checks": failed_checks,
                     "quality_score": (output.get("quality") or {}).get("score"),
+                    "expected_days": row["days"],
+                    "observed_days": len(output.get("days") or []),
                 })
             except Exception as exc:
                 results.append({
