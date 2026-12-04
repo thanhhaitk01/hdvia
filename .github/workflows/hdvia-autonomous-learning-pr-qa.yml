@@ -90,6 +90,7 @@ jobs:
             tests/test_real_world_route_matrix.py \
             tests/test_real_world_route_matrix_report.py \
             tests/test_100k_tourism_question_bank.py \
+            tests/test_route_api_regression.py \\
             tests/test_visual_css_cascade_contract.py
       - name: Self-QA contract
         run: python self_qa_engine.py
