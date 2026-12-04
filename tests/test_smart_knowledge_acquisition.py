@@ -48,3 +48,34 @@ def test_topic_aware_acquisition_collects_missing_domains(monkeypatch):
     blocks=out["profile"]["knowledge_blocks"]
     assert {b["domain"] for b in blocks} == {"history", "food"}
     assert all(b["extract"] for b in blocks)
+
+
+
+def test_smart_acquisition_normalizes_nominatim_top_level_array(monkeypatch):
+    class ArrayOSMAdapter(FakeAdapter):
+        def osm_search(self, q, limit=5):
+            return {
+                "ok": True,
+                "data": [
+                    {"name": "Da Nang", "display_name": "Da Nang, Vietnam"},
+                    None,
+                    ["malformed", "row"],
+                ],
+            }
+
+    acq = SmartKnowledgeAcquirer(ArrayOSMAdapter())
+    monkeypatch.setattr(acq, "image_resolver", FakeImage())
+    out = acq.acquire("Đà Nẵng")
+    assert out["ok"] is True
+    assert out["profile"]["osm"]["results"] == [
+        {"name": "Da Nang", "display_name": "Da Nang, Vietnam"}
+    ]
+    assert "OpenStreetMap" in out["profile"]["sources"]
+
+
+def test_smart_acquisition_keeps_object_envelope_osm_compatibility(monkeypatch):
+    acq = SmartKnowledgeAcquirer(FakeAdapter())
+    monkeypatch.setattr(acq, "image_resolver", FakeImage())
+    out = acq.acquire("Đà Nẵng")
+    assert out["ok"] is True
+    assert out["profile"]["osm"]["results"][0]["name"] == "Da Nang"
