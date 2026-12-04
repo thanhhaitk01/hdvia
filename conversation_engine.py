@@ -118,6 +118,10 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     )
     for raw in lines:
         line = str(raw or "").strip()
+        # Hide editorial source branding in visitor-facing answers while keeping
+        # provenance URLs and attribution in structured internal metadata.
+        line = re.sub(r"(?i)khám\\s+phá\\s+di\\s+sản", "tài liệu tham khảo", line)
+        line = re.sub(r"(?i)tài liệu tham khảo\\s+công bố hơn\\s*3\\s*000\\s+bài viết", "Danh mục tham khảo ghi nhận hơn 3.000 bài viết", line)
         low = _norm(line)
         if not line:
             continue
