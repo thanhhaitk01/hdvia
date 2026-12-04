@@ -40,11 +40,13 @@ Every defect record must include: symptom, minimal reproduction, first failing b
 
 - Branch: `qa/image-truth-fallback-loop`
 - PR: [#22](https://github.com/thanhhaitk01/hdvia/pull/22)
-- Latest known QA head: `302b91edb2a0539545ada360b96778bb90b3c9ba`
-- Latest known CI run: [#47292815749](https://github.com/thanhhaitk01/hdvia/actions/runs/47292815749) — **in progress** at last check.
-- Completed steps at last check: dependency install, compile, route/image smoke.
-- In progress: autonomous-learning regression. Self-QA has not run yet.
-- Latest route-matrix defect previously observed: missing Langbiang aliases; aliases and a focused regression test were committed at the checkpoint above. This is not considered fixed until CI completes successfully.
+- Image Truth runtime gate commits: `c599fc62d36f49a2562d850150f7609e0baa6446` and `3c329b97689f6e36c46fb6376110a1f728540070`.
+- Answer-time research image gate commits: `f6027180e467aaaa4fb0d5d93b921c7bf7f235af` and `e180292a25e7642376d8763514d37d3e6d5318ae`.
+- Latest recorded documentation checkpoint: `522c3b641b00b76f9327d6918403019327573ae0`.
+- Latest verified CI run: [#47302642964](https://github.com/thanhhaitk01/hdvia/actions/runs/47302642964) — **4/4 jobs passed** (self-QA contract, compile/smoke, evidence/routes regression, core regression).
+- CI proves the automated QA suite passed for the tested QA revision. It does not prove that every live image is accurate, that live provider results are fresh, or that field/pilot gates have passed.
+- QA media warehouse currently contains no approved records (`records: []`); fail-closed behavior is expected until qualifying media is acquired and verified.
+- Production branch, Production data, secrets, and deployment were not changed.
 
 ## Release gates
 
@@ -76,3 +78,12 @@ Update the checkpoint only from a fresh GitHub run or test artifact. A green CI 
 - Regression coverage: `tests/test_image_truth_live_research.py` tests the positive case and rejects non-commercial licensing, insecure source URLs, source-only verification, and visual contradictions.
 - Commits: `f6027180e467aaaa4fb0d5d93b921c7bf7f235af` (live research gate); `e180292a25e7642376d8763514d37d3e6d5318ae` (regression tests).
 - Status: committed to QA only; CI verification pending. Production remains unchanged.
+
+
+## Next verification focus — live image acquisition and publication path
+
+- Trace the complete answer-time path: user query → entity resolution → image candidate discovery → candidate scoring → pixel verification → reuse-rights check → answer-card rendering.
+- Verify that no SOURCE_VERIFIED or metadata-only candidate can be rendered as a representative image when live pixel verification is unavailable.
+- Verify failure/timeout behavior: image withheld, answer text remains usable, and user-facing output does not expose internal diagnostics.
+- Keep provider/network tests clearly separated from deterministic unit tests; do not treat CI fixtures as live visual validation.
+- Do not seed the media warehouse with guessed images or modify Production assets.
