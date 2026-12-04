@@ -58,7 +58,17 @@ class VerifiedImageResolver:
         except Exception as exc:
             return {"status": "VISION_ERROR", "error": str(exc)[:200]}
         if not isinstance(result, dict) or not result.get("ok"):
-            return {"status": result.get("status", "VISION_UNAVAILABLE")} if isinstance(result, dict) else {"status": "VISION_UNAVAILABLE"}
+            attempts = result.get("attempts", []) if isinstance(result, dict) else []
+            safe_attempts = [
+                {"provider": str(item.get("provider", "")),
+                 "status": str(item.get("status", "")),
+                 "http_status": item.get("http_status")}
+                for item in attempts if isinstance(item, dict)
+            ]
+            return {
+                "status": result.get("status", "VISION_UNAVAILABLE") if isinstance(result, dict) else "VISION_UNAVAILABLE",
+                "provider_attempts": safe_attempts,
+            }
         nested = result.get("result") or {}
         analysis = nested.get("analysis") if isinstance(nested, dict) else None
         if not isinstance(analysis, dict):
@@ -67,7 +77,7 @@ class VerifiedImageResolver:
             score = max(0.0, min(100.0, float(analysis.get("match_score", 0))))
         except Exception:
             score = 0.0
-        return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000]}
+        return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000], "provider_attempts": result.get("attempts", [])}
 
     def verify_known_image(self, image_url: str, name: str, *, entity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Verify a pre-curated image through the same pixel-level gate used by candidates."""
