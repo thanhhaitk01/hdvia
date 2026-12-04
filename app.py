@@ -1303,13 +1303,21 @@ def _destination_context_for_places(places):
                             img.get("image_url"), name,
                             entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
                         )
-                        if live_image.get("ok"):
+                        live_license=(img.get("provenance") or {}).get("license") or img.get("license","")
+                        live_media_candidate={
+                            "verified": live_image.get("ok") is True,
+                            "image_url": img.get("image_url"),
+                            "source_url": img.get("source_url",""),
+                            "license": live_license,
+                            "visual_verification": live_image.get("visual_verification") or {},
+                        }
+                        if live_image.get("ok") and media_is_publishable(live_media_candidate):
                             card["image_url"]=img.get("image_url")
                             card["image_source_url"]=img.get("source_url","")
-                            card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
+                            card["image_license"]=live_license
                             card["image_artist"]=(img.get("provenance") or {}).get("artist","")
                             card["image_verification"]=live_image.get("visual_verification")
-                            card["image_status"]=live_image.get("status")
+                            card["image_status"]="PIXEL_VERIFIED"
                             card["image_verification_required"]=False
                             card["sovereignty_context"]=live_image.get("sovereignty_context","")
                         elif not card.get("image_url"):
