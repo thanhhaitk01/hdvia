@@ -28,12 +28,19 @@ for p in PROVINCES_2025:
             RECOGNIZED_PLACES.setdefault(key, {"name": raw, "province": province,
                 "region": p.get("region"), "kind": "tourism-hub"})
 for d in DESTINATIONS:
-    for raw in [d.get("name"), *(d.get("highlights") or [])]:
-        key = _norm(raw)
-        if key:
-            RECOGNIZED_PLACES[key] = {"name": raw, "province": d.get("name"),
-                "region": d.get("region"), "kind": "destination" if raw == d.get("name") else "landmark",
-                "catalog": d}
+    # A destination owns its own catalog. Its highlights are related landmarks,
+    # not aliases for the parent city's overview/history/culture record.
+    destination_name = d.get("name")
+    key = _norm(destination_name)
+    if key:
+        RECOGNIZED_PLACES[key] = {"name": destination_name, "province": destination_name,
+            "region": d.get("region"), "kind": "destination", "catalog": d}
+    for raw in (d.get("highlights") or []):
+        landmark_key = _norm(raw)
+        if landmark_key:
+            RECOGNIZED_PLACES[landmark_key] = {"name": raw, "province": destination_name,
+                "region": d.get("region"), "kind": "landmark",
+                "parent_destination": destination_name}
 
 # High-frequency guide aliases that are commonly used without the full catalog name.
 # Recognition remains separate from detailed fact coverage.
