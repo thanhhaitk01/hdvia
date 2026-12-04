@@ -37,7 +37,7 @@ def license_reuse_allowed(value: Any) -> bool:
 
     Non-commercial, no-derivatives, unknown and review-required terms fail closed.
     """
-    text = re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    text = re.sub(r"\s+", " ", str(value or "")).strip().lower()
     if not text:
         return False
     compact = re.sub(r"[^a-z0-9]+", "", text)
