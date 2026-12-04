@@ -1521,16 +1521,6 @@ def _ai_query_analyze(query):
     # Knowledge-only questions stay on the knowledge path. Live weather,
     # route and itinerary engines are dispatched only for an explicit request.
     result = conversation_engine.answer(q, intents=intents, places=places)
-    if journey_context:
-        # Keep the existing Journey Intelligence contract while replacing only
-        # conversational fields. Do not overwrite route/weather/risk/Plan B.
-        journey_context = _merge_conversation_result(journey_context, result)
-        journey_context["title"] = journey_context.get("title") or places[0]["name"]
-        journey_context["query"] = q
-        journey_context["destination_context"] = _destination_context_for_places(journey_context.get("places") or places)
-        journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
-        _queue_knowledge_update(journey_context)
-        return _attach_cns(journey_context), None
     _queue_knowledge_update(result)
     result = _journey_ui_labels(result)
     result["title"] = "Hành Trình AI"
