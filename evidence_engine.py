@@ -38,7 +38,7 @@ class EvidenceEngine:
                 ch for ch in unicodedata.normalize("NFD", text)
                 if unicodedata.category(ch) != "Mn"
             )
-            text = re.sub(r"[^a-z0-9\\s]", " ", text)
+            text = re.sub(r"[^a-z0-9\s]", " ", text)
             text = " ".join(text.split())
             # Different providers often attach an administrative class to the
             # same entity name (e.g. "thanh pho da nang" vs "da nang").
@@ -60,7 +60,7 @@ class EvidenceEngine:
                             changed = True
                             break
         elif field == "coordinates":
-            parts = re.split(r"\\s*,\\s*", text)
+            parts = re.split(r"\s*,\s*", text)
             try:
                 if len(parts) == 2:
                     # Geocoding providers may represent the same tourism entity
