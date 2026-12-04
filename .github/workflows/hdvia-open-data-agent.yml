@@ -4,6 +4,10 @@ name: HDVIA Open Data Agent
   schedule:
     - cron: '30 0 * * *'
   workflow_dispatch:
+  push:
+    branches: ["qa/image-truth-fallback-loop"]
+    paths:
+      - ".github/workflows/hdvia-open-data-agent.yml"
 
 permissions:
   contents: write
@@ -23,6 +27,15 @@ jobs:
           HDVIA_API_USER_AGENT: 'HDVIA/2.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
+      - name: Check image vision configuration
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            echo "::notice::Gemini image verification secret is configured."
+          else
+            echo "::warning::GEMINI_API_KEY is missing; image candidates will remain unpublished."
+          fi
       - name: Collect and pixel-verify reusable media
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
