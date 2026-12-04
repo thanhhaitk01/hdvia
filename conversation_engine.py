@@ -213,14 +213,14 @@ class ConversationIntelligenceEngine:
         # keywords (for example, "di sản văn hóa là gì" contains "văn hóa"
         # but asks for a definition, not a destination/culture dossier).
         concept_patterns = (
-            r"^(di sản|văn hóa|du lịch bền vững|du lịch cộng đồng|di sản văn hóa|di sản thiên nhiên)\\s+(là gì|nghĩa là gì|được hiểu là gì)\\s*[?]*$",
+            r"^(di sản|văn hóa|du lịch bền vững|du lịch cộng đồng|di sản văn hóa|di sản thiên nhiên)\s+(là gì|nghĩa là gì|được hiểu là gì)\s*[?]*$",
         )
         if any(re.search(p, q) for p in concept_patterns):
             return "GENERAL_QA"
 
         # Action intent takes precedence over incidental weather wording.
         # "Nếu Huế mưa thì đưa khách đi đâu?" is a Plan B request.
-        if re.search(r"\\bnếu\\b.*\\bmưa\\b", q) and any(x in q for x in ("đi đâu", "đưa khách", "thay thế", "phương án", "plan b")):
+        if re.search(r"\bnếu\b.*\bmưa\b", q) and any(x in q for x in ("đi đâu", "đưa khách", "thay thế", "phương án", "plan b")):
             return "PLAN_B"
 
         # Hard semantic anchors: these task phrases are authoritative even if
