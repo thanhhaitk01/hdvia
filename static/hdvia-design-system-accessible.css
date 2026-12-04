@@ -417,3 +417,75 @@ body.auth-body .auth>.card .register-policy a{color:#087F9C!important}
 .page .article .muted{
   color:#CDE5ED!important;
 }
+
+
+/* AUDIT FOLLOW-UP — target fixes from live 390px + 1440px review. */
+/* Login form panel: make the glass surface genuinely dark so white labels remain legible. */
+body.auth-body .login-form-panel{
+  background:rgba(3,31,51,.90)!important;
+  border-color:rgba(105,229,245,.42)!important;
+  color:#FFFFFF!important;
+}
+body.auth-body .login-form-panel .login-form label,
+body.auth-body .login-form-panel .login-options,
+body.auth-body .login-form-panel .login-options .remember,
+body.auth-body .login-form-panel .login-options .remember span,
+body.auth-body .login-form-panel .login-divider,
+body.auth-body .login-form-panel .register-divider{
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+body.auth-body .login-form-panel .login-options a,
+body.auth-body .login-form-panel .policy-consent a,
+body.auth-body .login-form-panel .register-cta{
+  color:#72E8F6!important;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+body.auth-body .login-form-panel .policy-consent label,
+body.auth-body .login-form-panel .policy-consent label span{
+  color:#EAF7FB!important;
+  opacity:1!important;
+}
+body.auth-body .login-form-panel .login-input input{
+  color:#173E53!important;
+  background:#F8FCFE!important;
+}
+body.auth-body .login-form-panel .login-input input::placeholder{
+  color:#607D8D!important;opacity:1!important;
+}
+body.auth-body .login-form-panel .social-google{
+  color:#17445C!important;background:#FFFFFF!important;
+}
+body.auth-body .login-form-panel .social-facebook{
+  color:#FFFFFF!important;
+}
+/* Home hero: strengthen the full-width dark veil and use solid white for the subtitle. */
+body.home-body .hdvia-landing-overlay{
+  background:linear-gradient(180deg,
+    rgba(0,18,36,.48) 0%,
+    rgba(0,24,48,.56) 42%,
+    rgba(0,20,42,.68) 100%)!important;
+}
+body.home-body #hdvia-home-title,
+body.home-body #hdvia-home-title span,
+body.home-body .hdvia-home-tagline,
+body.home-body .hdvia-beta{
+  color:#FFFFFF!important;
+  text-shadow:0 2px 12px rgba(0,12,26,.72)!important;
+}
+body.home-body .hdvia-beta{
+  border-color:rgba(105,229,245,.78)!important;
+}
+/* Footer is also a dark glass strip: keep copyright and links in the same palette. */
+.site-footer{
+  color:#E4F4F8!important;
+  background:rgba(2,25,42,.92)!important;
+  border-top:1px solid rgba(105,229,245,.34)!important;
+}
+.site-footer a{
+  color:#72E8F6!important;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.site-footer small{color:#D6EAF0!important}
