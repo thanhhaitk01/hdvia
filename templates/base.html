@@ -28,6 +28,19 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-background-final.css')}}?v=20261201b">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-contrast-glass-final.css')}}?v=20261201c">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-global-glass-balance.css')}}?v=20261201d">
+<style id="hdvia-approved-mobile-home-background">
+@media (max-width:800px){
+  body.home-body .hdvia-home-final{
+    background-color:#06263b !important;
+    background-image:linear-gradient(180deg,rgba(0,35,70,.05),rgba(0,30,65,.18)),url("/static/backgrounds/hdvia-mobile-background.jpg?v=20261204a") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+  body.home-body .hdvia-landing-hero{background:transparent !important;}
+}
+</style>
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
