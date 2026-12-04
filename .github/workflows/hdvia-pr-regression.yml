@@ -1,6 +1,8 @@
 name: HDVIA PR Regression
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     paths:
