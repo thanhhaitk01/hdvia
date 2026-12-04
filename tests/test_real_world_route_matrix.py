@@ -24,6 +24,14 @@ def test_matrix_has_real_route_shapes_and_condition_variants():
     }
     assert {r["condition"] for r in rows} == {"normal", "rain", "peak", "changed_plan"}
 
+def test_ho_chi_minh_city_common_aliases_resolve_without_geocoding():
+    engine = JourneyIntelligenceEngine(geocoder=lambda _name: None)
+    for alias in ("TP.HCM", "TP HCM", "TPHCM", "Sài Gòn", "Sai Gon", "Saigon"):
+        places = engine.detect_places(alias)
+        assert places, f"unresolved Ho Chi Minh City alias: {alias}"
+        assert places[0]["name"] == "TP. Hồ Chí Minh", (alias, places)
+
+
 def test_route_matrix_executes_without_losing_days_or_places(monkeypatch):
     def fake_route(_coords):
         return {
