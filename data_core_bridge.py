@@ -94,13 +94,69 @@ class DataCoreBridge:
     def enrich_journey(self, journey_result: Dict[str, Any]) -> Dict[str, Any]:
         result=dict(journey_result)
         context=self.journey_context(result)
+        graph=context["graph"]
+        # Runtime forecasts and risks are linked to this journey but remain
+        # REFERENCE context; they are not promoted to verified warehouse facts.
+        destinations={self._norm(row.get("name")):row for row in graph.get("destinations",[]) if row.get("name")}
+        runtime_weather_count=0
+        runtime_risk_count=0
+        weather=result.get("weather") if isinstance(result.get("weather"),dict) else {}
+        risk_map=result.get("risk_map") if isinstance(result.get("risk_map"),dict) else {}
+        for place, forecasts in weather.items():
+            destination=destinations.get(self._norm(place))
+            if not destination or not isinstance(forecasts,list):
+                continue
+            destination_id=destination.get("destination_id")
+            admin_id=destination.get("admin_id")
+            risk=risk_map.get(place) if isinstance(risk_map.get(place),dict) else {}
+            slug=re.sub(r"[^a-z0-9]+","-",self._norm(place)).strip("-") or "place"
+            for index, forecast in enumerate(forecasts):
+                if not isinstance(forecast,dict):
+                    continue
+                date=str(forecast.get("date") or "slot-"+str(index+1))
+                risk_id="risk:journey-weather:"+slug+":"+date
+                if any(row.get("risk_id")==risk_id for row in graph.get("weather_risk",[])):
+                    continue
+                rain=forecast.get("rain")
+                wind=forecast.get("wind")
+                hazards=[]
+                condition=str(forecast.get("condition") or "").strip()
+                if condition and condition.lower() not in {"chưa có dữ liệu","không rõ"}:
+                    hazards.append(condition)
+                if isinstance(rain,(int,float)) and rain>=50:
+                    hazards.append("mưa có khả năng cao")
+                if isinstance(wind,(int,float)) and wind>=30:
+                    hazards.append("gió mạnh")
+                graph.setdefault("weather_risk",[]).append({
+                    "risk_id":risk_id,"destination_id":destination_id,"admin_id":admin_id,
+                    "location_code":destination_id,"observed_at":date,
+                    "forecast_type":"JOURNEY_CONTEXT","temperature_c":forecast.get("tmax"),
+                    "rain_probability":rain,"wind_kmh":wind,"hazards":hazards,
+                    "risk_level":str(risk.get("level") or "UNKNOWN"),
+                    "plan_b":str(risk.get("action") or ""),
+                    "source":"HDVIA Journey Runtime Context","source_type":"runtime_context",
+                    "confidence":"RUNTIME_REFERENCE","status":"REFERENCE",
+                })
+                runtime_weather_count+=1
+            if risk:
+                risk_id="risk:journey-summary:"+slug
+                if not any(row.get("risk_id")==risk_id for row in graph.get("weather_risk",[])):
+                    graph.setdefault("weather_risk",[]).append({
+                        "risk_id":risk_id,"destination_id":destination_id,"admin_id":admin_id,
+                        "location_code":destination_id,"observed_at":str(result.get("generated_at") or ""),
+                        "forecast_type":"JOURNEY_RISK_CONTEXT","hazards":[str(risk.get("reason") or "")],
+                        "risk_level":str(risk.get("level") or "UNKNOWN"),
+                        "plan_b":str(risk.get("action") or ""),
+                        "source":"HDVIA Journey Runtime Context","source_type":"runtime_context",
+                        "confidence":"RUNTIME_REFERENCE","status":"REFERENCE",
+                    })
+                    runtime_risk_count+=1
+        context["counts"]={kind:len(rows) for kind,rows in graph.items()}
         result["data_core"]={
-            "version": context["version"],
-            "destination_ids": context["destination_ids"],
-            "counts": context["counts"],
-            "linked": bool(context["destination_ids"]),
+            "version":context["version"],"destination_ids":context["destination_ids"],
+            "counts":context["counts"],"runtime_weather_count":runtime_weather_count,
+            "runtime_risk_count":runtime_risk_count,"linked":bool(context["destination_ids"]),
         }
-        # Keep full graph available to AI modules without changing the existing
-        # Journey UI contract. The graph is additive and read-only.
-        result["data_context"]=context["graph"]
+        # Keep the full graph available to AI modules. Runtime rows remain REFERENCE only.
+        result["data_context"]=graph
         return result
