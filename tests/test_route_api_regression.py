@@ -97,3 +97,21 @@ def test_route_api_requires_coordinates_for_every_stop(monkeypatch):
     assert payload["total_km"] is None
     assert payload["routing_confidence"] == "UNRESOLVED"
     assert payload["route_status"] == "MISSING_COORDINATES"
+
+
+def test_route_api_does_not_treat_one_unresolved_place_as_zero_distance(monkeypatch):
+    import app as app_module
+
+    class UnknownEngine:
+        def detect_places(self, name):
+            return []
+
+    monkeypatch.setattr(app_module, "engine", UnknownEngine())
+    client = app_module.app.test_client()
+    response = client.get("/api/v1/route?places=Unknown%20Place")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["total_km"] is None
+    assert payload["routing_confidence"] == "UNRESOLVED"
+    assert payload["route_status"] == "MISSING_COORDINATES"
