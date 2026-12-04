@@ -1696,7 +1696,39 @@
       "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "7d91f5522a98c212059cca1fc8cb389087bdecdfe04f7aa092581e81b4ccd9b1"
+    },
+    {
+      "candidate_id": "acq:30c94cd509008604c144",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.7426936&mlon=106.1060926#map=16/22.7426936/106.1060926",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-04T01:21:38Z",
+      "target": "Cao Bằng",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Cao Bằng, Việt Nam",
+      "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "30c94cd509008604c144d42c31554ac6b2b5d86fdde110442aa927d5be6b9be7"
+    },
+    {
+      "candidate_id": "acq:4d320b94d06f3dc26d02",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.3382057&mlon=105.0715846#map=16/22.3382057/105.0715846",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-04T01:21:40Z",
+      "target": "Tuyên Quang",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Tuyên Quang, Việt Nam",
+      "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "4d320b94d06f3dc26d0239c368ef20f48a608097f84f1f8a697c8a2f02f6361a"
     }
   ],
-  "updated_at": "2026-12-03T19:52:09Z"
+  "updated_at": "2026-12-04T01:21:41Z"
 }
