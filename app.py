@@ -610,7 +610,7 @@ def sitemap():
 
 @app.get("/thong-tin")
 def public_information():
-    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    return render_template("destinations.html", destinations=_destinations_with_verified_media(DESTINATIONS), provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -618,7 +618,7 @@ def public_destination(slug):
     if not d: return "404 Not Found",404
     seo=destination_meta(d)
     schemas=[organization_schema(), website_schema(), place_schema(d), breadcrumb_schema([("Trang chủ", "/"),("Thông tin du lịch", "/thong-tin"),(d["name"], f"/thong-tin/{d["slug"]}")])]
-    return render_template("organic_destination.html", destination=d, seo=seo, schemas=schemas)
+    return render_template("organic_destination.html", destination=_destination_with_verified_media(d), seo=seo, schemas=schemas)
 
 @app.get("/thong-tin/tinh/<slug>")
 def public_province(slug):
@@ -649,7 +649,7 @@ def destination_detail(slug):
 def destinations_api():
     q=request.args.get("q","").strip().lower()
     region=request.args.get("region","").strip()
-    data=[d for d in DESTINATIONS if (not q or q in d["name"].lower() or q in d["overview"].lower()) and (not region or d["region"]==region)]
+    data=_destinations_with_verified_media([d for d in DESTINATIONS if (not q or q in d["name"].lower() or q in d["overview"].lower()) and (not region or d["region"]==region)])
     return jsonify({"scope":"VIETNAM","count":len(data),"destinations":data})
 
 @app.get("/api/v1/provinces")
@@ -674,7 +674,7 @@ def province_detail_api(slug):
 def destination_detail_api(slug):
     d=BY_SLUG.get(slug)
     if not d: return jsonify({"error":"Không tìm thấy điểm đến"}),404
-    return jsonify(d)
+    return jsonify(_destination_with_verified_media(d))
 
 @app.get("/cong-dong")
 @login_required
@@ -1237,6 +1237,21 @@ def _trusted_representative_media(destination):
     return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
+
+def _destination_with_verified_media(destination):
+    """Return a safe destination copy; never expose raw catalogue image URLs."""
+    item=dict(destination or {})
+    media=_trusted_representative_media(item)
+    item["image_url"]=media.get("image_url") if media.get("status") == "PIXEL_VERIFIED" else None
+    item["image_source_url"]=media.get("source_url","") if item["image_url"] else ""
+    item["image_license"]=media.get("license","") if item["image_url"] else ""
+    item["image_artist"]=media.get("artist","") if item["image_url"] else ""
+    item["image_status"]=media.get("status","IMAGE_TRUTH_REJECTED" if media else "NO_VERIFIED_IMAGE")
+    item["image_verification"]=media.get("visual_verification")
+    return item
+
+def _destinations_with_verified_media(destinations):
+    return [_destination_with_verified_media(item) for item in destinations or []]
 
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
