@@ -38,7 +38,7 @@ def test_route_matrix_executes_without_losing_days_or_places(monkeypatch):
     for row in build_real_world_route_matrix():
         raw = "\n".join(f"Ngày {i+1}: {row['places'][i % len(row['places'])]}" for i in range(row["days"]))
         result = engine.analyze(row["name"], raw)
-        assert [d["day"] for d in result["days"]] == list(range(1, len(row["places"][:row["days"]]) + 1))
+        assert [d["day"] for d in result["days"]] == list(range(1, row["days"] + 1))
         assert all(d["places"] for d in result["days"])
         assert len(result["weather_impact"]) == len(result["days"])
         assert len(result["plan_b"]) == len(result["days"])
