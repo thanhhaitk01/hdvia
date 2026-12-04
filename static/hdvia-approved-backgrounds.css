@@ -1,0 +1,29 @@
+/* HDVIA — locked owner-approved homepage artwork.
+   Desktop uses the exact landscape file; mobile uses the exact portrait file.
+   Loaded after all legacy visual layers so old external backgrounds cannot win. */
+:root{--hdvia-home-bg:#06263b}
+body{background-color:var(--hdvia-home-bg)!important}
+body.home-body{background-color:var(--hdvia-home-bg)!important;background-image:none!important}
+body.home-body .hdvia-home-final{
+  background-color:var(--hdvia-home-bg)!important;
+  background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg")!important;
+  background-position:center top!important;
+  background-size:100% auto!important;
+  background-repeat:no-repeat!important;
+}
+body.home-body .hdvia-landing-hero,
+body.home-body .hdvia-master-home .hdvia-landing-hero{
+  background:transparent!important;
+  background-image:none!important;
+}
+body.home-body .hdvia-landing-overlay{
+  background:linear-gradient(180deg,rgba(0,24,48,.02),rgba(0,34,67,.10) 54%,rgba(0,25,50,.24))!important;
+}
+@media(max-width:800px){
+  body.home-body .hdvia-home-final{
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg")!important;
+    background-position:center top!important;
+    background-size:100% auto!important;
+    background-repeat:no-repeat!important;
+  }
+}
