@@ -84,3 +84,20 @@ def test_legacy_destination_illustrations_are_removed_from_active_catalogue():
     assert "vô hiệu hóa" in data["purpose"].lower()
     for name in ("da-nang.svg", "hoi-an.svg", "hue.svg"):
         assert not (ROOT / "static" / "destinations" / name).exists()
+
+
+def test_unverified_scenic_backgrounds_are_removed_and_not_referenced():
+    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    for name in (
+        "hdvia-fixed-background.jpg", "hdvia-mobile-background.jpg",
+        "hdvia-danang-reference.svg", "hdvia-home-reference.svg",
+        "home-danang-reference.svg", "home-hero-reference.svg",
+        "home-card-destination.svg", "hdvia-card-destination.svg",
+    ):
+        assert not (ROOT / "static" / "backgrounds" / name).exists()
+        assert name not in css
+    marker = "/* IMAGE TRUTH: unverified composite and generic landscape backgrounds are disabled."
+    assert marker in css
+    safe = css.split(marker, 1)[1]
+    assert "background-image:none!important" in safe
+    assert "linear-gradient(135deg,#06345b,#087fa8)" in safe
