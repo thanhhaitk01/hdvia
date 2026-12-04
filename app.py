@@ -1215,8 +1215,14 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
 def _trusted_representative_media(destination):
     """Expose only warehouse media with stored pixel and reuse-rights evidence."""
     media = media_for_slug(destination.get("slug", ""))
+    image_url = str(media.get("image_url") or "").strip()
+    source_url = str(media.get("source_url") or "").strip()
+    # Enforce the same reuse-rights and secure-provenance policy at read time,
+    # not only during ingestion. Legacy or manually inserted records must fail closed.
     if (
-        not media.get("image_url")
+        not image_url.lower().startswith("https://")
+        or not source_url.lower().startswith("https://")
+        or not license_reuse_allowed(media.get("license"))
         or media.get("status") != "PIXEL_VERIFIED"
         or media.get("image_status") != "PIXEL_VERIFIED"
         or media.get("verified") is not True
