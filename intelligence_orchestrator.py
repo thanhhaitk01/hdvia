@@ -103,7 +103,7 @@ class IntelligenceOrchestrator:
   generated from the prior round, preserving source exclusions end-to-end.
   """
   queue=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]
-  collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; rounds_executed=0; observations_by_task={}; tasks_by_id={}
+  collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; rounds_executed=0; observations_by_task={}; tasks_by_id={}; claim_status_by_root={}
   for round_no in range(max(1,int(research_rounds))):
    if not queue: break
    current=queue[:max(1,int(max_tasks))]; queue=[]
@@ -124,6 +124,13 @@ class IntelligenceOrchestrator:
     # before deciding whether the follow-up created new verification value.
     tasks_by_id[task.get("task_id")]=task
     parent_id=task.get("parent_task_id")
+    # Count each root research claim once even when adaptive follow-up rounds
+    # re-evaluate it. The latest fused evidence state replaces the earlier one.
+    root_task_id=task.get("task_id")
+    ancestor_id=parent_id
+    while ancestor_id and ancestor_id in tasks_by_id:
+     root_task_id=ancestor_id
+     ancestor_id=tasks_by_id[ancestor_id].get("parent_task_id")
     current_observations=(result.get("fetch") or {}).get("observations") or []
     if parent_id and parent_id in observations_by_task:
      # Follow-up questions intentionally add a validation suffix, so their
@@ -181,7 +188,8 @@ class IntelligenceOrchestrator:
     if evidence.get("selected"):
      sel=evidence["selected"]; fs=evidence.get("status","CANDIDATE")
      self.memory.remember_claim(task.get("entity_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs)
-     remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
+     remembered+=1
+     claim_status_by_root[root_task_id]=fs
     promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])
     followups=self.adaptive.followups(task,evidence); evaluation=self.evaluator.evaluate(task,evidence,followups)
     round_followups.extend(followups)
@@ -194,6 +202,8 @@ class IntelligenceOrchestrator:
     queue=self.research.plan(round_followups,max_tasks=max(1,min(followup_cap,len(round_followups))))
     for t in queue:self.memory.remember_task(t)
   next_tasks=queue
+  verified=sum(1 for status in claim_status_by_root.values() if status=="VERIFIED")
+  candidates=sum(1 for status in claim_status_by_root.values() if status!="VERIFIED")
   return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"research_rounds_executed":rounds_executed,"skipped_completed_tasks":skipped_completed,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"followup_execution_cap":max(1,int(max_followups_per_round)),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def _load_verified_knowledge(self):
