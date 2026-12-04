@@ -64,6 +64,25 @@ def test_representative_tourism_answers_are_semantic_and_user_facing():
     assert not failures, "\n".join(repr(item) for item in failures[:12])
 
 
+def test_landmark_query_does_not_inherit_parent_city_profile(monkeypatch):
+    from coverage_registry import resolve_known_place
+
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    resolved = resolve_known_place("Bà Nà")
+    assert resolved
+    landmark = resolved[0]
+    assert landmark["name"] == "Bà Nà Hills"
+    assert landmark["kind"] == "landmark"
+    assert landmark.get("catalog") is None
+    assert landmark.get("parent_destination") == "Đà Nẵng"
+
+    result = ConversationIntelligenceEngine().answer("Bà Nà")
+    answer = result["answer"].casefold()
+    assert "bà nà hills" in answer
+    assert "thuộc đà nẵng" in answer
+    assert "đô thị biển trung tâm miền trung" not in answer
+
+
 def test_short_location_question_does_not_become_a_data_status_message():
     engine = ConversationIntelligenceEngine()
     result = engine.answer("Bạc Liêu ở đâu?")
