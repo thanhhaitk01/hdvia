@@ -57,6 +57,38 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     return result
 
 
+def audit_research_memory(path: Path) -> dict[str, Any]:
+    """Validate the actual research-memory schema, not the validated-knowledge schema."""
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(),
+              "records": 0, "invalid_json": 0, "failed_records": 0, "errors": []}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    required = ("memory_id", "question", "domain", "decision", "source_stats")
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        result["records"] += 1
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            result["invalid_json"] += 1
+            result["errors"].append({"line": line_no, "error": str(exc)[:200]})
+            continue
+        if not isinstance(row, dict):
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "error": "record_not_object"})
+            continue
+        missing = [key for key in required if row.get(key) is None or row.get(key) == ""]
+        if not isinstance(row.get("source_stats"), dict):
+            missing.append("source_stats_object")
+        if missing:
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "missing": missing})
+    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+    return result
+
+
 def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
     if not path.exists():
@@ -79,6 +111,37 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
             result["duplicates"] += 1
         else:
             seen.add(value)
+    result["passed"] = result["duplicates"] == 0
+    return result
+
+
+def audit_completion_events(path: Path) -> dict[str, Any]:
+    """Audit duplicate ledger events, not repeated states across valid transitions."""
+    result = {"path": str(path.relative_to(ROOT)), "id_field": "completion_event",
+              "duplicates": 0, "checked": 0, "passed": True}
+    if not path.exists():
+        return result
+    seen = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        completion_id = row.get("completion_id")
+        record_id = row.get("record_id")
+        observed_at = row.get("observed_at")
+        if not (completion_id and record_id and observed_at):
+            continue
+        event_key = (completion_id, record_id, observed_at)
+        result["checked"] += 1
+        if event_key in seen:
+            result["duplicates"] += 1
+        else:
+            seen.add(event_key)
     result["passed"] = result["duplicates"] == 0
     return result
 
@@ -131,12 +194,12 @@ def audit_json(path: Path) -> dict[str, Any]:
 def run() -> dict[str, Any]:
     checks = [
         audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
-        audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id"),
+        audit_completion_events(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
