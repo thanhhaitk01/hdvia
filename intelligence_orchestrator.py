@@ -1,6 +1,7 @@
 """HDVIA Beta 2.2 Unified Autonomous Intelligence Orchestrator."""
 from __future__ import annotations
 from typing import Any,Dict,Iterable
+from pathlib import Path
 from question_brain import QuestionBrain
 from research_brain import ResearchBrain
 from validation_brain import ValidationBrain
@@ -35,6 +36,7 @@ VERSION="2.4.2"
 class IntelligenceOrchestrator:
  VERSION=VERSION
  def __init__(self,root):
+  self.root=Path(root)
   self.questions=QuestionBrain(); self.research=ResearchBrain(); self.validation=ValidationBrain(); self.memory=MemoryBrain(root); self.gaps=KnowledgeGapEngine(); self.priority=LearningPriorityEngine(); self.health_engine=KnowledgeHealth(); self.collector=SourceResearchEngine(); self.evidence=EvidenceEngine(); self.adaptive=AdaptiveResearchEngine(); self.promoter=KnowledgePromotionEngine(root); self.evaluator=ResearchResultEvaluator(); self.events=KnowledgeEventBus(root); self.learning_memory=AutonomousLearningMemory(root); self.completion_ledger=ResearchCompletionLedger(root); self.source_discovery=SourceAutoDiscoveryEngine(self.collector); self.knowledge_sync=KnowledgeSyncEngine(root); self.capabilities=EntityCapabilityEngine(); self.applicability=DataApplicabilityEngine(); self.source_expansion=SourceExpansionEngine(__import__("source_registry",fromlist=["SOURCES"]).SOURCES,self.collector.connector_manager); self.context=EntityContextEngine(); self.relationships=RelationshipIntelligenceEngine(); self.temporal=TemporalEntityEngine(); self.historical=HistoricalContextEngine(); self.journey24=JourneyIntelligence24(); self.depth=KnowledgeDepthEngine(); self.language=LanguageInteractionEngine(); self.development=DevelopmentBrain()
  def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=())->Dict[str,Any]:
   """Pure query-routing contract: every user query passes the CNS before specialist engines.
@@ -117,4 +119,30 @@ class IntelligenceOrchestrator:
    for t in next_tasks:self.memory.remember_task(t)
   return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
- def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY","language_interaction":"READY","development_brain":"READY"},"knowledge_health":self.health_engine.score(records or [])}
+ def _load_verified_knowledge(self):
+  """Load only canonical VERIFIED records; research memory is not published truth."""
+  path=self.root/"data"/"warehouse"/"validated_knowledge.jsonl"
+  rows=[]
+  if not path.exists():
+   return rows
+  try:
+   with path.open("r",encoding="utf-8") as stream:
+    for line in stream:
+     if not line.strip():
+      continue
+     try:
+      row=__import__("json").loads(line)
+     except (ValueError,TypeError):
+      continue
+     if isinstance(row,dict) and str(row.get("status","")).upper()=="VERIFIED":
+      rows.append(row)
+  except OSError:
+   return []
+  return rows
+
+ def health(self,records=None):
+  source_records=records if records is not None else self._load_verified_knowledge()
+  result=self.health_engine.score(source_records)
+  result["source"]="provided" if records is not None else "validated_knowledge.jsonl"
+  result["warehouse_file_exists"]=(self.root/"data"/"warehouse"/"validated_knowledge.jsonl").exists()
+  return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY","language_interaction":"READY","development_brain":"READY"},"knowledge_health":result}
