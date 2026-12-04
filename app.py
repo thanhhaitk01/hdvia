@@ -12,6 +12,7 @@ from journey_engine import JourneyIntelligenceEngine
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
+from media_warehouse import license_reuse_allowed
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
@@ -1212,31 +1213,51 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
 
 
 def _trusted_representative_media(destination):
-    """Single image gate for curated media before it reaches Journey/UI."""
-    media=media_for_slug(destination.get("slug", ""))
-    if not media.get("image_url"):
+    """Fail-closed image gate: publish only pixel-matched, reusable HTTPS media."""
+    media = media_for_slug(destination.get("slug", ""))
+    if not isinstance(media, dict):
         return {}
-    resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
-    verified=resolver.verify_known_image(
-        media["image_url"], destination.get("name", ""),
+    image_url = str(media.get("image_url") or "").strip()
+    source_url = str(media.get("source_url") or "").strip()
+    if not image_url.lower().startswith("https://"):
+        return {}
+    if not source_url.lower().startswith("https://"):
+        return {}
+    if not license_reuse_allowed(media.get("license")):
+        return {}
+
+    resolver = VerifiedImageResolver(OPEN_API_ADAPTER)
+    verified = resolver.verify_known_image(
+        image_url,
+        destination.get("name", ""),
         entity={"canonical_name": destination.get("name", ""), "label": destination.get("name", "")},
     )
-    # Compatibility mode is controlled by the adapter capability, not by the
-    # resolver's failure-status string. This prevents a configured-but-failing
-    # vision provider from silently falling back to unverified media, while still
-    # allowing legacy curated media when pixel verification is genuinely disabled.
-    if verified.get("ok"):
-        return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
-                "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
-    vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}
-    if not vision_enabled and not fail_closed:
-        return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
-                "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
-                "sovereignty_context": verified.get("sovereignty_context", "")}
-    return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
-            "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
-            "sovereignty_context": verified.get("sovereignty_context", "")}
+    visual = verified.get("visual_verification") if isinstance(verified, dict) else None
+    if not isinstance(visual, dict):
+        return {}
+    try:
+        score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return {}
+    observed = visual.get("observed_subjects")
+    pixel_match = (
+        verified.get("ok") is True
+        and visual.get("status") == "VERIFIED"
+        and score >= 85
+        and str(visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(observed, list)
+        and any(str(item).strip() for item in observed)
+        and not visual.get("contradictions")
+    )
+    if not pixel_match:
+        return {}
+    return {
+        **media,
+        "status": "PIXEL_VERIFIED",
+        "visual_verification": visual,
+        "sovereignty_context": verified.get("sovereignty_context", ""),
+        "verification_required": False,
+    }
 
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
