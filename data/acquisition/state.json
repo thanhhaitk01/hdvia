@@ -1,10 +1,10 @@
 {
-  "last_run": "2026-12-03T19:52:09Z",
+  "last_run": "2026-12-04T01:21:41Z",
   "sources": {},
   "last_stats": {
     "targets": 40,
-    "new": 5,
-    "duplicates": 98,
+    "new": 2,
+    "duplicates": 101,
     "errors": []
   }
 }
