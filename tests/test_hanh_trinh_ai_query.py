@@ -23,3 +23,35 @@ def test_hanh_trinh_ai_has_predicted_question_surface():
     assert "ẢNH HƯỞNG THỜI TIẾT ĐẾN HÀNH TRÌNH" in html
     assert "Plan C" in html
     assert "estimated_drive_minutes" in html
+
+
+
+def test_followup_questions_keep_previous_query_context():
+    from conversation_engine import ConversationIntelligenceEngine
+
+    engine = ConversationIntelligenceEngine()
+    previous = "Nếu Huế mưa thì nên đổi lịch tham quan thế nào?"
+    suggestions = engine.predict_questions(
+        previous,
+        intents=["WEATHER"],
+        places=[{"name": "Huế"}],
+    )
+
+    assert suggestions
+    assert all(previous in suggestion for suggestion in suggestions)
+    assert all("Huế" in suggestion for suggestion in suggestions)
+
+
+def test_followup_questions_without_place_still_keep_topic_context():
+    from conversation_engine import ConversationIntelligenceEngine
+
+    engine = ConversationIntelligenceEngine()
+    previous = "Khách quốc tế cần lưu ý gì khi tham quan di tích?"
+    suggestions = engine.predict_questions(
+        previous,
+        intents=["CULTURE"],
+        places=[],
+    )
+
+    assert suggestions
+    assert all(previous in suggestion for suggestion in suggestions)
