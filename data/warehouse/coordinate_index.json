@@ -1,6 +1,6 @@
 {
   "version": "2.0-coordinate-engine",
-  "updated_at": "2026-12-02T18:27:45Z",
+  "updated_at": "2026-12-03T19:51:07Z",
   "policy": {
     "overwrite_curated": false,
     "validation": "open-meteo + osm when both available",
@@ -1808,16 +1808,68 @@
       ],
       "updated_at": "2026-11-29T16:52:15Z",
       "source_query": "Chùa Cầu Hội An"
+    },
+    "đa năng": {
+      "name": "Đa Năng",
+      "lat": 16.06814,
+      "lon": 108.222427,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.35,
+      "provider_labels": [
+        "Đà Nẵng",
+        "Thành phố Đà Nẵng, Việt Nam"
+      ],
+      "updated_at": "2026-12-03T19:51:04Z",
+      "source_query": "Đa Năng"
+    },
+    "sân bay quốc tế đà nẵng": {
+      "name": "Sân bay Quốc tế Đà Nẵng",
+      "lat": 16.04325,
+      "lon": 108.198266,
+      "source": "open_meteo+osm",
+      "confidence": "HIGH",
+      "distance_between_sources_km": 0.28,
+      "provider_labels": [
+        "Sân bay Quốc tế Đà Nẵng",
+        "Sân bay quốc tế Đà Nẵng, Đường Trường Thi 7, Tổ dân phố 19, Phường Hòa Cường, Thành phố Đà Nẵng, 50219, Việt Nam"
+      ],
+      "updated_at": "2026-12-03T19:51:05Z",
+      "source_query": "Sân bay Quốc tế Đà Nẵng"
+    },
+    "thành phố hội an": {
+      "name": "Thành phố Hội An",
+      "lat": 15.8880397,
+      "lon": 108.3367883,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam"
+      ],
+      "updated_at": "2026-12-03T19:51:06Z",
+      "source_query": "Thành phố Hội An"
+    },
+    "phường hội an": {
+      "name": "Phường Hội An",
+      "lat": 15.879426,
+      "lon": 108.3325425,
+      "source": "osm_nominatim",
+      "confidence": "MEDIUM",
+      "provider_labels": [
+        "Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam"
+      ],
+      "updated_at": "2026-12-03T19:51:07Z",
+      "source_query": "Phường Hội An"
     }
   },
   "stats": {
-    "targets": 155,
-    "checked": 30,
-    "new_coordinates": 0,
+    "targets": 180,
+    "checked": 38,
+    "new_coordinates": 4,
     "refreshed": 0,
-    "unchanged": 125,
+    "unchanged": 142,
     "errors": 0,
-    "unresolved": 30
+    "unresolved": 34
   },
   "errors": []
 }
