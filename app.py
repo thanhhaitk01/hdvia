@@ -1888,10 +1888,21 @@ def route_api():
         coordinates.append((lat,lon))
 
     if len(points)==1:
+        point=points[0]
+        try:
+            single_point_resolved=(
+                math.isfinite(float(point.get("lat")))
+                and math.isfinite(float(point.get("lon")))
+            )
+        except (TypeError,ValueError):
+            single_point_resolved=False
         return jsonify({
-            "points": points, "total_km": 0, "estimated_straight_line_km": 0,
-            "route_source": "none", "routing_confidence": "NOT_APPLICABLE",
-            "route_status": "NOT_REQUIRED",
+            "points": points,
+            "total_km": 0 if single_point_resolved else None,
+            "estimated_straight_line_km": 0 if single_point_resolved else None,
+            "route_source": "none",
+            "routing_confidence": "NOT_APPLICABLE" if single_point_resolved else "UNRESOLVED",
+            "route_status": "NOT_REQUIRED" if single_point_resolved else "MISSING_COORDINATES",
         })
 
     if len(coordinates) != len(points):
