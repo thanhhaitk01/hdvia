@@ -1884,3 +1884,8 @@ body { background-color:#021426!important; }
 .admin-hero,.community-hero {
   background:linear-gradient(135deg,#06345b,#087fa8)!important;
 }
+
+
+/* Verified media attribution: keep source and license visible wherever a photo appears. */
+.image-attribution,.journey-image-source{display:block;font-size:.72rem;line-height:1.4;opacity:.82;margin:.25rem 0 .4rem;overflow-wrap:anywhere}
+.image-attribution a,.journey-image-source a{text-decoration:underline;text-underline-offset:2px}
