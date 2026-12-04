@@ -84,3 +84,12 @@ def test_license_policy_rejects_nc_nd_and_unknown():
     assert not license_reuse_allowed("CC BY-NC 4.0")
     assert not license_reuse_allowed("CC BY-ND 4.0")
     assert not license_reuse_allowed("REVIEW_REQUIRED")
+
+
+def test_curated_media_metadata_is_not_labeled_as_verified():
+    from media_defaults import media_for_slug
+
+    for slug in ("ha-noi", "hue", "da-nang", "hoi-an"):
+        record = media_for_slug(slug)
+        assert record
+        assert record["status"] == "PIXEL_VERIFICATION_REQUIRED"
