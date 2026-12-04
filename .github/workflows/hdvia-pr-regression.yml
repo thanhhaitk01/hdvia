@@ -53,3 +53,21 @@ jobs:
             tests/test_destination_image_rendering.py \
             tests/test_representative_destination_images.py \
             test_continuous_knowledge_media_engine.py
+
+  full-core-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Run complete repository test suite
+        env:
+          HDVIA_STRESS_QUESTIONS: "100000000"
+          HDVIA_SEMANTIC_SAMPLE: "10000"
+        run: python -m pytest -q
