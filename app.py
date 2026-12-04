@@ -1890,9 +1890,13 @@ def route_api():
     if len(points)==1:
         point=points[0]
         try:
+            single_lat=float(point.get("lat"))
+            single_lon=float(point.get("lon"))
             single_point_resolved=(
-                math.isfinite(float(point.get("lat")))
-                and math.isfinite(float(point.get("lon")))
+                math.isfinite(single_lat)
+                and math.isfinite(single_lon)
+                and -90 <= single_lat <= 90
+                and -180 <= single_lon <= 180
             )
         except (TypeError,ValueError):
             single_point_resolved=False
