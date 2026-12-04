@@ -22,5 +22,12 @@ class TestAutonomousSourceLoop21(unittest.TestCase):
             self.assertTrue(memory.exists())
             self.assertTrue(json.loads(memory.read_text(encoding="utf-8"))["claims"])
 
+    def test_committed_autonomous_learning_memory_is_preserved(self):
+        memory = Path(__file__).resolve().parents[1] / "data" / "warehouse" / "autonomous_learning_memory.json"
+        self.assertTrue(memory.exists(), "committed autonomous learning memory must not be dropped")
+        data = json.loads(memory.read_text(encoding="utf-8"))
+        self.assertTrue(data.get("claims"), "claim history must be preserved")
+        self.assertTrue(data.get("tasks"), "research task history must be preserved")
+
 if __name__ == "__main__":
     unittest.main()
