@@ -233,22 +233,10 @@
 
 {% block scripts %}
 <script>
-(function(){
-  // Run after the Journey DOM exists; keep the page title block metadata-only.
-  const q = (document.getElementById('query')?.value || '').toLowerCase();
-  const has = (...words)=>words.some(w=>q.includes(w));
-  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
-  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
-  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
-  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
-  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
-    const title=(el.innerText||'').toLowerCase();
-    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
-  });
-  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
-  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
-  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
-})();
+// Result sections are rendered only when the backend has data for them.
+// Do not hide valid weather, risk, Plan B or briefing evidence using
+// keyword checks against the user's wording: intent detection belongs to the
+// backend and keyword heuristics here caused relevant results to disappear.
 (function(){
   const nodes=[...document.querySelectorAll('[data-place-image]')];
   nodes.forEach(async (node)=>{
