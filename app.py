@@ -66,7 +66,7 @@ hdvia21_orchestrator = IntelligenceOrchestrator(BASE)
 app.wsgi_app=ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key=os.environ.get("HDVIA_SECRET_KEY", "change-me-in-production")
 # Security invariant: production must never run with the development fallback.
-if os.environ.get("VERCEL") and app.secret_key == "change-me-in-production":
+if os.environ.get("VERCEL") and (not str(app.secret_key or "").strip() or app.secret_key == "change-me-in-production"):
     raise RuntimeError("HDVIA_SECRET_KEY must be configured in production")
 # Unified HDVIA session: one authenticated browser session is shared by every module.
 # The session is persistent across browser restarts for a bounded period; explicit
