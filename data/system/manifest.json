@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-04T00:40:00Z",
+  "updated_at": "2026-12-04T00:48:00Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -29,7 +29,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 47816,
+      "bytes": 35586,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -144,12 +144,32 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 7347,
-      "record_count": 2
+      "bytes": 5249,
+      "record_count": 0
     },
     "static/style.css": {
       "exists": true,
       "bytes": 180130
+    },
+    "static/hdvia-pc-background.css": {
+      "exists": true,
+      "bytes": 521,
+      "record_count": 0
+    },
+    "static/hdvia-background-final.css": {
+      "exists": true,
+      "bytes": 704,
+      "record_count": 0
+    },
+    "static/hdvia-mobile-global-background.css": {
+      "exists": true,
+      "bytes": 576,
+      "record_count": 0
+    },
+    "static/hdvia-mobile-background.css": {
+      "exists": true,
+      "bytes": 201,
+      "record_count": 0
     }
   }
 }

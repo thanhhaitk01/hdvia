@@ -1,56 +1,7 @@
-/* HDVIA — approved mobile background across ALL mobile pages.
-   The approved artwork is stored at /static/backgrounds/hdvia-mobile-background.jpg.
-*/
-@media (max-width: 800px){
-  html, body{
-    background-color:#06263b !important;
-  }
-
-  body{
-    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
-    background-position:center top !important;
-    background-size:cover !important;
-    background-repeat:no-repeat !important;
-    background-attachment:scroll !important;
-    background-clip:border-box !important;
-  }
-
-  /* Every shared page surface remains transparent so the approved artwork
-     is visible continuously behind the page. */
-  .app-shell,
-  .workspace,
-  .page,
-  .main,
-  .content,
-  .site-main,
-  .auth-page,
-  .admin-page,
-  .admin-mobile-shell{
-    background-image:none !important;
-    background-color:transparent !important;
-  }
-
-  /* Keep cards readable without replacing the background. */
-  .card,
-  .panel,
-  .home-panel,
-  .auth-card,
-  .profile-card{
-    background-color:rgba(255,255,255,.78);
-  }
-
-  .topbar{
-    background-color:rgba(2,22,38,.84) !important;
-    backdrop-filter:blur(12px);
-  }
-
-  /* The home page keeps the same artwork and positioning, now shared
-     with every other mobile route. */
-  .home-body .hdvia-home-final{
-    background-image:url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
-    background-position:center top !important;
-    background-size:cover !important;
-    background-repeat:no-repeat !important;
-    background-attachment:scroll !important;
-  }
+/* IMAGE TRUTH: mobile surfaces use a neutral branded gradient until verified art is approved. */
+@media(max-width:800px){
+ html,body{background:#021426!important;background-image:linear-gradient(145deg,#06345b,#087fa8)!important;background-attachment:scroll!important}
+ .app-shell,.workspace,.page,.main,.content,.site-main{background:transparent!important}
+ .auth-page,.admin-page,.admin-mobile-shell,.home-body .hdvia-home-final{background:linear-gradient(145deg,#06345b,#087fa8)!important}
+ .topbar{background-color:rgba(2,22,38,.9)!important;backdrop-filter:blur(12px)}
 }
