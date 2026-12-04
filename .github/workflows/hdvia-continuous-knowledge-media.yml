@@ -11,12 +11,15 @@ permissions:
 
 concurrency:
   group: hdvia-continuous-learning-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   continuous-learning:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      HDVIA_API_USER_AGENT: 'HDVIA/2.0 (+https://hdvia.vn)'
+      HDVIA_LIVE_OSM: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
