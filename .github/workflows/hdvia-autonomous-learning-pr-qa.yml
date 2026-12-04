@@ -15,6 +15,7 @@ name: HDVIA Autonomous Learning PR QA
       - "validation_brain.py"
       - "adaptive_research_engine.py"
       - "data/system/real_world_route_matrix.py"
+      - "data/warehouse/autonomous_learning_memory.json"
       - "tests/test_real_world_*.py"
       - "tests/test_evidence_fusion_semantics.py"
       - "tests/test_autonomous_*.py"
@@ -76,6 +77,8 @@ name: HDVIA Autonomous Learning PR QA
       - "self_qa_engine.py"
       - "research_completion_ledger.py"
       - "autonomous_learning_memory.py"
+      - "data/warehouse/autonomous_learning_memory.json"
+      - "tests/test_autonomous_source_loop_2_1.py"
       - "knowledge_*_engine.py"
       - "language_interaction_engine.py"
       - "*brain.py"
@@ -151,7 +154,7 @@ jobs:
             tests/test_ai_gateway_image_provider.py
       - name: Autonomous learning loop regression
         run: |
-          python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
+          python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_source_loop_2_1.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
             tests/test_language_interaction_engine.py             tests/test_development_brain.py             tests/test_journey_*.py             tests/test_hanh_trinh_ai_*.py             tests/test_image_*.py             tests/test_conversation_context_brain.py             tests/test_conversation_intelligence.py             tests/test_engine.py             tests/test_user_facing_tourism_answer_contract.py             tests/test_self_qa_engine.py             tests/test_verified_image_resolution.py             tests/test_six_layer_media_fusion.py             tests/test_destination_image_rendering.py             tests/test_representative_destination_images.py             tests/test_media_acquisition_truth.py \
             tests/test_smart_knowledge_acquisition.py \
             tests/test_open_api_adapters_1144.py \
