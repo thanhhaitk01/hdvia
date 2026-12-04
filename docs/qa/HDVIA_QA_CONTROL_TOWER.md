@@ -58,3 +58,12 @@ Every defect record must include: symptom, minimal reproduction, first failing b
 | Recovery | tested rollback/restore and incident procedure | NOT PASSED |
 
 Update the checkpoint only from a fresh GitHub run or test artifact. A green CI run alone does not pass field, pilot, monitoring, or recovery gates.
+
+
+## Image Truth runtime gate — 2026-12-04
+
+- Root cause confirmed: ingestion already rejects non-reusable licenses and non-HTTPS image/source URLs, but the runtime representative-media read gate did not independently enforce those same conditions. A legacy or manually inserted record could therefore reach the runtime gate if it carried pixel-verification metadata.
+- QA fix: `app.py` now requires an HTTPS image URL, HTTPS source URL, and `license_reuse_allowed()` in addition to the existing pixel-evidence requirements.
+- Regression coverage: `tests/test_image_truth_runtime_gate.py` covers an approved CC BY 4.0 record and rejects CC BY-NC 4.0, HTTP image URLs, and HTTP source URLs.
+- Commits: `c599fc62d36f49a2562d850150f7609e0baa6446` (runtime gate); `3c329b97689f6e36c46fb6376110a1f728540070` (tests).
+- Status: implementation committed to QA branch; CI for this change must complete before treating the fix as verified. Production data and deployment were not changed.
