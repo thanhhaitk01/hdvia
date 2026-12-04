@@ -27,6 +27,7 @@ PLACE_CACHE = {
     "cần thơ": ("Cần Thơ",10.0452,105.7469), "can tho": ("Cần Thơ",10.0452,105.7469),
     "thái nguyên": ("Thái Nguyên",21.5944,105.8482), "thai nguyen": ("Thái Nguyên",21.5944,105.8482),
     "phú quốc": ("Phú Quốc",10.2899,103.9840), "phu quoc": ("Phú Quốc",10.2899,103.9840),
+    "côn đảo": ("Côn Đảo",8.6869,106.6089), "con dao": ("Côn Đảo",8.6869,106.6089),
 }
 WEATHER_CODES = {
 0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù",
