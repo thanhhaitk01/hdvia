@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-04T09:47:00Z",
+  "updated_at": "2026-12-04T10:03:31Z",
   "legacy": {
     "destinations": [],
     "knowledge": [
@@ -1737,6 +1737,23 @@
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:56Z",
         "updated_at": "2026-12-03T19:52:56Z"
+      },
+      {
+        "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
+        "title": "An Giang",
+        "place": "An Giang",
+        "topic": "external_knowledge",
+        "content": "An Giang là một tỉnh thuộc vùng Đồng bằng sông Cửu Long, Việt Nam. Tỉnh nằm ở cuối đường bờ biển và biên giới trên đất liền, có đường bờ biển dài khoảng 200 km và đường biên giới trên bộ với Vương quốc Campuchia dài hơn 148 km với không gian địa lý đa dạng, trải dài từ vùng biên giới, đầu nguồn sông Mê Kông đến vùng ven biển và các đảo thuộc vịnh Thái Lan. Với diện tích là 9.893,92 km², quy mô dân số 5.062.768 người, An Giang là tỉnh có diện tích lớn nhất vùng Đồng bằng sông Cửu Long và là tỉnh có dân số đứng thứ 3 trong 34 đơn vị hành chính cấp tỉnh của Việt Nam. An Giang có thế mạnh về nông nghiệp, thủy sản, thương mại biên giới, kinh tế biển và du lịch. Về mặt hành chính, tỉnh An Giang được chia thành 102 đơn vị hành chính cấp xã, gồm 14 phường, 85 xã và 3 đặc khu. Trung tâm hành chính – chính trị của tỉnh được đặt tại phường Rạch Giá.\nQuy hoạch định hướng phát triển theo mô hình đô thị đa trung tâm kết hợp phát triển đô thị theo định hướng giao thông công cộng (TOD); mở rộng không gian đô thị về phía Tây để phát triển các khu lấn biển, đảo nhân tạo và về phía Đông Bắc gắn với trục Rạch Giá – Long Xuyên. Rạch Giá là đô thị trung tâm của tỉnh, trung tâm hành chính – chính trị, kinh tế, văn hóa, khoa học – công nghệ, y tế, thương mại và dịch vụ tổng hợp, trong khi đó Long Xuyên là trung tâm thương mại, văn hóa, y tế, giáo dục – đào tạo, đô thị đại học, trung tâm đào tạo nguồn nhân lực; đầu mối nông nghiệp, công nghiệp chế biến, dịch vụ và logistics nông nghiệp.",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-04T10:02:36Z",
+        "updated_at": "2026-12-04T10:03:31Z"
       }
     ],
     "guide_scripts": [],
@@ -3417,6 +3434,20 @@
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
         "updated_at": "2026-12-03T19:52:56Z"
+      },
+      {
+        "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
+        "destination_id": "dst:an-giang",
+        "admin_id": "",
+        "title": "An Giang",
+        "place": "An Giang",
+        "topic": "external_knowledge",
+        "content": "An Giang là một tỉnh thuộc vùng Đồng bằng sông Cửu Long, Việt Nam. Tỉnh nằm ở cuối đường bờ biển và biên giới trên đất liền, có đường bờ biển dài khoảng 200 km và đường biên giới trên bộ với Vương quốc Campuchia dài hơn 148 km với không gian địa lý đa dạng, trải dài từ vùng biên giới, đầu nguồn sông Mê Kông đến vùng ven biển và các đảo thuộc vịnh Thái Lan. Với diện tích là 9.893,92 km², quy mô dân số 5.062.768 người, An Giang là tỉnh có diện tích lớn nhất vùng Đồng bằng sông Cửu Long và là tỉnh có dân số đứng thứ 3 trong 34 đơn vị hành chính cấp tỉnh của Việt Nam. An Giang có thế mạnh về nông nghiệp, thủy sản, thương mại biên giới, kinh tế biển và du lịch. Về mặt hành chính, tỉnh An Giang được chia thành 102 đơn vị hành chính cấp xã, gồm 14 phường, 85 xã và 3 đặc khu. Trung tâm hành chính – chính trị của tỉnh được đặt tại phường Rạch Giá.\nQuy hoạch định hướng phát triển theo mô hình đô thị đa trung tâm kết hợp phát triển đô thị theo định hướng giao thông công cộng (TOD); mở rộng không gian đô thị về phía Tây để phát triển các khu lấn biển, đảo nhân tạo và về phía Đông Bắc gắn với trục Rạch Giá – Long Xuyên. Rạch Giá là đô thị trung tâm của tỉnh, trung tâm hành chính – chính trị, kinh tế, văn hóa, khoa học – công nghệ, y tế, thương mại và dịch vụ tổng hợp, trong khi đó Long Xuyên là trung tâm thương mại, văn hóa, y tế, giáo dục – đào tạo, đô thị đại học, trung tâm đào tạo nguồn nhân lực; đầu mối nông nghiệp, công nghiệp chế biến, dịch vụ và logistics nông nghiệp.",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-04T10:03:31Z"
       }
     ],
     "experiences": [],
@@ -4443,8 +4474,18 @@
         "confidence": 0.92,
         "license": "CC BY-SA / Wikimedia project terms",
         "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
+        "record_ref": "knowledge:kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-04T10:02:36Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
       }
     ]
   },
-  "policy": "External evidence remains attributed; media remains reference-only until pixel verification, HTTPS provenance and reusable license are proven."
+  "policy": "External evidence remains explicitly attributed; ACTIVE means active reference, not human-certified fact."
 }
