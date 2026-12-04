@@ -925,7 +925,19 @@ def login():
         if banned:
             record_auth_attempt(email,ip,False); flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
         elif u and u["status"] == "ACTIVE" and u["password_hash"] and check_password_hash(u["password_hash"],pw):
-            record_auth_attempt(email,ip,True); establish_session(u); log(u["id"],"LOGIN"); return redirect(safe_next(nxt))
+            record_auth_attempt(email,ip,True)
+            establish_session(u)
+            if request.form.get("accept_policies") == "1":
+                accepted_at=now()
+                session["policies_accepted"] = True
+                session["policies_accepted_at"] = accepted_at
+                session["policies_version"] = "HDVIA BETA 2.4.2"
+                c=db()
+                c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
+                          (accepted_at, "HDVIA BETA 2.4.2", u["id"]))
+                c.close()
+            log(u["id"],"LOGIN")
+            return redirect(safe_next(nxt))
         elif u and u["status"] == "DELETED":
             record_auth_attempt(email,ip,False); flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, anh có thể đăng ký lại bằng email này.")
         else:
@@ -1073,22 +1085,16 @@ def knowledge_detail(post_id):
 @login_required
 @permission_required("ai.assistant.use")
 def ai_assistant():
-    answer=None
-    question=""
-    predicted_questions=[]
-    confidence=""
-    if request.method=="POST":
-        if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-        question=request.form.get("question","").strip()[:2000]
+    """Legacy entry point retained for bookmarks; all conversations use Hành Trình AI."""
+    if request.method == "POST":
+        if not require_csrf():
+            return "Yêu cầu không hợp lệ", 400
+        question = request.form.get("question", "").strip()[:2000]
         if not question:
-            answer="Hãy nhập câu hỏi hoặc tình huống bạn muốn HDVIA hỗ trợ."
-        else:
-            result=conversation_engine.answer(question)
-            answer=result.get("answer")
-            predicted_questions=result.get("predicted_questions",[])
-            confidence=result.get("confidence","")
-    return render_template("ai_assistant.html",answer=answer,question=question,
-                           predicted_questions=predicted_questions,confidence=confidence)
+            flash("Hãy nhập câu hỏi hoặc tình huống bạn muốn HDVIA hỗ trợ.")
+            return redirect(url_for("journey"))
+        return redirect(url_for("journey", q=question), code=303)
+    return redirect(url_for("journey"))
 
 
 def _normalize_journey_input(title, itinerary):

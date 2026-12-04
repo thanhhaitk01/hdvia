@@ -1,0 +1,48 @@
+/* HDVIA authentication visual consolidation — 2026-12-04 */
+.login-screen{padding:clamp(22px,3vw,38px) 18px 44px!important}
+.login-shell{width:min(100%,1020px)!important}
+.login-shell>h1{font-size:clamp(29px,3vw,38px)!important;margin:10px 0 7px!important}
+.login-intro{font-size:14px!important;margin-bottom:18px!important}
+.login-card{
+  width:min(100%,920px)!important;max-width:920px!important;min-height:0!important;
+  margin:0 auto!important;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)!important;
+  border:1px solid rgba(37,217,245,.62)!important;border-radius:20px!important;
+  background:rgba(3,25,44,.78)!important;box-shadow:0 18px 52px rgba(0,10,25,.34),0 0 24px rgba(0,205,255,.12)!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+.login-visual{padding:20px 18px 18px!important;background:rgba(4,45,69,.44)!important}
+.login-visual-map{width:150px!important;height:112px!important;font-size:58px!important}
+.login-visual-logo{font-size:40px!important}
+.login-visual h2{font-size:17px!important;margin:8px 0 14px!important}
+.login-visual-features{gap:7px!important}
+.login-visual-features b{font-size:10px!important}
+.login-form-panel{padding:22px 26px!important;background:rgba(2,23,39,.34)!important}
+.login-form label{font-size:12px!important}
+.login-input{min-height:43px!important}
+.login-input input{min-height:43px!important}
+.login-options{margin:8px 0 12px!important}
+.policy-consent{margin:0 0 14px!important;padding:0!important}
+.policy-consent-label{display:flex!important;align-items:flex-start!important;gap:9px!important;margin:0!important;color:#dff3fa!important;font-size:12px!important;line-height:1.5!important;cursor:pointer}
+.policy-consent-label input{width:16px!important;height:16px!important;min-width:16px!important;flex:0 0 16px!important;margin:2px 0 0!important;accent-color:#25d9f5!important}
+.policy-consent-label a{color:#68e9f8!important;text-decoration:underline!important;text-underline-offset:2px}
+.login-submit{height:47px!important;margin-top:0!important}
+.social-brand-icon{width:21px!important;height:21px!important;display:block!important;flex:0 0 21px!important}
+.social-google{background:#fff!important;color:#202124!important;border:1px solid #dadce0!important}
+.social-facebook{background:#1877f2!important;color:#fff!important;border:1px solid #1877f2!important}
+@media(max-width:850px){
+  .login-screen{padding:16px 12px 28px!important}
+  .login-shell{max-width:620px!important}
+  .login-card{grid-template-columns:1fr!important;max-width:560px!important;border-radius:18px!important}
+  .login-visual{padding:14px 16px!important;border-right:0!important;border-bottom:1px solid rgba(45,174,210,.32)!important}
+  .login-visual-map{height:62px!important;width:100px!important;font-size:42px!important}
+  .login-visual-logo{font-size:32px!important}
+  .login-visual h2{font-size:15px!important;margin:5px 0 8px!important}
+  .login-visual-features{max-width:360px!important}
+  .login-form-panel{padding:18px 18px 20px!important}
+}
+@media(max-width:420px){
+  .login-shell>h1{font-size:27px!important}
+  .login-intro{font-size:12px!important}
+  .login-form-panel{padding:16px 14px 18px!important}
+  .policy-consent-label{font-size:11px!important}
+}
