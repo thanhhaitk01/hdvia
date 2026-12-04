@@ -82,7 +82,11 @@ class EvidenceEngine:
             atomic=observation.get("atomic_claims") or []
             if atomic:
                 rows.extend(
-                    dict(claim, observation_claim_key=observation.get("claim_key"))
+                    {
+                        **observation,
+                        **claim,
+                        "observation_claim_key": observation.get("claim_key"),
+                    }
                     for claim in atomic
                     if isinstance(claim, dict)
                 )
