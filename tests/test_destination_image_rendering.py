@@ -113,3 +113,15 @@ def test_stylesheets_do_not_keep_unverified_external_photo_fallbacks():
         content = (ROOT / "static" / name).read_text(encoding="utf-8")
         assert "images.unsplash.com" not in content
         assert "thumb.wikimedia.org" not in content
+
+
+
+def test_destination_surfaces_render_visible_image_source_and_license_attribution():
+    destinations=(ROOT / "templates" / "destinations.html").read_text(encoding="utf-8")
+    detail=(ROOT / "templates" / "destination_detail.html").read_text(encoding="utf-8")
+    journey=(ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
+    assert "image-attribution" in destinations and "image_license" in destinations
+    assert "image-attribution" in detail and "image_source_url" in detail
+    assert "journey-image-source-link" in journey
+    assert "data-image-source-url" in journey
+    assert "sourceUrl=data.source_url || node.dataset.imageSourceUrl" in journey
