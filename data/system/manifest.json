@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-03T19:53:15Z",
+  "updated_at": "2026-12-04T05:55:44Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -9,8 +9,8 @@
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 158291,
-      "record_count": 106
+      "bytes": 160077,
+      "record_count": 108
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
@@ -39,7 +39,7 @@
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 153,
+      "bytes": 154,
       "record_count": 0
     },
     "data/destination_media.json": {
@@ -79,7 +79,7 @@
     },
     "data/system/workflow_state/self-update.json": {
       "exists": true,
-      "bytes": 48,
+      "bytes": 306,
       "record_count": 0
     },
     "data/system/workflow_state/weather-watch.json": {
@@ -144,7 +144,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 7444,
+      "bytes": 7440,
       "record_count": 2
     }
   }
