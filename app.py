@@ -1630,6 +1630,58 @@ def journey():
         return render_template_string(fallback), 200
 
 
+
+@app.post("/api/v1/conversation")
+@login_required
+@permission_required("journey.analyze")
+def conversation_api():
+    """Realtime chat adapter for the unified HDVIA journey assistant.
+
+    Keeps the existing specialist engines and permissions; the browser receives
+    JSON and updates the conversation without navigating or reloading the page.
+    """
+    if not require_csrf():
+        return jsonify({"ok": False, "error": "Phiên bảo mật đã hết hạn. Vui lòng tải lại trang."}), 400
+    body = request.get_json(silent=True) or {}
+    message = " ".join(str(body.get("message") or "").split())[:50000]
+    if not message:
+        return jsonify({"ok": False, "error": "Anh hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
+    try:
+        result, error = _ai_query_analyze(message)
+        if error and not result:
+            return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Anh vui lòng thử lại."}), 503
+        result = result or {}
+        user = current_user()
+        # Persist itinerary-like outputs using the existing journey history store.
+        if result.get("days") or result.get("places"):
+            try:
+                c = db()
+                c.execute(
+                    "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
+                    (user["id"], result.get("title") or "Hành Trình AI", message,
+                     json.dumps(result, ensure_ascii=False), now())
+                )
+                c.commit()
+                c.close()
+            except Exception:
+                # Chat response remains available if optional history persistence fails.
+                pass
+        try:
+            log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, message[:240])
+        except Exception:
+            pass
+        return jsonify({
+            "ok": True,
+            "message": message,
+            "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Anh có thể xem phần kết quả chi tiết bên dưới.",
+            "predicted_questions": result.get("predicted_questions") or [],
+            "result": result,
+            "error": error
+        })
+    except Exception:
+        app.logger.exception("Realtime conversation request failed")
+        return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của anh vẫn còn trong ô nhập để gửi lại."}), 500
+
 @app.post("/api/v1/journey/analyze")
 @login_required
 @permission_required("journey.analyze")

@@ -785,3 +785,17 @@
   .journey-page .journey-chat-suggestions{gap:7px}
   .journey-page .journey-suggestion-chip{padding:8px 11px;font-size:11px}
 }
+
+
+/* Realtime HDVIA conversation surface — additive; preserves the approved Journey layout. */
+.hdvia-chat-log{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+.hdvia-chat-message{max-width:min(92%,820px);padding:14px 16px;border:1px solid rgba(105,205,231,.22);border-radius:16px;background:rgba(4,35,54,.68);color:#edf8fc}
+.hdvia-chat-message.is-user{align-self:flex-end;background:rgba(5,91,125,.82)}
+.hdvia-chat-message.is-assistant{align-self:flex-start}
+.hdvia-chat-message strong{display:block;margin-bottom:6px;color:#78e5f4}
+.hdvia-chat-message p{margin:0;white-space:pre-wrap;line-height:1.65}
+.hdvia-chat-followups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.hdvia-chat-followups>span{width:100%;font-size:.82rem;color:#b9dce8}
+.hdvia-chat-result-note{margin-top:10px!important;color:#b9dce8;font-size:.86rem}
+.journey-chat-submit:disabled{opacity:.7;cursor:wait}
+@media(max-width:640px){.hdvia-chat-message{max-width:100%;padding:12px 13px}.hdvia-chat-log{gap:9px}}

@@ -85,7 +85,8 @@
     {% endif %}
     {% endif %}
 
-    <form method="post" class="ai-assistant-input">
+    <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
+    <form id="journey-chat-form" method="post" class="ai-assistant-input">
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query">Anh cần HDVIA hỗ trợ điều gì cho hành trình?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của anh. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
@@ -251,6 +252,65 @@
 {% endblock %}
 
 {% block scripts %}
+
+<script>
+(function(){
+  const form=document.getElementById('journey-chat-form');
+  const input=document.getElementById('query');
+  const log=document.getElementById('hdvia-chat-log');
+  if(!form||!input||!log)return;
+  const token=form.querySelector('input[name="csrf_token"]')?.value||'';
+  const submit=form.querySelector('button[type="submit"]');
+  let busy=false;
+  function bubble(role,text){
+    const item=document.createElement('article');
+    item.className='hdvia-chat-message '+(role==='user'?'is-user':'is-assistant');
+    const who=document.createElement('strong');who.textContent=role==='user'?'Anh':'HDVIA';
+    const body=document.createElement('p');body.textContent=text||'';
+    item.append(who,body);log.appendChild(item);item.scrollIntoView({block:'nearest',behavior:'smooth'});
+    return item;
+  }
+  function suggestions(items){
+    if(!Array.isArray(items)||!items.length)return;
+    const wrap=document.createElement('div');wrap.className='hdvia-chat-followups';
+    const label=document.createElement('span');label.textContent='Anh có thể hỏi tiếp';wrap.appendChild(label);
+    items.slice(0,4).forEach(value=>{
+      const b=document.createElement('button');b.type='button';b.className='ai-predicted-question';
+      b.textContent=String(value);b.addEventListener('click',()=>{input.value=String(value);input.focus();input.dispatchEvent(new Event('input'));});
+      wrap.appendChild(b);
+    });
+    log.appendChild(wrap);
+  }
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const message=input.value.trim();if(!message)return;
+    busy=true;if(submit){submit.disabled=true;submit.textContent='HDVIA đang xử lý…';}
+    bubble('user',message);input.value='';input.dispatchEvent(new Event('input'));
+    const pending=bubble('assistant','HDVIA đang phân tích yêu cầu của anh…');
+    try{
+      const response=await fetch('/api/v1/conversation',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-Token':token},
+        body:JSON.stringify({message})});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'Không thể nhận phản hồi từ HDVIA.');
+      pending.querySelector('p').textContent=data.answer||'HDVIA đã hoàn tất yêu cầu.';
+      suggestions(data.predicted_questions);
+      if(data.result&&data.result.days&&data.result.days.length){
+        const note=document.createElement('p');note.className='hdvia-chat-result-note';
+        note.textContent='HDVIA đã tạo dữ liệu hành trình chi tiết. Kết quả đã được lưu trong lịch sử hành trình.';
+        pending.appendChild(note);
+      }
+    }catch(error){
+      pending.querySelector('p').textContent=error.message+' Nội dung đã gửi; anh có thể nhập lại để thử lần nữa.';
+    }finally{
+      busy=false;if(submit){submit.disabled=false;submit.textContent='✦  Gửi cho Hành Trình AI';}
+      input.focus();
+    }
+  });
+})();
+</script>
+
 <script>
 (function(){
   const nodes=[...document.querySelectorAll('[data-place-image]')];
