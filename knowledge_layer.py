@@ -134,15 +134,19 @@ def catalog_entries(query=""):
     q=_norm(query)
     out=[]
     for d in DESTINATIONS:
-        names=[d.get("name", ""), d.get("slug", ""), *(d.get("highlights") or [])]
-        if q and any(_norm(n) and _norm(n) in q for n in names):
+        # Only an exact destination identity may load its destination catalog.
+        # A landmark highlight must never inherit the parent city's full profile.
+        names=[d.get("name", ""), d.get("slug", "")]
+        if q and any(_norm(n) == q for n in names if _norm(n)):
             out.append({"id":"catalog-"+d["slug"],"destination":d["name"],"category":"Destination Catalog",
                         "title":d["name"]+" – hồ sơ điểm đến",
                         "summary":d.get("overview", ""), "content":d.get("overview", ""),
                         "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog"})
     for p in PROVINCES_2025:
-        names=[p.get("name", ""), *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])]
-        if q and any(_norm(n) and _norm(n) in q for n in names):
+        # Tourism hubs are recognized as related places elsewhere; they are not
+        # interchangeable with the province's own catalog record.
+        names=[p.get("name", ""), *(p.get("aliases") or [])]
+        if q and any(_norm(n) == q for n in names if _norm(n)):
             out.append({"id":"province-"+p["slug"],"destination":p["name"],"category":"Vietnam Tourism Coverage",
                         "title":p["name"]+" – phạm vi du lịch",
                         "summary":f"{p.get('name','')} thuộc {p.get('region','')}. Các trung tâm/địa danh du lịch được registry nhận diện gồm: {', '.join(p.get('tourism_hubs') or [])}.",
