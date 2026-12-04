@@ -1,6 +1,6 @@
 {
   "name": "hdvia",
-  "version": "2.4.0",
+  "version": "2.4.2.3",
   "private": true,
   "description": "HDVIA AI Travel Intelligence Platform",
   "scripts": {
