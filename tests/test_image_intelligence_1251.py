@@ -14,7 +14,10 @@ def test_journey_template_has_lightweight_representative_image_hook():
     html = (BASE / "templates" / "journey.html").read_text(encoding="utf-8")
     assert 'data-place-image' in html
     assert '/api/v1/place-image?name=' in html
-    assert 'Ảnh: Wikimedia Commons' in html
+    # The current UI keeps unverified images hidden and lets the API
+    # supply source-specific attribution only after pixel verification.
+    assert 'alt="Ảnh {{d.get(\'name\')}}"' in html
+    assert 'loading="lazy" hidden' in html
 
 
 def test_kpd_reference_records_remain_compact_and_attributed():
