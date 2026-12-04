@@ -28,12 +28,13 @@ def test_journey_image_pipeline_has_single_truth_gate():
     assert '"image_verification":media.get("visual_verification")' in app
 
 
-def test_curated_image_gate_fails_closed_without_pixel_verification():
+def test_curated_image_gate_requires_persisted_pixel_and_rights_evidence():
     app=(ROOT / "app.py").read_text(encoding="utf-8")
-    assert 'fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1")' in app
-    assert 'verified.get("image_status") == "PIXEL_VERIFIED"' in app
-    assert '"reason":"pixel_verification_required"' in app
-    assert 'return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED"' in app
+    assert 'media.get("status") != "PIXEL_VERIFIED"' in app
+    assert 'media.get("image_status") != "PIXEL_VERIFIED"' in app
+    assert 'media.get("verified") is not True' in app
+    assert 'stored_visual.get("status") == "VERIFIED"' in app
+    assert '"INGESTION_PIXEL_EVIDENCE"' in app
 
 
 def test_journey_client_rejects_non_pixel_verified_images_and_no_slug_fallback():
