@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from media_warehouse import license_reuse_allowed
+
 ROOT = Path(__file__).resolve().parent
 REPORT = ROOT / "data" / "system" / "self_qa_report.json"
 
@@ -179,6 +181,11 @@ def audit_media_index(path: Path) -> dict[str, Any]:
             visual_score = float(visual.get("score", 0) or 0)
         except (TypeError, ValueError):
             visual_score = -1
+        rights_ok = (
+            license_reuse_allowed(row.get("license"))
+            and str(row.get("url") or "").lower().startswith("https://")
+            and str(row.get("source_url") or "").lower().startswith("https://")
+        )
         pixel_ok = (
             row.get("image_status") == "PIXEL_VERIFIED"
             and visual.get("status") == "VERIFIED"
@@ -187,11 +194,12 @@ def audit_media_index(path: Path) -> dict[str, Any]:
             and isinstance(observed, list)
             and any(str(x).strip() for x in observed)
             and not visual.get("contradictions")
+            and rights_ok
         )
         if not pixel_ok:
             result["failed_records"] += 1
             result["errors"].append({"index": index, "media_id": row.get("media_id"),
-                                     "error": "verified_without_pixel_evidence"})
+                                     "error": "verified_without_pixel_or_reuse_rights_evidence"})
     result["passed"] = result["failed_records"] == 0
     return result
 
@@ -221,6 +229,11 @@ def audit_auto_seed_media(path: Path) -> dict[str, Any]:
             visual_score = float(visual.get("score", 0) or 0)
         except (TypeError, ValueError):
             visual_score = -1
+        rights_ok = (
+            license_reuse_allowed(row.get("license"))
+            and str(row.get("url") or "").lower().startswith("https://")
+            and str(row.get("source") or "").lower().startswith("https://")
+        )
         pixel_ok = (
             row.get("image_status") == "PIXEL_VERIFIED"
             and visual.get("status") == "VERIFIED"
@@ -229,11 +242,12 @@ def audit_auto_seed_media(path: Path) -> dict[str, Any]:
             and isinstance(observed, list)
             and any(str(x).strip() for x in observed)
             and not visual.get("contradictions")
+            and rights_ok
         )
         if not pixel_ok:
             result["failed_records"] += 1
             result["errors"].append({"index": index, "media_id": row.get("media_id"),
-                                     "error": "active_media_without_pixel_evidence"})
+                                     "error": "active_media_without_pixel_or_reuse_rights_evidence"})
     result["passed"] = result["failed_records"] == 0
     return result
 
