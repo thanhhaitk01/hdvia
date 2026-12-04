@@ -1,11 +1,13 @@
 name: HDVIA Autonomous Learning PR QA
 
 "on":
-  push:
-    branches: ["qa/image-truth-fallback-loop"]
   pull_request:
     branches: ["main"]
     paths:
+      - "app.py"
+      - "api_adapters.py"
+      - "public_apis.py"
+      - "tests/test_route_api_regression.py"
       - "autonomous_learning_loop.py"
       - "intelligence_orchestrator.py"
       - "source_research_engine.py"
@@ -69,10 +71,10 @@ name: HDVIA Autonomous Learning PR QA
   workflow_dispatch:
 
 concurrency:
-  # A unique group per commit prevents a stream of branch pushes from
-  # repeatedly replacing the single pending run before the QA job starts.
-  group: hdvia-pr-qa-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest QA run for this pull request; obsolete PR runs are
+  # canceled when a newer revision is submitted.
+  group: hdvia-pr-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
