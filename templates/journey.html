@@ -41,7 +41,7 @@
         <h2>Phân tích từ HDVIA</h2>
       </div>
       <div class="ai-live-answer-text">
-        {% for answer_line in result.get('answer','').split('\\n') %}
+        {% for answer_line in result.get('answer','').split('\n') %}
           {% set clean_line = answer_line.strip() %}
           {% if clean_line %}
             {% if clean_line.startswith('•') or clean_line.startswith('-') %}
