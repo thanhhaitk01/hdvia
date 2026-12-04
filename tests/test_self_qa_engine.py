@@ -45,7 +45,7 @@ def test_media_index_rejects_legacy_verified_metadata_only_record(tmp_path, monk
     result = qa.audit_media_index(path)
     assert result["passed"] is False
     assert result["failed_records"] == 1
-    assert result["errors"][0]["error"] == "verified_without_pixel_evidence"
+    assert result["errors"][0]["error"] == "verified_without_pixel_or_reuse_rights_evidence"
 
 
 def test_media_index_accepts_only_pixel_verified_records(tmp_path, monkeypatch):
@@ -54,7 +54,8 @@ def test_media_index_accepts_only_pixel_verified_records(tmp_path, monkeypatch):
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"records": [{
         "media_id": "media:pixel", "verified": True, "status": "PIXEL_VERIFIED",
-        "image_status": "PIXEL_VERIFIED",
+        "image_status": "PIXEL_VERIFIED", "url": "https://images.example.test/a.jpg",
+        "source_url": "https://commons.wikimedia.org/wiki/File:A.jpg", "license": "CC BY 4.0",
         "visual_verification": {
             "status": "VERIFIED", "score": 95, "verdict": "MATCH",
             "observed_subjects": ["Japanese Bridge"], "contradictions": [],
@@ -83,7 +84,8 @@ def test_auto_seed_accepts_active_media_with_pixel_evidence(tmp_path, monkeypatc
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"legacy": {"media": [{
         "media_id": "media:pixel", "status": "ACTIVE", "verified": True,
-        "image_status": "PIXEL_VERIFIED",
+        "image_status": "PIXEL_VERIFIED", "url": "https://images.example.test/a.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:A.jpg", "license": "CC BY 4.0",
         "visual_verification": {
             "status": "VERIFIED", "score": 95, "verdict": "MATCH",
             "observed_subjects": ["Japanese Bridge"], "contradictions": [],
@@ -92,3 +94,22 @@ def test_auto_seed_accepts_active_media_with_pixel_evidence(tmp_path, monkeypatc
     result = qa.audit_auto_seed_media(path)
     assert result["passed"] is True
     assert result["failed_records"] == 0
+
+
+
+def test_media_index_rejects_pixel_match_without_reusable_license(tmp_path, monkeypatch):
+    monkeypatch.setattr(qa, "ROOT", tmp_path)
+    path = tmp_path / "data" / "warehouse" / "media_index.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"records": [{
+        "media_id": "media:nc", "verified": True, "status": "PIXEL_VERIFIED",
+        "image_status": "PIXEL_VERIFIED", "url": "https://images.example.test/a.jpg",
+        "source_url": "https://openverse.org/image/a", "license": "by-nc",
+        "visual_verification": {
+            "status": "VERIFIED", "score": 95, "verdict": "MATCH",
+            "observed_subjects": ["landmark"], "contradictions": [],
+        },
+    }]}), encoding="utf-8")
+    result = qa.audit_media_index(path)
+    assert result["passed"] is False
+    assert result["failed_records"] == 1
