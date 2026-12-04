@@ -68,7 +68,7 @@ def test_adaptive_research_runs_second_round_and_preserves_exclusions(tmp_path, 
 
     result = orch.execute_research_cycle(
         cycle,
-        max_tasks=1,
+        max_tasks=2,
         source_limit=2,
         research_rounds=2,
     )
@@ -124,7 +124,7 @@ def test_adaptive_fusion_does_not_conflict_unrelated_atomic_fields(tmp_path, mon
     result = orch.execute_research_cycle({"research": {"tasks": [{
         "task_id": "seed-fields", "entity": "Hue", "entity_id": "hue", "domain": "GEOGRAPHY",
         "question": "Hue ở đâu?"
-    }]}}, max_tasks=1, source_limit=2, research_rounds=2)
+    }]}}, max_tasks=2, source_limit=2, research_rounds=2)
 
     fused = result["collected"][1]["internet_pipeline"]["evidence"]
     assert fused["conflicts"] == 0
