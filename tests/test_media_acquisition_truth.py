@@ -43,7 +43,8 @@ class PixelVerifiedResolver:
         return {
             "ok": True, "name": name, "image_url": "https://example.test/image.jpg",
             "confidence": "HIGH", "score": 99, "source": "commons_search",
-            "image_status": "PIXEL_VERIFIED",
+            "image_status": "PIXEL_VERIFIED", "source_url": "https://commons.wikimedia.org/wiki/File:Test.jpg",
+            "provenance": {"license": "CC BY 4.0"},
             "visual_verification": {
                 "status": "VERIFIED", "score": 95, "verdict": "MATCH",
                 "observed_subjects": ["requested landmark"], "contradictions": [],
@@ -108,3 +109,60 @@ def test_legacy_media_warehouse_is_purged_until_pixel_verified():
     state = json.loads((ROOT / "data" / "acquisition" / "continuous_knowledge_media_state.json").read_text(encoding="utf-8"))
     assert index["records"] == []
     assert not any(key.startswith("media:") or key.startswith("lineage:media:") for key in state.get("fingerprints", {}))
+
+
+
+def test_media_acquisition_rejects_noncommercial_license_even_when_pixels_match(monkeypatch):
+    class NonCommercialResolver(PixelVerifiedResolver):
+        def resolve(self, name, **_kwargs):
+            result = super().resolve(name)
+            result["provenance"] = {"license": "by-nc"}
+            result["source_url"] = "https://openverse.org/image/test"
+            return result
+
+    monkeypatch.setattr(acquisition, "OpenAPIAdapter", FakeAdapter)
+    monkeypatch.setattr(acquisition, "EntityResolver", FakeEntityResolver)
+    monkeypatch.setattr(acquisition, "VerifiedImageResolver", NonCommercialResolver)
+    saved = []
+    monkeypatch.setattr(acquisition, "upsert_records", lambda rows: saved.extend(rows) or {"changed": len(rows)})
+    result = acquisition.run(["Test Place"])
+    assert result["verified"] == 0
+    assert result["rights_rejected"] == 1
+    assert saved == []
+
+
+def test_media_warehouse_requires_reusable_license_and_source_page():
+    from media_warehouse import build_media_record
+
+    visual = {
+        "status": "VERIFIED", "score": 95, "verdict": "MATCH",
+        "observed_subjects": ["landmark"], "contradictions": [],
+    }
+    base = {
+        "url": "https://images.example.test/photo.jpg",
+        "title": "Test landmark", "_source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Test.jpg",
+        "license": "CC BY 4.0", "image_status": "PIXEL_VERIFIED",
+        "visual_verification": visual,
+    }
+    good = build_media_record(
+        entity_id="Q1", entity_name="Test", candidate=base,
+        score=99, confidence="HIGH", evidence={},
+    )
+    assert good["verified"] is True
+    assert good["rights_verified"] is True
+
+    restricted = build_media_record(
+        entity_id="Q1", entity_name="Test",
+        candidate={**base, "license": "by-nc"},
+        score=99, confidence="HIGH", evidence={},
+    )
+    assert restricted["verified"] is False
+    assert restricted["status"] == "CANDIDATE"
+
+    no_source = build_media_record(
+        entity_id="Q1", entity_name="Test",
+        candidate={**base, "source_url": ""},
+        score=99, confidence="HIGH", evidence={},
+    )
+    assert no_source["verified"] is False
