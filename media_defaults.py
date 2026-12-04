@@ -103,6 +103,14 @@ def media_for_slug(slug: str) -> dict:
     return {
         "image_url": record.get("url"),
         "source_url": record.get("source_url"),
+        "source": record.get("source") or "",
+        "source_label": {
+            "wikidata_p18": "Wikimedia Commons",
+            "commons_search": "Wikimedia Commons",
+            "commons_geosearch": "Wikimedia Commons",
+            "openverse": "Openverse",
+            "official_source": "Nguồn chính thức",
+        }.get(str(record.get("source") or ""), "Nguồn đã xác minh"),
         "license": record.get("license"),
         "artist": record.get("artist") or "",
         "title": record.get("title") or "",
