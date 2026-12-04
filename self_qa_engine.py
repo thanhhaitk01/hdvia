@@ -59,7 +59,7 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
 
 def audit_research_memory(path: Path) -> dict[str, Any]:
     """Validate the actual research-memory schema, not the validated-knowledge schema."""
-    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(),
+    result = {"path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "exists": path.exists(),
               "records": 0, "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
         result["passed"] = True
@@ -117,7 +117,7 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
 
 def audit_completion_events(path: Path) -> dict[str, Any]:
     """Audit duplicate ledger events, not repeated states across valid transitions."""
-    result = {"path": str(path.relative_to(ROOT)), "id_field": "completion_event",
+    result = {"path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "id_field": "completion_event",
               "duplicates": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
