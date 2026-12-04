@@ -67,3 +67,12 @@ Update the checkpoint only from a fresh GitHub run or test artifact. A green CI 
 - Regression coverage: `tests/test_image_truth_runtime_gate.py` covers an approved CC BY 4.0 record and rejects CC BY-NC 4.0, HTTP image URLs, and HTTP source URLs.
 - Commits: `c599fc62d36f49a2562d850150f7609e0baa6446` (runtime gate); `3c329b97689f6e36c46fb6376110a1f728540070` (tests).
 - Status: implementation committed to QA branch; CI for this change must complete before treating the fix as verified. Production data and deployment were not changed.
+
+
+## Answer-time research image gate — 2026-12-04
+
+- Root cause confirmed: the curated-media display path now enforces HTTPS provenance and reusable licenses, but the separate Deep World Research path accepted `verify_known_image().ok` alone. That could allow a pixel-matched live discovery with a non-commercial/unknown license or missing/insecure source URL to enter the answer card.
+- QA fix: introduced `_live_research_image_is_publishable()` and applied it to answer-time discoveries. It requires HTTPS image and source URLs, an explicitly reusable license, HIGH candidate confidence, successful `PIXEL_VERIFIED` output, score >=85, MATCH, observed subjects, and no contradictions.
+- Regression coverage: `tests/test_image_truth_live_research.py` tests the positive case and rejects non-commercial licensing, insecure source URLs, source-only verification, and visual contradictions.
+- Commits: `f6027180e467aaaa4fb0d5d93b921c7bf7f235af` (live research gate); `e180292a25e7642376d8763514d37d3e6d5318ae` (regression tests).
+- Status: committed to QA only; CI verification pending. Production remains unchanged.
