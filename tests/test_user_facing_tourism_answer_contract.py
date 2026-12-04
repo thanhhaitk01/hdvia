@@ -153,3 +153,17 @@ def test_plan_b_without_journey_is_actionable_but_does_not_invent_a_specific_pla
     assert "phương án" in answer
     assert "trong nhà" in answer or "ít phụ thuộc thời tiết" in answer
     assert "đối chiếu nguồn" not in answer
+
+
+
+def test_editorial_source_brand_is_hidden_from_user_facing_text():
+    from conversation_engine import _clean_user_answer
+
+    visible = _clean_user_answer([
+        "Khám Phá Di Sản công bố hơn 3000 bài viết về điểm đến Việt Nam.",
+        "Chỉ mục điểm đến Khám Phá Di Sản.",
+    ])
+    rendered = " ".join(visible).casefold()
+
+    assert "khám phá di sản" not in rendered
+    assert "3.000 bài viết" in rendered
