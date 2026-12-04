@@ -20,9 +20,9 @@ def test_public_api_health_and_connectivity_routes_exist():
 
 def test_image_endpoint_reports_provider_failure_instead_of_silent_success():
     src = (ROOT / 'app.py').read_text(encoding='utf-8')
-    assert 'image_provider_unreachable' in src
-    assert 'image_provider_http_error' in src
-    assert 'source_url' in src
+    assert 'PIXEL_VERIFICATION_REQUIRED' in src
+    assert 'pixel_evidence_and_reusable_license_required' in src
+    assert 'media_is_publishable' in src
 
 
 def test_air_quality_and_marine_public_routes_use_adapter():
