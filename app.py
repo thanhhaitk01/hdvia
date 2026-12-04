@@ -1085,22 +1085,16 @@ def knowledge_detail(post_id):
 @login_required
 @permission_required("ai.assistant.use")
 def ai_assistant():
-    answer=None
-    question=""
-    predicted_questions=[]
-    confidence=""
-    if request.method=="POST":
-        if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-        question=request.form.get("question","").strip()[:2000]
+    """Legacy entry point retained for bookmarks; all conversations use Hành Trình AI."""
+    if request.method == "POST":
+        if not require_csrf():
+            return "Yêu cầu không hợp lệ", 400
+        question = request.form.get("question", "").strip()[:2000]
         if not question:
-            answer="Hãy nhập câu hỏi hoặc tình huống bạn muốn HDVIA hỗ trợ."
-        else:
-            result=conversation_engine.answer(question)
-            answer=result.get("answer")
-            predicted_questions=result.get("predicted_questions",[])
-            confidence=result.get("confidence","")
-    return render_template("ai_assistant.html",answer=answer,question=question,
-                           predicted_questions=predicted_questions,confidence=confidence)
+            flash("Hãy nhập câu hỏi hoặc tình huống bạn muốn HDVIA hỗ trợ.")
+            return redirect(url_for("journey"))
+        return redirect(url_for("journey", q=question), code=303)
+    return redirect(url_for("journey"))
 
 
 def _normalize_journey_input(title, itinerary):
