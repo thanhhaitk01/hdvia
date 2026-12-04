@@ -13,7 +13,7 @@
       "description": "",
       "license": "CC BY 4.0",
       "artist": "",
-      "score": 100.0,
+      "score": 100,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -43,7 +43,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -72,7 +72,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -101,7 +101,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -130,7 +130,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -159,7 +159,7 @@
       "description": "",
       "license": "by-sa",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -188,7 +188,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -217,7 +217,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -246,7 +246,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -275,7 +275,7 @@
       "description": "",
       "license": "CC BY 4.0",
       "artist": "",
-      "score": 100.0,
+      "score": 100,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -305,22 +305,21 @@
       "description": "",
       "license": "by-nc-sa",
       "artist": "",
-      "score": 89.0,
-      "confidence": "HIGH",
+      "score": 89,
+      "confidence": "NONE",
       "evidence": {
         "distance_km": null,
         "reasons": [
-          "strong_alias_title_match",
-          "title_token_match",
-          "metadata_token_match",
-          "source_trust_openverse",
-          "license_metadata_present"
+          "semantic_entity_mismatch",
+          "title_mentions_Da_Nang_but_not_representative_destination_media",
+          "quarantined_by_image_truth_review"
         ],
-        "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch"
+        "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
+        "review_status": "REJECTED"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-04T10:03:04Z",
-      "status": "VERIFIED"
+      "status": "REJECTED"
     },
     {
       "media_id": "media-6af6ce2cc5699d7021e6",
@@ -334,7 +333,7 @@
       "description": "",
       "license": "CC BY-SA 3.0",
       "artist": "",
-      "score": 100.0,
+      "score": 100,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -364,7 +363,7 @@
       "description": "",
       "license": "CC BY-SA 4.0",
       "artist": "",
-      "score": 100.0,
+      "score": 100,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -383,6 +382,6 @@
       "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-12-04T10:03:09Z",
+  "updated_at": "2026-12-04T11:27:07.443Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }
