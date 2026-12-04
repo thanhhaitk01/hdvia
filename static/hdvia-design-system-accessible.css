@@ -11,9 +11,9 @@
   --hdvia-ink-subtle:#B8CCD7;
   --hdvia-accent:#65DDF2;
   --hdvia-accent-strong:#22C8E8;
-  --hdvia-surface:rgba(4,35,54,.76);
-  --hdvia-surface-strong:rgba(3,29,46,.86);
-  --hdvia-surface-soft:rgba(7,49,70,.70);
+  --hdvia-surface:rgba(4,35,54,.54);
+  --hdvia-surface-strong:rgba(3,29,46,.66);
+  --hdvia-surface-soft:rgba(7,49,70,.48);
   --hdvia-surface-border:rgba(110,202,225,.34);
   --hdvia-divider:rgba(180,220,233,.18);
   --hdvia-shadow:0 12px 34px rgba(0,18,31,.18);
@@ -144,7 +144,7 @@ body.auth-body .auth>.card input,body.auth-body .auth>.card select,
 body.auth-body .login-form-panel .login-form label,
 body.auth-body .policy-consent label{color:#EAF8FC!important}
 @media(max-width:800px){
-  :root{--hdvia-surface:rgba(4,35,54,.82);--hdvia-surface-strong:rgba(3,29,46,.90)}
+  :root{--hdvia-surface:rgba(4,35,54,.60);--hdvia-surface-strong:rgba(3,29,46,.72);--hdvia-surface-soft:rgba(7,49,70,.54)}
   body{font-size:15px}
   .page h1{font-size:clamp(28px,7.5vw,36px)}
   .page h2{font-size:clamp(21px,6vw,26px)}
