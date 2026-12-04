@@ -74,3 +74,13 @@ def test_destination_surfaces_do_not_use_generic_or_legacy_photo_backgrounds():
     assert "background-image:none!important" in safe_rules
     assert "images.unsplash.com" not in safe_rules
     assert "thumb.wikimedia.org" not in safe_rules
+
+
+def test_legacy_destination_illustrations_are_removed_from_active_catalogue():
+    import json
+
+    data = json.loads((ROOT / "data" / "destination_media.json").read_text(encoding="utf-8"))
+    assert data["destinations"] == {}
+    assert "vô hiệu hóa" in data["purpose"].lower()
+    for name in ("da-nang.svg", "hoi-an.svg", "hue.svg"):
+        assert not (ROOT / "static" / "destinations" / name).exists()
