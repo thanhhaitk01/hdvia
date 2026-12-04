@@ -1,0 +1,29 @@
+/* HDVIA unified homepage chat surface — retain approved PC/mobile background assets */
+.hdvia-home-chatbox{
+  width:min(900px,100%);margin:26px auto 0;padding:20px 22px 16px;
+  text-align:left;border:1px solid rgba(36,221,246,.78);border-radius:24px;
+  background:rgba(2,24,42,.82);box-shadow:0 18px 55px rgba(0,0,0,.38),0 0 34px rgba(19,213,245,.18);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
+}
+.hdvia-home-chatbox-heading{display:flex;align-items:center;gap:12px;color:#fff}
+.hdvia-chatbox-orb{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(44,225,248,.6);border-radius:14px;background:linear-gradient(145deg,rgba(7,176,221,.32),rgba(6,61,92,.55));color:#66edff;font-size:24px}
+.hdvia-home-chatbox-heading strong{display:block;font-size:17px;line-height:1.35}
+.hdvia-home-chatbox-heading small{display:block;margin-top:4px;color:#b8d5e3;font-size:12px;line-height:1.45}
+.hdvia-home-chatbox .hdvia-home-search-final{width:100%;margin:16px 0 13px!important}
+.hdvia-home-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hdvia-home-suggestions-label{width:100%;margin-bottom:1px;color:#8fc4d7;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.hdvia-home-suggestions button{min-height:34px;padding:8px 12px;border:1px solid rgba(44,207,237,.34);border-radius:999px;background:rgba(8,53,77,.72);color:#e8faff;font-size:12px;font-weight:700;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.hdvia-home-suggestions button:hover,.hdvia-home-suggestions button:focus-visible{border-color:#52eaff;background:rgba(7,113,145,.58);outline:none}
+.hdvia-home-chatbox-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px;padding-top:12px;border-top:1px solid rgba(80,182,210,.2);color:#9cbac9;font-size:11px;line-height:1.4}
+.hdvia-home-chatbox-footer a{color:#6fe8f7;font-weight:800;text-decoration:none;white-space:nowrap}
+.hdvia-home-chatbox-footer a:hover{text-decoration:underline}
+@media(max-width:600px){
+ .hdvia-home-chatbox{margin-top:19px;padding:15px 13px 13px;border-radius:19px}
+ .hdvia-home-chatbox-heading{align-items:flex-start}
+ .hdvia-home-chatbox-heading strong{font-size:14px}
+ .hdvia-home-chatbox-heading small{font-size:11px}
+ .hdvia-chatbox-orb{flex-basis:36px;width:36px;height:36px;font-size:20px}
+ .hdvia-home-suggestions{gap:7px}
+ .hdvia-home-suggestions button{flex:1 1 calc(50% - 7px);min-height:38px;padding:8px 9px;font-size:11px}
+ .hdvia-home-chatbox-footer{align-items:flex-start;font-size:10px}
+}
