@@ -102,11 +102,13 @@ class IntelligenceOrchestrator:
   Round 1 researches the planned tasks; later rounds execute only the follow-ups
   generated from the prior round, preserving source exclusions end-to-end.
   """
-  queue=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]
+  task_cap=max(1,int(max_tasks))
+  remaining=task_cap
+  queue=list((cycle.get("research") or {}).get("tasks") or [])[:task_cap]
   collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; rounds_executed=0; observations_by_task={}; tasks_by_id={}; claim_status_by_root={}
   for round_no in range(max(1,int(research_rounds))):
-   if not queue: break
-   current=queue[:max(1,int(max_tasks))]; queue=[]
+   if not queue or remaining <= 0: break
+   current=queue[:remaining]; queue=[]
    rounds_executed += 1
    round_followups=[]
    for task in current:
@@ -196,6 +198,7 @@ class IntelligenceOrchestrator:
     self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":evidence.get("status")})
     self.completion_ledger.mark(task,evaluation,evidence)
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"research_round":round_no+1,"internet_pipeline":result,"evaluation":evaluation})
+    remaining -= 1
    followup_tasks.extend(round_followups)
    if round_followups:
     # Preserve the final bounded round's follow-ups for the next scheduled cycle.
@@ -204,6 +207,11 @@ class IntelligenceOrchestrator:
     followup_cap=max(1,int(max_followups_per_round))
     queue=self.research.plan(round_followups,max_tasks=max(1,min(followup_cap,len(round_followups))))
     for t in queue:self.memory.remember_task(t)
+    # Keep adaptive follow-ups for the next scheduled cycle when this cycle's
+    # total execution budget is exhausted; max_tasks is a hard total cap,
+    # not a per-round allowance.
+    if remaining <= 0:
+     break
   next_tasks=queue
   verified=sum(1 for status in claim_status_by_root.values() if status=="VERIFIED")
   candidates=sum(1 for status in claim_status_by_root.values() if status!="VERIFIED")
