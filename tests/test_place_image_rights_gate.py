@@ -91,3 +91,11 @@ def test_place_image_rejects_non_https_image_url(monkeypatch):
     response = call_endpoint(monkeypatch, result_for(image_url="http://images.example.test/photo.jpg"))
     assert response.status_code == 404
     assert response.get_json()["rights_verified"] is False
+
+
+def test_place_image_rejects_missing_license_even_when_pixels_match(monkeypatch):
+    response = call_endpoint(monkeypatch, result_for(license_name=""))
+    assert response.status_code == 404
+    payload = response.get_json()
+    assert payload["rights_verified"] is False
+    assert payload["reason"] == "reuse_rights_not_verified"
