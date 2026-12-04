@@ -22,7 +22,10 @@ jobs:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-OpenDataAgent/1.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
-      - name: Collect verified media metadata
+      - name: Collect and pixel-verify reusable media
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HDVIA_OPEN_API_TIMEOUT: '8'
         run: python media_acquisition.py
       - name: Refresh smart destination knowledge references
         env:
