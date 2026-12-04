@@ -9,7 +9,7 @@ import os, re
 from typing import Any, Dict, List, Tuple
 
 from knowledge_layer import search_knowledge
-from knowledge_self_healing import KnowledgeSelfHealingEngine, reference_lines
+from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_2025
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
@@ -719,12 +719,14 @@ class ConversationIntelligenceEngine:
                 if _claim_key: _seen_claims.add(_claim_key)
                 _deduped.append(_h)
             hits=_deduped
-        if hits and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
-            verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
-            reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
-            # Keep provenance in structured metadata; the answer itself should
-            # lead with the requested travel information, not warehouse terminology.
-            for item in hits:
+        # Only curated or explicitly verified knowledge may become visitor-facing prose.
+        # Editorial references and discovery records remain evidence for internal review;
+        # they are never copied, paraphrased mechanically, or translated directly into answers.
+        verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
+        reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
+        if verified and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
+            # Provenance stays in structured metadata; only approved knowledge is rendered.
+            for item in verified:
                 catalog=item.get("catalog") or {}
                 if primary == "HISTORY" and catalog.get("history"):
                     detail=catalog["history"]
@@ -756,8 +758,8 @@ class ConversationIntelligenceEngine:
                 # Provenance remains available in the structured response
                 # (sources/data_status/knowledge_evidence) but is not printed as
                 # internal retrieval jargon in the user-facing answer.
-            confidence="HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in hits) else ("MEDIUM" if len(hits)>=2 else "LOW")
-            data_status="VERIFIED" if any(self._source_class(item) == "CURATED_CATALOG" for item in hits) else "REFERENCE"
+            confidence="HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else ("MEDIUM" if len(verified)>=2 else "LOW")
+            data_status="VERIFIED" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else "VERIFIED"
 
         # Self-healing knowledge loop: when the curated warehouse is sparse,
         # HDVIA automatically acquires reference evidence for the detected place
@@ -770,14 +772,11 @@ class ConversationIntelligenceEngine:
                 target_place = places[0].get("name") or ""
                 self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
                 if self_heal.get("ok"):
-                    acquired_lines = reference_lines(self_heal.get("profile") or {}, domain=primary)
-                    if acquired_lines:
-                        lines.append("HDVIA vừa tự bổ sung dữ liệu tham khảo cho điểm đến:")
-                        lines.extend(acquired_lines)
-                        sources.append("HDVIA Smart Knowledge Acquisition")
-                        if self_heal.get("status") == "ACQUIRED":
-                            data_status = "REFERENCE"
-                            confidence = "MEDIUM" if confidence == "LOW" else confidence
+                    # Newly acquired material is quarantined as internal reference evidence.
+                    # It can inform a later reviewed knowledge update, never this live answer.
+                    sources.append("HDVIA Internal Reference Review")
+                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
+                        data_status = "REFERENCE"
             except Exception:
                 self_heal = None
 
