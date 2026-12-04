@@ -536,7 +536,7 @@ class ConversationIntelligenceEngine:
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
-                lines.append("HDVIA không tự bịa địa điểm thay thế khi chưa có dữ liệu xác minh. Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
+                lines.append("Không tự bịa địa điểm thay thế khi chưa có dữ liệu xác minh. Phương án an toàn trước mắt: ưu tiên điểm tham quan trong nhà hoặc hoạt động ít phụ thuộc thời tiết, đồng thời rút ngắn quãng di chuyển nếu mưa kéo dài.")
                 lines.append("Khi có lịch trình + dự báo, HDVIA sẽ ưu tiên phương án theo thời gian di chuyển, mức rủi ro và khả năng phục vụ đoàn.")
                 confidence="MEDIUM"; data_status="UNKNOWN"; sources.append("HDVIA Plan B Safety Guard")
         elif primary == "TOURIST_PROFILE" and not journey:
