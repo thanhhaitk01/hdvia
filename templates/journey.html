@@ -208,7 +208,7 @@
               {% for place_name in day.get('places',[]) %}
                 {% set risk = risk_map.get(place_name,{}) %}
                 {% if risk %}
-                <div class="journey-risk-list"{% if loop.first %} id="canh-bao"{% endif %}>
+                <div class="journey-risk-list"{% if day.get("day") == 1 and loop.first %} id="canh-bao"{% endif %}>
                   <h3>Cảnh báo</h3>
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
