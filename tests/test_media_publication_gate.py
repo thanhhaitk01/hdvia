@@ -55,3 +55,13 @@ def test_live_place_image_endpoint_uses_shared_publication_gate():
     assert "if not media_is_publishable(publish_candidate):" in app
     assert "if live_image.get(\"ok\") and media_is_publishable(live_media_candidate):" in app
     assert 'verified["status"] = "PIXEL_VERIFICATION_REQUIRED"' in app
+
+def test_legacy_metadata_only_media_is_quarantined_in_committed_warehouse():
+    media_index = __import__("json").loads(
+        (ROOT / "data" / "warehouse" / "media_index.json").read_text(encoding="utf-8")
+    )
+    legacy = __import__("json").loads(
+        (ROOT / "data" / "warehouse" / "auto_seed.json").read_text(encoding="utf-8")
+    )["legacy"]["media"]
+    assert all(row.get("status") == "CANDIDATE" and row.get("verified") is False for row in media_index["records"])
+    assert all(row.get("status") == "REFERENCE" for row in legacy)
