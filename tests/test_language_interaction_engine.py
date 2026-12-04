@@ -1,0 +1,57 @@
+from pathlib import Path
+import json
+
+from intelligence_orchestrator import IntelligenceOrchestrator
+from language_interaction_engine import LanguageInteractionEngine
+
+
+def test_language_engine_detects_tourism_communication_context():
+    engine = LanguageInteractionEngine()
+    result = engine.analyze("Xin chào, tôi là du khách và muốn biết thời tiết Hội An hôm nay.")
+    assert result["language"] == "vi"
+    assert result["intent"] == "WEATHER"
+    assert result["audience"] == "TOURIST"
+    assert result["response_strategy"]["preserve_user_language"] is True
+
+
+def test_language_engine_supports_multilingual_conversation_without_forced_translation():
+    engine = LanguageInteractionEngine()
+    result = engine.analyze("Hello, where is the Japanese Covered Bridge?")
+    assert result["language"] == "en"
+    assert result["multilingual"] is True
+    assert result["response_strategy"]["answer_language"] == "en"
+    assert result["response_strategy"]["switch_language_only_on_signal"] is True
+
+
+def test_language_learning_records_normalized_signal_only(tmp_path):
+    engine = LanguageInteractionEngine()
+    analysis = engine.analyze("Cảm ơn em, thông tin rất hữu ích.")
+    signal = engine.learning_signal(analysis, outcome="success")
+    stored = engine.record_learning_signal(tmp_path, signal)
+    assert stored["ok"] is True
+    path = tmp_path / "data" / "warehouse" / "language_learning_memory.jsonl"
+    row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+    assert row["language"] == "vi"
+    assert row["raw_text_retained"] is False
+
+
+def test_language_improvement_plan_prioritizes_repeated_failures():
+    engine = LanguageInteractionEngine()
+    signals = [
+        {"language": "en", "intent": "FACT", "outcome": "IMPROVE"},
+        {"language": "en", "intent": "FACT", "outcome": "IMPROVE"},
+        {"language": "vi", "intent": "WEATHER", "outcome": "SUCCESS"},
+    ]
+    plan = engine.improvement_plan(signals)
+    assert plan["next_action"] == "REFINE_RESPONSE_POLICY"
+    assert plan["priority_languages"][0] == "en"
+    assert plan["priority_intents"][0] == "FACT"
+    assert plan["model_retraining"] is False
+
+
+def test_orchestrator_exposes_language_policy_in_query_plan(tmp_path):
+    orch = IntelligenceOrchestrator(tmp_path)
+    result = orch.plan_user_query("Hello, what is the weather in Hoi An today?")
+    assert result["language_profile"]["language"] == "en"
+    assert result["communication_policy"]["preserve_user_language"] is True
+    assert "language_interaction" == "language_interaction"

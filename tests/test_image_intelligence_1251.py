@@ -6,7 +6,7 @@ BASE = Path(__file__).resolve().parents[1]
 
 def test_representative_image_metadata_is_exposed_in_journey_context_source():
     app = (BASE / "app.py").read_text(encoding="utf-8")
-    assert '"image_query":d["name"] + " Vietnam"' in app
+    assert '"image_query":d["name"]+" Vietnam"' in app
     assert 'load_reference_warehouse()' in app
 
 

@@ -33,6 +33,17 @@ def clean_license(value: Any) -> str:
 def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str, Any],
                        score: float, confidence: str, evidence: Dict[str, Any]) -> Dict[str, Any]:
     url = str(candidate.get("url") or "").strip()
+    visual = candidate.get("visual_verification") or {}
+    image_status = str(candidate.get("image_status") or "SOURCE_VERIFIED")
+    pixel_verified = (
+        image_status == "PIXEL_VERIFIED"
+        and visual.get("status") == "VERIFIED"
+        and float(visual.get("score", 0) or 0) >= 85
+        and str(visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(visual.get("observed_subjects"), list)
+        and any(str(x).strip() for x in visual.get("observed_subjects", []))
+        and not visual.get("contradictions")
+    )
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,
@@ -48,9 +59,11 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "score": round(float(score), 1),
         "confidence": confidence,
         "evidence": evidence,
-        "verified": confidence == "HIGH",
+        "image_status": image_status,
+        "visual_verification": visual,
+        "verified": bool(pixel_verified and confidence == "HIGH"),
         "retrieved_at": now(),
-        "status": "VERIFIED" if confidence == "HIGH" else "CANDIDATE",
+        "status": "PIXEL_VERIFIED" if pixel_verified and confidence == "HIGH" else "CANDIDATE",
     }
 
 

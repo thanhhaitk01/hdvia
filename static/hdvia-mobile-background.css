@@ -1,10 +1,2 @@
-/* HDVIA — approved mobile homepage background. Exact product-owner supplied artwork. */
-@media (max-width: 560px){
-  .home-body .hdvia-home-final{
-    background-image: url("/static/backgrounds/hdvia-mobile-background.jpg") !important;
-    background-position:center top !important;
-    background-size:cover !important;
-    background-repeat:no-repeat !important;
-    background-attachment:scroll !important;
-  }
-}
+/* IMAGE TRUTH: mobile home uses a neutral gradient; no unverified photo fallback. */
+@media(max-width:560px){.home-body .hdvia-home-final{background:linear-gradient(145deg,#06345b,#087fa8)!important}}

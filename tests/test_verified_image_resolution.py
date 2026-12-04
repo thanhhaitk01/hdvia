@@ -47,6 +47,7 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertEqual(r["source"], "wikidata_p18")
         self.assertEqual(r["entity_id"], "Q1091054")
         self.assertGreaterEqual(r["score"], 88)
+        self.assertEqual(r["image_status"], "SOURCE_VERIFIED")
 
     def test_wrong_only_candidate_is_rejected(self):
         class WrongOnly(FakeAdapter):
@@ -123,6 +124,63 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
         self.assertEqual(r["visual_verification"]["score"], 91.0)
+        self.assertEqual(r["image_status"], "PIXEL_VERIFIED")
+
+    def test_pixel_match_without_observed_subject_is_rejected(self):
+        class VisionNoSubject(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Japanese_Bridge_Hoi_An.jpg",
+                         "https://commons.example/right.jpg",
+                         "Japanese Bridge, Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                return {"ok": True, "result": {"analysis": {
+                    "match_score": 98, "verdict": "MATCH", "observed_subjects": [],
+                    "location_cues": ["Hoi An"], "contradictions": [],
+                    "explanation": "No observed subject was returned."
+                }}}
+        r = VerifiedImageResolver(VisionNoSubject()).resolve("Chùa Cầu Hội An")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["reason"], "pixel_evidence_rejected")
+
+    def test_pixel_verification_can_fall_back_to_next_candidate(self):
+        class FirstVisualMismatch(FakeAdapter):
+            live_image_vision = True
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                wrong = page("File:Golden Bridge Ba Na Hills.jpg",
+                             "https://commons.example/wrong.jpg",
+                             "Japanese Bridge Hoi An, Vietnam")
+                right = page("File:Japanese Bridge Hoi An.jpg",
+                             "https://commons.example/right.jpg",
+                             "Japanese Bridge Hoi An, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": wrong, "2": right}}}}
+            def verify_image(self, image_url, entity_name, context=""):
+                if image_url.endswith("wrong.jpg"):
+                    analysis = {
+                        "match_score": 10, "verdict": "MISMATCH",
+                        "observed_subjects": ["Golden Bridge"],
+                        "location_cues": ["Ba Na Hills"],
+                        "contradictions": ["wrong landmark"],
+                        "explanation": "Visual content contradicts the target."
+                    }
+                else:
+                    analysis = {
+                        "match_score": 92, "verdict": "MATCH",
+                        "observed_subjects": ["Japanese Bridge in Hoi An"],
+                        "location_cues": ["Hoi An"],
+                        "contradictions": [],
+                        "explanation": "Visual content matches the target."
+                    }
+                return {"ok": True, "result": {"analysis": analysis}}
+        r = VerifiedImageResolver(FirstVisualMismatch()).resolve("Chùa Cầu Hội An")
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["title"], "File:Japanese Bridge Hoi An.jpg")
+        self.assertEqual(r["visual_verification"]["verdict"], "MATCH")
 
     def test_pixel_verification_unavailable_fails_closed_when_enabled(self):
         class VisionUnavailable(FakeAdapter):

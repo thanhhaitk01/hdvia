@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
+{% block title %}Hành Trình Thông Minh – HDVIA
 <script>
 (function(){
   const q = (document.getElementById('query')?.value || '').toLowerCase();
@@ -25,8 +25,8 @@
     <div class="ai-assistant-header">
       <div>
         <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
-        <h1>Hướng Dẫn Viên AI</h1>
-        <p>Một mô-đun duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
+        <h1>Trợ lý Hành Trình AI</h1>
+        <p>Một giao diện duy nhất cho lịch trình, điểm đến, thuyết minh, thời tiết, lộ trình, cảnh báo và phương án dự phòng.</p>
       </div>
     </div>
 
@@ -61,12 +61,13 @@
 
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
-      <div class="ai-followup-title">Anh có thể hỏi tiếp:</div>
+      <div class="ai-followup-title">Câu hỏi gợi ý:</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
         <form method="post" class="ai-predicted-form">
           <input type="hidden" name="csrf_token" value="{{csrf_token}}">
           <input type="hidden" name="query" value="{{suggestion}}">
+          <input type="hidden" name="conversation_anchor_id" value="{{result.get('conversation_anchor_id','')}}">
           <button type="submit" class="ai-predicted-question">{{suggestion}}</button>
         </form>
         {% endfor %}
@@ -77,6 +78,7 @@
 
     <form method="post" class="ai-assistant-input">
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+      <input type="hidden" name="conversation_anchor_id" value="{{result.get('conversation_anchor_id','') if result else ''}}">
       <label for="query">Anh muốn HDVIA xử lý hành trình nào?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Ví dụ: Đà Nẵng – Hội An – Huế 3 ngày, kiểm tra thời tiết, lộ trình và phương án dự phòng...">{{query or request.form.get('query','')}}</textarea>
       <div class="journey-chatbox-tools">
@@ -87,7 +89,7 @@
           <button type="button" onclick="setJourneyQuery('Nếu Huế mưa thì điều chỉnh tour thế nào?')">🛡 Phương án dự phòng</button>
         </div>
       </div>
-      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hướng Dẫn Viên AI</button>
+      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Trợ lý Hành Trình AI</button>
     </form>
 
     {% if result and result.get('days') %}
@@ -103,6 +105,7 @@
           </div>
           <div class="journey-summary-metrics">
             <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
+            <div><span>Độ tin cậy</span><b>{{result.get('confidence','—')}}</b></div>
             <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Đang xác định' }}</b></div>
           </div>
         </div>
@@ -134,7 +137,7 @@
                 <div class="journey-place-intel">
                   <div class="journey-place-visual journey-place-image-wrap"
                        data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
-                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-status="{{ns.place_info.get('image_status','')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
                     <span>{{place_name}}</span>
@@ -170,19 +173,15 @@
                 </div>
               {% endfor %}
 
-              {% set day_weather = namespace(items=[]) %}
-              {% for place, forecast in weather_map.items() %}
-                {% if place in day.get('places',[]) %}{% set day_weather.items = day_weather.items + [(place, forecast)] %}{% endif %}
-              {% endfor %}
-              {% if day_weather.items %}
+              {% set weather_day_map = result.get('weather_by_day',{}) %}
+              {% set day_weather = weather_day_map.get(day.get('day')|string,{}) %}
+              {% if day_weather %}
               <div class="journey-integrated-section">
-                <div class="eyebrow cyan">☁ Thời tiết</div>
+                <div class="eyebrow cyan">☁ Thời tiết{% if day.get('date') %} · {{day.get('date')}}{% endif %}</div>
                 <div class="weather-destination-list">
-                  {% for wf in day_weather.items %}
-                    {% set place = wf[0] %}{% set forecast = wf[1] %}
+                  {% for place, forecast in day_weather.items() %}
                     {% if forecast %}
-                    {% set day_index = (day.get('day',1)|int) - 1 %}
-                    {% set w = forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0] %}
+                    {% set w = forecast[0] %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
                     </div>
@@ -199,7 +198,7 @@
                 <div class="journey-risk-list">
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
-                      <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
+                      <strong>⚠ Cảnh báo · {{place_name}}{% if risk.get('level') %} · {{risk.get('level')}}{% endif %}</strong>
                       <p>{{risk.get('reason','')}}</p>
                       {% if risk.get('action') %}<small><b>Khuyến nghị:</b> {{risk.get('action')}}</small>{% endif %}
                     </div>
@@ -212,7 +211,7 @@
                 {% if plan.get('day') == day.get('day') %}
                 <div class="journey-backup-list">
                   <article class="journey-backup-card">
-                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p>{{plan.get('plan_c')}}</p>{% endif %}</div>
+                    <div><strong>🛡 Phương án dự phòng</strong><p>{{plan.get('action','Chuẩn bị phương án thay thế phù hợp điều kiện thực tế.')}}</p>{% if plan.get('plan_c') %}<p><b>Phương án bổ sung:</b> {{plan.get('plan_c')}}</p>{% endif %}</div>
                   </article>
                 </div>
                 {% endif %}
@@ -221,7 +220,7 @@
               {% for brief in result.get('briefing',[]) %}
                 {% if brief.get('day') == day.get('day') %}
                 <div class="journey-briefing-section">
-                  <div class="eyebrow cyan">🎙 Thuyết minh</div>
+                  <div class="eyebrow cyan">🎙 Trợ lý thuyết minh</div>
                   {% if brief.get('talking_points') %}
                     <ul>{% for point in brief.get('talking_points',[]) %}<li>{{point}}</li>{% endfor %}</ul>
                   {% endif %}
@@ -233,6 +232,20 @@
           </article>
         {% endfor %}
         </div>
+        {% if result.get('weather_impact') %}
+        <section class="journey-integrated-section">
+          <div class="eyebrow cyan">☁ Ảnh hưởng thời tiết đến hành trình</div>
+          <div class="weather-destination-list">
+            {% for impact in result.get('weather_impact',[]) %}
+            <article class="weather-destination-card">
+              <strong>Ngày {{impact.get('day','—')}} · {{impact.get('level','—')}}</strong>
+              <p>Mưa tối đa {{impact.get('max_rain_probability','—')}}% · Gió tối đa {{impact.get('max_wind_kmh','—')}} km/h</p>
+              {% if impact.get('action') %}<small>{{impact.get('action')}}</small>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
       </div>
     </section>
     {% endif %}
@@ -248,6 +261,8 @@
     const q=node.dataset.placeImage;
     const applyImage=(data)=>{
       if(!data || !data.image_url) return false;
+      const imageStatus = data.image_status || node.dataset.imageStatus || '';
+      if(imageStatus !== 'PIXEL_VERIFIED') return false;
       const img=node.querySelector('img'); if(!img) return false;
       img.src=data.image_url;
       img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
@@ -268,21 +283,11 @@
         if(r.ok) applyImage(await r.json());
       }catch(_e){}
     };
-    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
+    if(!applyImage({image_url:node.dataset.imageUrl,image_status:node.dataset.imageStatus,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
       fetchLive();
-      const slug=(q||'').toLowerCase()
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
-        .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-      const localFallback=slug ? '/static/destinations/'+slug+'.svg' : '';
-      if(localFallback){
-        const img=node.querySelector('img');
-        if(img){
-          img.addEventListener('error',()=>{img.hidden=true; const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=false;},{once:true});
-          img.src=localFallback;
-          img.hidden=false;
-          const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
-        }
-      }
+      // No image is rendered from a slug-derived/local fallback.
+      // A guessed local asset can be visually wrong even when the place name is correct.
+      // Keep the truth gate fail-closed: unresolved imagery stays as the neutral placeholder.
     }
   });
 })();

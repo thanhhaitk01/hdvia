@@ -27,7 +27,7 @@ def test_unknown_does_not_invent_facts():
     e=ConversationIntelligenceEngine()
     r=e.answer("Một địa điểm không có trong kho dữ liệu HDVIA")
     assert r["confidence"] == "LOW"
-    assert "chưa có nguồn dữ liệu đủ tin cậy" in r["answer"]
+    assert "chưa có đủ dữ liệu đáng tin cậy" in r["answer"]
 def test_high_frequency_landmark_aliases_resolve():
     e = ConversationIntelligenceEngine()
     assert [x["name"] for x in e.resolve_places("Bà Nà lịch sử")] == ["Bà Nà Hills"]
@@ -77,7 +77,7 @@ def test_plan_b_without_live_context_does_not_invent_alternative():
     r=e.answer("Nếu trời mưa ở Huế thì Plan B là gì?")
     assert r["intent"] == "PLAN_B"
     assert r["data_status"] == "UNKNOWN"
-    assert "Không tự bịa" in r["answer"]
+    assert "không tự bịa" in r["answer"].lower()
 
 
 def test_tourist_profile_does_not_stereotype_without_verified_profile():
@@ -85,4 +85,91 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     r=e.answer("Khách Ấn Độ đến Hội An nên lưu ý gì?")
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
-    assert "không suy diễn" in r["answer"]
+    assert "không nên suy đoán" in r["answer"].lower()
+
+def test_predicted_followups_remain_anchored_to_current_place():
+    e=ConversationIntelligenceEngine()
+    q=e.predict_questions(
+        "Lăng Khải Định",
+        intents=["HISTORY"],
+        places=[{"name":"Lăng Khải Định"}],
+    )
+    assert q
+    assert all("lăng khải định" in x.lower() for x in q)
+    assert any("câu chuyện" in x.lower() for x in q)
+
+
+def test_predicted_followup_is_self_contained_for_weather_context():
+    e=ConversationIntelligenceEngine()
+    q=e.predict_questions(
+        "Thời tiết Đà Nẵng",
+        intents=["WEATHER"],
+        places=[{"name":"Đà Nẵng"}],
+    )
+    assert q
+    assert any("đà nẵng" in x.lower() for x in q)
+    assert all(x.strip() for x in q)
+
+
+def test_current_events_intent_is_not_confused_with_general_festival_history():
+    e = ConversationIntelligenceEngine()
+    query = "Sự kiện nào đang diễn ra ở Huế hôm nay?"
+    intents = e.detect_intents(query)
+    assert "CURRENT_EVENTS" in intents
+    assert e._primary_intent(query, intents) == "CURRENT_EVENTS"
+
+
+def test_current_events_without_verified_live_data_are_not_invented():
+    e = ConversationIntelligenceEngine()
+    result = e.answer("Sự kiện nào đang diễn ra ở Huế hôm nay?")
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert result["data_status"] == "UNKNOWN"
+    assert result["confidence"] == "LOW"
+    assert "chưa có thông tin sự kiện mới nhất được xác minh" in result["answer"].lower()
+    assert "không nên chốt giờ diễn ra" in result["answer"].lower()
+
+
+def test_current_events_followups_stay_on_the_event_topic():
+    e = ConversationIntelligenceEngine()
+    questions = e.predict_questions(
+        "Sự kiện nào đang diễn ra ở Huế hôm nay?",
+        intents=["CURRENT_EVENTS"],
+        places=[{"name": "Huế"}],
+    )
+    assert questions
+    assert any("ban tổ chức" in q.lower() for q in questions)
+    assert all("huế" in q.lower() or "sự kiện" in q.lower() for q in questions)
+
+def test_followups_use_resolved_primary_intent_not_incidental_weather_terms():
+    e = ConversationIntelligenceEngine()
+    e.resolve_places = lambda _query: [{"name": "Tháp Bà Ponagar"}]
+    query = "Lịch sử Tháp Bà Ponagar có gì đáng kể? trong mùa mưa"
+    result = e.answer(query)
+    assert result["intent"] == "HISTORY"
+    questions = result["predicted_questions"]
+    assert questions
+    assert any("câu chuyện" in q.lower() for q in questions)
+    assert not any("thời tiết" in q.lower() or "mưa" in q.lower() for q in questions)
+    assert all("tháp bà ponagar" in q.lower() for q in questions)
+
+
+def test_followups_use_current_events_primary_intent():
+    e = ConversationIntelligenceEngine()
+    result = e.answer("Sự kiện nào đang diễn ra ở Huế hôm nay?")
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert any("ban tổ chức" in q.lower() for q in result["predicted_questions"])
+
+def test_current_events_guard_also_applies_when_journey_context_exists():
+    e = ConversationIntelligenceEngine()
+    e.resolve_places = lambda _query: []
+    journey = {
+        "title": "Huế 2 ngày",
+        "places": [{"name": "Huế"}],
+        "days": [{"day": 1, "place": "Huế"}],
+        "weather": {},
+    }
+    result = e.answer("Sự kiện nào đang diễn ra ở đây hôm nay?", journey=journey)
+    assert result["intent"] == "CURRENT_EVENTS"
+    assert result["data_status"] == "UNKNOWN"
+    assert "huế" in result["answer"].lower()
+    assert "chưa có thông tin sự kiện mới nhất được xác minh" in result["answer"].lower()

@@ -51,7 +51,7 @@ from source_registry import list_sources as list_registered_sources, status as s
 from persistent_db import connect as persistent_db_connect, database_url
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="2.4.2.3"
+HDVIA_RELEASE_VERSION="2.5.0"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -610,7 +610,7 @@ def sitemap():
 
 @app.get("/thong-tin")
 def public_information():
-    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    return render_template("destinations.html", destinations=_destinations_with_verified_media(DESTINATIONS), provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -618,7 +618,7 @@ def public_destination(slug):
     if not d: return "404 Not Found",404
     seo=destination_meta(d)
     schemas=[organization_schema(), website_schema(), place_schema(d), breadcrumb_schema([("Trang chủ", "/"),("Thông tin du lịch", "/thong-tin"),(d["name"], f"/thong-tin/{d["slug"]}")])]
-    return render_template("organic_destination.html", destination=d, seo=seo, schemas=schemas)
+    return render_template("organic_destination.html", destination=_destination_with_verified_media(d), seo=seo, schemas=schemas)
 
 @app.get("/thong-tin/tinh/<slug>")
 def public_province(slug):
@@ -649,7 +649,7 @@ def destination_detail(slug):
 def destinations_api():
     q=request.args.get("q","").strip().lower()
     region=request.args.get("region","").strip()
-    data=[d for d in DESTINATIONS if (not q or q in d["name"].lower() or q in d["overview"].lower()) and (not region or d["region"]==region)]
+    data=_destinations_with_verified_media([d for d in DESTINATIONS if (not q or q in d["name"].lower() or q in d["overview"].lower()) and (not region or d["region"]==region)])
     return jsonify({"scope":"VIETNAM","count":len(data),"destinations":data})
 
 @app.get("/api/v1/provinces")
@@ -674,7 +674,7 @@ def province_detail_api(slug):
 def destination_detail_api(slug):
     d=BY_SLUG.get(slug)
     if not d: return jsonify({"error":"Không tìm thấy điểm đến"}),404
-    return jsonify(d)
+    return jsonify(_destination_with_verified_media(d))
 
 @app.get("/cong-dong")
 @login_required
@@ -1229,7 +1229,7 @@ def _trusted_representative_media(destination):
         return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
                 "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
     vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
-    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").strip().lower() in {"1","true","yes","on"}
+    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
     if not vision_enabled and not fail_closed:
         return {**media, "status": "SOURCE_VERIFIED", "verification_required": True,
                 "visual_verification": verified.get("visual_verification", {"status": "DISABLED"}),
@@ -1237,6 +1237,21 @@ def _trusted_representative_media(destination):
     return {**media, "image_url": None, "status": "IMAGE_TRUTH_REJECTED", "verification_required": True,
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
+
+def _destination_with_verified_media(destination):
+    """Return a safe destination copy; never expose raw catalogue image URLs."""
+    item=dict(destination or {})
+    media=_trusted_representative_media(item)
+    item["image_url"]=media.get("image_url") if media.get("status") == "PIXEL_VERIFIED" else None
+    item["image_source_url"]=media.get("source_url","") if item["image_url"] else ""
+    item["image_license"]=media.get("license","") if item["image_url"] else ""
+    item["image_artist"]=media.get("artist","") if item["image_url"] else ""
+    item["image_status"]=media.get("status","IMAGE_TRUTH_REJECTED" if media else "NO_VERIFIED_IMAGE")
+    item["image_verification"]=media.get("visual_verification")
+    return item
+
+def _destinations_with_verified_media(destinations):
+    return [_destination_with_verified_media(item) for item in destinations or []]
 
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
@@ -1411,8 +1426,33 @@ def _queue_knowledge_update(result):
         (q, " – ".join(place_names), str((result or {}).get("intent") or "GENERAL_QA"), "PENDING", now(), now())); c.commit(); c.close()
 
 
-def _ai_query_analyze(query):
-    """Unified Hành Trình AI adapter with conversation understanding.
+def _load_journey_context_for_user(user, journey_id):
+    """Load one persisted Journey as the explicit conversation anchor."""
+    try:
+        if not user or not journey_id:
+            return None
+        jid=int(str(journey_id))
+        c=db()
+        row=c.execute(
+            "SELECT id,title,itinerary,result_json,created_at FROM journeys WHERE id=? AND user_id=?",
+            (jid, user["id"]),
+        ).fetchone()
+        c.close()
+        if not row:
+            return None
+        payload=json.loads(row["result_json"] or "{}")
+        if not isinstance(payload, dict):
+            return None
+        payload["conversation_anchor_id"]=int(row["id"])
+        payload["title"]=payload.get("title") or row["title"]
+        payload["itinerary"]=payload.get("itinerary") or row["itinerary"]
+        return payload
+    except Exception:
+        return None
+
+
+def _ai_query_analyze(query, conversation_anchor_id=None):
+    """Unified Hành Trình Thông Minh adapter with explicit conversation continuity.
 
     The conversation layer first identifies intent/place and predicts useful
     follow-up questions. Journey Intelligence is then used when live weather,
@@ -1457,13 +1497,36 @@ def _ai_query_analyze(query):
     # Journey Memory: when a follow-up omits the place name (e.g.
     # "Ngày 2 mưa thì làm sao?"), reuse the latest saved journey as context.
     remembered_journey = None
-    if not places and (weather_intent or journey_like):
-        try:
-            u = current_user()
-            if u:
+    active_anchor = None
+    try:
+        u = current_user()
+        if u:
+            active_anchor = _load_journey_context_for_user(u, conversation_anchor_id)
+            if active_anchor:
+                remembered_journey = active_anchor
+            elif not places and (weather_intent or journey_like):
                 remembered_journey = _load_latest_journey_for_user(u)
-        except Exception:
-            remembered_journey = None
+    except Exception:
+        remembered_journey = None
+
+    anchored_followup = bool(active_anchor)
+
+    if anchored_followup and active_anchor and not mutation_like:
+        # A clicked suggestion continues the exact Journey currently on screen.
+        # Refresh the anchored itinerary first so live weather/route/risk context
+        # survives the turn instead of being replaced by a one-place answer.
+        anchor_title = active_anchor.get("title") or "Hành Trình Thông Minh"
+        anchor_itinerary = active_anchor.get("itinerary") or ""
+        refreshed, refresh_error = _safe_journey_analyze(anchor_title, anchor_itinerary)
+        context = refreshed or active_anchor
+        answer = conversation_engine.answer(q, journey=context)
+        result = _merge_conversation_result(context, answer)
+        result["query"] = q
+        result["title"] = anchor_title
+        result["conversation_anchor_id"] = active_anchor.get("conversation_anchor_id")
+        result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+        result["unified_intelligence"] = build_unified_view(result, q)
+        return _attach_cns(result), refresh_error
 
     if weather_intent and places:
         # Weather is a multi-destination request when the user names several places.
@@ -1497,7 +1560,7 @@ def _ai_query_analyze(query):
             pass
 
     if journey_like:
-        title = places[0]["name"] if places else "Phân tích Hành Trình AI"
+        title = places[0]["name"] if places else "Phân tích Hành Trình Thông Minh"
         result, error = _safe_journey_analyze(title, q, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
@@ -1513,7 +1576,7 @@ def _ai_query_analyze(query):
         result = conversation_engine.answer(q, journey=remembered_journey)
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
-        result["title"] = remembered_journey.get("title") or "Hành Trình AI"
+        result["title"] = remembered_journey.get("title") or "Hành Trình Thông Minh"
         result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
@@ -1539,7 +1602,7 @@ def _ai_query_analyze(query):
         return _attach_cns(journey_context), None
     _queue_knowledge_update(result)
     result = _journey_ui_labels(result)
-    result["title"] = "Hành Trình AI"
+    result["title"] = "Hành Trình Thông Minh"
     result["days"] = []
     result["weather"] = {}
     result["risk_map"] = {}
@@ -1585,6 +1648,7 @@ def journey():
                 # Return a fresh form instead of a bare 400 so the user can retry safely.
                 return render_template("journey_csrf_error.html", csrf_token=csrf_token()), 400
             query=request.form.get("query","").strip()
+            conversation_anchor_id=request.form.get("conversation_anchor_id","").strip() or None
             # Backward compatibility for older saved/bookmarked form submissions.
             if not query:
                 title=request.form.get("title","Hành trình mới")
@@ -1594,8 +1658,8 @@ def journey():
                 if result is not None:
                     result["destination_context"] = _destination_context_for_places(result.get("places") or [])
             else:
-                result, error = _ai_query_analyze(query)
-                title = result.get("title","Hành trình AI") if result else "Hành trình AI"
+                result, error = _ai_query_analyze(query, conversation_anchor_id=conversation_anchor_id)
+                title = result.get("title","Hành Trình Thông Minh") if result else "Hành Trình Thông Minh"
                 itinerary = query
             if result is not None:
                 try:
@@ -1605,6 +1669,12 @@ def journey():
                     c=db()
                     c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
                               (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
+                    journey_row_id=c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                    result["conversation_anchor_id"]=int(journey_row_id)
+                    c.execute(
+                        "UPDATE journeys SET result_json=? WHERE id=? AND user_id=?",
+                        (json.dumps(result,ensure_ascii=False), journey_row_id, u["id"]),
+                    )
                     c.commit()
                     c.close()
                     try:
@@ -1732,8 +1802,14 @@ def place_image_api():
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
 
-    if verified.get("ok"):
+    fail_closed=os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1").strip().lower() in {"1","true","yes","on"}
+    if verified.get("ok") and verified.get("image_status") == "PIXEL_VERIFIED":
         return jsonify(verified)
+    if verified.get("ok") and not fail_closed:
+        return jsonify(verified)
+    if verified.get("ok"):
+        verified.update({"ok":False,"image_url":None,"image_status":"IMAGE_TRUTH_REJECTED",
+                         "reason":"pixel_verification_required"})
     # 404 is intentional: fail closed rather than displaying a potentially
     # wrong tourist image.
     verified.setdefault("source","Wikimedia Commons")

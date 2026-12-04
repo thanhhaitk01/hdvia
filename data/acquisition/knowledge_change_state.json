@@ -54,7 +54,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 1,
         "sources": [
           "HDVIA Curated Destination Catalog"
@@ -65,7 +64,7 @@
             "score": 0.885,
             "status": "HIGH",
             "source_score": 0.9,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:19:21Z"
           }
@@ -141,7 +140,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 1,
         "sources": [
           "HDVIA Curated Destination Catalog"
@@ -152,7 +150,7 @@
             "score": 0.885,
             "status": "HIGH",
             "source_score": 0.9,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:19:23Z"
           }
@@ -179,7 +177,7 @@
       "key": "smart:Tháp Bà Ponagar",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "3587aed7611f7d2050add172",
+      "fingerprint": "9984defbfa8edfb3e85d5d69",
       "value": {
         "name": "Tháp Bà Ponagar",
         "canonical_name": "Tháp Bà Ponagar",
@@ -187,18 +185,9 @@
           "input": "Tháp Bà Ponagar",
           "normalized": "thap ba ponagar",
           "canonical_name": "Tháp Bà Ponagar",
-          "confidence": "HIGH",
-          "resolved_by": "provider_search",
-          "wikidata": {
-            "id": "Q600269",
-            "label": "Po Nagar",
-            "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
-            "match": {
-              "type": "alias",
-              "language": "en",
-              "text": "Tháp Bà Ponagar"
-            }
-          },
+          "confidence": "UNRESOLVED",
+          "resolved_by": null,
+          "wikidata": null,
           "queries": [
             {
               "query": "Tháp Bà Ponagar",
@@ -217,60 +206,22 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Tháp Bà Ponagar",
-          "image_url": "https://api.openverse.org/v1/images/3563c63a-7098-49b4-af12-58acfe1b2010/thumb/",
-          "confidence": "HIGH",
-          "score": 99.0,
-          "title": "Tháp bà Ponagar",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
-          "entity_id": "Q600269",
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "exact_alias_title",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Tháp bà Ponagar"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 8,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-nc",
-            "retrieved_at": null
-          }
-        },
-        "source_count": 2,
+        "source_count": 1,
         "sources": [
-          "Wikidata",
           "openverse"
         ],
-        "confidence": "MEDIUM",
+        "confidence": "LOW",
         "source_assessments": [
           {
-            "score": 0.87,
-            "status": "HIGH",
-            "source_score": 0.8,
-            "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-02T21:55:06Z"
-          },
-          {
-            "score": 0.675,
-            "status": "MEDIUM",
+            "score": 0.625,
+            "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-02T21:55:06Z"
+            "freshness_score": 1,
+            "corroboration_count": 1,
+            "assessed_at": "2026-11-30T08:53:22Z"
           }
         ],
-        "status": "REFERENCE",
+        "status": "CANDIDATE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -278,12 +229,12 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-02T21:55:06Z",
+        "acquired_at": "2026-11-30T08:53:22Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-03T19:52:56Z",
+      "observed_at": "2026-11-30T15:04:09Z",
       "changed": true,
-      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
+      "previous_fingerprint": "4e02ac1bc57c3d03001bdca9",
       "status": "CHANGED"
     },
     "smart:Cố đô Hoa Lư": {
@@ -339,7 +290,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 1,
         "sources": [
           "HDVIA Curated Destination Catalog"
@@ -350,7 +300,7 @@
             "score": 0.885,
             "status": "HIGH",
             "source_score": 0.9,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:19:25Z"
           }
@@ -426,7 +376,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 1,
         "sources": [
           "HDVIA Curated Destination Catalog"
@@ -437,7 +386,7 @@
             "score": 0.885,
             "status": "HIGH",
             "source_score": 0.9,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:19:27Z"
           }
@@ -496,7 +445,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 0,
         "sources": [],
         "confidence": "LOW",
@@ -553,35 +501,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Quảng Ninh",
-          "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Quảng Ninh VN - Hạ Long Bay 10",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Quảng_Ninh_VN_-_Hạ_Long_Bay_10",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Quảng Ninh VN - Hạ Long Bay 10"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-nc-nd",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -592,7 +511,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:27Z"
           }
@@ -649,35 +568,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Bắc Ninh",
-          "image_url": "https://api.openverse.org/v1/images/231fb51a-2387-4cdc-b1e4-47255c5a498a/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam.",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Column_engraved_with_dragons_from_Dam_Pagoda,_<a_href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province'_class='extiw'_title='w:Bắc_Ninh_Province'>Bắc_Ninh_Province</a>,_Vietnam.",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam."
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -688,7 +578,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:30Z"
           }
@@ -742,35 +632,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Phú Thọ",
-          "image_url": "https://api.openverse.org/v1/images/85964a09-9f5b-48ab-9278-831a91136930/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Cổng đền Hùng (Phú Thọ)",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Cổng_đền_Hùng_(Phú_Thọ)",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Cổng đền Hùng (Phú Thọ)"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -781,7 +642,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:45Z"
           }
@@ -838,35 +699,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Hải Phòng",
-          "image_url": "https://api.openverse.org/v1/images/eba82c3c-0553-436b-8522-c914cd7ec1ba/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Bánh đa cua Hải Phòng (27.2 (1)",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Bánh_đa_cua_Hải_Phòng_(27.2_(1)",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Bánh đa cua Hải Phòng (27.2 (1)"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -877,7 +709,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:47Z"
           }
@@ -934,35 +766,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Hưng Yên",
-          "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Khu_Công_Nghiệp_Phố_Nói_A-_Hưng_Yên",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 4,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -973,7 +776,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:50Z"
           }
@@ -1030,35 +833,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Thanh Hóa",
-          "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Chợ_Đò_Lèn,_Hà_Trung,_Thanh_Hóa",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -1069,7 +843,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:35:54Z"
           }
@@ -1123,7 +897,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 0,
         "sources": [],
         "confidence": "LOW",
@@ -1180,35 +953,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Hà Tĩnh",
-          "image_url": "https://api.openverse.org/v1/images/4da3f840-daad-407b-a481-bca3232c3403/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Hà Tĩnh Province scenery",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Hà_Tĩnh_Province_scenery",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Hà Tĩnh Province scenery"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -1219,7 +963,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:36:12Z"
           }
@@ -1276,7 +1020,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 0,
         "sources": [],
         "confidence": "LOW",
@@ -1333,7 +1076,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": null,
         "source_count": 0,
         "sources": [],
         "confidence": "LOW",
@@ -1387,35 +1129,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Gia Lai",
-          "image_url": "https://api.openverse.org/v1/images/50765f71-6b57-45a1-b834-643f5c784db5/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Gia Lai Familly par HudrY",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Gia_Lai_Familly_par_HudrY",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Gia Lai Familly par HudrY"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by-sa",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -1426,7 +1139,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-11-29T10:36:19Z"
           }
@@ -1483,35 +1196,6 @@
         "osm": {
           "results": []
         },
-        "representative_image": {
-          "ok": true,
-          "name": "Đồng Nai",
-          "image_url": "https://api.openverse.org/v1/images/7e9592f0-09c3-4c60-952d-c3d5b167389e/thumb/",
-          "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Biên_Hòa_-_Les_rives_du_Đồng_Nai_vues_du_pont_de_Chemin_de_fer",
-          "entity_id": null,
-          "evidence": {
-            "distance_km": null,
-            "reasons": [
-              "strong_alias_title_match",
-              "title_token_match",
-              "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
-            ],
-            "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer"
-          },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
-          "provenance": {
-            "source": "openverse",
-            "license": "by",
-            "retrieved_at": null
-          }
-        },
         "source_count": 1,
         "sources": [
           "openverse"
@@ -1522,7 +1206,7 @@
             "score": 0.625,
             "status": "LOW",
             "source_score": 0.5,
-            "freshness_score": 1.0,
+            "freshness_score": 1,
             "corroboration_count": 1,
             "assessed_at": "2026-12-01T16:29:54Z"
           }
@@ -1538,11 +1222,11 @@
         "acquired_at": "2026-12-01T16:29:54Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-03T19:52:56Z",
+      "observed_at": "2026-12-02T18:30:15Z",
       "changed": false,
-      "previous_fingerprint": "09b2a699c52989cb63e64c85",
-      "status": "UNCHANGED"
+      "previous_fingerprint": null,
+      "status": "NEW"
     }
   },
-  "updated_at": "2026-12-03T19:52:56Z"
+  "updated_at": "2026-12-02T18:30:15Z"
 }

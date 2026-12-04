@@ -1,20 +1,20 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-03T19:53:15Z",
+  "updated_at": "2026-12-04T00:53:00Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 836619,
+      "bytes": 794893,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 158291,
-      "record_count": 106
+      "bytes": 152433,
+      "record_count": 101
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 21123,
+      "bytes": 19773,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -24,12 +24,12 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 1282,
+      "bytes": 799,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 47816,
+      "bytes": 35586,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -39,12 +39,12 @@
     },
     "data/acquisition/state.json": {
       "exists": true,
-      "bytes": 153,
+      "bytes": 154,
       "record_count": 0
     },
     "data/destination_media.json": {
       "exists": true,
-      "bytes": 667,
+      "bytes": 308,
       "record_count": 0
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
@@ -99,18 +99,13 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 363615,
-      "record_count": 0
-    },
-    "data/warehouse/autonomous_learning_memory.json": {
-      "exists": true,
-      "bytes": 398280,
+      "bytes": 352149,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
       "exists": true,
-      "bytes": 59509,
-      "record_count": 146
+      "bytes": 57737,
+      "record_count": 142
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
@@ -119,8 +114,8 @@
     },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 10288,
-      "record_count": 10
+      "bytes": 183,
+      "record_count": 0
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -144,8 +139,32 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 7444,
-      "record_count": 2
+      "bytes": 5249,
+      "record_count": 0
+    },
+    "static/style.css": {
+      "exists": true,
+      "bytes": 176333
+    },
+    "static/hdvia-pc-background.css": {
+      "exists": true,
+      "bytes": 521,
+      "record_count": 0
+    },
+    "static/hdvia-background-final.css": {
+      "exists": true,
+      "bytes": 704,
+      "record_count": 0
+    },
+    "static/hdvia-mobile-global-background.css": {
+      "exists": true,
+      "bytes": 576,
+      "record_count": 0
+    },
+    "static/hdvia-mobile-background.css": {
+      "exists": true,
+      "bytes": 201,
+      "record_count": 0
     }
   }
 }

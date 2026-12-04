@@ -121,6 +121,21 @@ def smart_to_knowledge(profile: Dict[str, Any]) -> list[Dict[str, Any]]:
 
 
 def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
+    visual = record.get("visual_verification") or {}
+    observed = visual.get("observed_subjects")
+    try:
+        visual_score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        visual_score = -1
+    pixel_verified = (
+        record.get("image_status") == "PIXEL_VERIFIED"
+        and visual.get("status") == "VERIFIED"
+        and visual_score >= 85
+        and str(visual.get("verdict") or "").upper() == "MATCH"
+        and isinstance(observed, list)
+        and any(str(x).strip() for x in observed)
+        and not visual.get("contradictions")
+    )
     return {
         "title": record.get("title") or record.get("entity_name") or "Hình ảnh điểm đến",
         "place": record.get("entity_name") or "",
@@ -128,7 +143,10 @@ def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
         "caption": record.get("description") or "",
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
-        "status": "ACTIVE" if record.get("verified") else "REFERENCE",
+        "status": "ACTIVE" if record.get("verified") and pixel_verified else "REFERENCE",
+        "image_status": record.get("image_status") or "LEGACY_UNVERIFIED",
+        "visual_verification": visual,
+        "verified": bool(record.get("verified") and pixel_verified),
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
         "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
     }

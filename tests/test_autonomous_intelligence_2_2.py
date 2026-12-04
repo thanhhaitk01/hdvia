@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 from evidence_engine import EvidenceEngine
 from knowledge_promotion_engine import KnowledgePromotionEngine
 from source_independence_engine import SourceIndependenceEngine
@@ -60,7 +61,7 @@ def test_orchestrator_2_2_sync_loop(tmp_path):
       {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.9},
       {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"openstreetmap","source_family":"osm","value":"A","confidence":.9}],"sources":[],"skipped_sources":[]}
     r=o.execute_research_cycle(cycle,max_tasks=1)
-    assert r["version"]=="2.4.1"
+    assert r["version"]=="2.4.2"
     assert r["verified_claims"]==1
     assert r["promoted_claims"]==1
     assert r["knowledge_sync_events"]==2
@@ -240,7 +241,8 @@ def test_continuous_learning_suppresses_completed_research_task(tmp_path, monkey
     ResearchCompletionLedger(tmp_path).mark(task,{"decision":"DONE"},{"status":"VERIFIED","independent_sources":2,"source_families":2})
     result=worker.run_once([{**task,"answer":"","confidence":0.2}])
     assert result["task_count"] == 0
-    assert result["skipped_verified_tasks"] == 1
+    assert result["skipped_completed_tasks"] == 1
+    assert result["skipped_verified_tasks"] == 0
 
 
 def test_research_again_is_not_marked_completed(tmp_path):
@@ -257,7 +259,7 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
     import self_qa_engine as qa
     path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"completion_id":"rc:1"})+"\\n"+json.dumps({"completion_id":"rc:1"})+"\\n")
+    path.write_text(json.dumps({"completion_id":"rc:1"})+"\n"+json.dumps({"completion_id":"rc:1"})+"\n")
     original=qa.ROOT
     qa.ROOT=tmp_path
     try:

@@ -3,7 +3,7 @@
 body{background:radial-gradient(circle at 45% -10%,rgba(21,99,155,.38),transparent 38%),linear-gradient(180deg,#03111f,#061a2a 55%,#03101b);overflow-x:hidden}.app-shell{min-height:100vh}.topbar{height:72px;padding:8px 28px;gap:18px;background:rgba(2,13,24,.96)}.brand{min-width:210px;width:210px}.brand img{width:128px;height:52px}.topbar-title{font-size:14px;font-weight:800;color:#dcecf6;white-space:nowrap}.topbar-title span{font-size:10px;color:#7bd9ff;border:1px solid #2778a1;border-radius:999px;padding:4px 8px;margin-left:8px}.topnav{margin-left:auto}.topnav a{font-size:12px!important;padding:9px 12px!important}.workspace{display:grid;grid-template-columns:285px 1fr;max-width:1800px;margin:auto}.sidebar{min-height:calc(100vh - 72px);padding:18px 14px;border-right:1px solid rgba(72,144,184,.18);background:linear-gradient(180deg,rgba(4,26,43,.94),rgba(2,17,29,.92));display:flex;flex-direction:column;gap:15px}.user-card{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #1e4967;border-radius:16px;background:linear-gradient(145deg,#0b2943,#071c2d)}.user-card.guest{padding:14px}.user-card b{display:block;font-size:13px}.user-card small{display:block;color:#7fa6bc;font-size:10px;margin-top:2px}.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1499ef,#2bc9ad);color:#fff;font-weight:900}.side-section{display:grid;gap:3px}.side-section>span{font-size:9px;letter-spacing:.14em;color:#537c92;font-weight:900;padding:5px 10px}.side-section a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;color:#9eb7c8;font-size:11px;border:1px solid transparent}.side-section a.active,.side-section a:hover{background:linear-gradient(90deg,#0d3b5b,#0b2941);border-color:#1f6086;color:#fff}.side-section a b{font-weight:700}.admin-side{border-top:1px solid #183b50;padding-top:12px}.admin-side a{color:#f0c85e}.side-footer{margin-top:auto;border-top:1px solid #183b50;padding:15px 10px;color:#65869a;font-size:10px}.side-footer small{color:#4e6f82}.page{max-width:none;width:100%;padding:0 32px 35px}.dashboard-hero{min-height:440px;padding:54px 25px 28px;display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center;position:relative;overflow:hidden;border-bottom:1px solid rgba(66,143,184,.16)}.dashboard-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,17,29,.2),rgba(3,17,29,.02) 55%,rgba(3,17,29,.5))}.hero-copy,.hero-search{position:relative;z-index:1}.hero-copy h1{font-size:62px;letter-spacing:-.045em;margin:12px 0 15px}.hero-copy h1 em{font-style:normal;background:linear-gradient(90deg,#45c9ff,#32d0ad);-webkit-background-clip:text;color:transparent}.hero-copy p{max-width:720px;font-size:14px}.hero-search{padding-top:35px}.search-row{display:flex;gap:10px}.search-row input{height:56px;border-radius:14px;border-color:#2680ae;background:rgba(4,25,40,.92);font-size:13px}.search-row .btn{min-width:215px;border-radius:14px}.quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.quick span{font-size:10px;color:#7798aa}.quick a{font-size:10px;padding:7px 10px;border:1px solid #2a5e7b;border-radius:999px;background:#08253a;color:#bcd6e4}.feature-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:22px 8px}.feature{min-height:138px;padding:18px 16px;border:1px solid #204d68;border-radius:15px;background:linear-gradient(145deg,#0b2b43,#071b2c);display:flex;flex-direction:column;justify-content:space-between;transition:.18s}.feature:hover{transform:translateY(-3px);border-color:#3caee3;box-shadow:0 14px 35px rgba(0,0,0,.2)}.feature-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:#103e5d}.feature h3{font-size:14px;margin:11px 0 3px}.feature p{font-size:10px;margin:0}.feature.gold .feature-icon{background:#4c3812}.feature.purple .feature-icon{background:#3b245b}.feature.red .feature-icon{background:#51282a}.feature.green .feature-icon{background:#124b38}.feature.teal .feature-icon{background:#0c4a4d}.dashboard-bottom{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;padding:0 8px 20px}.dashboard-bottom .card{margin:0;padding:20px;border-radius:15px}.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}.panel-head h2{font-size:20px;margin:5px 0}.panel-head>a{color:#62d4ff;font-size:10px;font-weight:800}.weather-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.weather-mini>div{padding:15px;border:1px solid #204b66;border-radius:12px;background:#061b2b}.weather-mini b,.weather-mini strong,.weather-mini span{display:block}.weather-mini b{font-size:12px}.weather-mini strong{font-size:30px;color:#66d6ff;line-height:1.2}.weather-mini span{font-size:9px;color:#7898aa}.notice{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #173b50}.notice:last-child{border-bottom:0}.notice i{font-style:normal;color:#38c8ff;font-size:12px}.notice b{font-size:11px}.notice p{font-size:9px;margin:3px 0}.flash{position:relative;z-index:5;margin-top:18px}@media(max-width:1250px){.workspace{grid-template-columns:245px 1fr}.topbar-title{display:none}.feature-grid{grid-template-columns:repeat(3,1fr)}.dashboard-hero{grid-template-columns:1fr}.hero-search{padding-top:0}.dashboard-bottom{grid-template-columns:1fr}}@media(max-width:800px){.workspace{display:block}.sidebar{display:none}.page{padding:0 14px 25px}.topbar{padding:8px 15px}.brand{min-width:125px;width:125px}.brand img{width:112px}.topnav a span{display:none}.topnav{gap:0}.topnav a{padding:8px!important}.dashboard-hero{padding:35px 8px 25px}.hero-copy h1{font-size:44px}.search-row{flex-direction:column}.search-row .btn{width:100%}.feature-grid{grid-template-columns:repeat(2,1fr);padding-left:0;padding-right:0}.dashboard-bottom{padding-left:0;padding-right:0}.weather-mini{grid-template-columns:1fr}.page{max-width:none}}
 
 /* HDVIA 1.8.5 – location-aware visual shell */
-.location-hero{background-image:linear-gradient(90deg,rgba(3,17,29,.96) 0%,rgba(3,17,29,.78) 45%,rgba(3,17,29,.42) 100%),url('/static/backgrounds/hdvia-fixed-background.jpg');background-size:cover;background-position:center;transition:background-image .25s ease,background-position .25s ease}.location-background-ready .location-hero{background-image:linear-gradient(90deg,rgba(3,17,29,.94) 0%,rgba(3,17,29,.68) 48%,rgba(3,17,29,.38) 100%),url('/static/backgrounds/hdvia-fixed-background.jpg')}.location-pill{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#bfe8f8;border:1px solid rgba(84,191,232,.38);background:rgba(3,22,36,.7);padding:7px 11px;border-radius:999px;backdrop-filter:blur(8px)}.hero-copy h1{max-width:760px}.hero-copy h1 em{font-style:normal;background:linear-gradient(90deg,#45c9ff,#32d0ad);-webkit-background-clip:text;color:transparent}.feature-grid .feature{min-height:128px}.feature h3{line-height:1.25}
+.location-hero{background-image:linear-gradient(90deg,rgba(3,17,29,.96) 0%,rgba(3,17,29,.78) 45%,rgba(3,17,29,.42) 100%),none;background-size:cover;background-position:center;transition:background-image .25s ease,background-position .25s ease}.location-background-ready .location-hero{background-image:linear-gradient(90deg,rgba(3,17,29,.94) 0%,rgba(3,17,29,.68) 48%,rgba(3,17,29,.38) 100%),none}.location-pill{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#bfe8f8;border:1px solid rgba(84,191,232,.38);background:rgba(3,22,36,.7);padding:7px 11px;border-radius:999px;backdrop-filter:blur(8px)}.hero-copy h1{max-width:760px}.hero-copy h1 em{font-style:normal;background:linear-gradient(90deg,#45c9ff,#32d0ad);-webkit-background-clip:text;color:transparent}.feature-grid .feature{min-height:128px}.feature h3{line-height:1.25}
 @media(max-width:800px){.location-hero{min-height:520px}.location-pill{font-size:9px}}
 
 /* HDVIA 1.9 FINAL PC UI SHELL */
@@ -53,7 +53,7 @@ body{
   background-color:#031722;
   background-image:
     linear-gradient(rgba(2,20,31,.24),rgba(2,20,31,.38)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg');
+    none;
   background-size:cover;
   background-position:center top;
   background-repeat:no-repeat;
@@ -64,7 +64,7 @@ body{
   body{
     background-image:
       linear-gradient(rgba(2,20,31,.12),rgba(2,20,31,.24)),
-      url('/static/backgrounds/hdvia-mobile-background.jpg');
+      none;
     background-size:cover;
     background-position:center top;
     background-repeat:no-repeat;
@@ -106,7 +106,7 @@ body{
 /* HOME */
 .mobile-home-hero{
   min-height:425px;max-width:none;margin:0 -28px;background-size:cover;background-position:center;
-  background-image:linear-gradient(90deg,rgba(2,20,31,.9),rgba(2,20,31,.45) 62%,rgba(2,20,31,.18)),url('/static/backgrounds/hdvia-fixed-background.jpg');
+  background-image:linear-gradient(90deg,rgba(2,20,31,.9),rgba(2,20,31,.45) 62%,rgba(2,20,31,.18)),none;
   display:flex;align-items:center;padding:54px 7vw;position:relative;overflow:hidden
 }
 .mobile-hero-inner{max-width:760px;position:relative;z-index:2}
@@ -124,13 +124,13 @@ body{
 .home-route-index{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 /* LOGIN */
-.auth-page{min-height:calc(100vh - 74px);margin:0 -28px;padding:52px 18px 34px;background-image:linear-gradient(180deg,rgba(2,17,27,.58),rgba(2,17,27,.92)),url('/static/backgrounds/hdvia-fixed-background.jpg');background-size:cover;background-position:center;display:flex;align-items:center;flex-direction:column}
+.auth-page{min-height:calc(100vh - 74px);margin:0 -28px;padding:52px 18px 34px;background-image:linear-gradient(180deg,rgba(2,17,27,.58),rgba(2,17,27,.92)),none;background-size:cover;background-position:center;display:flex;align-items:center;flex-direction:column}
 .auth-hero{text-align:center;max-width:820px}.auth-hero h1{font-size:46px;margin:8px 0}.auth-hero h1 em{font-style:normal;color:#2ddcf4}.auth-hero p{font-size:16px;color:#d3e4ec;margin:0 0 24px}
 .auth-card{width:min(760px,100%);border-radius:28px;padding:30px 38px}.auth-title{display:flex;gap:20px;align-items:flex-start}.auth-lock{font-size:32px;background:#0d5374;border-radius:20px;padding:14px}.auth-title h2{font-size:32px;margin:7px 0}.auth-title i{display:block;width:65px;height:8px;background:#20d9f4;margin-top:4px}
 .auth-card form label{display:block;font-weight:800;font-size:15px;margin:17px 0 6px}.auth-card input{width:100%;height:58px;border:1px solid #4388aa;background:rgba(3,30,47,.85);color:#fff;border-radius:15px;padding:0 18px;font-size:15px}.password-wrap{position:relative}.password-wrap span{position:absolute;right:18px;top:15px;color:#93b4c5}.forgot{display:block;text-align:right;color:#24d8f4;font-weight:800;margin:12px 0}.auth-primary{width:100%;height:58px;border-radius:16px;font-size:17px}.auth-register{width:100%;height:56px;margin-top:14px;display:grid;place-items:center;border:2px solid #39c7ef;color:#eafaff;font-weight:900}.single-login-note{display:flex;gap:14px;margin-top:22px;padding:16px;border:1px solid #1bd5ec;border-radius:20px;background:rgba(7,52,70,.56)}.single-login-note>span{font-size:28px}.single-login-note b{font-size:15px}.single-login-note p{margin:3px 0;font-size:12px}.auth-modules{width:min(820px,100%);display:grid;grid-template-columns:repeat(4,1fr);margin-top:26px}.auth-modules span{text-align:center;color:#2bdaf2;font-size:25px;border-right:1px solid #356b84;padding:0 10px}.auth-modules span:last-child{border:0}.auth-modules b{display:block;color:#e8f2f6;font-size:12px;margin-top:4px}
 
 /* KNOWLEDGE */
-.knowledge-hero,.dest-hero{max-width:1350px;margin:0 auto;padding:54px 20px 30px;min-height:240px;background-image:linear-gradient(90deg,rgba(2,20,32,.92),rgba(2,20,32,.5)),url('/static/backgrounds/hdvia-fixed-background.jpg');background-size:cover;background-position:center;border-radius:0 0 24px 24px}
+.knowledge-hero,.dest-hero{max-width:1350px;margin:0 auto;padding:54px 20px 30px;min-height:240px;background-image:linear-gradient(90deg,rgba(2,20,32,.92),rgba(2,20,32,.5)),none;background-size:cover;background-position:center;border-radius:0 0 24px 24px}
 .knowledge-hero h1,.dest-hero h1{font-size:42px;margin:8px 0}.knowledge-hero p,.dest-hero p{font-size:16px;max-width:700px}
 .searchbar.knowledge-search{max-width:1260px;margin:0 auto;padding:14px 20px;display:flex;gap:10px;border:1px solid #4e85a0;border-radius:20px;background:rgba(3,27,43,.8);transform:translateY(-10px)}.knowledge-search span{font-size:34px}.knowledge-search input{flex:1;border:0;background:transparent;color:#fff;outline:0;font-size:15px}.chips{max-width:1260px;margin:0 auto 18px;display:flex;gap:10px;overflow:auto}.chips a{white-space:nowrap;padding:10px 16px;border:1px solid #315f78;border-radius:999px;background:#08273b;color:#e4f2f7}.chips a.active{background:#12cce9;color:#042031;border-color:#12cce9;font-weight:900}
 .knowledge-list{max-width:1260px;margin:0 auto}.knowledge-post{display:flex;align-items:center;gap:18px;padding:16px;margin-bottom:12px;border:1px solid #1f5874;border-radius:18px;background:rgba(5,32,48,.84)}.post-thumb{width:190px;height:105px;border-radius:14px;background:linear-gradient(135deg,#145274,#0a2a3d);display:grid;place-items:center;font-size:34px;flex:none}.post-main{flex:1}.post-main h2{font-size:17px;margin:5px 0}.post-main p{font-size:12px;margin:4px 0}.tag{float:right;background:#096c69;border-radius:999px;padding:5px 10px;font-size:10px;color:#c9fff8}.post-stats{color:#a9c1cd}.share-experience{display:block;width:min(600px,90%);margin:25px auto;padding:15px;text-align:center;border-radius:999px;background:linear-gradient(90deg,#168eea,#1cd8eb);font-weight:900;font-size:18px}
@@ -212,7 +212,7 @@ body.auth-body .sidebar{display:none}
 body.auth-body .page{padding:0;max-width:none}
 body.auth-body .site-footer{display:none}
 .login-screen{position:relative;min-height:calc(100vh - 72px);overflow:hidden;padding:30px 24px 48px;background:linear-gradient(180deg,#052746 0%,#041a2b 68%,#031522 100%)}
-.login-bg-scene{position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(3,21,35,.18),rgba(3,21,35,.04) 50%,rgba(3,21,35,.35)),url('/static/backgrounds/hdvia-fixed-background.jpg');background-size:cover;background-position:center;opacity:.9}
+.login-bg-scene{position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(3,21,35,.18),rgba(3,21,35,.04) 50%,rgba(3,21,35,.35)),none;background-size:cover;background-position:center;opacity:.9}
 .login-bg-scene:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,rgba(0,220,255,.10),transparent 42%),linear-gradient(180deg,rgba(1,17,28,.12),rgba(1,17,28,.38))}
 .login-shell{position:relative;z-index:1;width:min(1010px,100%);margin:0 auto;text-align:center}
 .login-badge{display:inline-flex;align-items:center;justify-content:center;padding:7px 18px;border:2px solid #16d8ef;border-radius:999px;color:#26e0f5;font-size:13px;font-weight:900;letter-spacing:.02em;background:rgba(3,35,55,.5);box-shadow:0 0 18px rgba(15,214,241,.12)}
@@ -343,11 +343,11 @@ html{scroll-behavior:smooth}.analysis-result section,.result-card{scroll-margin-
 
 /* HDVIA Unified Design System 1.30.2 — additive UI layer; existing modules/routes remain intact */
 :root{--hdv-cyan:#17e3ff;--hdv-blue:#168bff;--hdv-navy:#031a2f;--hdv-panel:rgba(3,31,55,.78);--hdv-border:rgba(24,218,255,.55);--hdv-glow:0 0 26px rgba(16,215,255,.20)}
-body{background:#021426 url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover fixed no-repeat;color:#f4fbff}
+body{background:#021426 none center/cover fixed no-repeat;color:#f4fbff}
 body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(1,19,34,.46),rgba(1,17,30,.82));pointer-events:none}
 .topbar{background:rgba(2,17,31,.86);border-bottom:1px solid var(--hdv-cyan);box-shadow:0 0 24px rgba(0,209,255,.08);padding:10px 28px}.brand img{width:170px;height:58px}.topbar nav a,.top-login{border:1px solid transparent;border-radius:999px;font-weight:800}.topbar nav a:hover,.topbar nav a.active,.top-login:hover{border-color:var(--hdv-cyan);background:rgba(7,85,120,.55);box-shadow:var(--hdv-glow)}
 .workspace{min-height:calc(100vh - 80px);background:rgba(1,16,29,.16)}.sidebar{background:rgba(2,22,39,.82);border-right:1px solid rgba(20,209,255,.32);backdrop-filter:blur(15px)}.side-section a{border-radius:12px}.side-section a.active,.side-section a:hover{background:linear-gradient(90deg,rgba(0,191,255,.22),rgba(0,255,255,.07));border:1px solid rgba(0,226,255,.25);box-shadow:0 0 20px rgba(0,215,255,.08)}.page{max-width:1540px;padding:30px}.card,.home-panel,.feature-card,.control-card,.admin-stat,.verify-card,.member-card,.content-admin-card{background:linear-gradient(145deg,rgba(4,40,67,.84),rgba(2,25,43,.78));border:1px solid var(--hdv-border);box-shadow:var(--hdv-glow);backdrop-filter:blur(12px)}
-.hdvia-home-hero{min-height:620px;border:1px solid rgba(0,220,255,.24);border-radius:28px;margin:4px 0 22px;padding:54px 44px;display:flex;align-items:flex-end;background:linear-gradient(90deg,rgba(1,18,34,.25),rgba(1,18,34,.05)),url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover no-repeat;overflow:hidden;box-shadow:0 0 40px rgba(0,180,255,.12)}.hero-copy{max-width:900px;text-align:left}.hero-copy h1{font-size:clamp(40px,5vw,72px);text-shadow:0 3px 22px rgba(0,0,0,.45)}.hero-copy h1 em{color:var(--hdv-cyan);font-style:normal}.hero-copy p{font-size:18px;color:#e8f7ff;max-width:900px}.hero-actions{display:grid;grid-template-columns:1fr 1fr;max-width:820px;margin-top:28px;border:2px solid var(--hdv-cyan);border-radius:22px;overflow:hidden}.role-cta{padding:18px;text-align:center;font-weight:950;background:rgba(2,27,47,.72)}.role-cta.primary{background:linear-gradient(100deg,#0bc8f1,#11e5ff);color:#042033}.service-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:18px 0 26px}.service-card{min-height:175px;border:1px solid var(--hdv-border);border-radius:22px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(3,32,55,.78);box-shadow:var(--hdv-glow);transition:.18s}.service-card:hover{transform:translateY(-4px);border-color:#2ff2ff}.service-icon{font-size:42px;filter:drop-shadow(0 0 12px rgba(0,224,255,.55));margin-bottom:8px}.service-card b{font-size:18px}.service-card small{color:#a8c8d9}.home-feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature-card{padding:22px;border-radius:20px}.feature-card h2{margin:.5rem 0}.feature-card p{margin:0}
+.hdvia-home-hero{min-height:620px;border:1px solid rgba(0,220,255,.24);border-radius:28px;margin:4px 0 22px;padding:54px 44px;display:flex;align-items:flex-end;background:linear-gradient(90deg,rgba(1,18,34,.25),rgba(1,18,34,.05)),none center/cover no-repeat;overflow:hidden;box-shadow:0 0 40px rgba(0,180,255,.12)}.hero-copy{max-width:900px;text-align:left}.hero-copy h1{font-size:clamp(40px,5vw,72px);text-shadow:0 3px 22px rgba(0,0,0,.45)}.hero-copy h1 em{color:var(--hdv-cyan);font-style:normal}.hero-copy p{font-size:18px;color:#e8f7ff;max-width:900px}.hero-actions{display:grid;grid-template-columns:1fr 1fr;max-width:820px;margin-top:28px;border:2px solid var(--hdv-cyan);border-radius:22px;overflow:hidden}.role-cta{padding:18px;text-align:center;font-weight:950;background:rgba(2,27,47,.72)}.role-cta.primary{background:linear-gradient(100deg,#0bc8f1,#11e5ff);color:#042033}.service-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:18px 0 26px}.service-card{min-height:175px;border:1px solid var(--hdv-border);border-radius:22px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(3,32,55,.78);box-shadow:var(--hdv-glow);transition:.18s}.service-card:hover{transform:translateY(-4px);border-color:#2ff2ff}.service-icon{font-size:42px;filter:drop-shadow(0 0 12px rgba(0,224,255,.55));margin-bottom:8px}.service-card b{font-size:18px}.service-card small{color:#a8c8d9}.home-feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature-card{padding:22px;border-radius:20px}.feature-card h2{margin:.5rem 0}.feature-card p{margin:0}
 .admin-hero{padding:28px 30px;border:1px solid var(--hdv-border);border-radius:24px;background:linear-gradient(90deg,rgba(2,30,50,.92),rgba(5,60,85,.55));margin-bottom:20px}.admin-hero h1{font-size:38px;margin:7px 0}.admin-stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.admin-stat{border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:5px}.admin-stat span{font-size:12px;color:#b9d8e8}.admin-stat strong{font-size:34px}.admin-stat small{color:var(--hdv-cyan)}.admin-control-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}.control-card{border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px}.control-card b{font-size:17px}.control-card span{color:#aac6d5}.admin-principle,.permission-note{margin-top:18px;padding:14px 18px;border-left:4px solid var(--hdv-cyan);background:rgba(2,35,55,.8);border-radius:10px;color:#c8dce6}
 .neon-table{border-radius:18px;overflow:auto;border:1px solid var(--hdv-border);box-shadow:var(--hdv-glow)}.neon-table table,.permission-matrix table{min-width:950px}.neon-table th,.permission-matrix th{background:rgba(2,35,58,.94);color:#9defff}.neon-table td,.permission-matrix td{background:rgba(2,24,41,.72);border-color:rgba(28,173,217,.18)}.status-pill,.member-type{display:inline-flex;padding:4px 9px;border-radius:999px;border:1px solid rgba(0,229,255,.45);color:#9ef3ff;background:rgba(0,126,161,.18);font-size:11px;font-weight:900}.verification-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.verify-card{border-radius:20px;padding:18px}.verify-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.verify-head small{display:block;color:#9eb8c9}.verify-head .status-pill{margin-left:auto}.avatar,.member-avatar{background:linear-gradient(135deg,#0879e9,#15d7ef);box-shadow:0 0 18px rgba(0,220,255,.25);border-radius:50%;display:grid;place-items:center;font-weight:950}.verify-head .avatar{width:48px;height:48px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.verify-card label,.content-controls label{display:block;color:#c9e2ed;font-size:12px;font-weight:800}.verify-card select,.verify-card textarea,.content-controls select,.content-controls textarea{width:100%;margin-top:5px;border:1px solid rgba(35,183,220,.42);border-radius:10px;background:#f4f9fc;color:#102432;padding:9px;font:inherit}.permission-matrix{overflow:auto;border:1px solid var(--hdv-border);border-radius:18px}.permission-matrix table{width:100%}.permission-matrix td{text-align:center}.permission-matrix td:nth-child(2){text-align:left}.content-admin-list{display:grid;gap:14px}.content-admin-card{border-radius:20px;padding:18px;display:grid;grid-template-columns:1fr 360px;gap:20px}.content-admin-card h2{margin:7px 0}.content-admin-card p{margin:0 0 8px}.content-controls{border-left:1px solid rgba(40,190,220,.24);padding-left:18px}.content-controls form{display:grid;gap:10px}.checkline{display:flex!important;align-items:center;gap:7px}.checkline input{width:auto!important}.community-hero{padding:34px;border-radius:24px;background:linear-gradient(90deg,rgba(1,25,44,.88),rgba(3,74,97,.55));border:1px solid var(--hdv-border)}.community-hero h1{font-size:42px;margin:8px 0}.community-filter{display:grid;grid-template-columns:1fr 250px 150px;gap:10px;margin:16px 0}.community-filter input,.community-filter select{border:1px solid rgba(0,224,255,.42);border-radius:12px;padding:12px;background:#f5fbff;color:#123}.community-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.member-card{border-radius:18px;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}.member-card .btn{grid-column:1/-1}.member-avatar{width:52px;height:52px;font-size:20px}.member-card h3{margin:0}.member-card p{font-size:11px;margin:4px 0 0}
 @media(max-width:1100px){.service-grid{grid-template-columns:repeat(3,1fr)}.admin-stat-grid{grid-template-columns:repeat(3,1fr)}.admin-control-grid{grid-template-columns:repeat(2,1fr)}.community-grid{grid-template-columns:repeat(2,1fr)}.content-admin-card{grid-template-columns:1fr}.content-controls{border-left:0;border-top:1px solid rgba(40,190,220,.24);padding:16px 0 0}.topbar nav a span{display:none}}
@@ -505,7 +505,7 @@ body.journey-page,
 body:has(.journey-page){
   background:
     linear-gradient(180deg,rgba(2,18,31,.38),rgba(2,18,31,.76) 78%),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover fixed no-repeat,
+    none center top/cover fixed no-repeat,
     #031722;
 }
 .journey-page{max-width:1540px;margin:0 auto;padding:0 28px 48px}
@@ -612,7 +612,7 @@ body:has(.journey-page){
   position:relative;min-height:480px;padding:62px 7vw 45px;display:flex;align-items:flex-start;justify-content:center;text-align:center;
   background:
     linear-gradient(180deg,rgba(2,18,43,.08) 0%,rgba(2,24,46,.08) 38%,rgba(2,19,38,.60) 100%),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat;
+    none center/cover no-repeat;
 }
 .hdvia-home-hero:after{content:"";position:absolute;inset:auto 0 0;height:150px;background:linear-gradient(180deg,transparent,#031b2d)}
 .hdvia-hero-copy{position:relative;z-index:1;max-width:1100px}
@@ -686,7 +686,7 @@ body:has(.journey-page){
   min-height:505px;position:relative;display:flex;align-items:flex-start;justify-content:center;text-align:center;
   padding:58px 28px 0;background:
   linear-gradient(180deg,rgba(2,22,39,.12) 0%,rgba(2,22,39,.18) 48%,rgba(2,22,39,.72) 100%),
-  url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover no-repeat;
+  none center top/cover no-repeat;
 }
 .hv-hero-copy{position:relative;z-index:2;max-width:1120px}
 .hv-hero h1{font-size:54px;line-height:1.08;letter-spacing:-.035em;margin:0;text-shadow:0 3px 18px rgba(0,0,0,.5)}
@@ -705,17 +705,17 @@ body:has(.journey-page){
 .hv-entry{height:330px;border:2px solid #17c9f1;border-radius:24px;overflow:hidden;position:relative;background:#07304a;box-shadow:0 0 18px rgba(13,205,242,.25);transition:transform .18s ease,box-shadow .18s ease}
 .hv-entry:hover{transform:translateY(-5px);box-shadow:0 0 32px rgba(13,205,242,.42)}
 .hv-entry-photo{position:absolute;inset:0;background-position:center;background-size:cover}
-.hv-guide .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=85')}
-.hv-tour .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=85')}
-.hv-transport .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85')}
-.hv-food .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=85')}
-.hv-hotel .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85')}
+.hv-guide .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-tour .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-transport .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-food .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
+.hv-hotel .hv-entry-photo{background-image:linear-gradient(180deg,rgba(0,30,48,.05),rgba(0,15,28,.78)),none}
 .hv-entry-label{position:absolute;left:0;right:0;bottom:0;min-height:112px;padding:16px 14px 18px;display:flex;align-items:flex-end;gap:10px;background:linear-gradient(180deg,transparent,rgba(0,14,28,.92) 30%)}
 .hv-entry-label b{font-size:20px;line-height:1.08;text-shadow:0 2px 8px rgba(0,0,0,.85)}
 .hv-entry-icon{font-size:28px;width:40px;text-align:center;color:#fff;flex:0 0 40px}
 .hv-da-nang-band{height:190px;background:
   linear-gradient(180deg,rgba(2,19,33,.05),rgba(2,19,33,.2)),
-  url('/static/backgrounds/hdvia-fixed-background.jpg') center bottom/cover no-repeat}
+  none center bottom/cover no-repeat}
 @media(max-width:900px){
   .hv-hero{min-height:450px;padding:42px 20px 0}
   .hv-hero h1{font-size:42px}
@@ -750,7 +750,7 @@ body:has(.journey-page){
   background:
     linear-gradient(180deg,rgba(1,15,27,.28) 0%,rgba(1,20,34,.34) 48%,rgba(1,13,24,.94) 100%),
     linear-gradient(90deg,rgba(1,15,27,.66) 0%,rgba(1,15,27,.18) 62%,rgba(1,15,27,.38) 100%),
-    url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90") center/cover no-repeat;
+    none center/cover no-repeat;
   box-shadow:inset 0 -100px 90px rgba(1,15,27,.62);
 }
 .home-body .hv-hero-v2:before{
@@ -845,7 +845,7 @@ body:has(.journey-page){
 .home-body{
   background:
     linear-gradient(180deg,rgba(2,16,30,.84),rgba(2,18,34,.94)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover fixed no-repeat !important;
+    none center top/cover fixed no-repeat !important;
 }
 .home-body .topbar{
   background:rgba(1,14,27,.88)!important;
@@ -860,7 +860,7 @@ body:has(.journey-page){
   position:relative;
   background:
     linear-gradient(180deg,rgba(1,13,26,.12),rgba(1,16,29,.92) 86%),
-    url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90') center top/cover no-repeat;
+    none center top/cover no-repeat;
 }
 .hdvia-landing-hero{
   min-height:610px;
@@ -972,7 +972,7 @@ body{
   color:#07345d!important;
   background:
     linear-gradient(180deg,rgba(238,250,255,.16),rgba(226,246,255,.78)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover fixed no-repeat!important;
+    none center top/cover fixed no-repeat!important;
   background-color:#dff5ff!important;
 }
 body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.34) 45%,rgba(255,255,255,.58))}
@@ -1030,7 +1030,7 @@ input::placeholder,textarea::placeholder{color:#628198!important}
   position:relative;overflow:hidden;
   background:
     linear-gradient(90deg,rgba(4,57,105,.78),rgba(12,144,211,.34) 58%,rgba(255,255,255,.10)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover!important;
+    none center/cover!important;
   border:1px solid rgba(51,214,245,.45)!important;
   box-shadow:0 15px 50px rgba(0,92,149,.16)!important;
 }
@@ -1050,7 +1050,7 @@ input::placeholder,textarea::placeholder{color:#628198!important}
 body.home-body{
   background:
     linear-gradient(180deg,rgba(255,255,255,.08),rgba(221,246,255,.20)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover fixed no-repeat!important;
+    none center/cover fixed no-repeat!important;
 }
 .home-body .page{padding:0!important;max-width:none!important}
 .hdvia-home-final{min-height:calc(100vh - 76px);overflow:hidden}
@@ -1059,7 +1059,7 @@ body.home-body{
   text-align:center;padding:54px 24px 38px;
   background:
     linear-gradient(180deg,rgba(4,56,102,.06) 0%,rgba(4,75,132,.18) 45%,rgba(3,67,120,.50) 100%),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover!important;
+    none center/cover!important;
 }
 .hdvia-landing-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(2,78,140,.16) 52%,rgba(2,55,106,.42));pointer-events:none}
 .hdvia-landing-copy{position:relative;z-index:1;width:min(1000px,100%)}
@@ -1108,7 +1108,7 @@ body.home-body{
 .dest-photo,.post-thumb{
   background:
     linear-gradient(135deg,rgba(10,128,188,.25),rgba(3,55,99,.18)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover!important;
+    none center/cover!important;
 }
 .dest-tile>div:last-child{background:rgba(255,255,255,.28)}
 .info-card{color:#07345d!important}
@@ -1132,7 +1132,7 @@ body.home-body{
 
 /* Login/profile remain in the same bright visual family */
 .login-screen{background:transparent!important}
-.login-bg-scene{opacity:.82!important;background-image:linear-gradient(90deg,rgba(4,58,102,.26),rgba(4,58,102,.08)),url('/static/backgrounds/hdvia-fixed-background.jpg')!important}
+.login-bg-scene{opacity:.82!important;background-image:linear-gradient(90deg,rgba(4,58,102,.26),rgba(4,58,102,.08)),none!important}
 .login-card{background:rgba(255,255,255,.76)!important;border-color:#24d9f2!important}
 .login-form-panel{color:#07345d}
 .login-form label{color:#073d65!important}
@@ -1181,7 +1181,7 @@ body{
   color:var(--hdvia-ink)!important;
   background:
     linear-gradient(180deg,rgba(235,249,255,.08),rgba(214,242,255,.18)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover fixed no-repeat!important;
+    none center top/cover fixed no-repeat!important;
 }
 body:before{display:none!important}
 .app-shell,.workspace,.page{background:transparent!important}
@@ -1221,7 +1221,7 @@ body:before{display:none!important}
   border:0!important;border-radius:0!important;
   background:
     linear-gradient(90deg,rgba(3,58,107,.70),rgba(10,139,207,.30) 58%,rgba(255,255,255,.06)),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center/cover!important;
+    none center/cover!important;
 }
 .card,.post,.article,.dest-card,.info-card,.result-card,.journey-input,.login-card,.profile-card{
   background:rgba(255,255,255,.76)!important;
@@ -1250,7 +1250,7 @@ input::placeholder,textarea::placeholder{color:#607e91!important}
   display:flex!important;align-items:center!important;justify-content:center!important;
   background:
     linear-gradient(180deg,rgba(3,51,95,.03),rgba(3,77,135,.10) 42%,rgba(3,62,116,.46) 100%),
-    url('/static/backgrounds/hdvia-fixed-background.jpg') center top/cover no-repeat!important;
+    none center top/cover no-repeat!important;
 }
 .hdvia-master-home .hdvia-landing-overlay{
   position:absolute;inset:0;
@@ -1307,10 +1307,10 @@ input::placeholder,textarea::placeholder{color:#607e91!important}
 }
 .hdvia-master-home .hdvia-path-card:hover{transform:translateY(-6px);border-color:#66efff!important;box-shadow:0 18px 48px rgba(0,105,176,.28),0 0 30px rgba(25,218,248,.16)!important}
 .hdvia-path-image{position:absolute;inset:0;background-position:center;background-size:cover;z-index:0;opacity:.96}
-.hdvia-path-destination .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1559592413-7cec4d0cae3a?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-journey .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-optimize .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=85')}
-.hdvia-path-partner .hdvia-path-image{background-image:url('https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=85')}
+.hdvia-path-destination .hdvia-path-image{background-image:none}
+.hdvia-path-journey .hdvia-path-image{background-image:none}
+.hdvia-path-optimize .hdvia-path-image{background-image:none}
+.hdvia-path-partner .hdvia-path-image{background-image:none}
 .hdvia-master-home .hdvia-path-icon,.hdvia-master-home .hdvia-path-title{position:relative;z-index:2}
 .hdvia-master-home .hdvia-path-icon{font-size:44px;line-height:1;margin-bottom:11px;filter:drop-shadow(0 4px 10px rgba(0,40,80,.28))}
 .hdvia-master-home .hdvia-path-title{
@@ -1424,27 +1424,27 @@ body.home-body .hdvia-master-home .hdvia-landing-copy h1 span{
 .brand{min-width:220px!important;width:220px!important;position:relative}.brand img{width:154px!important;height:54px!important;object-fit:contain!important}
 .home-body .brand:after{content:"Beta 1.9 Việt Nam";position:absolute;left:30px;bottom:-2px;color:#20e1f5;font-size:10px;font-weight:900;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .topnav{display:flex!important;align-items:center;justify-content:center;gap:5px!important}.topnav a{display:inline-flex!important;align-items:center;gap:7px;padding:9px 13px!important;border:1px solid transparent!important;border-radius:999px!important;color:#f5fdff!important;font-size:12px!important;font-weight:800!important;background:transparent!important}.topnav a.active,.topnav a:hover{background:rgba(18,205,245,.28)!important;border-color:rgba(83,235,255,.86)!important;box-shadow:0 0 22px rgba(31,224,250,.22)!important}.top-login{display:flex!important;align-items:center;gap:8px;padding:10px 22px!important;border:2px solid #53e9ff!important;border-radius:999px!important;background:rgba(3,49,86,.45)!important;color:#fff!important;font-weight:900!important}
-body{background:linear-gradient(180deg,rgba(235,249,255,.08),rgba(219,244,255,.58) 72%,rgba(227,248,255,.82)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=2400&q=90") center top/cover fixed no-repeat!important;color:#07345d!important}
+body{background:linear-gradient(180deg,rgba(235,249,255,.08),rgba(219,244,255,.58) 72%,rgba(227,248,255,.82)),none center top/cover fixed no-repeat!important;color:#07345d!important}
 .page{background:transparent!important}.site-footer{background:rgba(4,62,108,.86)!important;color:#effcff!important;border-top:1px solid rgba(51,222,248,.72)!important}.site-footer a{color:#fff!important}
 
 /* HOME reference */
 body.home-body{background:#031d34!important}.home-body .page{padding:0!important;max-width:none!important}.home-body .desktop-brand-title{display:none!important}.home-body .topnav a{display:inline-flex!important}
 .hdvia-home-final{min-height:calc(100vh - 74px)!important;overflow:hidden!important;background:#031d34!important}
-.hdvia-landing-hero{min-height:610px!important;padding:48px 24px 155px!important;align-items:flex-start!important;background:linear-gradient(180deg,rgba(2,22,39,.03),rgba(2,31,58,.08) 46%,rgba(1,25,48,.52)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center top/cover no-repeat!important}
+.hdvia-landing-hero{min-height:610px!important;padding:48px 24px 155px!important;align-items:flex-start!important;background:linear-gradient(180deg,rgba(2,22,39,.03),rgba(2,31,58,.08) 46%,rgba(1,25,48,.52)),none center top/cover no-repeat!important}
 .hdvia-landing-overlay{background:radial-gradient(circle at 50% 25%,rgba(21,213,245,.1),transparent 36%),linear-gradient(180deg,rgba(0,27,55,.02),rgba(0,49,94,.06) 50%,rgba(1,26,49,.62) 100%)!important}
 .hdvia-landing-copy{width:min(1080px,100%)!important;margin-top:48px!important}.hdvia-landing-copy .hdvia-beta{padding:7px 17px!important;border:2px solid #28e3f8!important;background:rgba(4,94,149,.3)!important;color:#fff!important;font-size:12px!important}.hdvia-landing-copy h1{margin:17px 0 5px!important;font-size:clamp(54px,7.2vw,88px)!important;line-height:.96!important;color:#fff!important;text-shadow:0 5px 30px rgba(0,28,56,.52)!important}.hdvia-landing-copy h1 span{margin-top:13px!important;color:#18e0f5!important;font-size:.56em!important;line-height:1.04!important}.hdvia-home-tagline{margin:20px auto 27px!important;color:#fff!important;font-size:clamp(15px,1.9vw,21px)!important;font-weight:700!important}
 .hdvia-home-search-final{width:min(900px,100%)!important;height:70px!important;padding:7px 9px 7px 23px!important;border:2px solid rgba(255,255,255,.88)!important;border-radius:999px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 10px 42px rgba(0,66,120,.25),0 0 28px rgba(28,220,247,.28)!important}.hdvia-home-search-final input{height:54px!important;color:#073d69!important;font-size:18px!important;font-weight:700!important}.hdvia-home-search-final input::placeholder{color:#164e75!important;opacity:1!important}.hdvia-search-submit{width:56px!important;height:56px!important;background:linear-gradient(135deg,#19c9ef,#138cf0)!important;color:#fff!important;font-size:27px!important}
 .hdvia-four-paths{width:min(1120px,calc(100% - 56px))!important;margin:-86px auto 38px!important;grid-template-columns:repeat(4,1fr)!important;gap:18px!important;padding-bottom:0!important}
 .hdvia-path-card{min-height:275px!important;padding:22px 16px 0!important;position:relative!important;overflow:hidden!important;justify-content:flex-start!important;border:2px solid rgba(72,230,251,.9)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(12,137,202,.82),rgba(2,67,124,.76))!important;box-shadow:0 12px 38px rgba(0,66,120,.28),inset 0 0 30px rgba(29,222,247,.1)!important}
 .hdvia-path-card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,rgba(1,33,57,0),rgba(1,24,42,.18)),var(--card-image) center/cover no-repeat;z-index:0}.hdvia-path-card:before{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,transparent,rgba(1,31,53,.28));z-index:1}.hdvia-path-card .hdvia-path-icon,.hdvia-path-card .hdvia-path-title{position:relative;z-index:3}.hdvia-path-icon{font-size:49px!important;line-height:1!important;margin:2px 0 12px!important}.hdvia-path-title{font-size:20px!important;line-height:1.12!important;color:#fff!important;text-shadow:0 2px 10px rgba(0,33,60,.55)!important}
-.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=88")}.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=88")}.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=88")}.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=88")}
-.hdvia-da-nang-scene{display:block!important;width:100%!important;height:285px!important;margin-top:6px!important;background:linear-gradient(180deg,rgba(2,30,55,.05),rgba(1,25,47,.18)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1280px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG") center/cover no-repeat!important;border-top:1px solid rgba(52,225,249,.55)!important}
+.hdvia-path-destination{--card-image:none}.hdvia-path-journey{--card-image:none}.hdvia-path-optimize{--card-image:none}.hdvia-path-partner{--card-image:none}
+.hdvia-da-nang-scene{display:block!important;width:100%!important;height:285px!important;margin-top:6px!important;background:linear-gradient(180deg,rgba(2,30,55,.05),rgba(1,25,47,.18)),none center/cover no-repeat!important;border-top:1px solid rgba(52,225,249,.55)!important}
 
 /* INNER PAGES */
 .page-hero,.knowledge-hero,.dest-hero{max-width:1200px!important;margin:18px auto 0!important;min-height:280px!important;border-radius:28px!important;padding:52px 42px 36px!important;background:linear-gradient(90deg,rgba(0,68,125,.8),rgba(13,151,213,.36) 62%,rgba(0,74,132,.18)),url("https://commons.wikimedia.org/wiki/Special:Redirect/file/Halong_Bay_in_Vietnam.jpg?width=1800") center/cover no-repeat!important}.page-hero h1,.knowledge-hero h1,.dest-hero h1{font-size:44px!important}.page-hero p,.knowledge-hero p,.dest-hero p{font-size:15px!important;color:#f3fbff!important}
-.knowledge-search,.destination-search{background:rgba(255,255,255,.9)!important;border:2px solid #32d9f4!important}.knowledge-post,.dest-tile,.info-card,.card,.profile-card,.result-card,.journey-input,.auth-card{background:rgba(255,255,255,.84)!important;border:1px solid rgba(35,177,224,.55)!important;color:#07345d!important;box-shadow:0 12px 36px rgba(0,75,132,.14)!important}.knowledge-post h2,.dest-tile b,.info-card h3,.card h2,.card h3,.profile-card h2{color:#07345d!important}.knowledge-post p,.dest-tile small,.info-card p,.card p{color:#527089!important}.chips a{background:rgba(255,255,255,.82)!important;color:#073d67!important}.chips a.active{background:#16cfe9!important;color:#07345d!important}.post-thumb,.dest-photo{background:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1)),url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=88") center/cover!important}
-.journey-page .ai-assistant-shell{background:rgba(255,255,255,.78)!important;border:1px solid rgba(38,184,229,.58)!important;box-shadow:0 18px 52px rgba(0,82,140,.16)!important}.journey-page .ai-assistant-header{background:linear-gradient(90deg,rgba(0,64,119,.82),rgba(11,149,212,.48)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat!important;border-radius:24px!important}.journey-page .ai-assistant-header h1,.journey-page .ai-assistant-header p{color:#fff!important}.journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{background:rgba(255,255,255,.72)!important;border-color:rgba(38,173,219,.42)!important}.journey-page .ai-live-answer-text,.journey-page .ai-predicted-question{color:#073d67!important}.journey-page .ai-assistant-input textarea{background:rgba(255,255,255,.9)!important;color:#07345d!important}.journey-page .ai-query-hints button{background:rgba(8,151,213,.1)!important;color:#075078!important;border-color:rgba(21,171,220,.38)!important}
-.profile-hero,.admin-hero,.community-hero{background:linear-gradient(90deg,rgba(0,65,120,.8),rgba(10,151,213,.4)),url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg") center/cover no-repeat!important;border-color:rgba(38,210,243,.55)!important;color:#fff!important;border-radius:26px!important}
+.knowledge-search,.destination-search{background:rgba(255,255,255,.9)!important;border:2px solid #32d9f4!important}.knowledge-post,.dest-tile,.info-card,.card,.profile-card,.result-card,.journey-input,.auth-card{background:rgba(255,255,255,.84)!important;border:1px solid rgba(35,177,224,.55)!important;color:#07345d!important;box-shadow:0 12px 36px rgba(0,75,132,.14)!important}.knowledge-post h2,.dest-tile b,.info-card h3,.card h2,.card h3,.profile-card h2{color:#07345d!important}.knowledge-post p,.dest-tile small,.info-card p,.card p{color:#527089!important}.chips a{background:rgba(255,255,255,.82)!important;color:#073d67!important}.chips a.active{background:#16cfe9!important;color:#07345d!important}.post-thumb,.dest-photo{background:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1)),none center/cover!important}
+.journey-page .ai-assistant-shell{background:rgba(255,255,255,.78)!important;border:1px solid rgba(38,184,229,.58)!important;box-shadow:0 18px 52px rgba(0,82,140,.16)!important}.journey-page .ai-assistant-header{background:linear-gradient(90deg,rgba(0,64,119,.82),rgba(11,149,212,.48)),none center/cover no-repeat!important;border-radius:24px!important}.journey-page .ai-assistant-header h1,.journey-page .ai-assistant-header p{color:#fff!important}.journey-page .ai-live-answer,.journey-page .ai-followup-inline,.journey-page .ai-assistant-input,.journey-page .ai-itinerary-details{background:rgba(255,255,255,.72)!important;border-color:rgba(38,173,219,.42)!important}.journey-page .ai-live-answer-text,.journey-page .ai-predicted-question{color:#073d67!important}.journey-page .ai-assistant-input textarea{background:rgba(255,255,255,.9)!important;color:#07345d!important}.journey-page .ai-query-hints button{background:rgba(8,151,213,.1)!important;color:#075078!important;border-color:rgba(21,171,220,.38)!important}
+.profile-hero,.admin-hero,.community-hero{background:linear-gradient(90deg,rgba(0,65,120,.8),rgba(10,151,213,.4)),none center/cover no-repeat!important;border-color:rgba(38,210,243,.55)!important;color:#fff!important;border-radius:26px!important}
 
 /* RESPONSIVE */
 @media(max-width:900px){.topbar{padding:8px 16px!important}.brand{min-width:150px!important;width:150px!important}.brand img{width:128px!important}.home-body .topnav{display:none!important}.home-body .mobile-home{display:flex!important}.hdvia-landing-hero{min-height:570px!important;padding:40px 15px 125px!important}.hdvia-landing-copy{margin-top:34px!important}.hdvia-landing-copy h1{font-size:56px!important}.hdvia-four-paths{width:calc(100% - 28px)!important;grid-template-columns:repeat(2,1fr)!important;gap:11px!important;margin-top:-68px!important}.hdvia-path-card{min-height:225px!important}.hdvia-path-title{font-size:16px!important}.hdvia-da-nang-scene{height:220px!important}}
@@ -1503,7 +1503,7 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
 .home-body .app-shell{min-height:100vh!important}
 .hdvia-home-final{
   min-height:calc(100vh - 78px)!important;
-  background:#087fca url('/static/backgrounds/hdvia-home-reference.svg') center top/cover no-repeat!important;
+  background:#087fca none center top/cover no-repeat!important;
 }
 .hdvia-landing-hero{
   min-height:710px!important; padding:52px 24px 145px!important;
@@ -1567,13 +1567,13 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
 .hdvia-path-card .hdvia-path-title{
   font-size:20px!important;line-height:1.13!important;z-index:4!important;
 }
-.hdvia-path-destination{--card-image:url('/static/backgrounds/hdvia-card-destination.svg')!important}
-.hdvia-path-journey{--card-image:url('/static/backgrounds/hdvia-card-journey.svg')!important}
-.hdvia-path-optimize{--card-image:url('/static/backgrounds/hdvia-card-optimize.svg')!important}
-.hdvia-path-partner{--card-image:url('/static/backgrounds/hdvia-card-partner.svg')!important}
+.hdvia-path-destination{--card-image:none!important}
+.hdvia-path-journey{--card-image:none!important}
+.hdvia-path-optimize{--card-image:none!important}
+.hdvia-path-partner{--card-image:none!important}
 .hdvia-da-nang-scene{
   height:300px!important;margin:0!important;border:0!important;
-  background:url('/static/backgrounds/hdvia-danang-reference.svg') center/cover no-repeat!important;
+  background:none center/cover no-repeat!important;
   border-top:2px solid rgba(54,229,252,.7)!important;
 }
 @media(max-width:900px){
@@ -1619,15 +1619,15 @@ body.home-body{background:#031d34!important}.home-body .page{padding:0!important
 .hdvia-reference-header .top-login .nav-ico svg{width:21px;height:21px}
 .hdvia-home-final{background-color:#087fca!important;background-image:
 linear-gradient(180deg,rgba(0,24,55,.04),rgba(0,74,143,.03) 50%,rgba(0,35,75,.14)),
-url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1280px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg")!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
-.hdvia-path-destination{--card-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-journey{--card-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-optimize{--card-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90")!important}
-.hdvia-path-partner{--card-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90")!important}
+none!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
+.hdvia-path-destination{--card-image:none!important}
+.hdvia-path-journey{--card-image:none!important}
+.hdvia-path-optimize{--card-image:none!important}
+.hdvia-path-partner{--card-image:none!important}
 .hdvia-path-image{display:block!important}
 .hdvia-da-nang-scene{background-image:
 linear-gradient(180deg,rgba(0,33,67,.04),rgba(0,23,49,.08)),
-url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1280px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG")!important;background-position:center!important;background-size:cover!important}
+none!important;background-position:center!important;background-size:cover!important}
 .home-body .brand{position:relative!important}
 .home-body .brand:after{display:none!important}
 .hdvia-reference-brand .hdvia-brand-version{display:inline-block!important}
@@ -1636,7 +1636,7 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 /* HDVIA REFERENCE LOCK — visual geometry follows approved home artwork */
 .hdvia-landing-hero{
   min-height:650px!important;padding:58px 24px 145px!important;
-  background:linear-gradient(180deg,rgba(0,55,110,.04),rgba(0,73,135,.12) 48%,rgba(0,52,110,.28)),url('/static/backgrounds/home-hero-reference.svg') center/cover no-repeat!important;
+  background:linear-gradient(180deg,rgba(0,55,110,.04),rgba(0,73,135,.12) 48%,rgba(0,52,110,.28)),none center/cover no-repeat!important;
 }
 .hdvia-landing-overlay{background:linear-gradient(180deg,rgba(0,80,150,.02),rgba(0,70,135,.08) 45%,rgba(0,38,85,.30))!important}
 .hdvia-landing-copy{width:min(1000px,100%)!important;margin-top:26px!important}
@@ -1652,13 +1652,13 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .hdvia-path-card{min-height:245px!important;padding:0!important;overflow:hidden!important;position:relative!important;justify-content:flex-end!important;border:2px solid rgba(77,235,255,.95)!important;border-radius:27px!important;background:#0879b9!important;box-shadow:0 10px 35px rgba(0,60,115,.28),0 0 26px rgba(24,215,247,.18)!important}
 .hdvia-path-card:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.03) 35%,rgba(0,38,75,.72) 100%);z-index:1}
 .hdvia-path-image{position:absolute!important;inset:0!important;display:block!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;z-index:0!important}
-.hdvia-path-destination .hdvia-path-image{background-image:url('/static/backgrounds/home-card-destination.svg')!important}
-.hdvia-path-journey .hdvia-path-image{background-image:url('/static/backgrounds/home-card-journey.svg')!important}
-.hdvia-path-optimize .hdvia-path-image{background-image:url('/static/backgrounds/home-card-optimize.svg')!important}
-.hdvia-path-partner .hdvia-path-image{background-image:url('/static/backgrounds/home-card-partner.svg')!important}
+.hdvia-path-destination .hdvia-path-image{background-image:none!important}
+.hdvia-path-journey .hdvia-path-image{background-image:none!important}
+.hdvia-path-optimize .hdvia-path-image{background-image:none!important}
+.hdvia-path-partner .hdvia-path-image{background-image:none!important}
 .hdvia-path-icon{position:relative!important;z-index:2!important;margin:0 0 5px!important;font-size:42px!important;filter:drop-shadow(0 3px 8px rgba(0,30,60,.45))!important}
 .hdvia-path-title{position:relative!important;z-index:2!important;margin:0 0 22px!important;font-size:19px!important;line-height:1.18!important;text-shadow:0 2px 8px rgba(0,20,45,.65)!important}
-.hdvia-da-nang-scene{height:300px!important;margin-top:0!important;background:url('/static/backgrounds/home-danang-reference.svg') center/cover no-repeat!important;border-top:2px solid rgba(38,225,249,.65)!important}
+.hdvia-da-nang-scene{height:300px!important;margin-top:0!important;background:none center/cover no-repeat!important;border-top:2px solid rgba(38,225,249,.65)!important}
 @media(max-width:900px){
  .hdvia-landing-hero{min-height:590px!important;padding:48px 18px 125px!important}
  .hdvia-landing-copy h1{font-size:58px!important}.hdvia-landing-copy h1 span{font-size:34px!important}
@@ -1684,7 +1684,7 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .hdvia-home-final{
   background:
     linear-gradient(180deg,rgba(0,45,92,.10) 0%,rgba(0,73,139,.08) 48%,rgba(0,35,78,.24) 100%),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg/1600px-H%E1%BA%A1_Long_Bay_Panorama%2C_Vietnam.jpg")
+    none
     center top/cover no-repeat !important;
 }
 .hdvia-landing-hero{
@@ -1773,16 +1773,16 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   background-repeat:no-repeat !important;
 }
 .hdvia-path-destination .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-journey .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-optimize .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-partner .hdvia-path-image{
-  background-image:url("https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=90") !important;
+  background-image:none !important;
 }
 .hdvia-path-icon{
   position:relative !important;
@@ -1805,7 +1805,7 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   border-top:2px solid rgba(38,225,249,.65) !important;
   background:
     linear-gradient(180deg,rgba(0,20,55,.02),rgba(0,20,55,.08)),
-    url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG/1600px-Dragon_Bridge_at_night_%28Danang%29_-_DSC02094.JPG")
+    none
     center/cover no-repeat !important;
 }
 @media(max-width:900px){
@@ -1830,4 +1830,57 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   .hdvia-path-title{font-size:13px !important;margin-bottom:14px !important}
   .hdvia-path-icon{font-size:31px !important}
   .hdvia-da-nang-scene{height:180px !important}
+}
+
+/* IMAGE TRUTH: destination surfaces must never fall back to generic or legacy photos.
+   Until each destination asset passes pixel-level verification, show a neutral visual. */
+.dest-hero,.knowledge-hero{
+  background-image:linear-gradient(135deg,rgba(4,67,112,.96),rgba(7,145,180,.82))!important;
+}
+.dest-photo{
+  background-image:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1))!important;
+}
+.hdvia-path-destination .hdvia-path-image,
+.hdvia-path-destination:after{
+  background-image:none!important;
+  background:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
+.hdvia-da-nang-scene{
+  background-image:linear-gradient(135deg,#075b83,#062f52)!important;
+}
+
+
+/* IMAGE TRUTH HARDENING: remove every unverified photographic fallback from
+   destination, home, role-entry and generic hero surfaces. Keep neutral branded
+   gradients until an image has passed pixel verification for its exact entity. */
+.hdvia-landing-hero,.hdvia-home-final,.page-hero,.dest-hero,.knowledge-hero,
+.profile-hero,.admin-hero,.community-hero,.hdvia-da-nang-scene {
+  background-image:linear-gradient(135deg,#06345b,#087fa8)!important;
+}
+.hdvia-path-card .hdvia-path-image,.hdvia-path-card:after,
+.hdvia-path-destination .hdvia-path-image,.hdvia-path-journey .hdvia-path-image,
+.hdvia-path-optimize .hdvia-path-image,.hdvia-path-partner .hdvia-path-image {
+  background-image:none!important;
+  background:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
+.entry-guide,.entry-tour,.entry-transport,.entry-food,.entry-hotel,
+.hv-guide .hv-entry-photo,.hv-tour .hv-entry-photo,.hv-transport .hv-entry-photo,
+.hv-food .hv-entry-photo,.hv-hotel .hv-entry-photo {
+  background-image:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
+
+
+/* IMAGE TRUTH: unverified composite and generic landscape backgrounds are disabled.
+   These surfaces use neutral branded gradients until a sourced asset is approved. */
+body,.location-hero,.auth-page,.login-bg-scene,.hdvia-home-final,
+.hdvia-landing-hero,.knowledge-hero,.dest-hero,.profile-hero,
+.admin-hero,.community-hero {
+  background-image:none!important;
+  background-color:#06345b!important;
+}
+body { background-color:#021426!important; }
+.location-hero,.auth-page,.login-bg-scene,.hdvia-home-final,
+.hdvia-landing-hero,.knowledge-hero,.dest-hero,.profile-hero,
+.admin-hero,.community-hero {
+  background:linear-gradient(135deg,#06345b,#087fa8)!important;
 }

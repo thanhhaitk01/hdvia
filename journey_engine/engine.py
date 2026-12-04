@@ -231,6 +231,19 @@ class JourneyIntelligenceEngine:
                 p = self.geocoder(part)
                 if p:
                     found.append(p)
+        # Re-establish source-text order after combining cache, coverage-catalog
+        # and live-geocoder results. Catalog hits are appended in registry order,
+        # so without this pass a later cached city can jump ahead of the first
+        # newly geocoded stop in a mixed itinerary.
+        def _mention_position(place):
+            name=str(place.get("name") or "")
+            candidates=[name, name.replace(" Hills","")]
+            for alias, canonical in self.PLACE_ALIASES.items():
+                if canonical == name:
+                    candidates.append(alias)
+            positions=[low.find(x.lower()) for x in candidates if x and low.find(x.lower()) >= 0]
+            return min(positions) if positions else len(low)
+        found.sort(key=_mention_position)
         # Final entity collapse is deliberately done before Weather/Routing so
         # aliases cannot trigger duplicate API calls or duplicate visible cards.
         return deduplicate_places(found)
@@ -819,7 +832,9 @@ class JourneyIntelligenceEngine:
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
-            route.append({"day":d["day"],"text":d["text"],
+            journey_start = self._parse_start_date(start_date)
+            journey_day_date = journey_start + timedelta(days=d["day"]-1) if journey_start else None
+            route.append({"day":d["day"],"date":str(journey_day_date) if journey_day_date else None,"text":d["text"],
                           "places":[p["name"] for p in d["places"]],
                           "distance_km":live_distance_km,
                           "routing_source":"osrm-live" if live_route else "hdvia-haversine-estimate",
@@ -837,6 +852,13 @@ class JourneyIntelligenceEngine:
         if any((x.get("estimated_drive_minutes") or 0)>240 for x in route):
             rec.append("Có ngày có thời gian di chuyển ước tính trên 4 giờ; nên rà lại nhịp tour và điểm nghỉ.")
         calendar_weather=self._calendarized_weather(weather,start_date,days)
+        weather_by_day = {}
+        for day in days:
+            day_key = str(day["day"])
+            weather_by_day[day_key] = {}
+            for place in day.get("places", []):
+                item = (calendar_weather or {}).get(place["name"], {}).get(day["day"])
+                weather_by_day[day_key][place["name"]] = [item] if isinstance(item, dict) else []
         briefing=[]; plan_b=[]; weather_impact=[]
         for d in days:
             day_places=d["places"]
@@ -892,7 +914,17 @@ class JourneyIntelligenceEngine:
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
-        confidence="HIGH" if places and all(weather.get(p["name"]) for p in places) else ("MEDIUM" if places else "LOW")
+        def _has_verified_weather(place_name):
+            forecast = weather.get(place_name) or []
+            return any(
+                isinstance(item, dict)
+                and isinstance(item.get("code"), (int, float))
+                and item.get("code",-1) >= 0
+                and any(item.get(metric) is not None for metric in ("tmin", "tmax", "rain", "wind"))
+                for item in forecast
+            )
+        weather_quality=sum(1 for p in places if _has_verified_weather(p["name"]))
+        confidence="HIGH" if places and weather_quality == len(places) else ("MEDIUM" if weather_quality else "LOW")
         # 1.7.5 quality layer: expose deterministic checks that help an HDV
         # catch incomplete itineraries before leaving for a tour.
         quality_flags=[]
@@ -947,7 +979,7 @@ class JourneyIntelligenceEngine:
         tour_quality=self.build_tour_quality(result_preview)
         return {"engine":"HDVIA Journey Intelligence Engine","version":self.VERSION,
                 "title":title,"generated_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
-                "itinerary":raw,"days":route,"places":places,"weather":weather,
+                "itinerary":raw,"days":route,"places":places,"weather":weather,"weather_by_day":weather_by_day,"weather_quality":weather_quality,
                 "risk_map":risk_map,"risks":risks,"recommendations":rec,
                 "briefing":briefing,"plan_b":plan_b,"weather_impact":weather_impact,
                 "journey_memory":journey_memory,"confidence":confidence,"quality":quality,

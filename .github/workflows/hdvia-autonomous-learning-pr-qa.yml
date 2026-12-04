@@ -1,0 +1,75 @@
+name: HDVIA Autonomous Learning PR QA
+
+"on":
+  push:
+    branches: ["qa/image-truth-fallback-loop"]
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "autonomous_learning_loop.py"
+      - "intelligence_orchestrator.py"
+      - "continuous_learning_worker.py"
+      - "continuous_knowledge_media_engine.py"
+      - "self_qa_engine.py"
+      - "research_completion_ledger.py"
+      - "autonomous_learning_memory.py"
+      - "knowledge_*_engine.py"
+      - "language_interaction_engine.py"
+      - "*brain.py"
+      - "tests/test_autonomous_*.py"
+      - "tests/test_language_interaction_engine.py"
+      - "journey_engine/**"
+      - "image_entity_resolution.py"
+      - "media_acquisition.py"
+      - "media_warehouse.py"
+      - "media_defaults.py"
+      - "continuous_knowledge_media_engine.py"
+      - "data/warehouse/media_index.json"
+      - "data/warehouse/auto_seed.json"
+      - "tests/test_self_qa_engine.py"
+      - "templates/journey.html"
+      - "tests/test_journey_*.py"
+      - "tests/test_hanh_trinh_ai_*.py"
+      - "tests/test_image_*.py"
+      - "tests/test_conversation_context_brain.py"
+      - "tests/test_conversation_intelligence.py"
+      - "tests/test_engine.py"
+      - "tests/test_user_facing_tourism_answer_contract.py"
+      - "tests/test_verified_image_resolution.py"
+      - "tests/test_six_layer_media_fusion.py"
+      - "tests/test_destination_image_rendering.py"
+      - "tests/test_representative_destination_images.py"
+      - "tests/test_image_intelligence_1251.py"
+      - "tests/test_media_acquisition_truth.py"
+      - "tests/test_visual_css_cascade_contract.py"
+      - ".github/workflows/hdvia-autonomous-learning-pr-qa.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: hdvia-pr-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  autonomous-learning-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest
+      - name: Compile autonomous learning modules
+        run: |
+          python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             conversation_engine.py             coverage_registry.py             entity_resolution.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py
+      - name: Autonomous learning loop regression
+        run: |
+          python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
+            tests/test_language_interaction_engine.py             tests/test_development_brain.py             tests/test_journey_*.py             tests/test_hanh_trinh_ai_*.py             tests/test_image_*.py             tests/test_conversation_context_brain.py             tests/test_conversation_intelligence.py             tests/test_engine.py             tests/test_user_facing_tourism_answer_contract.py             tests/test_self_qa_engine.py             tests/test_verified_image_resolution.py             tests/test_six_layer_media_fusion.py             tests/test_destination_image_rendering.py             tests/test_representative_destination_images.py             tests/test_media_acquisition_truth.py \
+            tests/test_visual_css_cascade_contract.py
+      - name: Self-QA contract
+        run: python self_qa_engine.py

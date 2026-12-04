@@ -37,7 +37,7 @@ class VerifiedImageResolver:
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
-    VISION_VERIFY_LIMIT = 3
+    VISION_VERIFY_LIMIT = 6
 
     def __init__(self, adapter):
         self.adapter = adapter
@@ -81,12 +81,13 @@ class VerifiedImageResolver:
         verdict = str(visual.get("verdict", "")).upper()
         contradictions = visual.get("contradictions") or []
         observed = visual.get("observed_subjects") or []
+        observed_ok = isinstance(observed, list) and any(str(x).strip() for x in observed)
         # A high numeric score is not sufficient by itself. The model must
-        # explicitly say MATCH, observe a subject, and report no contradiction.
+        # explicitly say MATCH, return a structured observed subject, and report no contradiction.
         approved = (
             score >= 85
             and verdict == "MATCH"
-            and bool(observed)
+            and observed_ok
             and not contradictions
         )
         return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
@@ -398,6 +399,8 @@ class VerifiedImageResolver:
             base_score, _ = self._candidate_score(candidate, original, aliases, lat, lon, entity_id, direct_entity=bool(candidate.get("_direct_entity")), geo_source=candidate.get("_source") == "commons_geosearch")
             prefiltered.append((base_score, candidate))
         prefiltered.sort(key=lambda x: (-x[0], str(x[1].get("title") or "")))
+        # Verify several strong candidates, not only the first one. A metadata-strong
+        # but visually wrong candidate must not block a later, visually correct one.
         for _, candidate in prefiltered[:self.VISION_VERIFY_LIMIT]:
             candidate["_visual"] = self._vision_verify(candidate, original, sovereignty_context)
 
@@ -441,7 +444,9 @@ class VerifiedImageResolver:
         if vision_enabled:
             vscore = float(visual.get("score", 0) or 0)
             vverdict = str(visual.get("verdict", "")).upper()
-            if vscore < 85 or vverdict != "MATCH" or visual.get("contradictions"):
+            observed = visual.get("observed_subjects")
+            has_observed_subject = isinstance(observed, list) and any(str(x).strip() for x in observed)
+            if vscore < 85 or vverdict != "MATCH" or not has_observed_subject or visual.get("contradictions"):
                 return {
                     "ok": False, "name": original, "image_url": None,
                     "confidence": confidence, "score": round(score, 1),
@@ -471,8 +476,9 @@ class VerifiedImageResolver:
             "ok": True, "name": original, "image_url": best.get("url"),
             "confidence": confidence, "score": round(score, 1),
             "title": best.get("title"), "source": best.get("_source"),
-            "source_url": "https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_"),
+            "source_url": best.get("source_url") or (("https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_")) if best.get("_source") in {"wikidata_p18", "commons_search", "commons_geosearch"} else ""),
             "entity_id": entity_id, "evidence": evidence,
+            "image_status": "PIXEL_VERIFIED" if vision_enabled else "SOURCE_VERIFIED",
             "visual_verification": best.get("_visual") or {"status": "NOT_RUN"},
             "sovereignty_context": sovereignty_context,
             "resolver_version": self.VERSION,
