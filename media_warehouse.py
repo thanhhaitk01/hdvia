@@ -30,6 +30,26 @@ def clean_license(value: Any) -> str:
     return text[:180]
 
 
+
+
+def license_reuse_allowed(value: Any) -> bool:
+    """Allow only clearly reusable, attribution-compatible image licenses.
+
+    Non-commercial, no-derivatives, unknown and review-required terms fail closed.
+    """
+    text = re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    if not text:
+        return False
+    compact = re.sub(r"[^a-z0-9]+", "", text)
+    if any(term in compact for term in ("noncommercial", "bynd", "noderivatives", "reviewrequired", "unknown")):
+        return False
+    if "publicdomain" in compact or compact in {"cc0", "cc01", "pdm", "publicdomainmark"}:
+        return True
+    # Accept Creative Commons Attribution and ShareAlike variants, including
+    # abbreviated provider labels such as "by", "by-sa", and "cc-by-sa".
+    return compact in {"by", "ccby", "by40", "ccby40", "bysa", "ccbysa", "bysa40", "ccbysa40"}
+
+
 def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str, Any],
                        score: float, confidence: str, evidence: Dict[str, Any]) -> Dict[str, Any]:
     url = str(candidate.get("url") or "").strip()
