@@ -90,6 +90,13 @@ jobs:
             tests/test_real_world_route_matrix.py \
             tests/test_real_world_route_matrix_report.py \
             tests/test_100k_tourism_question_bank.py \
+            tests/test_adaptive_research_end_to_end.py \
+            tests/test_adaptive_independent_research.py \
+            tests/test_adaptive_followup_depth.py \
+            tests/test_adaptive_research_wiring.py \
+            tests/test_claim_focused_live_research.py \
+            tests/test_evidence_fusion_semantics.py \
+            tests/test_source_search_seed_context.py \
             tests/test_route_api_regression.py \\
             tests/test_visual_css_cascade_contract.py
       - name: Self-QA contract
