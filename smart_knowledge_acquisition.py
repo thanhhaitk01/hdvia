@@ -20,7 +20,20 @@ from knowledge_learning_memory import expand_queries as learned_query_terms
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 
 def _first(rows: Any) -> Dict[str, Any]:
-    return rows[0] if isinstance(rows, list) and rows else {}
+    """Return the first mapping row from provider data, tolerating nested lists.
+
+    Provider adapters may wrap result rows in an extra list. Never assume the
+    first item is a mapping: calling .get() on a nested list breaks acquisition
+    for every destination in the batch.
+    """
+    pending = list(rows) if isinstance(rows, list) else [rows]
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, dict):
+            return item
+        if isinstance(item, list):
+            pending[0:0] = item
+    return {}
 
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
