@@ -1,0 +1,53 @@
+name: HDVIA PR Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**.py"
+      - "templates/**"
+      - "static/**"
+      - "data/warehouse/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hdvia-pr-regression-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile changed Python modules
+        run: |
+          python -m compileall -q \
+            app.py \
+            media_warehouse.py \
+            media_acquisition.py \
+            continuous_knowledge_media_engine.py \
+            image_entity_resolution.py
+      - name: Run Image Truth and release regression suite
+        run: |
+          python -m pytest -q \
+            tests/test_image_truth_production_gate.py \
+            tests/test_media_publication_gate.py \
+            tests/test_release_badge_contract.py \
+            tests/test_six_layer_media_fusion.py \
+            tests/test_verified_image_resolution.py \
+            tests/test_destination_image_rendering.py \
+            tests/test_representative_destination_images.py \
+            test_continuous_knowledge_media_engine.py
