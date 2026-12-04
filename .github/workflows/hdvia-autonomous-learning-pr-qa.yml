@@ -42,6 +42,7 @@ name: HDVIA Autonomous Learning PR QA
       - "tests/test_image_*.py"
       - "tests/test_media_acquisition_truth.py"
       - "tests/test_place_image_rights_gate.py"
+      - "tests/test_adaptive_research_end_to_end.py"
       - ".github/workflows/hdvia-autonomous-learning-pr-qa.yml"
   pull_request:
     branches: ["main"]
