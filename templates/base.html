@@ -28,11 +28,12 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-background-final.css')}}?v=20261201b">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-contrast-glass-final.css')}}?v=20261201c">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-global-glass-balance.css')}}?v=20261201d">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-approved-background-system.css')}}?v=20261202">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
 <header class="topbar hdvia-reference-header">
-  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"><span class="hdvia-brand-version">Beta 1.9 Việt Nam</span></a>
+  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
   <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
     <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><span>Trang chủ</span></a>
     <a class="{% if request.path.startswith('/destinations') %}active{% endif %}" href="/destinations"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.2 5-5 2.2 2.2-5z"/></svg></span><span>Khám phá</span></a>

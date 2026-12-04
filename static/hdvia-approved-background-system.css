@@ -1,0 +1,137 @@
+/* HDVIA — APPROVED BACKGROUND SYSTEM v2026-12-02
+   PC + Mobile share one visual language. The selected artwork remains logo-free.
+   Loaded last so page-specific styles cannot replace the global background.
+*/
+
+:root{
+  --hdvia-bg-pc:url("/static/backgrounds/hdvia-fixed-background.jpg");
+  --hdvia-bg-mobile:url("/static/backgrounds/hdvia-mobile-background.jpg");
+}
+
+/* Global PC */
+@media (min-width:801px){
+  html,body{
+    background-color:#06263b !important;
+  }
+  body{
+    background-image:var(--hdvia-bg-pc) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:fixed !important;
+  }
+  .app-shell,.workspace,.page,.main,.content,.site-main{
+    background-image:none !important;
+    background-color:transparent !important;
+  }
+  .location-hero{
+    background-image:linear-gradient(90deg,rgba(3,17,29,.34),rgba(3,17,29,.08) 55%,rgba(3,17,29,.30)),var(--hdvia-bg-pc) !important;
+    background-size:cover !important;
+    background-position:center !important;
+  }
+}
+
+/* Global Mobile */
+@media (max-width:800px){
+  html,body{
+    background-color:#06263b !important;
+  }
+  body{
+    background-image:var(--hdvia-bg-mobile) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+  .app-shell,.workspace,.page,.main,.content,.site-main,
+  .auth-page,.admin-page,.journey-page,.journey-layout{
+    background-image:none !important;
+    background-color:transparent !important;
+  }
+  .home-body .hdvia-home-final{
+    background-image:var(--hdvia-bg-mobile) !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+  .location-hero{
+    background-image:linear-gradient(180deg,rgba(3,17,29,.16),rgba(3,17,29,.06)),var(--hdvia-bg-mobile) !important;
+    background-size:cover !important;
+    background-position:center !important;
+  }
+
+  /* Mobile home: tighten the hero vertically so the page does not feel empty. */
+  .hdvia-home-final{
+    min-height:calc(100vh - 66px) !important;
+  }
+  .hdvia-landing-hero{
+    min-height:460px !important;
+    padding:28px 12px 68px !important;
+  }
+  .hdvia-landing-copy{
+    max-width:100% !important;
+  }
+}
+
+/* Keep the scenic artwork visible behind shared glass surfaces. */
+.page > .card,.page > .panel,.page > .module,.page > .post,
+.page > .dest-card,.page > .cta,.page > .article,.page > .result{
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+
+
+/* 2026-12-02 FINAL visual normalization: eliminate pale legacy surfaces and preserve
+   one coherent dark-glass hierarchy across PC + Mobile. */
+.page .white,.page .white-bg,.page .light,.page .surface-light,
+.page .bg-white,.page .bg-light,.page .module-light,
+.page [class*="bg-white"],.page [class*="bg-light"]{
+  background:rgba(4,43,67,.50)!important;
+  color:#f7fdff!important;
+  border-color:rgba(43,220,246,.42)!important;
+}
+.page .white h1,.page .white h2,.page .white h3,
+.page .white-bg h1,.page .white-bg h2,.page .white-bg h3,
+.page .light h1,.page .light h2,.page .light h3,
+.page .surface-light h1,.page .surface-light h2,.page .surface-light h3{
+  color:#f7fdff!important;
+}
+.page .white p,.page .white li,.page .white small,
+.page .white-bg p,.page .white-bg li,.page .white-bg small,
+.page .light p,.page .light li,.page .light small,
+.page .surface-light p,.page .surface-light li,.page .surface-light small{
+  color:#c9e4ec!important;
+}
+.page table,.page .table-wrap{
+  background:rgba(3,31,49,.46)!important;
+  color:#f7fdff!important;
+}
+.page th{
+  background:rgba(2,25,42,.72)!important;
+  color:#dff9ff!important;
+}
+.page td{
+  background:rgba(4,43,67,.32)!important;
+  color:#d8edf3!important;
+  border-color:rgba(43,220,246,.22)!important;
+}
+.site-footer{
+  background:rgba(1,22,36,.76)!important;
+  color:#a9cbd5!important;
+  border-top-color:rgba(43,220,246,.24)!important;
+}
+.site-footer a{color:#7fe8f7!important}
+.page a:not(.btn):not(.button){color:#7fe8f7}
+.page .muted,.page .secondary{color:#b7d5df!important}
+.page .error,.page .warning{color:#ffd9a8!important}
+.page .success{color:#a9f5cf!important}
+
+@media(max-width:800px){
+  .page .white,.page .white-bg,.page .light,.page .surface-light,
+  .page .bg-white,.page .bg-light,.page .module-light,
+  .page [class*="bg-white"],.page [class*="bg-light"]{
+    background:rgba(4,43,67,.54)!important;
+  }
+  .page table,.page .table-wrap{background:rgba(3,31,49,.50)!important}
+}
