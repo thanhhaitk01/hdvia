@@ -1868,3 +1868,19 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 .hv-food .hv-entry-photo,.hv-hotel .hv-entry-photo {
   background-image:linear-gradient(145deg,#0b638d,#06345b)!important;
 }
+
+
+/* IMAGE TRUTH: unverified composite and generic landscape backgrounds are disabled.
+   These surfaces use neutral branded gradients until a sourced asset is approved. */
+body,.location-hero,.auth-page,.login-bg-scene,.hdvia-home-final,
+.hdvia-landing-hero,.knowledge-hero,.dest-hero,.profile-hero,
+.admin-hero,.community-hero {
+  background-image:none!important;
+  background-color:#06345b!important;
+}
+body { background-color:#021426!important; }
+.location-hero,.auth-page,.login-bg-scene,.hdvia-home-final,
+.hdvia-landing-hero,.knowledge-hero,.dest-hero,.profile-hero,
+.admin-hero,.community-hero {
+  background:linear-gradient(135deg,#06345b,#087fa8)!important;
+}
