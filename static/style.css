@@ -1831,3 +1831,20 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   .hdvia-path-icon{font-size:31px !important}
   .hdvia-da-nang-scene{height:180px !important}
 }
+
+/* IMAGE TRUTH: destination surfaces must never fall back to generic or legacy photos.
+   Until each destination asset passes pixel-level verification, show a neutral visual. */
+.dest-hero,.knowledge-hero{
+  background-image:linear-gradient(135deg,rgba(4,67,112,.96),rgba(7,145,180,.82))!important;
+}
+.dest-photo{
+  background-image:linear-gradient(135deg,rgba(6,129,190,.22),rgba(0,48,91,.1))!important;
+}
+.hdvia-path-destination .hdvia-path-image,
+.hdvia-path-destination:after{
+  background-image:none!important;
+  background:linear-gradient(145deg,#0b638d,#06345b)!important;
+}
+.hdvia-da-nang-scene{
+  background-image:linear-gradient(135deg,#075b83,#062f52)!important;
+}
