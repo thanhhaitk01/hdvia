@@ -10,4 +10,5 @@ def test_knowledge_base_has_central_vietnam_seed_data():
 def test_knowledge_answer_is_retrieval_not_empty():
     answer, hits = answer_from_knowledge("Hội An ẩm thực")
     assert hits
-    assert "Kho tri thức" in answer
+    assert "Kho tri thức" not in answer
+    assert "Khám Phá Di Sản" not in answer
