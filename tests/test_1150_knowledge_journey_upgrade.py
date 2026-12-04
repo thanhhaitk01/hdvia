@@ -26,7 +26,7 @@ def test_quality_is_bounded_and_explainable():
 def test_journey_feasibility_and_decision_trace():
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [{"date":"2099-01-01","condition":"clear","code":0,"tmin":20,"tmax":25,"rain":0,"wind":10}]*7)
     r=e.analyze("Test", "Ngày 1: Đà Nẵng → Hội An")
-    assert r["version"] == "1.22.0"
+    assert r["version"] == JourneyIntelligenceEngine.VERSION
     assert "feasibility" in r and r["feasibility"]["traffic"]
     assert "decision_trace" in r
     assert all("source" in x for x in r["decision_trace"])
