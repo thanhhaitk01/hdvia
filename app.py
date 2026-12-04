@@ -1473,7 +1473,7 @@ def _ai_query_analyze(query):
         result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, conversation_engine.answer(q, journey=result, intents=intents, places=places)
             )
             result["intent"] = "WEATHER"
             result["destination_context"] = _destination_context_for_places(result.get("places") or places)
@@ -1490,7 +1490,7 @@ def _ai_query_analyze(query):
                 result, error = _safe_journey_analyze(title, mutation["itinerary"])
                 if result is not None:
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
-                    result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
+                    result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result, intents=intents, places=places))
                     result["destination_context"] = _destination_context_for_places(result.get("places") or places)
                 return _attach_cns(result), error
         except Exception:
@@ -1501,7 +1501,7 @@ def _ai_query_analyze(query):
         result, error = _safe_journey_analyze(title, q, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, conversation_engine.answer(q, journey=result, intents=intents, places=places)
             )
             result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         return _attach_cns(result), error
