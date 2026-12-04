@@ -790,7 +790,7 @@ def register():
             return redirect(url_for("register", provider=provider, next=nxt))
         session["policies_accepted"] = True
         session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 2.4.2"
+        session["policies_version"] = "HDVIA BETA 2.4.2.3"
         if provider in ("google","facebook","zalo"):
             session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
