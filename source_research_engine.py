@@ -6,6 +6,7 @@ what becomes knowledge.
 """
 from __future__ import annotations
 from typing import Any, Dict, List
+from source_registry import SOURCES
 from public_apis import (
     geocode, search_place, wikipedia_search, wikidata_search, wikivoyage_search,
     overpass_tourism, rest_countries, wikimedia_image_search, openverse_image_search,
@@ -379,7 +380,8 @@ class SourceResearchEngine:
     @classmethod
     def _observation(cls, source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
         data = result.get("data")
-        confidence = 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55
+        # Registry trust is a prior, never a substitute for independent evidence.
+        confidence = float((SOURCES.get(source) or {}).get("trust", 0.55))
         return {
             "claim_key": f"{entity}|{question}",
             "entity": entity,
