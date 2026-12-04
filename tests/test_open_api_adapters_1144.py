@@ -173,3 +173,49 @@ def test_osm_adapter_preserves_existing_object_payload(monkeypatch):
     })
     out=a.osm_search("Đà Nẵng", 5)
     assert out["data"]["results"] == expected
+
+
+def test_nominatim_provider_rate_limit_is_enforced(monkeypatch):
+    import public_apis
+
+    public_apis._RATE_LIMIT_LAST_REQUEST.clear()
+    clock = [100.0]
+    sleeps = []
+    monkeypatch.setattr(public_apis.time, "monotonic", lambda: clock[0])
+
+    def fake_sleep(seconds):
+        sleeps.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(public_apis.time, "sleep", fake_sleep)
+    public_apis._respect_provider_rate_limit("osm_nominatim")
+    public_apis._respect_provider_rate_limit("osm_nominatim")
+    assert sleeps and sleeps[0] >= 1.0
+
+
+def test_osm_adapter_uses_stale_success_when_refresh_is_rate_limited(monkeypatch):
+    import api_adapters
+
+    adapter = OpenAPIAdapter()
+    adapter.cache_ttls["osm"] = 1
+    clock = [100.0]
+    monkeypatch.setattr(api_adapters.time, "time", lambda: clock[0])
+    responses = [
+        {"ok": True, "provider": "osm_nominatim", "data": [
+            {"name": "Chùa Cầu", "display_name": "Chùa Cầu, Hội An"}
+        ]},
+        {"ok": False, "provider": "osm_nominatim", "error": "HTTP Error 629"},
+    ]
+
+    def fake_search(*_args):
+        return responses.pop(0)
+
+    monkeypatch.setattr("api_adapters.osm_search_place", fake_search)
+    first = adapter.osm_search("Chùa Cầu", 5)
+    clock[0] = 102.0
+    second = adapter.osm_search("Chùa Cầu", 5)
+    assert first["ok"] is True
+    assert second["ok"] is True
+    assert second["cache"] == "stale"
+    assert second["freshness"]["state"] == "STALE"
+    assert second["stale_error"] == "HTTP Error 629"
