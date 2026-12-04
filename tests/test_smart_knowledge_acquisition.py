@@ -48,3 +48,17 @@ def test_topic_aware_acquisition_collects_missing_domains(monkeypatch):
     blocks=out["profile"]["knowledge_blocks"]
     assert {b["domain"] for b in blocks} == {"history", "food"}
     assert all(b["extract"] for b in blocks)
+
+
+
+def test_smart_acquisition_tolerates_nested_provider_result_rows(monkeypatch):
+    class NestedRowsAdapter(FakeAdapter):
+        def geocode(self, name):
+            return {"ok": True, "data": {"results": [[
+                {"latitude": 16.0544, "longitude": 108.2022}
+            ]]}}
+    acq=SmartKnowledgeAcquirer(NestedRowsAdapter())
+    monkeypatch.setattr(acq, "image_resolver", FakeImage())
+    out=acq.acquire("Đà Nẵng")
+    assert out["ok"] is True
+    assert out["profile"]["coordinates"] == {"lat": 16.0544, "lon": 108.2022}
