@@ -110,7 +110,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     internal_line_markers = (
         "kho tri thức hiện tại", "kho dữ liệu", "coverage", "registry nguồn",
         "registry tri thức", "chế độ kiểm chứng", "tri thức đã xác minh",
-        "nguồn dữ liệu đủ tin cậy", "nguồn chính thức đủ dữ liệu",
+        "nguồn chính thức đủ dữ liệu",
         "được định tuyến", "đã được định tuyến", "data live", "live trong ngữ cảnh",
         "nguồn thời tiết", "domain boundary", "knowledge boundary",
         "source registry", "coverage registry", "smart knowledge acquisition",
