@@ -9,6 +9,12 @@ name: HDVIA Autonomous Learning PR QA
       - "autonomous_learning_loop.py"
       - "intelligence_orchestrator.py"
       - "source_research_engine.py"
+      - "real_world_readiness.py"
+      - "real_world_route_matrix_runner.py"
+      - "data/system/real_world_route_matrix.py"
+      - "data/tourism_question_bank_100k.py"
+      - "tests/test_real_world_*.py"
+      - "tests/test_100k_tourism_question_bank.py"
       - "continuous_learning_worker.py"
       - "continuous_knowledge_media_engine.py"
       - "self_qa_engine.py"
@@ -69,13 +75,21 @@ jobs:
       - name: Compile autonomous learning modules
         run: |
           python -m compileall -q             autonomous_learning_loop.py             intelligence_orchestrator.py             source_research_engine.py             continuous_learning_worker.py             continuous_knowledge_media_engine.py             self_qa_engine.py             development_brain.py             journey_engine/engine.py             app.py             conversation_engine.py             coverage_registry.py             entity_resolution.py             image_entity_resolution.py             media_acquisition.py             media_warehouse.py \
-            smart_knowledge_acquisition.py
+            smart_knowledge_acquisition.py \
+            real_world_readiness.py \
+            real_world_route_matrix_runner.py \
+            data/system/real_world_route_matrix.py \
+            data/tourism_question_bank_100k.py
       - name: Autonomous learning loop regression
         run: |
           python -m pytest -q             tests/test_autonomous_intelligence_2_2.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_autonomous_learning_loop_runtime.py \
             tests/test_language_interaction_engine.py             tests/test_development_brain.py             tests/test_journey_*.py             tests/test_hanh_trinh_ai_*.py             tests/test_image_*.py             tests/test_conversation_context_brain.py             tests/test_conversation_intelligence.py             tests/test_engine.py             tests/test_user_facing_tourism_answer_contract.py             tests/test_self_qa_engine.py             tests/test_verified_image_resolution.py             tests/test_six_layer_media_fusion.py             tests/test_destination_image_rendering.py             tests/test_representative_destination_images.py             tests/test_media_acquisition_truth.py \
             tests/test_smart_knowledge_acquisition.py \
             tests/test_open_api_adapters_1144.py \
+            tests/test_real_world_readiness.py \
+            tests/test_real_world_route_matrix.py \
+            tests/test_real_world_route_matrix_report.py \
+            tests/test_100k_tourism_question_bank.py \
             tests/test_visual_css_cascade_contract.py
       - name: Self-QA contract
         run: python self_qa_engine.py
