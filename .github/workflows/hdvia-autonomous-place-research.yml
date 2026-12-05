@@ -55,7 +55,7 @@ jobs:
             autonomous_learning_loop.py question_brain.py research_brain.py \
             source_research_engine.py source_registry.py source_independence_engine.py \
             verification_policy_engine.py entity_capability_engine.py \
-            internet_acquisition_pipeline.py intelligence_orchestrator.py
+            internet_acquisition_pipeline.py intelligence_orchestrator.py research_evidence_ledger.py
 
       - name: Install test runner
         run: python -m pip install pytest
