@@ -64,6 +64,11 @@ class TourReferenceObservationTests(unittest.TestCase):
         })
         self.assertNotIn("full_itinerary", rows[0])
 
+
+    def test_name_normalization_collapses_whitespace_and_diacritics(self):
+        rows = self.build(mentions=[{"name": "  PHỐ   CỔ HỘI AN  "}])
+        self.assertEqual(rows[0]["normalized_name"], "pho co hoi an")
+
     def test_rejects_oversized_context_instead_of_saving_it(self):
         with self.assertRaisesRegex(ValueError, "Ngữ cảnh vượt giới hạn"):
             self.build(mentions=[{"name": "Hội An", "context": "x" * 181}])
