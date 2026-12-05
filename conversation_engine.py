@@ -8,7 +8,7 @@ from __future__ import annotations
 import os, re
 from typing import Any, Dict, List, Tuple
 
-from knowledge_layer import search_knowledge
+from knowledge_layer import search_knowledge, catalog_entries
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_2025
 from destination_catalog import DESTINATIONS
@@ -90,6 +90,66 @@ def _has_term(text: str, term: str) -> bool:
     # Match whole Vietnamese words/phrases to avoid substring collisions
     # such as "thờ" being found inside "thời".
     return bool(re.search(r"(?<!\w)" + re.escape(str(term)) + r"(?!\w)", text))
+
+
+
+def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
+    """Return only evidence whose curated field or category matches the requested domain."""
+    catalog = item.get("catalog") or {}
+    field_map = {
+        "HISTORY": "history", "CULTURE": "culture", "FOOD": "food",
+        "DESTINATION": "overview", "TOURISM": "overview", "GENERAL_QA": "overview",
+        "ARCHITECTURE": "architecture", "PEOPLE": "people", "RELIGION": "religion",
+        "NATURE": "nature", "FESTIVAL": "festival", "EVENT": "events",
+        "SERVICE": "services", "MEDIA": "media", "RELATIONSHIPS": "relationships",
+        "CURRENT_STATUS": "current_status", "RISK": "risk", "SAFETY": "safety",
+        "TRANSPORT": "transport", "ECONOMY": "economy",
+    }
+    field = field_map.get(domain)
+    if field and catalog.get(field):
+        return str(catalog[field]).strip()
+
+    summary = str(item.get("summary") or item.get("content") or "").strip()
+    if not summary:
+        return ""
+    category = _norm(" ".join([
+        str(item.get("category") or ""),
+        str(item.get("topic") or ""),
+        str(item.get("title") or ""),
+    ]))
+    category_hints = {
+        "HISTORY": ("lịch sử",), "CULTURE": ("văn hóa",),
+        "FOOD": ("ẩm thực",), "DESTINATION": ("tổng quan", "điểm đến"),
+        "TOURISM": ("tổng quan", "điểm đến"), "GENERAL_QA": ("tổng quan", "khái niệm"),
+        "GUIDE_SCRIPT": ("tổng quan", "lịch sử", "văn hóa", "ẩm thực", "di sản"),
+        "FESTIVAL": ("lễ hội", "sự kiện"), "EVENT": ("lễ hội", "sự kiện"),
+        "ARCHITECTURE": ("kiến trúc", "công trình"),
+        "SERVICE": ("dịch vụ", "lưu trú", "nhà hàng"),
+        "MEDIA": ("hình ảnh", "media"), "RELATIONSHIPS": ("liên hệ", "liên quan"),
+        "CURRENT_STATUS": ("cập nhật", "hiện tại"),
+        "RISK": ("an toàn", "rủi ro"), "SAFETY": ("an toàn", "rủi ro"),
+        "TRANSPORT": ("giao thông", "vận tải"), "ECONOMY": ("kinh tế",),
+    }
+    if any(_norm(hint) in category for hint in category_hints.get(domain, ())):
+        return summary
+
+    if domain == "NATURE":
+        nature_text = _norm(" ".join([str(catalog.get("type") or ""), summary]))
+        if any(term in nature_text for term in ("thiên nhiên", "hệ sinh thái", "núi đá", "biển đảo", "cảnh quan")):
+            return str(catalog.get("overview") or summary).strip()
+    if domain == "ARCHITECTURE":
+        architecture_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in architecture_text for term in ("kiến trúc", "công trình", "đền tháp", "nhà cổ")):
+            return summary
+    if domain == "PEOPLE":
+        people_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in people_text for term in ("cộng đồng", "người dân", "dân cư", "dân tộc", "nhân vật")):
+            return str(catalog.get("culture") or summary).strip()
+    if domain == "RELIGION":
+        religion_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in religion_text for term in ("tín ngưỡng", "tôn giáo", "thờ tự", "chùa", "đền")):
+            return str(catalog.get("culture") or summary).strip()
+    return ""
 
 
 def _clean_user_answer(lines: List[str]) -> List[str]:
@@ -755,6 +815,14 @@ class ConversationIntelligenceEngine:
 
         hits=search_knowledge(q, limit=12, intent=primary)
         if places:
+            seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
+            for place in places:
+                for catalog_hit in catalog_entries(str(place.get("name") or "")):
+                    hit_id = str(catalog_hit.get("id") or "")
+                    if hit_id and hit_id not in seen_hit_ids:
+                        hits.append(catalog_hit)
+                        seen_hit_ids.add(hit_id)
+        if places:
             place_names={_norm(p.get("name")) for p in places}
             # Match evidence to the resolved entity itself. A parent city's prose
             # may mention a landmark in passing; that mention is not a landmark
@@ -781,38 +849,32 @@ class ConversationIntelligenceEngine:
         # they are never copied, paraphrased mechanically, or translated directly into answers.
         verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
         reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
+        used_verified = []
         if verified and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
-            # Provenance stays in structured metadata; only approved knowledge is rendered.
             for item in verified:
-                catalog=item.get("catalog") or {}
-                if primary == "HISTORY" and catalog.get("history"):
-                    detail=catalog["history"]
-                elif primary == "CULTURE" and catalog.get("culture"):
-                    detail=catalog["culture"]
-                elif primary == "FOOD" and catalog.get("food"):
-                    detail=catalog["food"]
-                elif primary == "GUIDE_SCRIPT":
+                catalog = item.get("catalog") or {}
+                if primary == "GUIDE_SCRIPT":
                     script = _compose_guide_script(
                         (catalog.get("name") or item.get("destination") or "điểm đến"),
                         catalog,
-                        item.get("summary", ""),
+                        _knowledge_fact_for_domain(item, primary),
                     )
+                    if not script:
+                        continue
                     lines.extend(f"• {paragraph}" for paragraph in script)
-                elif primary in ("DESTINATION","GENERAL_QA") and catalog.get("overview"):
-                    detail=catalog["overview"]
                 else:
-                    detail=item.get("summary", "")
-                if primary != "GUIDE_SCRIPT":
-                    lines.append(f"• {item['title']}: {detail}")
-                if catalog.get("highlights") and primary == "DESTINATION":
-                    lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
+                    detail = _knowledge_fact_for_domain(item, primary)
+                    if not detail:
+                        continue
+                    lines.append(f"• {item.get('title') or item.get('destination') or 'Thông tin đã kiểm chứng'}: {detail}")
+                    if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
+                        lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
+                used_verified.append(item)
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
-                # Provenance remains available in the structured response
-                # (sources/data_status/knowledge_evidence) but is not printed as
-                # internal retrieval jargon in the user-facing answer.
-            confidence="HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else ("MEDIUM" if len(verified)>=2 else "LOW")
-            data_status="VERIFIED" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else "VERIFIED"
+            if used_verified:
+                confidence = "HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in used_verified) else ("MEDIUM" if len(used_verified) >= 2 else "LOW")
+                data_status = "VERIFIED"
 
         # Self-healing knowledge loop: when the curated warehouse is sparse,
         # HDVIA automatically acquires reference evidence for the detected place
@@ -892,7 +954,7 @@ class ConversationIntelligenceEngine:
             if not isinstance(item, dict):
                 continue
             catalog = item.get("catalog") or {}
-            fact = catalog.get(primary.lower()) or item.get("summary") or item.get("content") or ""
+            fact = _knowledge_fact_for_domain(item, primary)
             if fact:
                 knowledge_evidence.append({
                     "subject": (item.get("destination") or (places[0].get("name") if places else "")),
