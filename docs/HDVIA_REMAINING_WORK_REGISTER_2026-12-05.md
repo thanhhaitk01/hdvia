@@ -268,3 +268,11 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã có workflow push mới trên commit sổ bàn giao `8b8c466f5ffc8f05102e1e5d321d5ad2756a59bc`: Championship QA run `47521797685` đang chạy. Job `145679573088` đã qua checkout/setup Python, đang cài dependencies; test và release contract chưa chạy.
 - Hai lần CI trước đó đã cho thấy chuỗi nguyên nhân của fixture: lần đầu thiếu template path; lần hai thiếu endpoint login giả lập. Cả hai đã được xử lý riêng; không có thay đổi auth/login production.
 - Trạng thái hiện tại: **CI RUNNING / NO PASS CLAIM**. Sau khi job xong phải đọc toàn bộ log và tiếp tục sửa nếu phát hiện lỗi mới.
+
+
+### Kết quả CI sau sửa fixture Championship — 05/12/2026
+
+- Championship QA run `47521797685`: **SUCCESS**. Các bước cài dependencies, Championship regression tests và release contract đều PASS trên commit `8b8c466f5ffc8f05102e1e5d321d5ad2756a59bc`.
+- Data Regression run `47521802060`: **SUCCESS**. Cả focused regression tests và actual warehouse self-audit đều PASS trên cùng head commit.
+- 2.1 Self QA run `47521802119`: vẫn **IN_PROGRESS**; các bước trước stress matrix (release contract, compile, 2.1 smoke, 100 itinerary regression, weather/risk/route/Plan B) đã PASS; bounded 10,000-question stress matrix đang chạy, answer contract và release summary chưa chạy.
+- Như vậy hai lỗi fixture đã được sửa và xác nhận bằng CI mới; không còn treo lỗi test Championship/Data Regression ở head trên. Điều này không đồng nghĩa toàn bộ release gates/ra mắt đã đạt.
