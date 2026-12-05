@@ -12,6 +12,7 @@ on:
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
       - "data/warehouse/**"
+      - "scripts/**"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
   push:
@@ -28,6 +29,7 @@ on:
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
       - "data/warehouse/**"
+      - "scripts/**"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
   workflow_dispatch:
@@ -48,5 +50,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run focused regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Validate pinned administrative reference snapshot
+        run: python scripts/validate_admin_reference.py
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
