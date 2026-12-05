@@ -38,7 +38,13 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     # deterministic IDs from the natural key before validation.
     id_field=ID_FIELDS[kind]
     if not data.get(id_field):
-        natural=(data.get("slug") or data.get("title") or data.get("name") or data.get("record_ref") or data.get("location_code") or "record")
+        # Administrative references are generated from province_code. Use the
+        # official administrative code for the parent ID as well; using slug
+        # here would create adm:ha-noi while child records point to adm:01.
+        if kind == "administrative":
+            natural=(data.get("code") or data.get("slug") or data.get("name") or "record")
+        else:
+            natural=(data.get("slug") or data.get("title") or data.get("name") or data.get("record_ref") or data.get("location_code") or "record")
         import re
         slug=re.sub(r"[^a-z0-9]+","-",str(natural).lower()).strip("-") or "record"
         prefix={"administrative":"adm","destinations":"dst","knowledge":"kn","experiences":"exp","weather_risk":"risk","journeys":"jny","market":"mkt","lineage":"lin"}[kind]
