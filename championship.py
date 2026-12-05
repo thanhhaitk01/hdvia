@@ -93,6 +93,37 @@ def init_schema(db):
     CREATE INDEX IF NOT EXISTS idx_championship_attempt_week
       ON championship_attempts(week_key, status, score);
     CREATE TABLE IF NOT EXISTS championship_question_usage (question_id TEXT PRIMARY KEY, used_week TEXT NOT NULL, used_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS championship_question_candidates (
+      id TEXT PRIMARY KEY,
+      topic TEXT NOT NULL,
+      difficulty TEXT NOT NULL,
+      question TEXT NOT NULL,
+      options_json TEXT NOT NULL,
+      correct_index INTEGER NOT NULL,
+      explanation TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      source_excerpt TEXT NOT NULL DEFAULT '',
+      source_updated_at TEXT NOT NULL DEFAULT '',
+      source_ref TEXT NOT NULL DEFAULT '',
+      qa_json TEXT NOT NULL DEFAULT '{}',
+      batch_id TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_championship_candidates_status
+      ON championship_question_candidates(status, created_at);
+    CREATE TABLE IF NOT EXISTS championship_question_review_audit (
+      id TEXT PRIMARY KEY,
+      candidate_id TEXT NOT NULL,
+      reviewer_id INTEGER NOT NULL,
+      decision TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      official_question_id TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_championship_question_review_candidate
+      ON championship_question_review_audit(candidate_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_championship_questions_pool
       ON championship_questions(active, verified, difficulty);
     """)
@@ -480,8 +511,14 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             ).fetchone()["n"]
             for d in WEEKLY_COUNTS
         }
+        candidates = c.execute(
+            "SELECT * FROM championship_question_candidates WHERE status IN ('PENDING','NEEDS_REVISION') ORDER BY created_at ASC LIMIT 100"
+        ).fetchall()
         c.close()
-        return render_template("championship.html", mode="admin", counts=counts, csrf=csrf_token())
+        return render_template(
+            "championship.html", mode="admin", counts=counts,
+            candidates=candidates, csrf=csrf_token(),
+        )
 
     @bp.post("/admin/questions/import")
     def import_questions():
@@ -497,6 +534,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             return "Dữ liệu JSON không hợp lệ.", 400
         if not isinstance(items, list) or len(items) > 2000:
             return "Cần cung cấp danh sách tối đa 2.000 câu hỏi.", 400
+        batch_id = uuid.uuid4().hex
         c = db()
         inserted = 0
         for item in items:
@@ -509,25 +547,96 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             correct = item.get("correct_index")
             explanation = str(item.get("explanation", "")).strip()[:3000]
             source = str(item.get("source_url", "")).strip()
-            verified = item.get("verified") is True
+            excerpt = str(item.get("source_excerpt", "")).strip()[:5000]
+            source_updated_at = str(item.get("source_updated_at", "")).strip()[:100]
+            source_ref = str(item.get("source_ref", "")).strip()[:300]
+            qa = item.get("qa", {})
+            if not isinstance(qa, dict):
+                qa = {"warning": "Dữ liệu kiểm tra chất lượng không đúng định dạng"}
             if (
                 not topic or difficulty not in WEEKLY_COUNTS or not question
                 or not isinstance(options, list) or len(options) != 4
                 or not all(isinstance(x, str) and x.strip() for x in options)
                 or not isinstance(correct, int) or correct not in range(4)
                 or not explanation or not source.startswith("https://")
-                or not verified
             ):
                 continue
-            duplicate = c.execute("SELECT id FROM championship_questions WHERE lower(trim(question))=lower(trim(?)) LIMIT 1", (question,)).fetchone()
+            duplicate = c.execute(
+                "SELECT id FROM championship_questions WHERE lower(trim(question))=lower(trim(?)) "
+                "UNION ALL SELECT id FROM championship_question_candidates WHERE lower(trim(question))=lower(trim(?)) LIMIT 1",
+                (question, question),
+            ).fetchone()
             if duplicate:
                 continue
-            qid = uuid.uuid4().hex
+            candidate_id = uuid.uuid4().hex
             c.execute(
-                "INSERT OR IGNORE INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                (qid, topic, difficulty, question, json.dumps(options, ensure_ascii=False), correct, explanation, source, 1, 1, _iso(local_now())),
+                "INSERT INTO championship_question_candidates "
+                "(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,source_excerpt,source_updated_at,source_ref,qa_json,batch_id,status,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (candidate_id, topic, difficulty, question,
+                 json.dumps(options, ensure_ascii=False), correct, explanation,
+                 source, excerpt, source_updated_at, source_ref,
+                 json.dumps(qa, ensure_ascii=False), batch_id, "PENDING",
+                 _iso(local_now()), _iso(local_now())),
             )
             inserted += 1
+        c.commit()
+        c.close()
+        return redirect(url_for("championship.admin_questions"))
+
+    @bp.post("/admin/questions/candidates/<candidate_id>/review")
+    def review_question_candidate(candidate_id):
+        user = current_user()
+        if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
+            abort(403)
+        if not require_csrf():
+            abort(400)
+        decision = str(request.form.get("decision", "")).upper()
+        reason = str(request.form.get("reason", "")).strip()[:1000]
+        if decision not in ("APPROVE", "NEEDS_REVISION", "REJECT"):
+            return "Quyết định duyệt không hợp lệ.", 400
+        c = db()
+        candidate = c.execute(
+            "SELECT * FROM championship_question_candidates WHERE id=?",
+            (candidate_id,),
+        ).fetchone()
+        if not candidate or candidate["status"] not in ("PENDING", "NEEDS_REVISION"):
+            c.close()
+            abort(404)
+        official_id = ""
+        if decision == "APPROVE":
+            duplicate = c.execute(
+                "SELECT id FROM championship_questions WHERE lower(trim(question))=lower(trim(?)) LIMIT 1",
+                (candidate["question"],),
+            ).fetchone()
+            if duplicate:
+                c.close()
+                return "Câu hỏi đã tồn tại trong ngân hàng chính thức.", 409
+            official_id = uuid.uuid4().hex
+            c.execute(
+                "INSERT INTO championship_questions "
+                "(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (official_id, candidate["topic"], candidate["difficulty"],
+                 candidate["question"], candidate["options_json"],
+                 candidate["correct_index"], candidate["explanation"],
+                 candidate["source_url"], 1, 1, _iso(local_now())),
+            )
+            new_status = "APPROVED"
+        elif decision == "NEEDS_REVISION":
+            new_status = "NEEDS_REVISION"
+        else:
+            new_status = "REJECTED"
+        now_text = _iso(local_now())
+        c.execute(
+            "UPDATE championship_question_candidates SET status=?,updated_at=? WHERE id=?",
+            (new_status, now_text, candidate_id),
+        )
+        c.execute(
+            "INSERT INTO championship_question_review_audit "
+            "(id,candidate_id,reviewer_id,decision,reason,official_question_id,created_at) VALUES(?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, candidate_id, user["id"], decision, reason, official_id, now_text),
+        )
         c.commit()
         c.close()
         return redirect(url_for("championship.admin_questions"))
