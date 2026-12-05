@@ -108,8 +108,19 @@ def init_schema(db):
       qa_json TEXT NOT NULL DEFAULT '{}',
       batch_id TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'PENDING',
+      version INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS championship_question_candidate_versions (
+      id TEXT PRIMARY KEY,
+      candidate_id TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      snapshot_json TEXT NOT NULL,
+      editor_id INTEGER NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      UNIQUE(candidate_id, version)
     );
     CREATE INDEX IF NOT EXISTS idx_championship_candidates_status
       ON championship_question_candidates(status, created_at);
@@ -590,6 +601,68 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
+    @bp.post("/admin/questions/candidates/<candidate_id>/edit")
+    def edit_question_candidate(candidate_id):
+        user = current_user()
+        if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
+            abort(403)
+        if not require_csrf():
+            abort(400)
+        reason = str(request.form.get("reason", "")).strip()[:1000]
+        if not reason:
+            return "Cần ghi lý do chỉnh sửa.", 400
+        topic = str(request.form.get("topic", "")).strip()[:100]
+        difficulty = str(request.form.get("difficulty", "")).upper()
+        question = str(request.form.get("question", "")).strip()[:1500]
+        options = [str(request.form.get(f"option_{i}", "")).strip()[:1000] for i in range(4)]
+        correct = request.form.get("correct_index", type=int)
+        explanation = str(request.form.get("explanation", "")).strip()[:3000]
+        source = str(request.form.get("source_url", "")).strip()
+        excerpt = str(request.form.get("source_excerpt", "")).strip()[:5000]
+        source_updated_at = str(request.form.get("source_updated_at", "")).strip()[:100]
+        source_ref = str(request.form.get("source_ref", "")).strip()[:300]
+        if (
+            not topic or difficulty not in WEEKLY_COUNTS or not question
+            or not all(options) or correct not in range(4)
+            or not explanation or not source.startswith("https://")
+        ):
+            return "Nội dung chỉnh sửa chưa hợp lệ.", 400
+        c = db()
+        candidate = c.execute(
+            "SELECT * FROM championship_question_candidates WHERE id=?",
+            (candidate_id,),
+        ).fetchone()
+        if not candidate or candidate["status"] not in ("PENDING", "NEEDS_REVISION"):
+            c.close()
+            abort(404)
+        old_version = int(candidate["version"] or 1)
+        snapshot = {key: candidate[key] for key in (
+            "topic", "difficulty", "question", "options_json", "correct_index",
+            "explanation", "source_url", "source_excerpt", "source_updated_at",
+            "source_ref", "qa_json", "status", "version",
+        )}
+        c.execute(
+            "INSERT INTO championship_question_candidate_versions "
+            "(id,candidate_id,version,snapshot_json,editor_id,reason,created_at) VALUES(?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, candidate_id, old_version,
+             json.dumps(snapshot, ensure_ascii=False), user["id"], reason, _iso(local_now())),
+        )
+        new_version = old_version + 1
+        c.execute(
+            "UPDATE championship_question_candidates SET topic=?,difficulty=?,question=?,options_json=?,correct_index=?,explanation=?,source_url=?,source_excerpt=?,source_updated_at=?,source_ref=?,status='PENDING',version=?,updated_at=? WHERE id=?",
+            (topic, difficulty, question, json.dumps(options, ensure_ascii=False),
+             correct, explanation, source, excerpt, source_updated_at,
+             source_ref, new_version, _iso(local_now()), candidate_id),
+        )
+        c.execute(
+            "INSERT INTO championship_question_review_audit "
+            "(id,candidate_id,reviewer_id,decision,reason,official_question_id,created_at) VALUES(?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, candidate_id, user["id"], "EDIT", reason, "", _iso(local_now())),
+        )
+        c.commit()
+        c.close()
+        return redirect(url_for("championship.admin_questions"))
+
     @bp.post("/admin/questions/candidates/<candidate_id>/review")
     def review_question_candidate(candidate_id):
         user = current_user()
@@ -613,6 +686,19 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             abort(404)
         official_id = ""
         if decision == "APPROVE":
+            try:
+                qa = json.loads(candidate["qa_json"] or "{}")
+            except Exception:
+                qa = {"blocking": True}
+            critical = qa.get("critical_warnings") if isinstance(qa, dict) else None
+            if (
+                not isinstance(qa, dict)
+                or qa.get("blocking") is True
+                or str(qa.get("status", "")).upper() in ("FAIL", "BLOCKED", "REJECT")
+                or (isinstance(critical, list) and critical)
+            ):
+                c.close()
+                return "Câu hỏi còn cảnh báo nghiêm trọng hoặc dữ liệu kiểm tra không hợp lệ; chưa thể duyệt.", 409
             duplicate = c.execute(
                 "SELECT id FROM championship_questions WHERE lower(trim(question))=lower(trim(?)) LIMIT 1",
                 (candidate["question"],),
