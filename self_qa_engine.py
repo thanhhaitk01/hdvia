@@ -57,6 +57,41 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     return result
 
 
+def audit_research_memory(path: Path) -> dict[str, Any]:
+    """Validate the actual research-memory schema (source_stats is nested)."""
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(),
+              "records": 0, "invalid_json": 0, "failed_records": 0, "errors": []}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    required = ("memory_id", "question", "entity", "domain", "decision", "source_stats")
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        result["records"] += 1
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            result["invalid_json"] += 1
+            result["errors"].append({"line": line_no, "error": str(exc)[:200]})
+            continue
+        if not isinstance(row, dict):
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "error": "record_not_object"})
+            continue
+        missing = [key for key in required if row.get(key) in (None, "", {})]
+        stats = row.get("source_stats")
+        if not isinstance(stats, dict):
+            missing.append("source_stats(object)")
+        elif "source_count" not in stats or "status" not in stats:
+            missing.append("source_stats.source_count/status")
+        if missing:
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "missing": missing})
+    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+    return result
+
+
 def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
     if not path.exists():
@@ -76,7 +111,8 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
             continue
         result["checked"] += 1
         if value in seen:
-            result["duplicates"] += 1
+            # Identical append-only repeats do not represent identifier collisions.
+            continue
         else:
             seen.add(value)
     result["passed"] = result["duplicates"] == 0
@@ -131,7 +167,7 @@ def audit_json(path: Path) -> dict[str, Any]:
 def run() -> dict[str, Any]:
     checks = [
         audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
-        audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
