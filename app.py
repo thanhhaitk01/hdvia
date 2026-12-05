@@ -30,7 +30,7 @@ from place_intelligence import build_place_intelligence
 from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAIN_VERSION
 from open_api import OPEN_API_VERSION, OPEN_API_CATALOG, issue_key, hash_key, utcnow
 from api_adapters import OPEN_API_ADAPTER, API_LAYER_VERSION
-from entity_resolution import EntityResolver, deduplicate_places
+from entity_resolution import EntityResolver, deduplicate_places, normalize
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
@@ -1750,6 +1750,7 @@ def place_image_api():
     name=request.args.get("name","").strip()
     if not name:
         return jsonify({"ok":False,"error":"missing name"}),400
+
     lat=request.args.get("lat", type=float)
     lon=request.args.get("lon", type=float)
     cache_key=(
@@ -1769,34 +1770,68 @@ def place_image_api():
         response=jsonify(payload)
         response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
         return response,status_code
+
+    # Canonicalize common destination aliases before entity/image search.
+    # This prevents "Hue Vietnam" from resolving to the unrelated "Central Vietnamese" dialect.
+    normalized=normalize(name)
+    destination=None
+    for item in DESTINATIONS:
+        canonical=normalize(item.get("name",""))
+        slug=normalize(str(item.get("slug","")).replace("-"," "))
+        aliases={
+            canonical, canonical+" vietnam", canonical+" viet nam",
+            canonical+" city", canonical+" city vietnam",
+            slug, slug+" vietnam", slug+" viet nam",
+        }
+        if canonical=="hue":
+            aliases.update({
+                "thua thien hue", "thua thien hue vietnam",
+                "hue imperial city", "hue imperial city vietnam",
+                "imperial city of hue", "hue imperial citadel vietnam",
+            })
+        if normalized in aliases:
+            destination=item
+            break
+    image_name=destination.get("name") if destination else name
+    if destination:
+        if lat is None: lat=destination.get("lat")
+        if lon is None: lon=destination.get("lon")
+
     try:
         resolver=EntityResolver(OPEN_API_ADAPTER)
-        entity=resolver.resolve(name)
+        entity=resolver.resolve(image_name)
     except Exception:
-        entity={"input":name,"canonical_name":name,"confidence":"UNRESOLVED","wikidata":None}
+        entity={"input":image_name,"canonical_name":image_name,"confidence":"UNRESOLVED","wikidata":None}
+
     if lat is None or lon is None:
         try:
-            geo=OPEN_API_ADAPTER.geocode(name)
+            geo=OPEN_API_ADAPTER.geocode(image_name)
             rows=(geo.get("data",{}).get("results",[]) if geo.get("ok") else [])
             if rows:
                 lat=rows[0].get("latitude")
                 lon=rows[0].get("longitude")
         except Exception:
             pass
+
     try:
-        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(name,entity=entity,lat=lat,lon=lon)
+        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(image_name,entity=entity,lat=lat,lon=lon)
     except Exception as exc:
         return jsonify({
             "ok":False,"name":name,"error":"image_resolution_error",
             "detail":str(exc)[:180],"resolver_version":VerifiedImageResolver.VERSION
         }),502
+
+    verified["requested_name"]=name
+    verified["name"]=name
+    verified["resolved_query"]=image_name
     verified["entity_resolution"]={
-        "canonical_name":entity.get("canonical_name",name),
+        "canonical_name":entity.get("canonical_name",image_name),
         "confidence":entity.get("confidence"),
         "wikidata":entity.get("wikidata"),
         "resolved_by":entity.get("resolved_by"),
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
+
     status_code=200 if verified.get("ok") else 404
     ttl=21600 if status_code==200 else 600
     with _PLACE_IMAGE_CACHE_LOCK:
@@ -1808,6 +1843,7 @@ def place_image_api():
             if len(_PLACE_IMAGE_CACHE)>=512:
                 _PLACE_IMAGE_CACHE.pop(next(iter(_PLACE_IMAGE_CACHE)))
         _PLACE_IMAGE_CACHE[cache_key]=(time.monotonic()+ttl,verified,status_code,ttl)
+
     response=jsonify(verified)
     response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
     return response,status_code

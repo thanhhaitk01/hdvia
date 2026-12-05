@@ -181,6 +181,10 @@ class EntityResolver:
             score = len(q & hay)
             desc_n = normalize(desc)
             label_n = normalize(label)
+            non_place_terms = ("dialect", "language", "linguistic", "pronunciation", "grammar", "vocabulary", "dictionary", "speech variety")
+            place_terms = ("city", "capital", "province", "district", "island", "mountain", "national park", "tourist", "destination", "bridge", "citadel", "temple", "pagoda", "river", "lake", "bay", "waterfall", "village", "town", "municipality", "historic site", "monument", "palace", "tower", "fort", "beach", "cave", "peninsula", "port", "commune", "ward")
+            if any(term in desc_n for term in non_place_terms) and not any(term in desc_n for term in place_terms):
+                continue
             # For travel-place resolution, geographic entities must outrank
             # same-name non-place entities. This prevents football clubs,
             # companies and organizations from hijacking a destination image.

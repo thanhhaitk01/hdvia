@@ -38,6 +38,17 @@ def test_journey_chat_shows_structured_results_and_limits_image_requests():
     assert "hdvia-journey-chat.js" in template
 
 
+def test_image_truth_gate_rejects_text_only_matches_and_canonicalizes_hue():
+    image_resolver = (ROOT / "image_entity_resolution.py").read_text(encoding="utf-8")
+    entity_resolver = (ROOT / "entity_resolution.py").read_text(encoding="utf-8")
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "visual_verification_required" in image_resolver
+    assert "authoritative_p18" in image_resolver
+    assert "dialect" in entity_resolver and "speech variety" in entity_resolver
+    assert "thua thien hue vietnam" in app
+    assert "image_name=destination.get" in app
+
+
 def test_weather_watch_reuses_scheduler_secret_and_propagates_degraded_state():
     workflow = (ROOT / ".github" / "workflows" / "hdvia-weather-watch.yml").read_text(encoding="utf-8")
     app = (ROOT / "app.py").read_text(encoding="utf-8")
