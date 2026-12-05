@@ -549,3 +549,13 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - HDVIA 2.1 Self QA run `47525153030` — **SUCCESS**; job QA hoàn tất. Kết quả này xác nhận workflow QA 2.1 thành công, nhưng không thay thế kiểm thử browser, PostgreSQL production, pilot thực địa hoặc kiểm tra toàn bộ release gates.
 - PR #55 vẫn Draft, chưa merge; nhánh Production không thay đổi.
 - Việc cần làm tiếp theo theo đúng thứ tự: cung cấp thao tác chạy lại QA có lưu phiên bản và audit; chuẩn hóa hợp đồng QA (phân biệt kiểm tra cấu trúc tự động với xác minh nội dung/căn cứ); sau đó mới mở rộng duyệt theo lô. Không được cho phép QA cấu trúc tự động tự thay thế thẩm định nội dung của người duyệt.
+
+### Bổ sung thao tác kiểm tra lại candidate theo phiên bản — 05/12/2026
+
+- `championship.py` commit `e61c2165fed0e7201deb7936b6d99a729fdca03b`: thêm route QA recheck cho ADMIN/SUPER_ADMIN, có CSRF; kiểm tra trường bắt buộc, 4 lựa chọn không trùng, đáp án hợp lệ, giải thích, HTTPS và dấu vết nguồn (trích đoạn hoặc mã tri thức).
+- Kết quả QA lưu schema version, phạm vi `STRUCTURAL_ONLY`, phiên bản candidate, người chạy, thời điểm và cảnh báo. Kết quả này chỉ xác nhận cấu trúc/truy xuất nguồn, **không xác minh tính đúng sai thực tế**; người duyệt vẫn phải đối chiếu nguồn.
+- Cổng APPROVE nay yêu cầu QA schema hợp lệ, trạng thái PASS, blocking=false, candidate_version khớp phiên bản hiện tại, có người chạy/thời điểm và không có critical warnings. QA cũ không thể dùng cho phiên bản mới.
+- `templates/championship.html` commit `01622cabf339c52f68aabbcfd6b851d78c58de76`: thêm nút chạy kiểm tra cấu trúc lại và hiển thị phạm vi/phiên bản QA.
+- `tests/test_championship_rules.py` commits `906d6b3cf51db58e1df6f557759cdf1aeb449480` và `4c3c5f9ad75a4a405630f4d8a0711a7aaeb5b443`: cập nhật luồng duyệt cần QA recheck; thêm test thiếu dấu vết nguồn phải FAIL và không thể duyệt.
+- Tại thời điểm ghi sổ, chưa thấy workflow run gắn với commit test mới; chờ CI. Chưa coi thay đổi đạt cho đến khi test và release contract PASS.
+- Phạm vi còn thiếu: xác minh sự thật nội dung bằng đối chiếu nguồn độc lập, tự động QA lại bằng mô hình AI, và browser QA. Không gắn nhãn QA cấu trúc là “đã xác minh nội dung”.
