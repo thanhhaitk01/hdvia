@@ -1,15 +1,15 @@
-"""HDVIA 2.4 learned-record self QA.
+"""HDVIA data-integrity QA.
 
-Runs as a real workflow step instead of being an import-only helper.
-It audits learned JSON/JSONL artifacts, reports malformed or incomplete
-records, and writes a deterministic QA report for the next learning cycle.
+Audits each persisted store against its own schema. Research memory is a record
+of decisions and source statistics, not a promoted fact; only validated
+knowledge is checked against the evidence/provenance contract.
 """
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent
 REPORT = ROOT / "data" / "system" / "self_qa_report.json"
@@ -19,21 +19,44 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def validate(record: dict[str, Any]) -> dict[str, Any]:
-    required = ("entity_id", "source", "confidence")
-    missing = [k for k in required if not record.get(k)]
+def validate_research_memory(row: dict[str, Any]) -> dict[str, Any]:
+    required = ("memory_id", "question", "domain", "decision", "observed_at", "source_stats")
+    missing = [key for key in required if row.get(key) in (None, "", {})]
+    stats = row.get("source_stats")
+    if stats is not None and not isinstance(stats, dict):
+        missing.append("source_stats_object")
+    return {"passed": not missing, "missing": missing}
+
+
+def validate_knowledge(row: dict[str, Any]) -> dict[str, Any]:
+    required = ("knowledge_id", "entity", "question", "value", "status", "confidence",
+                "evidence_grade", "sources", "source_families", "provenance")
+    missing = [key for key in required if row.get(key) in (None, "", [], {})]
     try:
-        confidence = float(record.get("confidence", 0) or 0)
+        confidence = float(row.get("confidence", -1))
     except (TypeError, ValueError):
         confidence = -1.0
-    passed = not missing and 0 <= confidence <= 1
-    return {"passed": passed, "missing": missing, "confidence": confidence}
+    if not 0 <= confidence <= 1:
+        missing.append("confidence_range")
+    if str(row.get("status", "")).upper() != "VERIFIED":
+        missing.append("status_VERIFIED")
+    if not isinstance(row.get("sources"), list) or not row.get("sources"):
+        missing.append("sources_nonempty")
+    if not isinstance(row.get("source_families"), list) or len(row.get("source_families", [])) < 2:
+        missing.append("source_families_min_2")
+    if not isinstance(row.get("provenance"), list) or len(row.get("provenance", [])) < 2:
+        missing.append("provenance_min_2")
+    return {"passed": not missing, "missing": sorted(set(missing)), "confidence": confidence}
 
 
-def audit_jsonl(path: Path) -> dict[str, Any]:
+def audit_jsonl(path: Path, validator: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+                *, required: bool = True, min_records: int = 0) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
+        result["passed"] = not required
+        if required:
+            result["errors"].append({"error": "required_file_missing"})
         return result
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -49,16 +72,21 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
             result["failed_records"] += 1
             result["errors"].append({"line": line_no, "error": "record_not_object"})
             continue
-        check = validate(row)
-        if not check["passed"]:
-            result["failed_records"] += 1
-            result["errors"].append({"line": line_no, **check})
-    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+        if validator:
+            check = validator(row)
+            if not check["passed"]:
+                result["failed_records"] += 1
+                result["errors"].append({"line": line_no, **check})
+    result["passed"] = (result["invalid_json"] == 0 and result["failed_records"] == 0
+                        and result["records"] >= min_records)
+    if result["records"] < min_records:
+        result["errors"].append({"error": "record_count_below_minimum", "minimum": min_records})
     return result
 
 
 def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
-    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
+    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0,
+              "missing_ids": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
     seen = set()
@@ -73,18 +101,20 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
             continue
         value = row.get(id_field)
         if not value:
+            result["missing_ids"] += 1
             continue
         result["checked"] += 1
         if value in seen:
             result["duplicates"] += 1
         else:
             seen.add(value)
-    result["passed"] = result["duplicates"] == 0
+    result["passed"] = result["duplicates"] == 0 and result["missing_ids"] == 0
     return result
 
 
 def audit_current_revisions(path: Path) -> dict[str, Any]:
-    result = {"path": str(path.relative_to(ROOT)), "duplicate_current_keys": 0, "checked": 0, "passed": True}
+    result = {"path": str(path.relative_to(ROOT)), "duplicate_current_keys": 0,
+              "checked": 0, "passed": True}
     if not path.exists():
         return result
     seen = set()
@@ -101,13 +131,11 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
         if not key:
             continue
         result["checked"] += 1
-        revision = row.get("revision", 1)
-        identity = (str(key), str(revision))
+        identity = (str(key), str(row.get("revision", 1)))
         if identity in seen:
             result["duplicate_current_keys"] += 1
         else:
             seen.add(identity)
-    # Different revisions of the same knowledge_id are legal.
     result["passed"] = result["duplicate_current_keys"] == 0
     return result
 
@@ -120,7 +148,7 @@ def audit_json(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         result["top_level_type"] = type(data).__name__
-        result["passed"] = True
+        result["passed"] = isinstance(data, (dict, list))
     except json.JSONDecodeError as exc:
         result["valid_json"] = False
         result["passed"] = False
@@ -129,34 +157,39 @@ def audit_json(path: Path) -> dict[str, Any]:
 
 
 def run() -> dict[str, Any]:
+    warehouse = ROOT / "data" / "warehouse"
     checks = [
-        audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
-        audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_jsonl(warehouse / "validated_knowledge.jsonl", validate_knowledge,
+                    required=True, min_records=1),
+        audit_jsonl(warehouse / "research_memory.jsonl", validate_research_memory,
+                    required=True, min_records=1),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
-        audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
+        audit_unique_ids(warehouse / "knowledge_events.jsonl", "event_id"),
+        audit_unique_ids(warehouse / "research_memory.jsonl", "memory_id"),
+        audit_unique_ids(warehouse / "research_completion_ledger.jsonl", "record_id"),
+        audit_unique_ids(warehouse / "downstream_propagation_receipts.jsonl", "receipt_id"),
+        audit_current_revisions(warehouse / "validated_knowledge.jsonl"),
     ]
-    failures = [c for c in checks if not c.get("passed", True)]
+    failures = [check for check in checks if not check.get("passed", True)]
     report = {
-        "version": "2.4.4",
+        "version": "2.4.5",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
         "failure_count": len(failures),
-        "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
+        "policy": "RELEASE_BLOCKED_ON_DATA_INTEGRITY_FAILURE; only evidence-verified records may be promoted",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     return report
 
 
 def main() -> None:
     report = run()
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if not report["passed"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
