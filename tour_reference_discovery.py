@@ -22,7 +22,7 @@ MAX_TITLE_CHARS = 240
 
 
 def _clean(value: Any, limit: int) -> str:
-    return re.sub(r"\\s+", " ", str(value or "")).strip()[:limit]
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
 
 def _normalized_name(value: str) -> str:
@@ -95,7 +95,7 @@ def build_tour_reference_observations(
         if len(context) > MAX_CONTEXT_CHARS:
             raise ValueError("Ngữ cảnh vượt giới hạn; chỉ truyền đoạn tối thiểu quanh tên địa điểm")
         seen.add(normalized)
-        material = "\\n".join((domain, canonical_url, normalized))
+        material = "\n".join((domain, canonical_url, normalized))
         observation_id = "tro:" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
         observations.append({
             "observation_id": observation_id,
