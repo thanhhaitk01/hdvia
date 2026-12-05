@@ -455,6 +455,14 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 
 Quyết định của chủ dự án: mở rộng thêm **10.000 câu hỏi dự phòng** để tăng độ phủ kiến thức và giảm nguy cơ cạn ngân hàng câu hỏi. Đây là mục tiêu quy mô kho đề xuất, không phải 10.000 câu được mặc định đưa vào cuộc thi.
 
+### Tên nhóm hiển thị bằng tiếng Việt
+
+- `FOUNDATION` → **Kiến thức nền tảng** (60 câu).
+- `SPECIALIST` → **Kiến thức chuyên sâu** (60 câu).
+- `SCENARIO` → **Xử lý tình huống thực tế** (50 câu).
+- `EXPERT` → **Nghiệp vụ chuyên gia** (30 câu).
+- Giữ nguyên mã kỹ thuật trong cơ sở dữ liệu/API để tương thích; giao diện, trang duyệt và báo cáo dành cho người dùng phải hiển thị tiếng Việt.
+
 ### Phân lớp và điều kiện dữ liệu
 
 - [ ] Tạo lô tối đa 10.000 `QUESTION_CANDIDATE` từ tri thức du lịch đã có trạng thái PUBLISHED/ACTIVE và có provenance; ưu tiên phủ rộng địa lý, lịch sử-văn hóa, di sản, địa danh, tuyến điểm, ẩm thực, lễ hội, quy tắc an toàn và nghiệp vụ HDV.
