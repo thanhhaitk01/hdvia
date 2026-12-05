@@ -332,15 +332,15 @@ class ConversationIntelligenceEngine:
             ("SUSTAINABILITY", ("du lịch bền vững", "môi trường", "rác thải", "bảo tồn")),
         )
         for intent,markers in subject_rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
         # Explicit destination requests outrank incidental audience context.
-        if "GEOGRAPHY" in intents and any(m in q for m in ("ở đâu", "vị trí", "địa lý")):
+        if "GEOGRAPHY" in intents and any(_has_term(q, m) for m in ("ở đâu", "vị trí", "địa lý")):
             return "GEOGRAPHY"
-        if "DESTINATION" in intents and any(m in q for m in ("có gì", "nổi bật", "điểm đến")):
+        if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến")):
             return "DESTINATION"
         # Audience/profile requests win when the user asks what that group should notice/do.
-        if "TOURIST_PROFILE" in intents and any(m in q for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(m in q for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
+        if "TOURIST_PROFILE" in intents and any(_has_term(q, m) for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(_has_term(q, m) for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
             return "TOURIST_PROFILE"
         return intents[0] if intents else "GENERAL_QA"
 
@@ -369,7 +369,7 @@ class ConversationIntelligenceEngine:
             "làng ", "hang ", "thác ", "núi ", "bãi biển", "vịnh ",
             "phố cổ", "hoàng thành", "cố đô", "tháp ", "công viên",
         )
-        should_resolve_specific = any(marker in q for marker in specific_place_markers)
+        should_resolve_specific = any(_has_term(q, marker) for marker in specific_place_markers)
         if q and (not found or should_resolve_specific):
             try:
                 resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
