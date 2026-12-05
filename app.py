@@ -2584,7 +2584,8 @@ def admin_user_delete(user_id):
 
 @app.get("/api/v1/auth/persistence")
 def auth_persistence_status():
-    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": "postgres" if database_url() else "sqlite", "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
+    backend = "postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite")
+    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": backend, "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
@@ -2633,11 +2634,26 @@ _runtime_initialized = False
 @app.before_request
 def _ensure_runtime_ready():
     global _runtime_initialized
+    # Keep the persistence diagnostic reachable even when Vercel has not yet
+    # been connected to PostgreSQL; it must report "unavailable", not initialize
+    # an ephemeral database or fail before the diagnostic route can respond.
+    if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
+        return
     if _runtime_initialized:
         return
     with _runtime_init_lock:
         if not _runtime_initialized:
-            init_db()
+            try:
+                init_db()
+            except RuntimeError as exc:
+                if "Persistent PostgreSQL is required on Vercel" in str(exc):
+                    return jsonify({
+                        "ok": False,
+                        "persistent": False,
+                        "backend": "unavailable",
+                        "message": "Kho dữ liệu bền vững chưa được cấu hình."
+                    }), 503
+                raise
             _runtime_initialized = True
 
 engine=JourneyIntelligenceEngine()
