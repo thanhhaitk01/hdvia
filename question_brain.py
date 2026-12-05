@@ -16,7 +16,7 @@ DOMAINS = {
     "GEOGRAPHY": ["Địa điểm này nằm chính xác ở đâu và thuộc đơn vị hành chính nào?", "Các địa danh/POI quan trọng lân cận là gì?"],
     "HISTORY": ["Lịch sử hình thành và các mốc quan trọng của địa điểm này là gì?", "Những nhân vật hoặc sự kiện lịch sử nào gắn với địa điểm này?"],
     "CULTURE": ["Giá trị văn hóa, phong tục hoặc tín ngưỡng đặc trưng ở đây là gì?", "Điều gì trong văn hóa địa phương mà HDV nên giải thích cho du khách?"],
-    "ARCHITECTURE": ["Đặc điểm kiến trúc hoặc cảnh quan nổi bật của địa điểm này là gì?", "Những chi tiết nào dễ bị hiểu sai hoặc cần giải thích thêm?"],
+    "ARCHITECTURE": ["Đặc điểm kiến trúc hoặc cảnh quan nổi bật của địa điểm này là gì?", "Những chi tiết kiến trúc nào dễ bị hiểu sai hoặc cần giải thích thêm tại địa điểm này?"],
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với địa điểm này là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng này như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với địa điểm này?", "Thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
     "TOURISM": ["Du khách nên tham quan địa điểm này vào thời điểm nào?", "Trải nghiệm nổi bật và cách tham quan hiệu quả nhất là gì?"],
