@@ -702,3 +702,15 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - CI cho head `739ae7a3d067acc9e53680021be0358a0582d408`: Data Regression run `47533197174`, Championship QA run `47533202264`, HDVIA 2.1 Self QA run `47533202271` đều đã được tạo và đang chạy; chưa kết luận PASS.
 - Nguồn địa giới chính thức bổ sung: hệ thống Cục Thống kê `https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx` hiển thị 5 trang / 3.321 mục với cột mã/tên xã, nghị quyết, ngày hiệu lực, xã đối chiếu, tỉnh đối chiếu và ghi chú. Trang lịch sử riêng có chức năng xuất Excel. Đây là đầu mối ưu tiên để lấy dữ liệu đầy đủ; chưa tải được tệp Excel trong lượt này, vì vậy chưa có dữ liệu candidate để import.
 - **Kết luận:** các sửa đổi mới chỉ ở nhánh kiểm thử và chờ CI. Phase 1 vẫn IN PROGRESS; chưa có 3.321 dòng đã trích xuất/kiểm đếm, chưa có read-only audit DB persistent, chưa có migration dry-run/backup/rollback. Không merge, không triển khai Production.
+
+
+### Kiểm tra hiệu lực địa giới cấp tỉnh năm 2026–2027 — 05/12/2026
+
+- Đối chiếu danh mục hiện hành của Cục Thống kê với Cơ sở dữ liệu văn bản Chính phủ cho thấy danh mục 2025 cần được giữ như một phiên bản lịch sử, không dùng làm nhãn/loại hình hiện hành duy nhất:
+  - Nghị quyết 30/2026/QH16 thành lập thành phố Đồng Nai, hiệu lực 30/04/2026.
+  - Nghị quyết 36/2026/QH16 thành lập thành phố Quảng Ninh, hiệu lực 01/09/2026.
+  - Nghị quyết 39/2026/QH16 thành lập thành phố Bắc Ninh, hiệu lực 20/09/2026.
+- Nghị quyết 62/2026/QH16 về điều chỉnh địa giới giữa thành phố Hà Nội và tỉnh Phú Thọ có hiệu lực 01/01/2027; tại ngày rà soát 05/12/2026 đây là thay đổi đã ban hành nhưng chưa đến ngày hiệu lực.
+- Vì vậy, mô hình dữ liệu cần phân biệt: mã/định danh ổn định; tên và loại hình theo thời điểm; địa giới hiện hành; địa giới tương lai đã ban hành; lịch sử thay đổi có ngày hiệu lực. Không sửa đè province_catalog_2025.json và không áp dụng thay đổi 2027 trước ngày hiệu lực.
+- Nguồn tra cứu: hệ thống danh mục/lịch sử của Cục Thống kê https://danhmuchanhchinh.nso.gov.vn/Lich_Su_Moi.aspx; CSDL văn bản Chính phủ cho Nghị quyết 30/2026/QH16, 36/2026/QH16, 39/2026/QH16 và 62/2026/QH16.
+- Đây là phát hiện yêu cầu bổ sung kiểm thử theo mốc thời gian (as-of date) cho tra cứu hành chính và địa chỉ lịch sử. Chưa có cập nhật schema hoặc seed cấp tỉnh trong lượt này; cần rà soát tác động lên toàn bộ destination/admin references trước khi thay đổi.
