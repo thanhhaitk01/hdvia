@@ -138,6 +138,8 @@ class SourceResearchEngine:
         # Attach candidate identity and minimal source lineage to every observation.
         # Candidate research is evidence gathering only; publication is gated downstream.
         from source_registry import get_source
+        from source_independence_engine import SourceIndependenceEngine
+        family_engine = SourceIndependenceEngine()
         for observation in observations:
             source_id = str(observation.get("source") or "")
             try:
@@ -149,6 +151,7 @@ class SourceResearchEngine:
             observation["identity_resolution_status"] = effective_task.get("identity_resolution_status")
             observation["domain"] = domain
             observation["source_url"] = source_meta.get("base_url")
+            observation["source_family"] = family_engine.family(source_id, observation)
             observation["accessed_at"] = next(
                 (x.get("result", {}).get("fetched_at") for x in source_results
                  if x.get("source") == source_id and isinstance(x.get("result"), dict)),
