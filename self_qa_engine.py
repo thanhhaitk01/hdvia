@@ -1,41 +1,103 @@
-"""HDVIA 2.4 learned-record self QA.
-
-Runs as a real workflow step instead of being an import-only helper.
-It audits learned JSON/JSONL artifacts, reports malformed or incomplete
-records, and writes a deterministic QA report for the next learning cycle.
-"""
+"""HDVIA data-integrity QA for evidence-backed knowledge and learning stores."""
 from __future__ import annotations
-
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+from source_independence_engine import SourceIndependenceEngine
+from verification_policy_engine import VerificationPolicyEngine
 
 ROOT = Path(__file__).resolve().parent
 REPORT = ROOT / "data" / "system" / "self_qa_report.json"
+POLICY = VerificationPolicyEngine()
+INDEPENDENCE = SourceIndependenceEngine()
 
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def validate(record: dict[str, Any]) -> dict[str, Any]:
-    required = ("entity_id", "source", "confidence")
-    missing = [k for k in required if not record.get(k)]
+def validate_research_memory(row: dict[str, Any]) -> dict[str, Any]:
+    required = ("memory_id", "question", "domain", "decision", "source_stats")
+    missing = [key for key in required if row.get(key) in (None, "", {})]
+    stats = row.get("source_stats")
+    if stats is not None and not isinstance(stats, dict):
+        missing.append("source_stats_object")
+    elif isinstance(stats, dict) and ("source_count" not in stats or "status" not in stats):
+        missing.append("source_stats_source_count_status")
+    return {"passed": not missing, "missing": missing}
+
+
+def validate_knowledge(row: dict[str, Any]) -> dict[str, Any]:
+    required = ("knowledge_id", "domain", "entity", "question", "value", "status",
+                "confidence", "evidence_grade", "sources", "source_families", "provenance")
+    missing = [key for key in required if row.get(key) in (None, "", [], {})]
     try:
-        confidence = float(record.get("confidence", 0) or 0)
+        confidence = float(row.get("confidence", -1))
     except (TypeError, ValueError):
         confidence = -1.0
-    passed = not missing and 0 <= confidence <= 1
-    return {"passed": passed, "missing": missing, "confidence": confidence}
+    if not 0 <= confidence <= 1:
+        missing.append("confidence_range")
+    domain = str(row.get("domain") or "GENERAL").upper()
+    policy = POLICY.policy(domain)
+    if confidence < policy["min_confidence"]:
+        missing.append("confidence_below_domain_policy")
+    if str(row.get("status", "")).upper() != "VERIFIED":
+        missing.append("status_VERIFIED")
+    if not isinstance(row.get("sources"), list) or not row.get("sources"):
+        missing.append("sources_nonempty")
+    provenance = row.get("provenance")
+    if not isinstance(provenance, list) or not provenance:
+        missing.append("provenance_nonempty")
+        provenance = []
+
+    comparable = []
+    for item in provenance:
+        if not isinstance(item, dict):
+            continue
+        claim = item.get("claim_value")
+        if claim is None:
+            claim = item.get("value")
+        if claim is None or isinstance(claim, (dict, list, tuple, set)):
+            continue
+        comparable.append(item)
+
+    actual_families = INDEPENDENCE.assess(comparable)["families"] if comparable else []
+    declared = row.get("source_families")
+    declared_families = sorted({str(x) for x in declared if str(x)}) if isinstance(declared, list) else []
+    if not comparable:
+        missing.append("comparable_provenance_required")
+    if declared_families != actual_families:
+        missing.append("source_families_must_match_comparable_provenance")
+    if len(actual_families) < policy["min_families"]:
+        missing.append("comparable_source_families_below_domain_policy")
+    if len(actual_families) == 1 and confidence > 0.74:
+        missing.append("single_family_confidence_cap")
+    grade = str(row.get("evidence_grade") or "").upper()
+    if grade == "MULTI_FAMILY" and len(actual_families) < 2:
+        missing.append("multi_family_grade_requires_two_comparable_families")
+
+    return {
+        "passed": not missing,
+        "missing": sorted(set(missing)),
+        "confidence": confidence,
+        "comparable_provenance": len(comparable),
+        "actual_source_families": actual_families,
+        "declared_source_families": declared_families,
+    }
 
 
-def audit_jsonl(path: Path) -> dict[str, Any]:
+def audit_jsonl(path: Path, validator: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+                *, required: bool = False, min_records: int = 0) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
-        result["passed"] = None
-        result["warning"] = "store_not_materialized_in_repository"
+        result["passed"] = False if required else None
+        if required:
+            result["errors"].append({"error": "required_file_missing"})
+        else:
+            result["warning"] = "store_not_materialized_in_repository"
         return result
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -51,48 +113,21 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
             result["failed_records"] += 1
             result["errors"].append({"line": line_no, "error": "record_not_object"})
             continue
-        check = validate(row)
-        if not check["passed"]:
-            result["failed_records"] += 1
-            result["errors"].append({"line": line_no, **check})
-    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+        if validator:
+            check = validator(row)
+            if not check["passed"]:
+                result["failed_records"] += 1
+                result["errors"].append({"line": line_no, **check})
+    result["passed"] = (result["invalid_json"] == 0 and result["failed_records"] == 0
+                        and result["records"] >= min_records)
+    if result["records"] < min_records:
+        result["errors"].append({"error": "record_count_below_minimum", "minimum": min_records})
     return result
 
 
 def audit_research_memory(path: Path) -> dict[str, Any]:
-    """Validate the actual research-memory schema (source_stats is nested)."""
-    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(),
-              "records": 0, "invalid_json": 0, "failed_records": 0, "errors": []}
-    if not path.exists():
-        result["passed"] = True
-        return result
-    # entity was introduced after schema 2.4.0; keep it optional for legacy rows.
-    required = ("memory_id", "question", "domain", "decision", "source_stats")
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        result["records"] += 1
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError as exc:
-            result["invalid_json"] += 1
-            result["errors"].append({"line": line_no, "error": str(exc)[:200]})
-            continue
-        if not isinstance(row, dict):
-            result["failed_records"] += 1
-            result["errors"].append({"line": line_no, "error": "record_not_object"})
-            continue
-        missing = [key for key in required if row.get(key) in (None, "", {})]
-        stats = row.get("source_stats")
-        if not isinstance(stats, dict):
-            missing.append("source_stats(object)")
-        elif "source_count" not in stats or "status" not in stats:
-            missing.append("source_stats.source_count/status")
-        if missing:
-            result["failed_records"] += 1
-            result["errors"].append({"line": line_no, "missing": missing})
-    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
-    return result
+    """Legacy-aware audit for nested research-memory records."""
+    return audit_jsonl(path, validate_research_memory, required=False, min_records=0)
 
 
 def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...] | None = None) -> dict[str, Any]:
@@ -119,9 +154,6 @@ def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...]
         fingerprint = json.dumps(identity, ensure_ascii=False, sort_keys=True)
         if value in seen:
             if seen[value] == fingerprint:
-                # Repeated observation timestamps are allowed for an
-                # append-only ledger when the deterministic logical state ID
-                # and its state fingerprint are unchanged.
                 result["repeated_records"] += 1
             else:
                 result["duplicates"] += 1
@@ -149,13 +181,11 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
         if not key:
             continue
         result["checked"] += 1
-        revision = row.get("revision", 1)
-        identity = (str(key), str(revision))
+        identity = (str(key), str(row.get("revision", 1)))
         if identity in seen:
             result["duplicate_current_keys"] += 1
         else:
             seen.add(identity)
-    # Different revisions of the same knowledge_id are legal.
     result["passed"] = result["duplicate_current_keys"] == 0
     return result
 
@@ -177,28 +207,35 @@ def audit_json(path: Path) -> dict[str, Any]:
 
 
 def run() -> dict[str, Any]:
+    warehouse = ROOT / "data" / "warehouse"
+    # Code-only PR regression runs may not contain runtime-generated warehouse
+    # files. The live learning workflow explicitly enables the strict gate
+    # after acquisition and sync, so missing learned data cannot pass release QA.
+    require_learned_store = os.environ.get("HDVIA_REQUIRE_LEARNED_STORE", "0") == "1"
     checks = [
-        audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
-        audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_jsonl(warehouse / "validated_knowledge.jsonl", validate_knowledge,
+                    required=require_learned_store, min_records=1 if require_learned_store else 0),
+        audit_jsonl(warehouse / "research_memory.jsonl", validate_research_memory,
+                    required=require_learned_store, min_records=1 if require_learned_store else 0),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id", ("completion_id", "state_fingerprint")),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
-        audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
+        audit_unique_ids(warehouse / "knowledge_events.jsonl", "event_id"),
+        audit_unique_ids(warehouse / "research_memory.jsonl", "memory_id"),
+        audit_unique_ids(warehouse / "research_completion_ledger.jsonl", "record_id", ("completion_id", "state_fingerprint")),
+        audit_unique_ids(warehouse / "downstream_propagation_receipts.jsonl", "receipt_id"),
+        audit_current_revisions(warehouse / "validated_knowledge.jsonl"),
     ]
-    failures = [c for c in checks if c.get("passed") is False]
-    warnings = [c for c in checks if c.get("passed") is None]
+    failures = [check for check in checks if check.get("passed") is False]
+    warnings = [check for check in checks if check.get("passed") is None]
     report = {
-        "version": "2.4.5",
+        "version": "2.4.6",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
         "failure_count": len(failures),
         "warning_count": len(warnings),
         "warnings": warnings,
-        "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
+        "policy": "RELEASE_BLOCKED_ON_DATA_INTEGRITY_FAILURE; VERIFIED records require comparable source-backed provenance",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -208,7 +245,7 @@ def run() -> dict[str, Any]:
 def main() -> None:
     report = run()
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    if not report.get("passed", False):
+    if not report["passed"]:
         raise SystemExit(1)
 
 
