@@ -28,4 +28,4 @@ def media_for_slug(slug: str) -> dict:
     item = REPRESENTATIVE_MEDIA.get(slug)
     if not item:
         return {}
-    return {**item, "image_url": commons_file_url(item["filename"]), "status": "VERIFIED_SOURCE"}
+    return {**item, "image_url": commons_file_url(item["filename"]), "status": "PIXEL_VERIFICATION_REQUIRED"}

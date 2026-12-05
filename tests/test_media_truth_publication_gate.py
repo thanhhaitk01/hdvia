@@ -1,0 +1,62 @@
+import unittest
+from media_warehouse import (
+    build_media_record, license_reuse_allowed, media_is_publishable,
+    pixel_verification_passes,
+)
+
+
+def visual(**changes):
+    value={"status":"VERIFIED","score":95,"verdict":"MATCH",
+           "observed_subjects":["Imperial City of Hue"],"contradictions":[]}
+    value.update(changes)
+    return value
+
+
+class MediaTruthPublicationGateTests(unittest.TestCase):
+    def test_license_policy_allows_reusable_cc_and_public_domain(self):
+        for license_name in ("CC BY 4.0","CC BY-SA 2.0","CC0","Public Domain Mark"):
+            self.assertTrue(license_reuse_allowed(license_name), license_name)
+
+    def test_license_policy_rejects_nc_nd_and_unknown(self):
+        for license_name in ("CC BY-NC 4.0","CC BY-ND 4.0","REVIEW_REQUIRED",""):
+            self.assertFalse(license_reuse_allowed(license_name), license_name)
+
+    def test_pixel_verification_requires_explicit_match_and_observed_subject(self):
+        self.assertTrue(pixel_verification_passes({"visual_verification":visual()}))
+        self.assertFalse(pixel_verification_passes({"visual_verification":visual(score=84)}))
+        self.assertFalse(pixel_verification_passes({"visual_verification":visual(verdict="MISMATCH")}))
+        self.assertFalse(pixel_verification_passes({"visual_verification":visual(observed_subjects=[])}))
+        self.assertFalse(pixel_verification_passes({"visual_verification":visual(contradictions=["wrong place"])}))
+
+    def test_media_record_is_not_verified_by_confidence_alone(self):
+        candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
+                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+        record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
+                                  score=96,confidence="HIGH",evidence={})
+        self.assertFalse(record["verified"])
+        self.assertEqual(record["status"],"CANDIDATE")
+
+    def test_media_record_requires_pixel_https_and_reusable_rights(self):
+        candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
+                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+        record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
+                                  score=96,confidence="HIGH",evidence={"visual_verification":visual()})
+        self.assertTrue(record["verified"])
+        self.assertTrue(media_is_publishable(record))
+        bad=build_media_record(entity_id="hue",entity_name="Huế",
+            candidate={**candidate,"license":"CC BY-NC 4.0"},score=96,confidence="HIGH",
+            evidence={"visual_verification":visual()})
+        self.assertFalse(bad["verified"])
+
+    def test_publishability_rejects_http_and_unverified_records(self):
+        record={"verified":True,"url":"http://img.example/hue.jpg",
+                "source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
+                "license":"CC BY-SA 2.0","visual_verification":visual()}
+        self.assertFalse(media_is_publishable(record))
+        record["url"]="https://img.example/hue.jpg"
+        record["verified"]=False
+        self.assertFalse(media_is_publishable(record))
+
+
+if __name__ == "__main__":
+    unittest.main()

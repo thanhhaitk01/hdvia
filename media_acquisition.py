@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 from api_adapters import OpenAPIAdapter
 from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
-from media_warehouse import build_media_record, upsert_records
+from media_warehouse import build_media_record, upsert_records, pixel_verification_passes
 from official_source_discovery import discover_official_sources
 
 DEFAULT_TARGETS = [
@@ -63,7 +63,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
                                 "provenance": {"source": "official_source", "license": "REVIEW_REQUIRED"},
                             }
                             break
-            if result.get("ok"):
+            if result.get("ok") and pixel_verification_passes(result):
                 record = build_media_record(
                     entity_id=str(result.get("entity_id") or ""), entity_name=name,
                     candidate={
@@ -71,9 +71,12 @@ def run(targets: List[str]) -> Dict[str, Any]:
                         "license": (result.get("provenance") or {}).get("license"),
                         "_source": result.get("source"), "source_url": result.get("source_url"),
                     }, score=result.get("score", 0), confidence=result.get("confidence", "LOW"),
-                    evidence=result.get("evidence") or {},
+                    evidence={**(result.get("evidence") or {}), "visual_verification": result.get("visual_verification") or {}},
                 )
-                records.append(record); stats["verified"] += 1
+                if record.get("verified"):
+                    records.append(record); stats["verified"] += 1
+                else:
+                    stats["rejected"] += 1
             else:
                 stats["rejected"] += 1
         except Exception as exc:
