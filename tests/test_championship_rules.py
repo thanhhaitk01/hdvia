@@ -98,39 +98,45 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         finally:
             module.local_now = old_now
 
-    def test_questions_rotate_between_weeks_without_repeating_in_same_week(self):
+    def test_questions_remain_available_to_multiple_participants_in_same_week(self):
         conn = self.db()
         conn.execute(
             "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            ("q-rotate", "Lịch sử", "FOUNDATION", "Câu luân phiên", '["A","B","C","D"]', 0, "Giải thích", "https://example.org", 1, 1, "2026-12-01T00:00:00+07:00"),
+            ("q-shared", "Lịch sử", "FOUNDATION", "Câu dùng chung", '["A","B","C","D"]', 0, "Giải thích", "https://example.org", 1, 1, "2026-12-01T00:00:00+07:00"),
         )
+        # Legacy weekly usage rows must not globally consume a question.
         conn.execute(
             "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)",
-            ("q-rotate", "2026-11-29", "2026-11-29T20:00:00+07:00"),
+            ("q-shared", "2026-12-06", "2026-12-06T20:00:00+07:00"),
         )
         conn.commit()
         conn.close()
 
-        # A question used in the prior week is eligible again in the new week.
-        self.assertEqual(
-            [row["id"] for row in _available_questions(self.db, "FOUNDATION", "2026-12-06")],
-            ["q-rotate"],
-        )
+        first_draw = [row["id"] for row in _available_questions(self.db, "FOUNDATION", "2026-12-06")]
+        second_draw = [row["id"] for row in _available_questions(self.db, "FOUNDATION", "2026-12-06")]
+        self.assertEqual(first_draw, ["q-shared"])
+        self.assertEqual(second_draw, ["q-shared"])
 
+    def test_exact_200_question_bank_is_available_for_every_attempt(self):
         conn = self.db()
-        conn.execute(
-            "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?) "
-            "ON CONFLICT(question_id) DO UPDATE SET used_week=excluded.used_week, used_at=excluded.used_at",
-            ("q-rotate", "2026-12-06", "2026-12-06T20:00:00+07:00"),
-        )
+        options = '["A","B","C","D"]'
+        for difficulty, count in module.WEEKLY_COUNTS.items():
+            for index in range(count):
+                qid = f"{difficulty.lower()}-{index}"
+                conn.execute(
+                    "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (qid, "Kiến thức du lịch", difficulty, f"Câu hỏi {qid}", options, 0, "Giải thích", "https://example.org", 1, 1, "2026-12-01T00:00:00+07:00"),
+                )
         conn.commit()
         conn.close()
 
-        # Once assigned in the current week, it is excluded from further draws.
-        self.assertEqual(
-            _available_questions(self.db, "FOUNDATION", "2026-12-06"),
-            [],
-        )
+        for _participant in range(3):
+            total = 0
+            for difficulty, needed in module.WEEKLY_COUNTS.items():
+                pool = _available_questions(self.db, difficulty, "2026-12-06")
+                self.assertEqual(len(pool), needed)
+                total += len(pool)
+            self.assertEqual(total, module.TOTAL_QUESTIONS)
 
     def test_question_payload_never_exposes_answer_key_or_source(self):
         row = {
