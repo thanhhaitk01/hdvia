@@ -592,3 +592,28 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Data Regression run `47528006459` / run #215 trên commit `4ae47bf9f05df3b596e5f37e13e30d81b7cc4224` — **SUCCESS**. Đã xác nhận cả bước `Run focused regression tests` và `Run actual warehouse self-audit` đều PASS; test định danh hành chính mới nằm trong bộ `tests/test_*.py` được chạy.
 - **Kết luận:** lỗi tự sinh ID hành chính không khớp `province_code` đã được sửa và CI Data Regression + warehouse self-audit PASS. Đây chỉ là một lỗi trong Đợt 1, chưa đủ điều kiện nghiệm thu toàn bộ Đợt 1. Không migration, không thay đổi Production.
 - Bước tiếp theo: mở rộng kiểm tra duplicate natural key, broken references, missing lineage, mapping legacy/v2 và lịch sử địa giới; xác minh dữ liệu thật đang lưu trên môi trường persistent DB trước khi thiết kế dry-run.
+
+
+### Đợt 1 — rà soát liên kết tự động, persistent DB và địa giới cấp xã — cập nhật 05/12/2026
+
+**Đã xác minh thêm**
+- `auto_seed.json` có 110 bản ghi knowledge. Trước sửa có 98 khóa ngoại destination không tồn tại. Sau sửa: 12 bản ghi có destination ID chuẩn, 91 bản ghi chỉ có admin ID chuẩn, 7 bản ghi chưa đủ căn cứ liên kết; 0 khóa ngoại sai. Bảy bản ghi chưa rõ vẫn để null, không tự đoán.
+- Bootstrap trước đây có thể chèn legacy mirror trước core copy cho cùng generated knowledge ID; do ID đã tồn tại, core copy có liên kết bị bỏ qua. Đã sửa để ưu tiên core copy, chỉ sửa hai trường liên kết của bản `kn:auto:` đang tồn tại khi thiếu/sai; giữ nguyên nội dung và trường biên tập khác.
+- `DataCoreBridge` trước đây có thể ghi đè alias trùng theo thứ tự duyệt. Đã sửa chuẩn hóa Unicode và chỉ resolve alias duy nhất; alias mơ hồ không được tự chọn.
+- `persistent_db.connect()` trước đây có thể dùng SQLite `/tmp` trên Vercel khi thiếu database URL. Đã chuyển sang fail-closed để không ghi dữ liệu người dùng vào ổ đĩa tạm; SQLite vẫn được dùng trong local/test.
+- Workflow Data Regression đã được bổ sung path filter cho `persistent_db.py`, `data_core_link_repair.py`, `app.py`, `data_core.py`, `data_core_bridge.py`, `warehouse.py`, `data/warehouse/**` trên cả push và pull request.
+- Báo cáo kiểm toán chi tiết: `docs/HDVIA_PHASE1_DATA_AUDIT_2026-12-05.md`.
+
+**Bằng chứng CI**
+- Data Regression run `47528987207` trên commit `709a817a45a95d581463774bd9ec43de1ae80bcf`: SUCCESS; focused regression tests và warehouse self-audit đều PASS.
+- Championship QA run `47528987206` trên cùng commit: SUCCESS.
+- Sau đó đã bổ sung path filter pull request ở commit `cf55d9ea93846114e80b582b438c74d4b6fe464c`; CI trên commit này và commit tài liệu tiếp theo đang cần xác nhận lại, không lấy kết quả SHA cũ thay cho head mới.
+- Self QA 2.1 trên commit `709a817...`: release contract, compile, smoke, 100 itinerary và weather/risk/route/Plan-B PASS; stress matrix, answer contract và summary chưa có kết quả cuối tại lần kiểm tra.
+
+**Phát hiện chặn nghiệm thu**
+- `province_catalog_2025.json`: 34 tỉnh/thành, trường `formed_from` chứa 63 tên tỉnh trước sắp xếp, 63/63 tên duy nhất. Đây chỉ là ánh xạ cấp tỉnh.
+- Manifest Hành Trình AI xác nhận 3.321 xã/phường/đặc khu mới chỉ là phạm vi tham chiếu; `commune_level_seeded_records=0`. Cây tệp nhánh release chưa có bộ danh mục cấp xã riêng.
+- Quyết định 19/2025/QĐ-TTg là căn cứ chính thức cho danh mục/mã cấp tỉnh và cấp xã từ 01/07/2025; không suy ra quan hệ xã cũ → xã mới từ tên. Cần thu thập dữ liệu gốc và nghị quyết tương ứng để lập ánh xạ có provenance.
+- Không có quyền đọc secret môi trường Vercel trong phiên làm việc; chưa xác nhận được biến PostgreSQL đã cấu hình và chưa chạy read-only audit trực tiếp trên DB persistent. Chưa có dry-run, backup/rollback trên bản sao dữ liệu thật.
+
+**Trạng thái:** Đợt 1 tiếp tục **IN PROGRESS**, chưa nghiệm thu. Không migration, không merge PR #55, không Production, không xóa schema legacy. Tiêu chí còn lại: CI trên head mới; xác minh PostgreSQL thực tế; kiểm toán read-only DB thật; nạp/kiểm chứng 3.321 đơn vị cấp xã; ánh xạ lịch sử xã cũ → xã mới theo nghị quyết; đối chiếu legacy/Core có bằng chứng; migration dry-run + backup + rollback.
