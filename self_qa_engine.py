@@ -1,6 +1,7 @@
 """HDVIA data-integrity QA for evidence-backed knowledge and learning stores."""
 from __future__ import annotations
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -207,9 +208,15 @@ def audit_json(path: Path) -> dict[str, Any]:
 
 def run() -> dict[str, Any]:
     warehouse = ROOT / "data" / "warehouse"
+    # Code-only PR regression runs may not contain runtime-generated warehouse
+    # files. The live learning workflow explicitly enables the strict gate
+    # after acquisition and sync, so missing learned data cannot pass release QA.
+    require_learned_store = os.environ.get("HDVIA_REQUIRE_LEARNED_STORE", "0") == "1"
     checks = [
-        audit_jsonl(warehouse / "validated_knowledge.jsonl", validate_knowledge, required=True, min_records=1),
-        audit_jsonl(warehouse / "research_memory.jsonl", validate_research_memory, required=True, min_records=1),
+        audit_jsonl(warehouse / "validated_knowledge.jsonl", validate_knowledge,
+                    required=require_learned_store, min_records=1 if require_learned_store else 0),
+        audit_jsonl(warehouse / "research_memory.jsonl", validate_research_memory,
+                    required=require_learned_store, min_records=1 if require_learned_store else 0),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(warehouse / "knowledge_events.jsonl", "event_id"),
