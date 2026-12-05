@@ -580,3 +580,14 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
   - Mốc coverage 3.321 xã/phường/đặc khu, lịch sử địa giới, provenance, duplicate/conflict và đối chiếu legacy/v2 vẫn **NOT VERIFIED**.
 - **Trạng thái 5 đợt:** Đợt 1 đang kiểm kê và sửa lỗi metadata có phạm vi rõ; Đợt 2–5 chưa nghiệm thu. Chưa migration, chưa merge PR #55, chưa thay đổi Production.
 - **Bước kế tiếp:** xác minh CI trên commit schema mới; kiểm tra nơi dùng schema fields/ID và hợp đồng đọc/ghi `warehouse_records`; lập báo cáo duplicate/missing refs và phương án dry-run/backup/rollback trước bất kỳ migration nào.
+
+
+### Đợt 1 — xử lý lỗi định danh hành chính và khôi phục cổng Data Regression
+
+- Rà soát `data_core.py` xác nhận lỗi gốc: `validate("administrative", ...)` tự sinh `admin_id` theo `slug` (ví dụ `adm:ha-noi`), trong khi bản ghi con sinh `admin_id` theo `province_code` (ví dụ `adm:01`). Hai phía không thể liên kết dù cùng một tỉnh.
+- Đã sửa `data_core.py` để bản ghi hành chính ưu tiên mã hành chính `code` khi tự sinh ID; giữ slug làm phương án dự phòng. Commit `52f43bf5d14ba82558d9369bd81216d22d13adb1`.
+- Đã thêm `tests/test_administrative_identity_contract.py` kiểm tra ID cha và `admin_id` của bản ghi điểm đến phải khớp. Commit `67beb5971610c3e8da764c9d17b9f40ff4abccd8`.
+- Phát hiện workflow Data Regression trước đó không theo dõi thay đổi `app.py`, `warehouse.py`, `data_core.py`, `data_core_bridge.py` và `data/warehouse/**`; đồng thời push trigger không bao gồm nhánh release đang tích hợp. Đã bổ sung các đường dẫn và nhánh release vào workflow để thay đổi kho dữ liệu có thể kích hoạt regression. Commits `71edca89515fd7cb872f520156171522c37ebe43` và `4ae47bf9f05df3b596e5f37e13e30d81b7cc4224`.
+- Xác minh sau cập nhật: PR #55 vẫn Draft, chưa merge; Vercel Preview được tạo tự động nhưng không được xem là bằng chứng QA; Championship QA run #183 PASS nhưng không bao gồm Data Regression.
+- **Chưa xác nhận Data Regression run trên head SHA mới** tại lần kiểm tra. Vì vậy lỗi định danh đã có sửa và test bổ sung, nhưng chưa được nghiệm thu CI; không đánh dấu Đợt 1 DONE. Không migration, không thay đổi Production.
+- Bước tiếp theo: xác nhận workflow Data Regression chạy trên head SHA mới và xử lý mọi lỗi toàn bộ test suite; sau đó mở rộng kiểm tra duplicate natural key, broken references, missing lineage, mapping legacy/v2 và lịch sử địa giới trước khi thiết kế dry-run.
