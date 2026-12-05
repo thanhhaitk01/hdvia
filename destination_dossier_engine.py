@@ -90,6 +90,9 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
     populated = sum(bool(rows) for rows in sections.values())
     return {"version": VERSION, "name": name, "generated_at": datetime.now(timezone.utc).isoformat(),
             "administrative_effective_date": c.get("administrative_effective_date") or "NOT_ESTABLISHED",
+            "administrative_source": c.get("administrative_source") or "",
+            "administrative_formed_from": c.get("administrative_formed_from") or [],
+            "administrative_tourism_hubs": c.get("administrative_tourism_hubs") or [],
             "sections": sections, "coverage": {"populated_sections": populated, "total_sections": len(SPECS),
             "ratio": round(populated / len(SPECS), 3), "missing": missing},
             "sources": list(dict.fromkeys(sources))[:80], "knowledge_status": c.get("knowledge_status", "UNKNOWN"),
