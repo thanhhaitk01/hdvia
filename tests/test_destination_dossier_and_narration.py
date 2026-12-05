@@ -107,3 +107,8 @@ def test_dossier_includes_historical_crosswalk_as_reference_only():
         rows = dossier["sections"]["administration"]
         assert any("dữ liệu ứng viên" in x["title"] for x in rows)
         assert any(x["verified"] is False for x in rows)
+
+
+def test_province_profile_is_not_misclassified_as_commune_history():
+    dossier = build_destination_dossier({"name": "Hà Nội"})
+    assert dossier["administrative_history_status"] == "NOT_FOUND"

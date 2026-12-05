@@ -84,6 +84,9 @@ def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) ->
 def _append_admin_history(name: str, sections: Dict[str, List[Dict[str, Any]]], card: Dict[str, Any]) -> None:
     """Attach candidate historical identity links without asserting geographic equivalence."""
     try:
+        from province_data import resolve_province
+        if resolve_province(name):
+            return
         from admin_reorg_crosswalk import find_admin_history
         history = find_admin_history(name)
         matches = history.get("matches") or []
