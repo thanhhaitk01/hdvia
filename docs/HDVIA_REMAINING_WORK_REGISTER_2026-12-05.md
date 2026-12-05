@@ -542,3 +542,10 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Đã thêm kiểm thử `test_candidate_edit_invalidates_previous_qa_and_blocks_approval` trong commit `e72848cd7c6d4aef2ae1b13e41785aea0ff240fd`.
 - CI cho commit test mới chưa xuất hiện trong lần truy vấn ngay sau commit; cần kiểm tra lại. Không đánh dấu PASS cho thay đổi này cho đến khi run hoàn tất.
 - Đây là khóa an toàn có chủ ý: hiện chưa có nút/chức năng chạy lại QA candidate, nên câu sau khi sửa sẽ ở trạng thái chờ kiểm tra lại và không thể duyệt cho đến khi pipeline QA được triển khai.
+
+### Xác nhận kiểm thử khóa QA cũ và ma trận Self QA 2.1 — 05/12/2026
+
+- Championship QA run `47526386196` — **SUCCESS**. Đã chạy đủ bước cài dependencies, regression tests và release contract. Test mới xác nhận candidate sau chỉnh sửa không thể được duyệt bằng kết quả QA cũ.
+- HDVIA 2.1 Self QA run `47525153030` — **SUCCESS**; job QA hoàn tất. Kết quả này xác nhận workflow QA 2.1 thành công, nhưng không thay thế kiểm thử browser, PostgreSQL production, pilot thực địa hoặc kiểm tra toàn bộ release gates.
+- PR #55 vẫn Draft, chưa merge; nhánh Production không thay đổi.
+- Việc cần làm tiếp theo theo đúng thứ tự: cung cấp thao tác chạy lại QA có lưu phiên bản và audit; chuẩn hóa hợp đồng QA (phân biệt kiểm tra cấu trúc tự động với xác minh nội dung/căn cứ); sau đó mới mở rộng duyệt theo lô. Không được cho phép QA cấu trúc tự động tự thay thế thẩm định nội dung của người duyệt.
