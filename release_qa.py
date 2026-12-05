@@ -1,4 +1,4 @@
-"""HDVIA 2.4.2.3 release contract checks.
+"""HDVIA 2.4.3.0 release contract checks.
 
 Fast, deterministic checks for the release bundle. Network calls are intentionally
 not made here; provider connectivity is covered by the existing smoke test.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "2.4.2.3"
+EXPECTED = "2.4.3.0"
 
 
 def fail(msg: str) -> None:
@@ -24,6 +24,9 @@ def main() -> None:
     runtime_files = [
         ROOT / "VERSION",
         ROOT / "app.py",
+        ROOT / "championship.py",
+        ROOT / "templates" / "championship.html",
+        ROOT / "static" / "championship.css",
     ]
     required_new_modules = [
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
