@@ -28,14 +28,14 @@ The pinned source files were fetched and checked without importing them into the
 | Sum of declared province commune totals | 3,321 |
 | Commune records with unknown province code | 0 |
 | Legacy-to-current mapping rows | 10,618 |
-| Distinct non-empty legacy commune codes | 10,032 |
+| Distinct non-empty legacy commune codes | 10,031 |
 | Mapping rows without a legacy code | 32 |
 | Legacy codes represented by multiple mapping rows | 464 |
 | Mapping targets missing from the current commune list | 0 |
 | Exact duplicate mapping rows | 0 |
-| Mapping rows with non-standard scope notes | 22 |
+| Mapping rows with non-standard scope notes | 132 |
 
-The dataset has valid internal code relationships for the checks above, but this does not establish official correctness. The mapping deliberately contains many-to-many/partial-area relationships. The 32 rows without a legacy code and 22 non-standard scope notes require manual/legal-source review. Population figures in the source are proposal figures, not census results.
+The dataset has valid internal code relationships for the checks above, but this does not establish official correctness. The mapping deliberately contains many-to-many/partial-area relationships. The 32 rows without a legacy code and 132 non-canonical scope notes require manual/legal-source review. Population figures in the source are proposal figures, not census results.
 
 ## Implementation
 
@@ -57,7 +57,7 @@ python -m unittest tests.test_admin_reference_validator -v
 1. Obtain the complete NSO Excel export (both current administrative list and old/new comparison) and preserve the original source file plus retrieval date.
 2. Compare all 3,321 current codes/names/types/province parents and province totals against NSO.
 3. Compare old-to-new relationships by legal resolution, keeping whole-unit, partial-area, remainder, and unresolved relations distinct.
-4. Reconcile the 32 no-old-code rows, 22 non-standard scope notes, and 15-code difference between the candidate's distinct old-code count and the 10,047 figure in the candidate's cited pre-reorganisation baseline; do not infer missing codes.
+4. Reconcile the 32 no-old-code rows, 132 non-canonical scope notes, and 16-code difference between the candidate's distinct old-code count and the 10,047 figure in the candidate's cited pre-reorganisation baseline; do not infer missing codes.
 5. Build temporal validity records for 2025, changes effective in 2026, and future changes not yet effective. Do not overwrite `data/province_catalog_2025.json`.
 6. Only after source reconciliation, prepare a separate dry-run import plan with before/after counts, backup and rollback. No production import or merge is authorized by this document.
 
