@@ -759,3 +759,20 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Đã kiểm tra lại PR #55: vẫn Draft, chưa merge.
 - Thử thực hiện thao tác xuất Excel trên website NSO bằng trình duyệt tự động nhưng không thể khởi chạy do ví TinyFish báo số dư không đủ; không phát sinh phiên trình duyệt hay tải file. Không yêu cầu người dùng nạp thêm tiền. Web NSO vẫn xác nhận trang Đối chiếu có 3.321 mục và có nút Excel; trang Lịch sử công bố dữ liệu đến 05/12/2026. Vì chưa có file Excel chính thức nên đối chiếu từng dòng với NSO vẫn **NOT VERIFIED**.
 - Trạng thái Đợt 1: **LOCAL/CANDIDATE REFERENCE VALIDATION PASS / CI PASS / OFFICIAL NSO EXPORT GAP / PERSISTENT DB READ-ONLY AUDIT GAP / MIGRATION DRY-RUN GAP**. Chưa nhập DB, chưa merge, chưa deploy Production.
+
+
+### Rà soát mô hình hành chính theo thời gian và phát hiện Web Service NSO — 05/12/2026
+
+- Đã kiểm tra schema `data/warehouse/schema_v2.json` và seed:
+  - Collection administrative hiện có `effective_from/effective_to`, nhưng chưa có entity/version/event/relation model đủ để biểu diễn lịch sử phiên bản, ngày hiệu lực tương lai, quan hệ một-nhiều và địa giới một phần.
+  - Seed hiện có 34 tỉnh/thành cấp tỉnh, không có 3.321 xã/phường/đặc khu.
+  - Catalog `province_catalog_2025.json` là snapshot hiệu lực 01/07/2025, không phải danh mục hiện hành sau các thay đổi năm 2026.
+- Đã tạo tài liệu thiết kế `docs/ADMINISTRATIVE_TEMPORAL_MODEL_DESIGN_2026-12-05.md`: đề xuất entity ID ổn định, version theo khoảng hiệu lực, legal events và relations có scope; chưa sửa schema hoặc dữ liệu.
+- Phát hiện thêm Web Service chính thức của NSO:
+  - Trang dịch vụ: https://danhmuchanhchinh.nso.gov.vn/DMDVHC.asmx
+  - Có các thao tác `DanhMucTinh`, `DanhMucQuanHuyen`, `DanhMucPhuongXa`.
+  - `DanhMucTinh` nhận tham số `DenNgay`; `DanhMucPhuongXa` nhận `DenNgay`, mã/tên tỉnh và huyện.
+  - Tài liệu NSO mô tả khả năng xuất XML qua Web Service. Đây là hướng truy cập dữ liệu chính thức tiềm năng thay cho phụ thuộc vào Excel UI; chưa gửi SOAP request và chưa nhận payload dữ liệu thực tế, do đó chưa được tính là đã trích xuất.
+- Trang đối chiếu NSO hiện xác nhận 3.321 mục, có Excel export; trang lịch sử hiển thị dữ liệu đến 05/12/2026. Tuy nhiên thao tác trình duyệt để tải Excel không thực hiện được vì wallet trình duyệt tự động không đủ số dư; không yêu cầu người dùng nạp tiền.
+- Bước kế tiếp ưu tiên: kiểm chứng hợp đồng SOAP qua metadata/WSDL và thực hiện một truy vấn read-only cấp tỉnh trước; sau khi xác định định dạng ngày, cấu trúc XML và giới hạn dịch vụ mới chạy truy vấn toàn bộ cấp xã. Không gọi endpoint không rõ schema, không gửi request ghi dữ liệu.
+- Trạng thái: **TEMPORAL MODEL GAP DOCUMENTED / OFFICIAL SOAP INTERFACE DISCOVERED / DATA PAYLOAD NOT YET RETRIEVED**.
