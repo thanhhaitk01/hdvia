@@ -37,11 +37,10 @@ INTENTS = {
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
     "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
-    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "cảnh quan", "rừng", "hang động", "sông", "núi"),
+    "ARCHITECTURE": ("kiến trúc", "công trình", "phong cách kiến trúc"),
     "TRANSPORT": ("giao thông", "sân bay", "bến xe", "tàu", "xe", "đường"),
     "SHOPPING": ("mua sắm", "đặc sản mua", "quà", "quà lưu niệm", "chợ", "mua"),
     "FESTIVAL": ("lễ hội", "sự kiện", "sự kiện văn hóa", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện"),
@@ -265,6 +264,7 @@ class ConversationIntelligenceEngine:
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
         hard_subject_rules=(
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
+            ("ARCHITECTURE", ("kiến trúc", "công trình", "phong cách kiến trúc")),
             ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
@@ -275,11 +275,11 @@ class ConversationIntelligenceEngine:
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
-            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
+            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "bao xa", "mất bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình", "tuyến thay thế")),
+            ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo", "rủi ro mưa", "mưa bão", "nắng nóng")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
-            ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
-            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay")),
+            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "thay đổi gần đây", "cần cập nhật", "xác minh lại", "thông tin mới", "điểm mới", "quy định mới")),
         )
         for intent,markers in rules:
             if intent in intents and any(_has_term(q, m) for m in markers):
@@ -301,14 +301,14 @@ class ConversationIntelligenceEngine:
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
         for intent, markers in explicit_subject_rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
 
         subject_rules=(
-            ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
-            ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội")),
+            ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn")),
+            ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì", "cách thưởng thức", "nguồn gốc món", "món đặc trưng")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
@@ -320,7 +320,7 @@ class ConversationIntelligenceEngine:
             ("ECONOMY", ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp")),
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
             ("GEOGRAPHY", ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý")),
-            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
+            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch", "nên tham quan", "thời điểm tham quan")),
             ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("ADMIN", ("hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "thuộc tỉnh", "thuộc thành phố")),
