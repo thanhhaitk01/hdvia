@@ -5,6 +5,7 @@ helpers. It deliberately returns observations only; Validation/Memory decide
 what becomes knowledge.
 """
 from __future__ import annotations
+import unicodedata
 from typing import Any, Dict, List
 from public_apis import (
     geocode, search_place, wikipedia_search, wikidata_search, wikivoyage_search,
@@ -14,7 +15,14 @@ from public_apis import (
 from source_registry import source_keys_for, status as registry_status
 from universal_connector_manager import UniversalConnectorManager
 
-VERSION = "2.4.1"
+VERSION = "2.4.2.4"
+
+
+def _name_key(value: Any) -> str:
+    raw = unicodedata.normalize("NFKD", str(value or ""))
+    ascii_text = "".join(ch for ch in raw if not unicodedata.combining(ch))
+    return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in ascii_text).split())
+
 
 class SourceResearchEngine:
     def __init__(self, *, timeout_note: str = "bounded"):
@@ -30,12 +38,13 @@ class SourceResearchEngine:
         question = str(task.get("question") or "").strip()
         observations: List[Dict[str, Any]] = []
         source_results: List[Dict[str, Any]] = []
-        skipped=[]
+        skipped = []
         for source in source_keys_for(domain, configured_only=False):
             if not self.connector_manager.can_collect(source):
-                skipped.append({"source":source,"reason":"NO_CONNECTOR"})
+                skipped.append({"source": source, "reason": "NO_CONNECTOR"})
                 continue
-            if len(observations) >= max(1,int(limit)): break
+            if len(observations) >= max(1, int(limit)):
+                break
             result = self._call(source, entity, question, task)
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
             if result.get("ok"):
@@ -56,46 +65,104 @@ class SourceResearchEngine:
             "source_registry": registry_status(),
         }
 
+    @staticmethod
+    def _resolve_coordinates(entity: str) -> Dict[str, Any]:
+        """Resolve coordinates only on an exact normalized Vietnamese place-name match."""
+        query = _name_key(entity)
+        if not query:
+            return {"ok": False, "error": "missing_entity_for_geocoding"}
+        lookup = geocode(entity, count=5, language="vi")
+        if not lookup.get("ok"):
+            return {"ok": False, "error": "geocoding_unavailable",
+                    "geocoding_error": lookup.get("error")}
+        data = lookup.get("data") or {}
+        results = data.get("results") if isinstance(data, dict) else None
+        matches = [
+            row for row in (results or [])
+            if isinstance(row, dict)
+            and str(row.get("country_code") or "").lower() == "vn"
+            and _name_key(row.get("name")) == query
+            and row.get("latitude") is not None
+            and row.get("longitude") is not None
+        ]
+        if len(matches) != 1:
+            return {
+                "ok": False,
+                "error": "geocoding_match_not_unique",
+                "candidate_count": len(matches),
+            }
+        match = matches[0]
+        return {
+            "ok": True,
+            "latitude": float(match["latitude"]),
+            "longitude": float(match["longitude"]),
+            "matched_name": match.get("name"),
+            "country_code": match.get("country_code"),
+            "geocoding_provider": lookup.get("provider", "open_meteo_geocoding"),
+        }
+
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
             if source == "open_meteo_geocoding":
                 return geocode(entity or question, count=5, language="vi")
             if source == "open_meteo":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
-                return weather(float(lat), float(lon), 7)
+                coordinate_resolution = None
+                if lat is None or lon is None:
+                    coordinate_resolution = self._resolve_coordinates(entity)
+                    if not coordinate_resolution.get("ok"):
+                        return {"ok": False, **coordinate_resolution}
+                    lat, lon = coordinate_resolution["latitude"], coordinate_resolution["longitude"]
+                result = weather(float(lat), float(lon), 7)
+                if result.get("ok") and coordinate_resolution:
+                    result["coordinate_resolution"] = coordinate_resolution
+                return result
             if source == "open_meteo_air_quality":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
+                if lat is None or lon is None:
+                    return {"ok": False, "error": "missing_coordinates"}
                 return air_quality(float(lat), float(lon))
             if source == "open_meteo_marine":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
+                if lat is None or lon is None:
+                    return {"ok": False, "error": "missing_coordinates"}
                 return marine(float(lat), float(lon))
-            if source == "openstreetmap": return search_place(entity or question, limit=5)
+            if source == "openstreetmap":
+                return search_place(entity or question, limit=5)
             if source == "osrm":
                 coords = task.get("route_coords") or task.get("coords")
-                if not coords: return {"ok": False, "error": "missing_route_coords"}
+                if not coords:
+                    return {"ok": False, "error": "missing_route_coords"}
                 return route(str(coords), profile=str(task.get("profile") or "driving"))
-            if source == "wikidata": return wikidata_search(entity or question, limit=5)
-            if source == "wikipedia": return wikipedia_search(entity or question, lang="vi", limit=5)
-            if source == "wikimedia_commons": return wikimedia_image_search(entity, limit=5)
-            if source == "openverse": return openverse_image_search(entity, limit=5)
+            if source == "wikidata":
+                return wikidata_search(entity or question, limit=5)
+            if source == "wikipedia":
+                return wikipedia_search(entity or question, lang="vi", limit=5)
+            if source == "wikimedia_commons":
+                return wikimedia_image_search(entity, limit=5)
+            if source == "openverse":
+                return openverse_image_search(entity, limit=5)
             if source == "sunrise_sunset":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
+                if lat is None or lon is None:
+                    return {"ok": False, "error": "missing_coordinates"}
                 return sun_times(float(lat), float(lon), task.get("date"))
-            if source == "wikivoyage": return wikivoyage_search(entity or question, lang="vi", limit=5)
+            if source == "wikivoyage":
+                return wikivoyage_search(entity or question, lang="vi", limit=5)
             if source == "overpass_osm":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
+                if lat is None or lon is None:
+                    return {"ok": False, "error": "missing_coordinates"}
                 return overpass_tourism(float(lat), float(lon), radius_m=int(task.get("radius_m", 5000)))
-            if source == "rest_countries": return rest_countries(entity or question)
+            if source == "rest_countries":
+                return rest_countries(entity or question)
             if source == "opentripmap":
                 lat, lon = task.get("lat"), task.get("lon")
-                if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
+                if lat is None or lon is None:
+                    return {"ok": False, "error": "missing_coordinates"}
                 return opentripmap_places(float(lat), float(lon), radius=5000)
-            if source == "geonames": return {"ok": False, "disabled": True, "error": "GEONAMES_USERNAME_NOT_CONFIGURED"}
+            if source == "geonames":
+                return {"ok": False, "disabled": True, "error": "GEONAMES_USERNAME_NOT_CONFIGURED"}
             return {"ok": False, "disabled": True, "error": "no_connector"}
         except Exception as exc:
             return {"ok": False, "error": str(exc)[:300]}
@@ -103,6 +170,14 @@ class SourceResearchEngine:
     @staticmethod
     def _observation(source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
         data = result.get("data")
-        return {"claim_key": f"{entity}|{question}", "entity": entity, "question": question,
-                "source": source, "value": data, "confidence": 0.65 if source in {"wikipedia","wikidata","openstreetmap"} else 0.55,
-                "attribution": result.get("attribution", ""), "raw_provider": source}
+        return {
+            "claim_key": f"{entity}|{question}",
+            "entity": entity,
+            "question": question,
+            "source": source,
+            "value": data,
+            "confidence": 0.65 if source in {"wikipedia", "wikidata", "openstreetmap"} else 0.55,
+            "attribution": result.get("attribution", ""),
+            "raw_provider": source,
+            "coordinate_resolution": result.get("coordinate_resolution"),
+        }
