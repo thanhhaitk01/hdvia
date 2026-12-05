@@ -202,7 +202,7 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             ("Câu hỏi được duyệt",),
         ).fetchone()
         audit = conn.execute(
-            "SELECT reviewer_id,decision,official_question_id FROM championship_question_review_audit WHERE candidate_id=?",
+            "SELECT reviewer_id,decision,official_question_id FROM championship_question_review_audit WHERE candidate_id=? AND decision='APPROVE' ORDER BY created_at DESC LIMIT 1",
             (candidate["id"],),
         ).fetchone()
         conn.close()
