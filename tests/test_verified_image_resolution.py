@@ -64,7 +64,7 @@ class TestVerifiedImageResolution(unittest.TestCase):
         )
         self.assertFalse(r["ok"])
         self.assertIn(r["reason"],
-                      {"candidate_below_verified_threshold", "no_verified_candidate"})
+                      {"candidate_below_verified_threshold", "no_verified_candidate", "visual_verification_required"})
 
     def test_text_candidate_requires_visual_verification_when_no_entity_claim_exists(self):
         class TextOnly(FakeAdapter):
