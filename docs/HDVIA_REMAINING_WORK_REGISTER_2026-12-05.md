@@ -515,7 +515,7 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - `templates/championship.html` commit `0e1ce7687336aa40bc2ffe68b455376adc2695c6`, sửa render commit `f68ac83d102c95c4297162d204d66b21759cd868`: Việt hóa nhóm câu hỏi và thêm giao diện xem căn cứ, duyệt/sửa/từ chối.
 - `tests/test_championship_rules.py` commit `89037c3d0fb24b571b2d9b0fc0aa17d0dfa455e0`: thêm kiểm thử nhập không tự VERIFIED dù payload gửi `verified=true`, chỉ duyệt thủ công mới tạo câu chính thức và ghi audit, yêu cầu lý do khi sửa/từ chối.
 - CI `HDVIA Championship QA` run `47525981916` đang chạy tại bước cài dependencies khi kiểm tra; chưa có kết quả test. Cần poll đến khi hoàn tất và sửa mọi lỗi trước khi coi là đạt.
-- Giới hạn đã biết: chưa có thao tác chỉnh sửa nội dung candidate tại chỗ; trạng thái NEEDS_REVISION hiện chỉ đưa câu trở lại hàng chờ, cần quy trình cập nhật nội dung có versioning; chưa có duyệt theo lô; QA warning chưa có quy tắc tự động khóa phê duyệt; chưa kiểm tra trên PostgreSQL/Vercel. Cần hoàn thiện trước khi dùng để vận hành 10.000 câu.
+- Đã bổ sung chỉnh sửa candidate ngay trên hàng chờ; mỗi lần sửa lưu snapshot phiên bản trước, người sửa, lý do và nhật ký EDIT, sau đó tăng version và đưa candidate về PENDING để duyệt lại. Đã bổ sung chặn duyệt khi QA có `blocking=true`, trạng thái FAIL/BLOCKED/REJECT hoặc danh sách `critical_warnings` không rỗng. Cần tiếp tục hoàn thiện duyệt theo lô; kiểm tra phân tích cảnh báo theo cấu trúc QA chuẩn; kiểm thử browser PC/mobile và xác minh PostgreSQL/Vercel.
 
 ### Cập nhật kết quả kiểm thử hàng đợi duyệt — 05/12/2026
 
@@ -524,3 +524,13 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Các test mới về candidate không tự VERIFIED, duyệt thủ công mới đưa câu vào ngân hàng chính thức, audit quyết định và yêu cầu lý do khi chỉnh sửa/từ chối đều nằm trong bộ test đã chạy thành công.
 - Chưa kiểm chứng giao diện trình duyệt thực tế, PostgreSQL production adapter, phân quyền trên môi trường triển khai, tải/concurrency và quy trình chỉnh sửa candidate có versioning.
 - 2.1 Self QA run `47525153030` vẫn IN_PROGRESS ở stress matrix tại lần kiểm tra này; không kết luận toàn bộ HDVIA 2.1 đã PASS.
+
+### Hoàn thiện thêm hàng đợi duyệt — chỉnh sửa có phiên bản và chặn cảnh báo — 05/12/2026
+
+- `championship.py` commit `ca7731d5de09902a3ec459843a8a39905d3520a0`: thêm bảng lưu lịch sử phiên bản candidate và logic chặn duyệt khi QA báo cảnh báo nghiêm trọng.
+- `championship.py` commit `d1024ee6ea3362026a55c36c935dfd0a2c74ee5d`: bổ sung migration cộng thêm cột version cho bảng candidate đã tồn tại; adapter persistent DB chuyển `PRAGMA table_info` sang `information_schema.columns` cho PostgreSQL.
+- `templates/championship.html` commit `dcac21ede63de856b84a130bbf31e5e931b75d90`: thêm biểu mẫu chỉnh sửa bằng tiếng Việt, hiển thị phiên bản và cảnh báo.
+- `tests/test_championship_rules.py` commit `1fccfc37505e95228b9967fdad5e5262868a66f0`: thêm test lưu snapshot phiên bản cũ/audit chỉnh sửa và test chặn phê duyệt khi có cảnh báo nghiêm trọng.
+- CI `HDVIA Championship QA` run `47526226899` / run #146 đã được tạo và đang QUEUED tại lần kiểm tra; chưa có kết quả.
+- Lưu ý kỹ thuật: migration là bổ sung cột/bảng, không xóa hay ghi đè dữ liệu cũ. Cần xác nhận qua CI cả SQLite lẫn PostgreSQL adapter trước khi coi migration sẵn sàng triển khai.
+- Duyệt theo lô vẫn chưa triển khai; không cho duyệt hàng loạt cho tới khi quy tắc cảnh báo và kiểm tra từng candidate được ổn định.
