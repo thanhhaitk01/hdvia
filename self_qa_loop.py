@@ -105,7 +105,7 @@ def _domain_aliases(domain: str) -> set[str]:
     d = str(domain or "").upper()
     return {
         "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
-        "SAFETY": {"SAFETY", "RISK"},
+        "SAFETY": {"SAFETY", "RISK", "TOURISM_MANAGEMENT"},
         "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
         "DESTINATION": {"DESTINATION", "TOURISM"},
         "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
