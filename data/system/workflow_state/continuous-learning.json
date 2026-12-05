@@ -1,7 +1,7 @@
 {
   "workflow": "continuous-learning",
-  "status": "success",
-  "last_run_at": "2026-12-05T11:25:05.955413+00:00",
-  "run_id": "47512833933",
-  "sha": "d187c01163db9477c119c6fbef21887607de5406"
+  "status": "failure",
+  "last_run_at": "2026-12-05T19:15:09.889058+00:00",
+  "run_id": "47558483472",
+  "sha": "5717ecbba77577e3722e4b01862aa5c4ed3287f0"
 }
