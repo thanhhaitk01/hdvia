@@ -714,3 +714,32 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Vì vậy, mô hình dữ liệu cần phân biệt: mã/định danh ổn định; tên và loại hình theo thời điểm; địa giới hiện hành; địa giới tương lai đã ban hành; lịch sử thay đổi có ngày hiệu lực. Không sửa đè province_catalog_2025.json và không áp dụng thay đổi 2027 trước ngày hiệu lực.
 - Nguồn tra cứu: hệ thống danh mục/lịch sử của Cục Thống kê https://danhmuchanhchinh.nso.gov.vn/Lich_Su_Moi.aspx; CSDL văn bản Chính phủ cho Nghị quyết 30/2026/QH16, 36/2026/QH16, 39/2026/QH16 và 62/2026/QH16.
 - Đây là phát hiện yêu cầu bổ sung kiểm thử theo mốc thời gian (as-of date) cho tra cứu hành chính và địa chỉ lịch sử. Chưa có cập nhật schema hoặc seed cấp tỉnh trong lượt này; cần rà soát tác động lên toàn bộ destination/admin references trước khi thay đổi.
+
+
+### Thu thập và kiểm định danh mục hành chính — bổ sung 05/12/2026
+
+- Đã tìm được nguồn chính thức NSO có chức năng xuất Excel:
+  - Đối chiếu: https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx — trang hiển thị 3.321 mục, mã/tên xã, nghị quyết, ngày hiệu lực, đơn vị đối chiếu và ghi chú.
+  - Lịch sử: https://danhmuchanhchinh.nso.gov.vn/Lich_Su_Moi.aspx — trang công bố danh sách đến 05/12/2026 và có chức năng xuất Excel.
+  - Hướng dẫn NSO mô tả xuất Excel danh sách hiện hành và danh sách đối chiếu.
+- Đã xác định nguồn tham chiếu cộng đồng có thể dùng để chuẩn bị đối chiếu: Địa Chỉ Việt, CC BY 4.0, upstream commit `17bc7dd44aa71b1aff671664c6ccb2bd21ed5e32`, dữ liệu pháp lý đến 20/09/2026. Đây không phải dữ liệu chính thức; văn bản pháp lý và NSO vẫn là chuẩn cuối.
+- Đã tải và kiểm tra cấu trúc snapshot tham chiếu:
+  - 34 tỉnh/thành, 34 mã duy nhất.
+  - 3.321 xã/phường/đặc khu, 3.321 mã duy nhất.
+  - Tổng chỉ tiêu xã cấp tỉnh cộng lại = 3.321; không có xã trỏ tới mã tỉnh ngoài danh mục.
+  - 10.618 dòng ánh xạ cũ–mới; 10.032 mã xã cũ không rỗng; 32 dòng không có mã xã cũ.
+  - 464 mã xã cũ có nhiều dòng ánh xạ; cần giữ quan hệ một-nhiều/địa giới một phần.
+  - Không có mã xã mới đích bị thiếu và không có dòng ánh xạ trùng hoàn toàn.
+  - Có 22 ghi chú phạm vi không theo ba nhãn chuẩn; cần rà soát thủ công.
+- Đã thêm:
+  - `scripts/validate_admin_reference.py`: tải dữ liệu từ upstream commit đã ghim, kiểm tra số lượng, mã duy nhất, tổng theo tỉnh, liên kết đích, dòng trùng và cảnh báo trường hợp cần rà soát. Chỉ xuất snapshot trạng thái `CANDIDATE_UNVERIFIED`, không nhập vào DB.
+  - `tests/test_admin_reference_validator.py`: test số lượng, mã trùng, tổng tỉnh sai, liên kết đích hỏng, quan hệ một-nhiều và trạng thái candidate.
+  - `docs/ADMINISTRATIVE_REFERENCE_INGESTION_2026-12-05.md`: ghi nguồn, giấy phép, số liệu kiểm tra, giới hạn và các cổng nghiệm thu.
+- Commit script: `d59d9f0459b8528c9cb443360ef7d9e32de9774b`; test: `a4442eb23f520a5a343e1dfe869108baa4431b27`; tài liệu: `7faeaf3a28cb791cffef1baf48b5f73d8cd33851`.
+- Giới hạn còn mở:
+  1. Chưa lấy được file Excel đầy đủ trực tiếp từ NSO; trang NSO mới xác nhận có chức năng xuất và tổng 3.321 mục, chưa có snapshot chính thức để so sánh từng dòng.
+  2. Snapshot cộng đồng có dữ liệu đến 20/09/2026, nên chưa thể khẳng định bao phủ mọi thay đổi NSO công bố đến 05/12/2026.
+  3. 32 dòng thiếu mã xã cũ, 22 ghi chú phạm vi không chuẩn và khác biệt giữa 10.032 mã xã cũ có mã với số liệu baseline khác phải được đối chiếu; không tự điền mã.
+  4. Chưa tạo candidate runtime seed, chưa chạy migration dry-run, chưa backup/restore, chưa nhập DB.
+- Workflow Data Regression được kích hoạt bởi thay đổi trong `tests/**`; cần đọc log của run mới trước khi kết luận test PASS. 2.1 Self QA run `47533202271` tại lần kiểm tra gần nhất vẫn IN_PROGRESS ở bounded stress matrix; answer contract và release summary pending.
+- Trạng thái Đợt 1: **REFERENCE SNAPSHOT INTERNALLY VALIDATED / OFFICIAL NSO RECONCILIATION NOT VERIFIED / NO DB IMPORT / NO PRODUCTION CHANGE**. PR #55 vẫn Draft, chưa merge.
