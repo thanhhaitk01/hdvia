@@ -42,6 +42,13 @@ class ResearchMemoryAuditTests(unittest.TestCase):
         self.assertTrue(result["passed"], result)
         self.assertEqual(result["failed_records"], 0)
 
+    def test_current_repository_research_memory_passes_legacy_aware_audit(self):
+        path = self_qa_engine.ROOT / "data" / "warehouse" / "research_memory.jsonl"
+        result = self_qa_engine.audit_research_memory(path)
+        self.assertTrue(result["exists"], result)
+        self.assertEqual(result["records"], 36, result)
+        self.assertTrue(result["passed"], result)
+
     def test_invalid_source_stats_is_rejected(self):
         row = {
             "memory_id": "rm:bad-1",
