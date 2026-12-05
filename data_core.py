@@ -39,35 +39,54 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     import re
     id_field=ID_FIELDS[kind]
     if not data.get(id_field):
-        # Stable IDs must represent the full natural key. Using title alone for
-        # knowledge/experience caused collisions when different places shared
-        # a title, silently dropping later records during ID-based bootstrap.
-        natural_fields = {
-            "administrative": ("code",),
-            "destinations": ("slug",),
-            "knowledge": ("title", "place", "topic"),
-            "experiences": ("title", "place", "season"),
-            "weather_risk": ("destination_id", "admin_id", "location_code", "observed_at", "forecast_type"),
-            "journeys": ("title", "destination_ids", "duration_days"),
-            "market": ("destination_id", "admin_id", "segment", "market", "season"),
-            "lineage": ("record_ref",),
-        }[kind]
-        natural_parts = [data.get(field) for field in natural_fields if data.get(field) not in (None, "", [])]
+        # Administrative IDs are temporal and level-aware. Preserve the legacy
+        # province contract (adm:01) while preventing a commune/historical code
+        # from colliding with a province or a later unit reusing the same code.
         if kind == "administrative":
-            # Keep official administrative IDs compatible with child references.
-            natural = str(natural_parts[0] if natural_parts else "record")
+            import hashlib
+            level = str(data.get("admin_level") or "").strip().casefold()
+            type_text = str(data.get("type") or "").strip().casefold()
+            if not level:
+                if any(token in type_text for token in ("xã", "phường", "đặc khu")):
+                    level = "commune"
+                elif any(token in type_text for token in ("huyện", "quận", "thị xã")):
+                    level = "district"
+                else:
+                    level = "province"
+            code = str(data.get("code") or "record").strip()
+            if level in {"province", "provincial"}:
+                data["admin_level"] = "province"
+                natural = code
+            else:
+                data["admin_level"] = level
+                identity = [level, code, str(data.get("effective_from") or data.get("slug") or "undated")]
+                material = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
+                digest = hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
+                natural = f"{level}:{code}:{digest}"
+            data[id_field] = f"adm:{natural}"
         else:
+            # Stable IDs must represent the full natural key. Using title alone
+            # for knowledge/experience caused collisions across different places.
+            natural_fields = {
+                "destinations": ("slug",),
+                "knowledge": ("title", "place", "topic"),
+                "experiences": ("title", "place", "season"),
+                "weather_risk": ("destination_id", "admin_id", "location_code", "observed_at", "forecast_type"),
+                "journeys": ("title", "destination_ids", "duration_days"),
+                "market": ("destination_id", "admin_id", "segment", "market", "season"),
+                "lineage": ("record_ref",),
+            }[kind]
+            natural_parts = [data.get(field) for field in natural_fields if data.get(field) not in (None, "", [])]
             import hashlib
             material = json.dumps(natural_parts, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
             readable = "-".join(str(x) for x in natural_parts)
             slug = re.sub(r"[^a-z0-9]+", "-", readable.lower()).strip("-") or "record"
             digest = hashlib.sha256(material.encode("utf-8")).hexdigest()[:10]
             natural = f"{slug[:72]}-{digest}"
-        if kind == "administrative":
-            slug = re.sub(r"[^a-z0-9]+", "-", natural.lower()).strip("-") or "record"
-        prefix = {"administrative":"adm","destinations":"dst","knowledge":"kn","experiences":"exp","weather_risk":"risk","journeys":"jny","market":"mkt","lineage":"lin"}[kind]
-        data[id_field] = f"{prefix}:{slug if kind == 'administrative' else natural}"
+            prefix = {"destinations":"dst","knowledge":"kn","experiences":"exp","weather_risk":"risk","journeys":"jny","market":"mkt","lineage":"lin"}[kind]
+            data[id_field] = f"{prefix}:{natural}"
     if kind in {"destinations","knowledge","experiences","weather_risk","market"} and not data.get("admin_id") and data.get("province_code"):
+        # Backward compatibility: legacy province_code links remain adm:{code}.
         data["admin_id"]=f"adm:{data['province_code']}"
     missing=[k for k in meta["required"] if data.get(k) is None or (isinstance(data.get(k),str) and not data.get(k).strip())]
     if missing: raise ValueError("Thiếu trường bắt buộc: "+", ".join(missing))
@@ -93,9 +112,29 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     else:
         destination_ids=[str(destination_id)] if destination_id else []
     destinations=[idx["destinations"][x] for x in destination_ids if x in idx["destinations"]]
-    if admin_id: admin_ids=[str(admin_id)]
-    else: admin_ids=sorted({str(d.get("admin_id")) for d in destinations if d.get("admin_id")})
+    if admin_id:
+        direct_admin_ids=[str(admin_id)]
+    else:
+        direct_admin_ids=list(dict.fromkeys(
+            str(d.get("admin_id")) for d in destinations if d.get("admin_id")
+        ))
+    # Expand only explicit parent_admin_id links. Never infer a parent from a
+    # name, alias, coordinate, or province text.
+    admin_ids=[]
+    pending=list(direct_admin_ids)
+    while pending:
+        current=pending.pop(0)
+        if current in admin_ids:
+            continue
+        admin_ids.append(current)
+        record=idx["administrative"].get(current)
+        parent=record.get("parent_admin_id") if record else None
+        if parent and str(parent) not in admin_ids:
+            pending.append(str(parent))
     admins=[idx["administrative"][x] for x in admin_ids if x in idx["administrative"]]
+    # Present parent units before child units while preserving stable IDs.
+    level_order={"province":0,"district":1,"commune":2,"special_zone":2}
+    admins.sort(key=lambda r:(level_order.get(str(r.get("admin_level") or "province"),1),str(r.get("code") or "")))
     out["destinations"]=destinations; out["administrative"]=admins
     destset=set(destination_ids); adminset=set(admin_ids)
     out["knowledge"]=[r for r in records_by_kind.get("knowledge",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in adminset]
@@ -147,6 +186,19 @@ def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> 
         if value is not None and str(value) not in indexes[target]:
             issues.append({"kind": kind, "type": "BROKEN_REFERENCE", "field": field, "value": str(value), "target": target})
 
+    for row in records_by_kind.get("administrative", []):
+        require_ref("administrative", row, "parent_admin_id", "administrative")
+        for field in ("predecessor_admin_ids", "successor_admin_ids"):
+            for value in row.get(field, []) or []:
+                if str(value) not in indexes["administrative"]:
+                    issues.append({"kind":"administrative","type":"BROKEN_REFERENCE","field":field,"value":str(value),"target":"administrative"})
+        for relation in row.get("relations", []) or []:
+            if not isinstance(relation, dict):
+                issues.append({"kind":"administrative","type":"INVALID_RELATION"})
+                continue
+            target=relation.get("target_admin_id")
+            if target and str(target) not in indexes["administrative"]:
+                issues.append({"kind":"administrative","type":"BROKEN_REFERENCE","field":"relations.target_admin_id","value":str(target),"target":"administrative"})
     for row in records_by_kind.get("destinations", []):
         require_ref("destinations", row, "admin_id", "administrative")
     for kind in ("knowledge", "experiences", "weather_risk", "market"):
