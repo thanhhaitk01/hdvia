@@ -89,7 +89,7 @@ def _norm(s: str) -> str:
 def _has_term(text: str, term: str) -> bool:
     # Match whole Vietnamese words/phrases to avoid substring collisions
     # such as "thờ" being found inside "thời".
-    return bool(re.search(r"(?<!\\w)" + re.escape(str(term)) + r"(?!\\w)", text))
+    return bool(re.search(r"(?<!\w)" + re.escape(str(term)) + r"(?!\w)", text))
 
 
 def _clean_user_answer(lines: List[str]) -> List[str]:
