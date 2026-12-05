@@ -1,1 +1,14 @@
-{"workflow":"weather-watch","status":"never-run"}
+{
+  "workflow": "weather-watch",
+  "status": "DEGRADED",
+  "updated_at": "2026-12-05T03:48:51Z",
+  "endpoint": "/api/v1/weather-watch/refresh",
+  "remote": {
+    "ok": true,
+    "status": "DEGRADED",
+    "reason": "REMOTE_CALL_FAILED",
+    "error": "HTTP Error 308: Permanent Redirect",
+    "path": "/api/v1/weather-watch/refresh"
+  },
+  "mode": "RESILIENT_REMOTE_REFRESH"
+}
