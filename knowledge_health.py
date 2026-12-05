@@ -12,11 +12,6 @@ class KnowledgeHealth:
         import json
         normalized = []
         for row in rows or []:
-            try:
-                raw = row.get("payload_json")
-                payload = json.loads(raw) if isinstance(raw, str) else dict(raw or {})
-            except (TypeError, ValueError, json.JSONDecodeError):
-                continue
             if not isinstance(payload, dict):
                 continue
             status = str(row.get("status") or payload.get("status") or "").upper()
