@@ -6,6 +6,7 @@ relationships and builds module-ready context; it does not duplicate warehouse d
 from __future__ import annotations
 import json
 import re
+import unicodedata
 from typing import Any, Dict, Iterable, List
 from data_core import COLLECTIONS, ID_FIELDS, resolve_context
 
@@ -31,20 +32,17 @@ class DataCoreBridge:
 
     @staticmethod
     def _norm(value: str) -> str:
-        value = str(value or "").strip().lower()
-        value = re.sub(r"[àáạảãâầấậẩẫăằắặẳẵ]", "a", value)
-        value = re.sub(r"[èéẹẻẽêềếệểễ]", "e", value)
-        value = re.sub(r"[ìíịỉĩ]", "i", value)
-        value = re.sub(r"[òóọỏõôồốộổỗơờớợởỡ]", "o", value)
-        value = re.sub(r"[ùúụủũưừứựửữ]", "u", value)
-        value = re.sub(r"[ỳýỵỷỹ]", "y", value)
+        value = unicodedata.normalize("NFKD", str(value or "").strip().casefold())
+        value = "".join(ch for ch in value if not unicodedata.combining(ch))
         value = value.replace("đ", "d")
         return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
     def resolve_destination_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
         records = records or self.load_active()
         destinations = records.get("destinations", [])
-        lookup: Dict[str, str] = {}
+        # Aliases can collide after administrative boundary changes. Never let
+        # iteration order silently choose one destination for an ambiguous name.
+        candidates: Dict[str, set[str]] = {}
         for d in destinations:
             did = d.get("destination_id")
             if not did:
@@ -52,7 +50,8 @@ class DataCoreBridge:
             for value in [d.get("name"), d.get("slug"), *(d.get("aliases") or [])]:
                 key = self._norm(value)
                 if key:
-                    lookup[key] = did
+                    candidates.setdefault(key, set()).add(str(did))
+        lookup = {key: next(iter(ids)) for key, ids in candidates.items() if len(ids) == 1}
         ids=[]
         for p in places or []:
             key=self._norm(p.get("name"))
