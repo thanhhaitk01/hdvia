@@ -1,0 +1,138 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import championship as module
+from flask import Flask
+from championship import (
+    add_months, event_open, init_schema, register_championship,
+    sunday_key, _safe_question, _score_attempt,
+)
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+class ChampionshipScheduleTests(unittest.TestCase):
+    def test_opens_only_on_sunday_between_20_and_21(self):
+        self.assertTrue(event_open(datetime(2026, 12, 6, 20, 0, 0, tzinfo=VN)))
+        self.assertTrue(event_open(datetime(2026, 12, 6, 20, 59, 59, tzinfo=VN)))
+        self.assertFalse(event_open(datetime(2026, 12, 6, 19, 59, 59, tzinfo=VN)))
+        self.assertFalse(event_open(datetime(2026, 12, 6, 21, 0, 0, tzinfo=VN)))
+        self.assertFalse(event_open(datetime(2026, 12, 5, 20, 30, 0, tzinfo=VN)))
+
+    def test_sunday_week_key(self):
+        self.assertEqual(sunday_key(datetime(2026, 12, 6, 20, 0, tzinfo=VN)), "2026-12-06")
+        self.assertEqual(sunday_key(datetime(2026, 12, 7, 8, 0, tzinfo=VN)), "2026-12-06")
+
+    def test_six_month_transition_uses_calendar_months(self):
+        self.assertEqual(
+            add_months(datetime(2026, 8, 31, 20, 0, tzinfo=VN), 6),
+            datetime(2027, 2, 28, 20, 0, tzinfo=VN),
+        )
+
+
+class ChampionshipStorageAndRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "championship.sqlite3"
+
+        def connect():
+            conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row
+            return conn
+
+        self.db = connect
+        init_schema(self.db)
+        self.app = Flask(__name__)
+        self.app.secret_key = "test-only-secret"
+        register_championship(
+            self.app, self.db,
+            current_user=lambda: None,
+            csrf_token=lambda: "csrf-test",
+            require_csrf=lambda: True,
+        )
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_status_route_and_hidden_landing_outside_window(self):
+        old_now = module.local_now
+        module.local_now = lambda: datetime(2026, 12, 5, 9, 0, tzinfo=VN)
+        try:
+            response = self.client.get("/championship/api/status")
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.get_json()["visible"])
+            self.assertEqual(self.client.get("/championship/").status_code, 404)
+        finally:
+            module.local_now = old_now
+
+    def test_question_payload_never_exposes_answer_key_or_source(self):
+        row = {
+            "id": "q1", "topic": "Lịch sử", "difficulty": "FOUNDATION",
+            "question": "Câu hỏi thử nghiệm", "options_json": json.dumps(["A", "B", "C", "D"]),
+            "correct_index": 2, "explanation": "Giải thích", "source_url": "https://example.org",
+        }
+        safe = _safe_question(row)
+        self.assertEqual(set(safe), {"id", "topic", "difficulty", "question", "options"})
+        self.assertNotIn("correct_index", safe)
+        self.assertNotIn("source_url", safe)
+
+    def test_attempt_score_is_computed_from_server_answer_key(self):
+        conn = self.db()
+        conn.execute(
+            "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            ("q1", "Lịch sử", "FOUNDATION", "Câu 1", '["A","B","C","D"]', 1, "Giải thích", "https://example.org", 1, 1, "2026-12-06T20:00:00+07:00"),
+        )
+        conn.execute(
+            "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
+            ("a1", 7, "2026-12-06", "2026-12-06T20:00:00+07:00", "2026-12-06T21:00:00+07:00", '["q1"]', '{"q1":1}', "IN_PROGRESS"),
+        )
+        attempt = conn.execute("SELECT * FROM championship_attempts WHERE id='a1'").fetchone()
+        conn.commit()
+        conn.close()
+        _score_attempt(self.db, attempt, "SUBMITTED", datetime(2026, 12, 6, 20, 5, tzinfo=VN))
+        conn = self.db()
+        result = conn.execute("SELECT score,correct_count,status FROM championship_attempts WHERE id='a1'").fetchone()
+        conn.close()
+        self.assertEqual((result["score"], result["correct_count"], result["status"]), (1, 1, "SUBMITTED"))
+
+    def test_one_attempt_per_account_per_week_is_enforced_by_database(self):
+        conn = self.db()
+        values = ("a1", 7, "2026-12-06", "2026-12-06T20:00:00+07:00", "2026-12-06T21:00:00+07:00", "[]", "{}", "IN_PROGRESS")
+        conn.execute(
+            "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
+            values,
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
+                ("a2",) + values[1:],
+            )
+        conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class JourneyChatContractTests(unittest.TestCase):
+    def test_chat_displays_structured_travel_sections(self):
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "templates" / "journey.html").read_text(encoding="utf-8")
+        self.assertIn("function renderStructuredResult(result)", html)
+        self.assertIn("journey-briefing-section", html)
+        self.assertIn("journey-risk-list", html)
+        self.assertIn("journey-backup-list", html)
+        self.assertIn("Nguồn tham chiếu và căn cứ", html)
+
+    def test_relevant_sections_are_not_hidden_by_keyword_matching(self):
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "templates" / "journey.html").read_text(encoding="utf-8")
+        self.assertNotIn("showBrief", html)
+        self.assertNotIn("showPlanB", html)
+        self.assertNotIn("showWeather", html)
