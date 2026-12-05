@@ -1,0 +1,2409 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_CANDIDATES",
+  "purpose": "Staging store for candidate place names gathered from existing HDVIA curated catalogs. This is not the canonical destination/POI registry.",
+  "created_from_commit": "79a68492ac507308a36fd56b9e142e07d19c4fd6",
+  "policy": {
+    "names_only": true,
+    "generic_non_place_labels_excluded": true,
+    "no_auto_publish": true,
+    "no_entity_merge_by_name_alone": true,
+    "canonical_poi_creation_requires": "Independent evidence, entity type resolution, locality/administrative links and stable identity"
+  },
+  "counts": {
+    "total_candidates": 182,
+    "destination_source_labels": 18,
+    "attraction_or_highlight_source_labels": 60,
+    "administrative_tourism_hub_source_labels": 104,
+    "possible_matches_to_existing_seed_destinations": 3
+  },
+  "candidates": [
+    {
+      "candidate_id": "poi-name:atk-inh-hoa",
+      "canonical_name_candidate": "ATK Định Hóa",
+      "normalized_name": "atk inh hoa",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ba-inh",
+      "canonical_name_candidate": "Ba Đình",
+      "normalized_name": "ba inh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bac-lieu",
+      "canonical_name_candidate": "Bạc Liêu",
+      "normalized_name": "bac lieu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bao-loc",
+      "canonical_name_candidate": "Bảo Lộc",
+      "normalized_name": "bao loc",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bac-ha",
+      "canonical_name_candidate": "Bắc Hà",
+      "normalized_name": "bac ha",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bien-hoa",
+      "canonical_name_candidate": "Biên Hòa",
+      "normalized_name": "bien hoa",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bien-ho",
+      "canonical_name_candidate": "Biển Hồ",
+      "normalized_name": "bien ho",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bo-a",
+      "canonical_name_candidate": "Bổ Đà",
+      "normalized_name": "bo a",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bu-gia-map",
+      "canonical_name_candidate": "Bù Gia Mập",
+      "normalized_name": "bu gia map",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:buon-ma-thuot",
+      "canonical_name_candidate": "Buôn Ma Thuột",
+      "normalized_name": "buon ma thuot",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cai-be",
+      "canonical_name_candidate": "Cái Bè",
+      "normalized_name": "cai be",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cai-rang",
+      "canonical_name_candidate": "Cái Răng",
+      "normalized_name": "cai rang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cam-ranh",
+      "canonical_name_candidate": "Cam Ranh",
+      "normalized_name": "cam ranh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:can-gio",
+      "canonical_name_candidate": "Cần Giờ",
+      "normalized_name": "can gio",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:chau-oc",
+      "canonical_name_candidate": "Châu Đốc",
+      "normalized_name": "chau oc",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cho-lach",
+      "canonical_name_candidate": "Chợ Lách",
+      "normalized_name": "cho lach",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:chua-keo",
+      "canonical_name_candidate": "chùa Keo",
+      "normalized_name": "chua keo",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:co-to",
+      "canonical_name_candidate": "Cô Tô",
+      "normalized_name": "co to",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:con-phung",
+      "canonical_name_candidate": "Cồn Phụng",
+      "normalized_name": "con phung",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:con-son-kiep-bac",
+      "canonical_name_candidate": "Côn Sơn - Kiếp Bạc",
+      "normalized_name": "con son kiep bac",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cua-lo",
+      "canonical_name_candidate": "Cửa Lò",
+      "normalized_name": "cua lo",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:en-hung",
+      "canonical_name_candidate": "Đền Hùng",
+      "normalized_name": "en hung",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ien-bien-phu",
+      "canonical_name_candidate": "Điện Biên Phủ",
+      "normalized_name": "ien bien phu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:o-son",
+      "canonical_name_candidate": "Đồ Sơn",
+      "normalized_name": "o son",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-chau",
+      "canonical_name_candidate": "Đồng Châu",
+      "normalized_name": "ong chau",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-ang",
+      "canonical_name_candidate": "Đồng Đăng",
+      "normalized_name": "ong ang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-ho",
+      "canonical_name_candidate": "Đông Hồ",
+      "normalized_name": "ong ho",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-thap-muoi",
+      "canonical_name_candidate": "Đồng Tháp Mười",
+      "normalized_name": "ong thap muoi",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:eo-gio",
+      "canonical_name_candidate": "Eo Gió",
+      "normalized_name": "eo gio",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ganh-a-ia",
+      "canonical_name_candidate": "Gành Đá Đĩa",
+      "normalized_name": "ganh a ia",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:gao-giong",
+      "canonical_name_candidate": "Gáo Giồng",
+      "normalized_name": "gao giong",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ha-giang",
+      "canonical_name_candidate": "Hà Giang",
+      "normalized_name": "ha giang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ha-tien",
+      "canonical_name_candidate": "Hà Tiên",
+      "normalized_name": "ha tien",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hau-giang",
+      "canonical_name_candidate": "Hậu Giang",
+      "normalized_name": "hau giang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hoa-binh",
+      "canonical_name_candidate": "Hòa Bình",
+      "normalized_name": "hoa binh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hoa-lu",
+      "canonical_name_candidate": "Hoa Lư",
+      "normalized_name": "hoa lu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hoan-kiem",
+      "canonical_name_candidate": "Hoàn Kiếm",
+      "normalized_name": "hoan kiem",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ho-ba-be",
+      "canonical_name_candidate": "Hồ Ba Bể",
+      "normalized_name": "ho ba be",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:huong-son",
+      "canonical_name_candidate": "Hương Sơn",
+      "normalized_name": "huong son",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:kim-lien",
+      "canonical_name_candidate": "Kim Liên",
+      "normalized_name": "kim lien",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:kon-tum",
+      "canonical_name_candidate": "Kon Tum",
+      "normalized_name": "kon tum",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ky-co",
+      "canonical_name_candidate": "Kỳ Co",
+      "normalized_name": "ky co",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:lam-kinh",
+      "canonical_name_candidate": "Lam Kinh",
+      "normalized_name": "lam kinh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ly-son",
+      "canonical_name_candidate": "Lý Sơn",
+      "normalized_name": "ly son",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mai-chau",
+      "canonical_name_candidate": "Mai Châu",
+      "normalized_name": "mai chau",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mang-en",
+      "canonical_name_candidate": "Măng Đen",
+      "normalized_name": "mang en",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mau-son",
+      "canonical_name_candidate": "Mẫu Sơn",
+      "normalized_name": "mau son",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:meo-vac",
+      "canonical_name_candidate": "Mèo Vạc",
+      "normalized_name": "meo vac",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:moc-chau",
+      "canonical_name_candidate": "Mộc Châu",
+      "normalized_name": "moc chau",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mu-cang-chai",
+      "canonical_name_candidate": "Mù Cang Chải",
+      "normalized_name": "mu cang chai",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mui-ca-mau",
+      "canonical_name_candidate": "Mũi Cà Mau",
+      "normalized_name": "mui ca mau",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:mui-ne",
+      "canonical_name_candidate": "Mũi Né",
+      "normalized_name": "mui ne",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:muong-phang",
+      "canonical_name_candidate": "Mường Phăng",
+      "normalized_name": "muong phang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:my-tho",
+      "canonical_name_candidate": "Mỹ Tho",
+      "normalized_name": "my tho",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:na-hang",
+      "canonical_name_candidate": "Na Hang",
+      "normalized_name": "na hang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:nga-ba-ong-loc",
+      "canonical_name_candidate": "Ngã ba Đồng Lộc",
+      "normalized_name": "nga ba ong loc",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:nha-cong-tu-bac-lieu",
+      "canonical_name_candidate": "Nhà Công tử Bạc Liêu",
+      "normalized_name": "nha cong tu bac lieu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ninh-chu",
+      "canonical_name_candidate": "Ninh Chữ",
+      "normalized_name": "ninh chu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ninh-kieu",
+      "canonical_name_candidate": "Ninh Kiều",
+      "normalized_name": "ninh kieu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:nui-ba-en",
+      "canonical_name_candidate": "Núi Bà Đen",
+      "normalized_name": "nui ba en",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:nui-ba-ra",
+      "canonical_name_candidate": "Núi Bà Rá",
+      "normalized_name": "nui ba ra",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pho-hien",
+      "canonical_name_candidate": "Phố Hiến",
+      "normalized_name": "pho hien",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:phu-giay",
+      "canonical_name_candidate": "Phủ Giầy",
+      "normalized_name": "phu giay",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pleiku",
+      "canonical_name_candidate": "Pleiku",
+      "normalized_name": "pleiku",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pu-luong",
+      "canonical_name_candidate": "Pù Luông",
+      "normalized_name": "pu luong",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pu-mat",
+      "canonical_name_candidate": "Pù Mát",
+      "normalized_name": "pu mat",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pu-ta-leng",
+      "canonical_name_candidate": "Pu Ta Leng",
+      "normalized_name": "pu ta leng",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:quan-1",
+      "canonical_name_candidate": "Quận 1",
+      "normalized_name": "quan 1",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:quy-nhon",
+      "canonical_name_candidate": "Quy Nhơn",
+      "normalized_name": "quy nhon",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:rung-tram-tra-su",
+      "canonical_name_candidate": "Rừng tràm Trà Sư",
+      "normalized_name": "rung tram tra su",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:sa-ec",
+      "canonical_name_candidate": "Sa Đéc",
+      "normalized_name": "sa ec",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:sam-son",
+      "canonical_name_candidate": "Sầm Sơn",
+      "normalized_name": "sam son",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:sin-ho",
+      "canonical_name_candidate": "Sìn Hồ",
+      "normalized_name": "sin ho",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:soc-trang",
+      "canonical_name_candidate": "Sóc Trăng",
+      "normalized_name": "soc trang",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:song-huong",
+      "canonical_name_candidate": "Sông Hương",
+      "normalized_name": "song huong",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:son-la",
+      "canonical_name_candidate": "Sơn La",
+      "normalized_name": "son la",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:son-tay",
+      "canonical_name_candidate": "Sơn Tây",
+      "normalized_name": "son tay",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:son-tra",
+      "canonical_name_candidate": "Sơn Trà",
+      "normalized_name": "son tra",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ta-ung",
+      "canonical_name_candidate": "Tà Đùng",
+      "normalized_name": "ta ung",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ta-xua",
+      "canonical_name_candidate": "Tà Xùa",
+      "normalized_name": "ta xua",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tam-coc",
+      "canonical_name_candidate": "Tam Cốc",
+      "normalized_name": "tam coc",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tam-ao",
+      "canonical_name_candidate": "Tam Đảo",
+      "normalized_name": "tam ao",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tam-uong",
+      "canonical_name_candidate": "Tam Đường",
+      "normalized_name": "tam uong",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tam-thanh",
+      "canonical_name_candidate": "Tam Thanh",
+      "normalized_name": "tam thanh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tan-an",
+      "canonical_name_candidate": "Tân An",
+      "normalized_name": "tan an",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tay-ho",
+      "canonical_name_candidate": "Tây Hồ",
+      "normalized_name": "tay ho",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tay-yen-tu",
+      "canonical_name_candidate": "Tây Yên Tử",
+      "normalized_name": "tay yen tu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thai-nguyen",
+      "canonical_name_candidate": "Thái Nguyên",
+      "normalized_name": "thai nguyen",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thanh-co-quang-tri",
+      "canonical_name_candidate": "Thành cổ Quảng Trị",
+      "normalized_name": "thanh co quang tri",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thien-cam",
+      "canonical_name_candidate": "Thiên Cầm",
+      "normalized_name": "thien cam",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thu-dau-mot",
+      "canonical_name_candidate": "Thủ Dầu Một",
+      "normalized_name": "thu dau mot",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:toa-thanh-tay-ninh",
+      "canonical_name_candidate": "Tòa Thánh Tây Ninh",
+      "normalized_name": "toa thanh tay ninh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tra-vinh",
+      "canonical_name_candidate": "Trà Vinh",
+      "normalized_name": "tra vinh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tri-an",
+      "canonical_name_candidate": "Trị An",
+      "normalized_name": "tri an",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:trung-khanh",
+      "canonical_name_candidate": "Trùng Khánh",
+      "normalized_name": "trung khanh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tuy-hoa",
+      "canonical_name_candidate": "Tuy Hòa",
+      "normalized_name": "tuy hoa",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:u-minh-ha",
+      "canonical_name_candidate": "U Minh Hạ",
+      "normalized_name": "u minh ha",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-hy",
+      "canonical_name_candidate": "Vĩnh Hy",
+      "normalized_name": "vinh hy",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-linh",
+      "canonical_name_candidate": "Vĩnh Linh",
+      "normalized_name": "vinh linh",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-long",
+      "canonical_name_candidate": "Vĩnh Long",
+      "normalized_name": "vinh long",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vung-tau",
+      "canonical_name_candidate": "Vũng Tàu",
+      "normalized_name": "vung tau",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:y-ty",
+      "canonical_name_candidate": "Y Tý",
+      "normalized_name": "y ty",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:yen-tu",
+      "canonical_name_candidate": "Yên Tử",
+      "normalized_name": "yen tu",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:yok-on",
+      "canonical_name_candidate": "Yok Đôn",
+      "normalized_name": "yok on",
+      "source_catalog_category": "administrative_tourism_hub",
+      "source_files": [
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:am-thuc-mien-tay",
+      "canonical_name_candidate": "Ẩm thực miền Tây",
+      "normalized_name": "am thuc mien tay",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ba-na-hills",
+      "canonical_name_candidate": "Bà Nà Hills",
+      "normalized_name": "ba na hills",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bai-bien-my-khe",
+      "canonical_name_candidate": "Bãi biển Mỹ Khê",
+      "normalized_name": "bai bien my khe",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bai-bien-va-dao-nho",
+      "canonical_name_candidate": "Bãi biển và đảo nhỏ",
+      "normalized_name": "bai bien va dao nho",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ban-cat-cat",
+      "canonical_name_candidate": "Bản Cát Cát",
+      "normalized_name": "ban cat cat",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ban-dao-son-tra",
+      "canonical_name_candidate": "Bán đảo Sơn Trà",
+      "normalized_name": "ban dao son tra",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bao-tang-chung-tich-chien-tranh",
+      "canonical_name_candidate": "Bảo tàng Chứng tích Chiến tranh",
+      "normalized_name": "bao tang chung tich chien tranh",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bao-tang-va-khong-gian-van-hoa",
+      "canonical_name_candidate": "Bảo tàng và không gian văn hóa",
+      "normalized_name": "bao tang va khong gian van hoa",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ben-ninh-kieu",
+      "canonical_name_candidate": "Bến Ninh Kiều",
+      "normalized_name": "ben ninh kieu",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:bien-nhat-le",
+      "canonical_name_candidate": "Biển Nhật Lệ",
+      "normalized_name": "bien nhat le",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:buu-dien-thanh-pho",
+      "canonical_name_candidate": "Bưu điện Thành phố",
+      "normalized_name": "buu dien thanh pho",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cac-bai-bien-va-dao",
+      "canonical_name_candidate": "Các bãi biển và đảo",
+      "normalized_name": "cac bai bien va dao",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cac-ban-lang-vung-cao",
+      "canonical_name_candidate": "Các bản làng vùng cao",
+      "normalized_name": "cac ban lang vung cao",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:canh-quan-nui-da",
+      "canonical_name_candidate": "Cảnh quan núi đá",
+      "normalized_name": "canh quan nui da",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cao-nguyen-da-ong-van",
+      "canonical_name_candidate": "Cao nguyên đá Đồng Văn",
+      "normalized_name": "cao nguyen da ong van",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cho-ben-thanh",
+      "canonical_name_candidate": "Chợ Bến Thành",
+      "normalized_name": "cho ben thanh",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cho-noi-cai-rang",
+      "canonical_name_candidate": "Chợ nổi Cái Răng",
+      "normalized_name": "cho noi cai rang",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:chua-cau",
+      "canonical_name_candidate": "Chùa Cầu",
+      "normalized_name": "chua cau",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:chua-thien-mu",
+      "canonical_name_candidate": "Chùa Thiên Mụ",
+      "normalized_name": "chua thien mu",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:co-do-hoa-lu",
+      "canonical_name_candidate": "Cố đô Hoa Lư",
+      "normalized_name": "co do hoa lu",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:dinh-oc-lap",
+      "canonical_name_candidate": "Dinh Độc Lập",
+      "normalized_name": "dinh oc lap",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ai-noi",
+      "canonical_name_candidate": "Đại Nội",
+      "normalized_name": "ai noi",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ao-cat-ba",
+      "canonical_name_candidate": "Đảo Cát Bà",
+      "normalized_name": "ao cat ba",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ao-ti-top",
+      "canonical_name_candidate": "Đảo Ti Tốp",
+      "normalized_name": "ao ti top",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:eo-ma-pi-leng",
+      "canonical_name_candidate": "Đèo Mã Pì Lèng",
+      "normalized_name": "eo ma pi leng",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:en-vua-inh",
+      "canonical_name_candidate": "Đền vua Đinh",
+      "normalized_name": "en vua inh",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:en-vua-le",
+      "canonical_name_candidate": "Đền vua Lê",
+      "normalized_name": "en vua le",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-hoi",
+      "canonical_name_candidate": "Đồng Hới",
+      "normalized_name": "ong hoi",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-phong-nha",
+      "canonical_name_candidate": "Động Phong Nha",
+      "normalized_name": "ong phong nha",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ong-thien-uong",
+      "canonical_name_candidate": "Động Thiên Đường",
+      "normalized_name": "ong thien uong",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:fansipan",
+      "canonical_name_candidate": "Fansipan",
+      "normalized_name": "fansipan",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ga-a-lat",
+      "canonical_name_candidate": "Ga Đà Lạt",
+      "normalized_name": "ga a lat",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hang-mua",
+      "canonical_name_candidate": "Hang Múa",
+      "normalized_name": "hang mua",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hang-pac-bo",
+      "canonical_name_candidate": "Hang Pác Bó",
+      "normalized_name": "hang pac bo",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hang-son-oong",
+      "canonical_name_candidate": "Hang Sơn Đoòng",
+      "normalized_name": "hang son oong",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hang-sung-sot",
+      "canonical_name_candidate": "Hang Sửng Sốt",
+      "normalized_name": "hang sung sot",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hoang-thanh-thang-long",
+      "canonical_name_candidate": "Hoàng thành Thăng Long",
+      "normalized_name": "hoang thanh thang long",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hon-mun",
+      "canonical_name_candidate": "Hòn Mun",
+      "normalized_name": "hon mun",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ho-xuan-huong",
+      "canonical_name_candidate": "Hồ Xuân Hương",
+      "normalized_name": "ho xuan huong",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:kinh-do-hoa-lu",
+      "canonical_name_candidate": "Kinh đô Hoa Lư",
+      "normalized_name": "kinh do hoa lu",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:lang-gom-thanh-ha",
+      "canonical_name_candidate": "Làng gốm Thanh Hà",
+      "normalized_name": "lang gom thanh ha",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:lang-rau-tra-que",
+      "canonical_name_candidate": "Làng rau Trà Quế",
+      "normalized_name": "lang rau tra que",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:lang-khai-inh",
+      "canonical_name_candidate": "Lăng Khải Định",
+      "normalized_name": "lang khai inh",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:lang-minh-mang",
+      "canonical_name_candidate": "Lăng Minh Mạng",
+      "normalized_name": "lang minh mang",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ngu-hanh-son",
+      "canonical_name_candidate": "Ngũ Hành Sơn",
+      "normalized_name": "ngu hanh son",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:nha-trang",
+      "canonical_name_candidate": "Nha Trang",
+      "normalized_name": "nha trang",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:phong-nha",
+      "canonical_name_candidate": "Phong Nha",
+      "normalized_name": "phong nha",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pho-co-ong-van",
+      "canonical_name_candidate": "Phố cổ Đồng Văn",
+      "normalized_name": "pho co ong van",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pho-co-hoi-an",
+      "canonical_name_candidate": "Phố cổ Hội An",
+      "normalized_name": "pho co hoi an",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:suoi-le-nin",
+      "canonical_name_candidate": "Suối Lê-nin",
+      "normalized_name": "suoi le nin",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tam-coc-bich-ong",
+      "canonical_name_candidate": "Tam Cốc – Bích Động",
+      "normalized_name": "tam coc bich ong",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thac-ban-gioc",
+      "canonical_name_candidate": "Thác Bản Giốc",
+      "normalized_name": "thac ban gioc",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thap-ba-ponagar",
+      "canonical_name_candidate": "Tháp Bà Ponagar",
+      "normalized_name": "thap ba ponagar",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:thung-lung-tinh-yeu",
+      "canonical_name_candidate": "Thung lũng Tình Yêu",
+      "normalized_name": "thung lung tinh yeu",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:trang-an",
+      "canonical_name_candidate": "Tràng An",
+      "normalized_name": "trang an",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:van-mieu-quoc-tu-giam",
+      "canonical_name_candidate": "Văn Miếu – Quốc Tử Giám",
+      "normalized_name": "van mieu quoc tu giam",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-ha-long",
+      "canonical_name_candidate": "Vịnh Hạ Long",
+      "normalized_name": "vinh ha long",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-lan-ha",
+      "canonical_name_candidate": "Vịnh Lan Hạ",
+      "normalized_name": "vinh lan ha",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vinh-nha-trang",
+      "canonical_name_candidate": "Vịnh Nha Trang",
+      "normalized_name": "vinh nha trang",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:vuon-quoc-gia-cat-ba",
+      "canonical_name_candidate": "Vườn quốc gia Cát Bà",
+      "normalized_name": "vuon quoc gia cat ba",
+      "source_catalog_category": "attraction_or_highlight",
+      "source_files": [
+        "destination_catalog.py:highlights"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ban-gioc",
+      "canonical_name_candidate": "Bản Giốc",
+      "normalized_name": "ban gioc",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:cat-ba",
+      "canonical_name_candidate": "Cát Bà",
+      "normalized_name": "cat ba",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:can-tho",
+      "canonical_name_candidate": "Cần Thơ",
+      "normalized_name": "can tho",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:a-lat",
+      "canonical_name_candidate": "Đà Lạt",
+      "normalized_name": "a lat",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:a-nang",
+      "canonical_name_candidate": "Đà Nẵng",
+      "normalized_name": "a nang",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": "dst:da-nang"
+    },
+    {
+      "candidate_id": "poi-name:ong-van",
+      "canonical_name_candidate": "Đồng Văn",
+      "normalized_name": "ong van",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ha-long",
+      "canonical_name_candidate": "Hạ Long",
+      "normalized_name": "ha long",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ha-noi",
+      "canonical_name_candidate": "Hà Nội",
+      "normalized_name": "ha noi",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:hoi-an",
+      "canonical_name_candidate": "Hội An",
+      "normalized_name": "hoi an",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": "dst:hoi-an"
+    },
+    {
+      "candidate_id": "poi-name:hue",
+      "canonical_name_candidate": "Huế",
+      "normalized_name": "hue",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": "dst:hue"
+    },
+    {
+      "candidate_id": "poi-name:my-son",
+      "canonical_name_candidate": "Mỹ Sơn",
+      "normalized_name": "my son",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:ninh-binh",
+      "canonical_name_candidate": "Ninh Bình",
+      "normalized_name": "ninh binh",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:pac-bo",
+      "canonical_name_candidate": "Pác Bó",
+      "normalized_name": "pac bo",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:phong-nha-ke-bang",
+      "canonical_name_candidate": "Phong Nha – Kẻ Bàng",
+      "normalized_name": "phong nha ke bang",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:phu-quoc",
+      "canonical_name_candidate": "Phú Quốc",
+      "normalized_name": "phu quoc",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:quang-binh",
+      "canonical_name_candidate": "Quảng Bình",
+      "normalized_name": "quang binh",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:sa-pa",
+      "canonical_name_candidate": "Sa Pa",
+      "normalized_name": "sa pa",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name:tp-ho-chi-minh",
+      "canonical_name_candidate": "TP. Hồ Chí Minh",
+      "normalized_name": "tp ho chi minh",
+      "source_catalog_category": "destination",
+      "source_files": [
+        "destination_catalog.py"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    }
+  ]
+}
