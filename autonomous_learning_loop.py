@@ -109,7 +109,7 @@ def discover_entities():
         elif place_type.startswith("place_type:his:") or place_type.startswith("place_type:her:"):
             entity_type = "HISTORICAL_SITE"
         else:
-            entity_type = "PLACE"
+            entity_type = None
         candidates.append({
             "entity_id": candidate_id, "candidate_id": candidate_id, "name": name,
             "entity_type": entity_type, "candidate_status": status or "PENDING_ENTITY_RESOLUTION",
