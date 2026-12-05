@@ -69,8 +69,13 @@ class QuestionBrain:
             depth_seen.add(key)
             out.append({**row, "question": depth_question, "question_id": qid(entity_id, row.get("domain","GENERAL"), depth_question), "freshness_need": 0.8 if row.get("domain") in {"CURRENT","EVENT"} else .45, "generated_at": now()})
         for domain in chosen:
-            for template in DOMAINS.get(str(domain).upper(), []):
-                question = template.replace("{place}", name).replace("{target}", route_target).replace("Địa điểm này", name).replace("địa điểm này", name)
+            normalized_domain = str(domain).upper()
+            # A route question must name a distinct, known destination. Never
+            # manufacture a self-route when this entity has no configured pair.
+            if normalized_domain == "ROUTE" and not route_target:
+                continue
+            for template in DOMAINS.get(normalized_domain, []):
+                question = template.replace("{place}", name).replace("{target}", route_target or "").replace("Địa điểm này", name).replace("địa điểm này", name)
                 if name and _norm(name) not in _norm(question):
                     question = f"{name}: {question}"
                 if _norm(question) in existing: continue
