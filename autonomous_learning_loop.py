@@ -97,7 +97,14 @@ def discover_entities():
                 "entity_type":r.get("entity_type") or r.get("type"),
                 "description":r.get("description") or r.get("summary") or "",
             }
-            candidates.append(_attach_index_coordinates(entity, coordinate_index))
+            entity = _attach_index_coordinates(entity, coordinate_index)
+            # Keep absent coordinates absent; downstream planners distinguish
+            # unresolved coordinates from explicit numeric values.
+            if entity.get("lat") is None:
+                entity.pop("lat", None)
+            if entity.get("lon") is None:
+                entity.pop("lon", None)
+            candidates.append(entity)
     seen=set(); result=[]
     for e in candidates:
         key=e["name"].casefold()
