@@ -447,8 +447,8 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã sửa root cause: `_available_questions()` trả về toàn bộ câu hỏi active + verified theo độ khó; mỗi attempt tự lấy mẫu ID duy nhất từ pool. Không ghi/reserve question ID toàn cục khi bắt đầu bài thi. Bảng `championship_question_usage` được giữ nguyên để tương thích dữ liệu cũ nhưng không còn quyết định khả năng lấy câu.
 - Code commit: `b2c25b2bc3e22f61561bc356d70914b4b931380b`.
 - Đã thay test cũ vốn xác nhận hành vi sai bằng test chứng minh: (1) câu vẫn khả dụng cho nhiều người trong cùng tuần dù có legacy usage row; (2) ngân hàng đúng 200 câu theo cơ cấu 60/60/50/30 vẫn đủ cho ba lượt chọn độc lập. Test commit: `782587a9d7cd812c46f81bc922770cfd1e4aeb23`.
-- CI cho test commit chưa xuất hiện tại lần kiểm tra đầu tiên; chưa đánh dấu PASS. Cần kiểm tra lại workflow trên PR head và lấy log. Chưa xác minh concurrency PostgreSQL/Production, dữ liệu thực tế đủ 200 câu, hay toàn bộ start-attempt route dưới tải.
-- 2.1 Self QA run `47524245786` vẫn ở bước stress matrix tại lần poll gần nhất; answer contract và release summary chưa chạy. Không chạy thêm stress trùng lặp; theo dõi run hiện có.
+- CI đã có bằng chứng thành công trên các commit kiểm thử và cập nhật sổ: `HDVIA Data Regression Tests` run `47525127335` (commit test `782587a...`) và run `47525153028` (commit sổ `93516c...`) đều SUCCESS; `HDVIA Championship QA` run `47525127366` và `47525153043` đều SUCCESS. Các job regression tương ứng hoàn tất với kết luận SUCCESS. Đây xác nhận bộ kiểm thử hiện có, không chứng minh dữ liệu Production đủ 200 câu hoặc concurrency trên PostgreSQL/Vercel.
+- 2.1 Self QA run `47525153030` (run #506, trên commit cập nhật sổ `d1b8d77...`) đang IN_PROGRESS tại bước `Bounded Vietnam tourism question stress matrix`; release summary còn pending. Run trước `47524245786` đã hoàn tất SUCCESS với đủ 12 bước, bao gồm stress matrix, answer contract và release summary. Không chạy stress trùng lặp; chờ run #506 kết thúc.
 - Trạng thái Championship: **ROOT CAUSE FIX COMMITTED / REGRESSION TEST ADDED / CI PENDING / LIVE QUESTION COUNT & CONCURRENCY NOT VERIFIED**. Không merge/deploy Production.
 
 ## 8. Mở rộng ngân hàng câu hỏi — yêu cầu bổ sung 10.000 câu
@@ -491,3 +491,19 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - [ ] Không tự ý thay đổi cấu trúc/chức năng hoặc mã kỹ thuật chỉ để Việt hóa; thực hiện theo từng nhóm giao diện và chạy kiểm thử hồi quy.
 
 **Trạng thái:** ĐÃ GHI NHẬN QUY ƯỚC SẢN PHẨM; CHƯA KIỂM TOÁN/VIỆT HÓA TOÀN BỘ GIAO DIỆN.
+
+### Rà soát luồng duyệt câu hỏi hiện tại — phát hiện cần xử lý
+
+- Đã đọc toàn bộ các route chính trong `championship.py`, gồm bắt đầu thi, lấy đề, lưu đáp án, nộp bài, trang quản trị và nhập câu hỏi.
+- Trang quản trị hiện đếm câu VERIFIED/ACTIVE; route nhập câu nhận JSON có trường `verified=true`, chỉ cho ADMIN/SUPER_ADMIN và có CSRF. Tuy vậy, đây là **cổng nhập câu do quản trị viên kiểm soát**, chưa phải hàng đợi candidate có các bước Duyệt / Yêu cầu sửa / Loại bỏ, xem căn cứ và nhật ký quyết định như yêu cầu 10.000 câu.
+- Chưa thấy cơ chế riêng lưu candidate, phiên bản nguồn, trích đoạn căn cứ, kết quả tự kiểm tra, người duyệt và lịch sử quyết định trong module Championship. Không được coi route nhập hiện tại là đã đáp ứng quy trình duyệt AI.
+- Rủi ro cần khép lại: trường `verified` từ JSON là dữ liệu do người gửi cung cấp. Dù route đang giới hạn ADMIN, trạng thái xác minh vẫn cần được quyết định rõ ràng ở thao tác duyệt phía máy chủ, không được kế thừa mù quáng từ payload.
+- Việc tiếp theo: thiết kế bảng candidate riêng và route duyệt có phân quyền/CSRF/audit; khi duyệt, máy chủ tự chuyển candidate hợp lệ thành câu chính thức. Route nhập cũ cần được giữ tương thích có kiểm soát hoặc chuyển thành công cụ nhập vào hàng đợi, không tự bật VERIFIED chỉ từ JSON.
+- Trạng thái: **GAP CONFIRMED / NO CODE CHANGE YET**. Chưa sửa route để tránh làm gián đoạn công cụ nhập câu đang có trước khi hoàn tất thiết kế và regression.
+
+### Bằng chứng CI mới — 05/12/2026
+
+- `HDVIA Data Regression Tests`: run `47525127335` và `47525153028` — SUCCESS.
+- `HDVIA Championship QA`: run `47525127366` và `47525153043` — SUCCESS.
+- `HDVIA 2.1 Self QA`: run `47525153030` (run #506) — IN_PROGRESS tại bước kiểm thử ma trận câu hỏi du lịch; chưa có kết luận tổng thể.
+- Các kết quả này không thay thế kiểm thử browser PC/mobile, dữ liệu Production, PostgreSQL concurrency, backup/restore hay pilot thực địa.
