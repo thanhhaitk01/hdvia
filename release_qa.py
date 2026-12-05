@@ -24,12 +24,10 @@ def main() -> None:
     runtime_files = [
         ROOT / "VERSION",
         ROOT / "app.py",
-        ROOT / "championship.py",
-        ROOT / "templates" / "championship.html",
-        ROOT / "static" / "championship.css",
-        ROOT / "tests" / "test_championship_rules.py",
     ]
     required_new_modules = [
+        ROOT / "championship.py", ROOT / "templates" / "championship.html",
+        ROOT / "static" / "championship.css", ROOT / "tests" / "test_championship_rules.py",
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
         ROOT / "travel_ontology.py", ROOT / "travel_story_graph.py", ROOT / "hdv_experience_brief.py",
         ROOT / "guide_decision_engine.py", ROOT / "source_freshness.py", ROOT / "hdv_experience_memory.py", ROOT / "guide_route_decision.py", ROOT / "source_conflict_resolution.py", ROOT / "hdvia2_intelligence.py", ROOT / "entity_registry.py", ROOT / "knowledge_graph_engine.py", ROOT / "source_trust_engine.py", ROOT / "source_independence_engine.py", ROOT / "verification_policy_engine.py", ROOT / "knowledge_event_bus.py", ROOT / "autonomous_learning_memory.py", ROOT / "universal_connector_manager.py", ROOT / "autonomous_self_evaluator.py", ROOT / "conflict_resolution_engine.py", ROOT / "knowledge_memory_engine.py", ROOT / "media_intelligence_engine.py", ROOT / "entity_capability_engine.py", ROOT / "data_applicability_engine.py", ROOT / "source_expansion_engine.py", ROOT / "journey_reasoning_engine.py", ROOT / "self_qa_engine.py", ROOT / "knowledge_coverage_engine.py",
