@@ -1011,3 +1011,43 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 - [ ] PR #55 tiếp tục Draft; không merge và không triển khai Production trước khi chủ dự án duyệt kết quả nghiệm thu cuối.
 
 **Trạng thái:** DECISION ACCEPTED / SCOPE CONSOLIDATED INTO PHASE 1 / IMPLEMENTATION AND ACCEPTANCE IN PROGRESS. Mục này là quyết định tổ chức và tiêu chí nghiệm thu, không phải bằng chứng các tính năng đã hoàn thành.
+
+
+## 8. Đợt 1 — kết quả truy nguyên luồng Hành Trình AI (05/12/2026)
+
+Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `public_apis.py`, `journey_data_fusion.py`, `data_core.py`, `data/warehouse/seed_v2.json`, `data/hanh_trinh_ai_coverage_manifest_2026.json`, `templates/journey.html`, `static/hdvia-journey-chat.js`.
+
+### 8.1 Các nguyên nhân gốc đã xác minh
+
+1. **Nghiên cứu sâu bị giới hạn cứng ở 2 địa điểm/hành trình:** `app.py::_destination_context_for_places` mặc định `HDVIA_SMART_KNOWLEDGE_MAX_PLACES=2`, giới hạn tối đa 8. Vì vậy hành trình dài không thể được nghiên cứu sâu đồng đều. `JourneyDataFusion` có giới hạn riêng mặc định 4 địa điểm. Đây là hai tầng giới hạn độc lập, cần hợp nhất chính sách ưu tiên/cache và ngân sách; không đơn giản tăng số để tránh tăng thời gian/chi phí.
+2. **Thuyết minh hiện chỉ là câu mẫu:** `JourneyIntelligenceEngine.analyze` tạo `talking_points` dạng “Giới thiệu bối cảnh và điểm nổi bật của …”. Cả `templates/journey.html` và `static/hdvia-journey-chat.js` chỉ hiển thị danh sách này. Chưa có hợp đồng nội dung cho bài thuyết minh ngắn / 2–3 phút / chuyên sâu gắn với nguồn chứng cứ.
+3. **Không thể xác định xã/phường thực sự đi qua bằng dữ liệu hiện tại:** `public_apis.route` gọi OSRM với `overview=false`, `steps=false`, nên không lấy hình học/polyline tuyến đường. `geo_temporal_intelligence` chỉ dùng hành lang gần đúng từ các điểm tọa độ. Muốn phân loại “đi qua” phải lấy tuyến hình học thật và giao cắt với polygon địa giới có phiên bản/thời hạn hiệu lực; nếu thiếu polygon thì chỉ được ghi “gần tuyến/ước tính”, không được kết luận “đi qua”.
+4. **Dữ liệu cấp xã chưa được nạp:** `data/hanh_trinh_ai_coverage_manifest_2026.json` ghi rõ `commune_level_seeded_records=0`, trạng thái `REFERENCE_ONLY_AT_COMMUNE_LEVEL`. `seed_v2.json` hiện có bộ bản ghi hành chính cấp tỉnh/thành, không chứng minh có đủ 3.321 polygon cấp xã/phường/đặc khu.
+5. **Luồng Data Core hiện liên kết điểm đến qua destination/admin ID:** `DataCoreBridge` lấy các bản ghi ACTIVE/PUBLISHED và liên kết theo `destination_id`; chưa thấy bằng chứng rằng luồng này truy vấn giao cắt tuyến với hình học đơn vị hành chính.
+6. **CI hiện tại:** trên head `e55d019600f9ff1423571cdd19ad5fce9faf52b1`, Championship QA và Data Regression đã SUCCESS; Self QA run `47542028731` vẫn IN_PROGRESS. Các bước compile, smoke, 100 itinerary, weather/risk/route/Plan B đã PASS; stress matrix đang chạy, answer contract và summary chưa chạy xong.
+
+### 8.2 Phương án xử lý tích hợp — không phát sinh dịch vụ tính phí mặc định
+
+- Lấy OSRM route geometry ở định dạng GeoJSON/polyline trong cùng lần gọi routing hiện có; giữ distance/duration và cache, không gọi thêm dịch vụ tính phí. Thêm kiểm thử bảo đảm fallback không giả làm tuyến đường thật.
+- Thiết kế lớp dữ liệu địa giới có mã đơn vị, tên hiện hành, alias/tên lịch sử, hiệu lực từ/đến, nguồn, license và polygon. Trước khi có polygon hợp lệ, UI/API phải phân biệt rõ “đi qua” với “gần tuyến/ước tính”.
+- Chạy đối chiếu tuyến-polyline với polygon địa giới; trả về danh sách xã/phường theo thứ tự tuyến, chiều dài đoạn giao cắt và độ tin cậy. Không dùng tâm xã hoặc khoảng cách đường chim bay để kết luận xe đi qua.
+- Hợp nhất hai giới hạn nghiên cứu thành một bộ điều phối: ưu tiên địa điểm trên tuyến và điểm HDV dự kiến dừng; cache-first; nghiên cứu theo nhóm miền kiến thức còn thiếu; giới hạn tổng request/thời gian; hiển thị rõ mục nào chưa có dữ liệu. Không tăng trần mặc định khi chưa đo chi phí và latency.
+- Chuẩn hóa thuyết minh thành dữ liệu có cấu trúc: chủ đề, điểm/đoạn tuyến liên quan, phiên bản ngắn và 2–3 phút, dữ kiện có nguồn, mức tin cậy, nội dung cần HDV kiểm tra. Chỉ tạo bài dựa trên evidence; nếu không đủ chứng cứ phải báo thiếu, không tự bịa.
+- Giữ toàn bộ nội dung trong Hành Trình AI hiện hữu; bổ sung phần hiển thị vào cùng timeline/chat PC và mobile, không tạo module mới.
+
+### 8.3 Kiểm thử bắt buộc trước khi đánh dấu hoàn tất
+
+- GPS hiện tại khác tuyến được nhập: kết quả vẫn phải phân tích đúng tuyến nhập.
+- Tuyến có nhiều chặng/ngày, đổi chiều và điểm mới chưa có trong cache.
+- OSRM geometry hợp lệ, geometry thiếu, provider timeout và fallback ước tính.
+- Địa giới polygon có phiên bản; tuyến cắt qua, chỉ đi gần, chạm ranh, đi ngoài vùng dữ liệu; không được nhầm các trạng thái.
+- Đối chiếu tên xã cũ/mới trước/sau thay đổi địa giới; không gộp sai hai đơn vị trùng tên.
+- Thuyết minh ba mức độ dài, kiểm tra nguồn/citation, không có nguồn, dữ liệu mâu thuẫn và nội dung liên quan nhưng ở xa tuyến.
+- Kiểm tra số lần gọi nghiên cứu sâu, cache hit, timeout, chi phí, và toàn bộ regression hiện có.
+- Kiểm tra cùng một hợp đồng kết quả trên template và JavaScript chat, cả PC/mobile.
+
+### 8.4 Trạng thái
+
+- Đã hoàn tất truy nguyên và xác nhận các điểm nghẽn nêu trên bằng mã nguồn/manifest.
+- **Chưa sửa code, chưa nạp polygon cấp xã, chưa tuyên bố đã xác định được xã đi qua, chưa hoàn tất thuyết minh chuyên sâu.**
+- Bước kế tiếp: xác định provider/format polygon có license phù hợp và đường dẫn dữ liệu có thể kiểm chứng; sau đó triển khai route geometry + bộ phân loại địa giới + hợp đồng thuyết minh theo một thay đổi tích hợp, kèm regression. Không merge/Production.
