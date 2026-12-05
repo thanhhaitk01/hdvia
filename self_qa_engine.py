@@ -195,6 +195,8 @@ def run() -> dict[str, Any]:
 def main() -> None:
     report = run()
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if not report.get("passed", False):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
