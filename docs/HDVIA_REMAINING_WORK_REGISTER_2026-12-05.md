@@ -372,3 +372,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã sửa lại khối này bằng các dòng Python thực, kiểm tra lại nội dung file trên đúng nhánh release: `user_snapshot=dict(u)`, loại `password_hash`, sau đó tạo `tomb`. Commit sửa: `f9622767a76f35a09525fd4856088d13757d03c2`.
 - CI trên commit sửa đang chạy: Championship QA run `47524000001` **PASS**; PR Championship QA `47524004089` **PASS**; Data Regression `47524004119` **IN PROGRESS**; 2.1 Self QA `47524004092` **IN PROGRESS** tại thời điểm cập nhật. Chưa kết luận test tombstone PASS cho tới khi Data Regression hoàn tất.
 - Bài học kiểm soát: không coi một commit sửa bảo mật là hoàn tất chỉ vì diff nhìn hợp lý; phải đọc log hồi quy và xác nhận đường chạy thực tế. Không merge hoặc deploy Production.
+
+
+### Kiểm thử DB thật cho phân quyền và kết quả hồi quy mới — 05/12/2026
+
+- Data Regression run `47524004119` trên commit sửa tombstone: **SUCCESS**. Log xác nhận `Ran 130 tests ... OK`, trong đó test tombstone mới **PASS**. Lỗi `NameError` đã được sửa ở commit `f9622767a76f35a09525fd4856088d13757d03c2`.
+- Championship QA run `47524000001` và PR run `47524004089`: **SUCCESS**.
+- 2.1 Self QA run `47524004092`: các bước release contract, compile, smoke, 100 itinerary và weather/risk/route/Plan B đã PASS; stress matrix/answer contract/summary còn chạy tại thời điểm ghi.
+- Đã bổ sung `tests/test_identity_authorization_db_integration.py` dùng SQLite file cô lập và gọi trực tiếp `effective_role()` qua kết nối DB thật. Ma trận gồm GUIDE VERIFIED/PENDING/REJECTED/SUSPENDED, PARTNER các loại HOTEL/TRANSPORT, account_type sai, thiếu identity, DB lỗi (fail-closed), và ADMIN/SUPER_ADMIN. Commit test: `eb049ce8d70c9f37c575de941db05c424e3a4ffb`.
+- **CI của test phân quyền mới chưa được xác nhận** tại thời điểm ghi sổ. Chỉ đánh dấu PASS sau khi log của workflow chạy trên commit chứa test mới xác nhận số test và kết quả.
+- Mốc 8–9 vẫn chưa DONE: kiểm thử hiện tập trung vào resolver phân quyền với DB; chưa thay thế kiểm thử đầy đủ request/session, route protection, session_version invalidation và xác minh OAuth provider trên cấu hình thực tế.
