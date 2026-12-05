@@ -34,8 +34,8 @@ INTERNAL_TERMS = (
 )
 
 REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng", "địa danh", "lân cận"),
-    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "đơn vị hành chính", "vùng", "địa danh", "poi", "liên quan"),
+    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi", "thương cảng", "kinh đô", "triều nguyễn", "thế kỷ"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
     "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "dân tộc"),
     "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
