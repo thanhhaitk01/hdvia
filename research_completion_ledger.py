@@ -42,6 +42,24 @@ class ResearchCompletionLedger:
             f"{completion_id}|{state_fingerprint}".encode("utf-8")
         ).hexdigest()[:24]
 
+    def _record_exists(self, record_id: str) -> bool:
+        """Check the full append-only history so A→B→A transitions stay idempotent."""
+        if not self.path.exists():
+            return False
+        try:
+            for line in self.path.read_text(encoding="utf8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                if isinstance(row, dict) and row.get("record_id") == record_id:
+                    return True
+        except OSError:
+            return False
+        return False
+
     def get(self, task: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Return the latest state for a task, not the first historical transition."""
         cid = self._completion_id(task)
