@@ -39,12 +39,8 @@ def _entry(title: Any, text: Any, source: Any, status: Any, metadata: Dict[str, 
         row["keywords"] = [_clean(x, 100) for x in meta["keywords"][:20]]
     return row
 
-
 def _place_key(value: Any) -> str:
-    # Exact identity after whitespace/case normalization; punctuation or accent
-    # stripping is intentionally avoided to prevent cross-place evidence leaks.
     return _clean(value, 240).casefold()
-
 
 def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Return exact-identity editorial records as explicitly unverified evidence blocks."""
@@ -85,6 +81,42 @@ def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) ->
         })
     return out
 
+def _append_admin_history(name: str, sections: Dict[str, List[Dict[str, Any]]], card: Dict[str, Any]) -> None:
+    """Attach candidate historical identity links without asserting geographic equivalence."""
+    try:
+        from admin_reorg_crosswalk import find_admin_history
+        history = find_admin_history(name)
+        matches = history.get("matches") or []
+        for match in matches[:8]:
+            target = _clean(match.get("target_name"), 240)
+            role = match.get("match_role")
+            partial = str(match.get("relation_scope", "")).startswith("PARTIAL")
+            if role == "CURRENT_UNIT_CANDIDATE":
+                description = f"Điều khoản sắp xếp năm 2025 ghi nhận các đơn vị tiền thân: {match.get('predecessor_text') or 'Chưa tách được danh sách tiền thân'}. "
+            else:
+                description = f"Địa danh được tra cứu xuất hiện trong phần mô tả đơn vị tiền thân của {target}. "
+            if partial:
+                description += "Điều khoản có nội dung chuyển một phần hoặc phần còn lại; không được hiểu là toàn bộ địa giới cũ chuyển sang đơn vị mới. "
+            else:
+                description += "Quan hệ hành chính cần được đối chiếu mã và bản đồ địa giới trước khi xem là tương đương toàn bộ. "
+            description += f"Căn cứ: Nghị quyết {match.get('resolution_number') or 'chưa xác định'}, mục {match.get('article_item_number') or '—'}."
+            sections["administration"].append(_entry(
+                "Đối chiếu địa giới lịch sử năm 2025 (dữ liệu ứng viên)",
+                description, match.get("source_url") or "Cổng Thông tin điện tử Chính phủ",
+                "REFERENCE", {"knowledge_id": match.get("resolution_number") or target, "keywords": [name, target]}
+            ))
+        if matches:
+            card["administrative_history_status"] = "CANDIDATE_REQUIRES_BOUNDARY_REVIEW"
+            card["administrative_history_ambiguous"] = bool(history.get("ambiguous"))
+            card["administrative_history_matches"] = [
+                {"role": x.get("match_role"), "target_name": x.get("target_name"),
+                 "relation_scope": x.get("relation_scope")} for x in matches[:8]
+            ]
+            card["administrative_effective_date"] = "2025-07-01"
+    except Exception:
+        # Historical crosswalk is an optional evidence layer; it must never break dossier generation.
+        return
+
 def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
     c = card if isinstance(card, dict) else {}
     name = _clean(c.get("name"), 240)
@@ -114,6 +146,7 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
             c["administrative_tourism_hubs"] = admin.get("tourism_hubs") or []
     except Exception:
         pass
+    _append_admin_history(name, sections, c)
     if c.get("region"):
         sections["administration"].append(_entry("Vùng địa lý", c["region"], "HDVIA Destination Catalog", "CURATED"))
     for key, field, title in (("history", "history", "Thông tin lịch sử hiện có"),
@@ -149,6 +182,9 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
             "administrative_source": c.get("administrative_source") or "",
             "administrative_formed_from": c.get("administrative_formed_from") or [],
             "administrative_tourism_hubs": c.get("administrative_tourism_hubs") or [],
+            "administrative_history_status": c.get("administrative_history_status") or "NOT_FOUND",
+            "administrative_history_ambiguous": c.get("administrative_history_ambiguous", False),
+            "administrative_history_matches": c.get("administrative_history_matches") or [],
             "sections": sections, "coverage": {"populated_sections": populated, "total_sections": len(SPECS),
             "ratio": round(populated / len(SPECS), 3), "missing": missing},
             "sources": list(dict.fromkeys(sources))[:80], "knowledge_status": c.get("knowledge_status", "UNKNOWN"),
