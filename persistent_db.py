@@ -13,6 +13,9 @@ class CursorWrap:
     def lastrowid(self):
         if self.backend == 'sqlite': return self.cur.lastrowid
         return getattr(self, '_lastrowid', None)
+    @property
+    def rowcount(self):
+        return self.cur.rowcount
     def fetchone(self):
         r=self.cur.fetchone(); return self._row(r)
     def fetchall(self): return [self._row(r) for r in self.cur.fetchall()]
