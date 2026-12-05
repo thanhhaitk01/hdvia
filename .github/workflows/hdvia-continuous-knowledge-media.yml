@@ -15,6 +15,7 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
       - "continuous_learning_worker.py"
       - "self_qa_engine.py"
       - "data/warehouse/poi_name_candidates_v1.json"
+      - "data/acquisition/autonomous_research_policy_v1.json"
       - "data/warehouse/place_type_taxonomy_v1.json"
       - "verification_policy_engine.py"
       - "entity_capability_engine.py"
