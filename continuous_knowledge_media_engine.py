@@ -226,7 +226,7 @@ def run_once() -> Dict[str, Any]:
         destination_id, admin_id = resolve_core_linkage(item.get("place"), core)
         core_items.append({
             "knowledge_id": item["knowledge_id"], "destination_id": destination_id,
-            "admin_id": admin_id or "", "title": item["title"], "place": item.get("place"),
+            "admin_id": admin_id, "title": item["title"], "place": item.get("place"),
             "topic": item.get("topic"), "content": item["content"], "source": item.get("source"),
             "confidence": item.get("confidence"), "evidence_status": item.get("evidence_status"),
             "status": "ACTIVE", "updated_at": item.get("updated_at") or now(),
