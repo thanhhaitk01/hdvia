@@ -253,3 +253,11 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Data Regression cũng fail đúng hai test trên (129 tests, hai failures); không có bằng chứng các test nghiệp vụ dữ liệu khác fail. Vì suite dừng trước bước warehouse self-audit, audit không được chạy trong lần này.
 - Đã sửa fixture trong `tests/test_championship_rules.py`: trỏ rõ `template_folder` và `static_folder` về thư mục gốc repository. Commit sửa test: `2a88e1261448093bdc19aa50034ff8aef5e100fe`.
 - Trạng thái: **ROOT CAUSE IDENTIFIED / TEST FIX COMMITTED / CI RETEST NOT YET OBSERVED**. Cần xác nhận CI trên commit mới; không đánh dấu Championship hoặc Data Regression PASS dựa trên commit cũ. Nếu connector chưa trả run mới, tiếp tục kiểm tra PR workflow và chạy lại khi có run; không sửa nới assertion.
+
+
+### Tiếp tục truy nguyên CI Championship — 05/12/2026
+
+- Sau khi sửa template/static path, CI lần kế tiếp đã đi sâu hơn và chỉ ra nguyên nhân kế tiếp: template gọi `url_for('login')`, nhưng Flask test fixture độc lập chưa đăng ký endpoint `login`. Log xác nhận `BuildError: Could not build url for endpoint 'login'`; đây là thiếu route mô phỏng trong fixture, không phải thiếu route của ứng dụng thật.
+- Đã đối chiếu `app.py` trên đúng nhánh phát hành: endpoint `login` tồn tại tại route `/login` (hàm `login`).
+- Đã bổ sung endpoint login giả lập trong test fixture Championship để phản ánh hợp đồng route của ứng dụng, không thay đổi login/auth production. Commit: `e0f51795516dc0c03b448defad3459597e32c2b4`.
+- Trạng thái: **ROOT CAUSE #2 IDENTIFIED / FIX COMMITTED / CI RETEST PENDING**. Phải chờ run trên commit mới để xác nhận. Không được suy ra test pass từ việc endpoint có mặt ở production.
