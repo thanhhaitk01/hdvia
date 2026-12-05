@@ -22,8 +22,10 @@ jobs:
       - name: Cài đặt
         run: pip install -r requirements.txt
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
+        id: selfqa
+        continue-on-error: true
         env:
-          SELF_QA_LIMIT: ${{ github.event.inputs.limit || '100' }}
+          SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
         run: |
           python - <<'PY'
           import os
@@ -34,14 +36,43 @@ jobs:
               limit=int(os.getenv("SELF_QA_LIMIT", "300")),
           )
           print("SELF_QA_REPORT", report)
-          assert report["questions_evaluated"] > 0
           PY
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
+        if: always()
         run: python self_qa_engine.py
       - name: Lưu báo cáo
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-self-qa-report
           path: |
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
+          if-no-files-found: warn
+      - name: Đánh giá ngưỡng chất lượng
+        if: always()
+        env:
+          SELF_QA_MIN_PASS_RATE: "0.70"
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path("data/self_qa/latest_report.json")
+          if not path.exists():
+              raise SystemExit("Self-QA report was not generated.")
+          report = json.loads(path.read_text(encoding="utf-8"))
+          evaluated = int(report.get("questions_evaluated", 0))
+          rate = float(report.get("pass_rate", 0))
+          minimum = float(os.getenv("SELF_QA_MIN_PASS_RATE", "0.70"))
+          print({
+              "questions_evaluated": evaluated,
+              "pass_rate": rate,
+              "minimum_pass_rate": minimum,
+              "quality_score": report.get("quality_score"),
+          })
+          if evaluated <= 0 or rate < minimum:
+              raise SystemExit(
+                  f"Self-QA quality gate failed: pass_rate={rate:.2%}, required={minimum:.2%}"
+              )
+          PY
