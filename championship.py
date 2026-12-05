@@ -657,10 +657,16 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         )
         new_version = old_version + 1
         c.execute(
-            "UPDATE championship_question_candidates SET topic=?,difficulty=?,question=?,options_json=?,correct_index=?,explanation=?,source_url=?,source_excerpt=?,source_updated_at=?,source_ref=?,status='PENDING',version=?,updated_at=? WHERE id=?",
+            "UPDATE championship_question_candidates SET topic=?,difficulty=?,question=?,options_json=?,correct_index=?,explanation=?,source_url=?,source_excerpt=?,source_updated_at=?,source_ref=?,qa_json=?,status='PENDING',version=?,updated_at=? WHERE id=?",
             (topic, difficulty, question, json.dumps(options, ensure_ascii=False),
              correct, explanation, source, excerpt, source_updated_at,
-             source_ref, new_version, _iso(local_now()), candidate_id),
+             source_ref,
+             json.dumps({
+                 "status": "PENDING_RECHECK",
+                 "blocking": True,
+                 "critical_warnings": ["Nội dung đã thay đổi; cần kiểm tra chất lượng lại trước khi duyệt."],
+             }, ensure_ascii=False),
+             new_version, _iso(local_now()), candidate_id),
         )
         c.execute(
             "INSERT INTO championship_question_review_audit "
