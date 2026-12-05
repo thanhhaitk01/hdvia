@@ -628,3 +628,14 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Championship QA PR run `47529227094`: **SUCCESS**; regression tests và release contract PASS.
 - HDVIA 2.1 Self QA PR run `47529227038`: **IN_PROGRESS** tại lần cập nhật; release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đã PASS; bounded tourism question stress matrix, answer contract và QA release summary chưa có kết quả.
 - **Kết luận:** CI Data Regression và Championship đã xanh trên head nêu trên; Self QA tổng thể vẫn chờ. Đợt 1 vẫn **IN PROGRESS** do chưa có danh mục 3.321 xã/phường/đặc khu và ánh xạ lịch sử có nguồn chính thức, chưa xác minh DB persistent thực tế/read-only audit, chưa có dry-run/backup/rollback và đối chiếu đầy đủ legacy/Core. Không merge PR #55, không migration và không thay đổi Production.
+
+
+### Cập nhật xác minh mới nhất — head e3e7875 — 05/12/2026
+
+- PR #55 hiện tại ở head `e3e787514fabe2ab714f5084ec32d870090afc5a`; vẫn Draft, chưa merge.
+- Data Regression PR run `47529696471`: **SUCCESS**; cả focused regression tests và actual warehouse self-audit đều PASS.
+- Championship QA PR run `47529696505`: **SUCCESS**; regression tests và release contract PASS.
+- HDVIA 2.1 Self QA PR run `47529696438`: **SUCCESS**; release contract, compile, 2.1 smoke, 100-itinerary matrix, weather/risk/route/Plan-B, bounded tourism question stress matrix, answer contract và QA release summary đều PASS.
+- Đã kiểm tra danh sách cấu hình Vercel (không đọc/giải mã giá trị bí mật): các biến Neon như `NEON_DATABASE_URL`, `NEON_POSTGRES_URL`, `NEON_AUTH_BASE_URL` và các biến kết nối liên quan có mục cấu hình cho Preview + Production. Điều này xác nhận cấu hình biến đã được tạo, **không chứng minh giá trị secret còn hợp lệ, DB kết nối được hoặc dữ liệu persistent đang đúng**. Chưa thực hiện kết nối DB read-only vì không lấy/hiển thị secret trong phiên này.
+- Nguồn chính thức Quyết định 19/2025/QĐ-TTg đã được truy xuất lại; công cụ trích xuất PDF hiện trả về bảng thiếu dòng so với tổng số công bố. Không dùng bản trích xuất thiếu làm seed. Cần lấy bản dữ liệu đầy đủ có thể kiểm đếm hoặc chia trang/chương theo đúng 34 phụ lục tỉnh để xác minh đủ 3.321 mã.
+- **Kết luận:** các cổng CI trên head mới đều PASS, nhưng Đợt 1 vẫn **IN PROGRESS**. Còn thiếu: danh mục đủ 3.321 đơn vị có mã/tên/đơn vị cấp tỉnh; ánh xạ xã cũ → xã mới theo nghị quyết; kiểm toán read-only dữ liệu PostgreSQL thực tế; đối chiếu legacy/Core có biên bản; migration dry-run trên bản sao cùng backup/rollback. Chưa chuyển sang Đợt 2 vì điều kiện vào Đợt 2 là Đợt 1 được nghiệm thu; không merge PR #55, không migration, không thay đổi Production.
