@@ -11,7 +11,7 @@ VERSION="2.4.2.3"
 CATALOG=[
  {"id":"wikipedia","domains":["HISTORY","CULTURE","TOURISM"],"priority":.92,"mode":"AUTO"},
  {"id":"wikidata","domains":["HISTORY","CULTURE","GEOGRAPHY","TOURISM"],"priority":.96,"mode":"AUTO"},
- {"id":"unesco","domains":["HISTORY","CULTURE","ARCHITECTURE","TOURISM","RELIGION_BELIEF"],"priority":.98,"mode":"REVIEW_REQUIRED"},
+ {"id":"unesco","domains":["HISTORY","CULTURE","ARCHITECTURE","TOURISM"],"priority":.98,"mode":"REVIEW_REQUIRED"},
  {"id":"vietnam_tourism_platform","domains":["TOURISM","CURRENT","MEDIA"],"priority":.98,"mode":"REVIEW_REQUIRED"},
  {"id":"open_data_tourism","domains":["TOURISM","GEOGRAPHY","MEDIA"],"priority":.96,"mode":"REVIEW_REQUIRED"},
  {"id":"traveltype","domains":["TOURISM","HISTORY","CULTURE","GEOGRAPHY"],"priority":.78,"mode":"REVIEW_REQUIRED"},
