@@ -776,3 +776,19 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Trang đối chiếu NSO hiện xác nhận 3.321 mục, có Excel export; trang lịch sử hiển thị dữ liệu đến 05/12/2026. Tuy nhiên thao tác trình duyệt để tải Excel không thực hiện được vì wallet trình duyệt tự động không đủ số dư; không yêu cầu người dùng nạp tiền.
 - Bước kế tiếp ưu tiên: kiểm chứng hợp đồng SOAP qua metadata/WSDL và thực hiện một truy vấn read-only cấp tỉnh trước; sau khi xác định định dạng ngày, cấu trúc XML và giới hạn dịch vụ mới chạy truy vấn toàn bộ cấp xã. Không gọi endpoint không rõ schema, không gửi request ghi dữ liệu.
 - Trạng thái: **TEMPORAL MODEL GAP DOCUMENTED / OFFICIAL SOAP INTERFACE DISCOVERED / DATA PAYLOAD NOT YET RETRIEVED**.
+
+
+### Phát hiện độ lệch 3 tỉnh/thành trong seed 2025 so với danh mục hiện hành — bổ sung 05/12/2026
+
+- Đã đối chiếu 34 mã tỉnh trong seed Core với snapshot tham chiếu cập nhật đến 20/09/2026; chuẩn hóa chữ hoa/thường ở trường loại hình trước khi so sánh.
+- Kết quả có đúng **3 độ lệch thực chất**:
+  - Mã 22: Core đang ghi Tỉnh Quảng Ninh; danh mục cập nhật ghi Thành phố Quảng Ninh.
+  - Mã 24: Core đang ghi Tỉnh Bắc Ninh; danh mục cập nhật ghi Thành phố Bắc Ninh.
+  - Mã 75: Core đang ghi Tỉnh Đồng Nai; danh mục cập nhật ghi Thành phố Đồng Nai.
+- 31 mã còn lại khớp tên và loại hình trong phép đối chiếu này.
+- Đã bổ sung vào `scripts/validate_admin_reference.py` bước so sánh candidate với `seed_v2.json`, báo drift theo mã nhưng không tự sửa seed hoặc làm CI thất bại chỉ vì phát hiện khác biệt có chủ đích theo thời gian.
+- Đã thêm test `test_current_province_name_and_type_drift_is_reported` để bảo đảm trường hợp Quảng Ninh được phát hiện.
+- Commit script: `a406eeae9dea53dce512e05cfc5c5e734f2b455c`; test: `fdda77a3c4c6392e5339f135074c304b04f62620`.
+- Championship QA run `47534463348`: **SUCCESS**. Data Regression run `47534463366`: đang cài dependencies tại lần poll gần nhất, test và validator chưa chạy. Chờ kết quả để xác nhận test mới.
+- 2.1 Self QA run `47533920152` vẫn đang ở bounded stress matrix; answer contract và release summary chưa chạy.
+- Trạng thái Đợt 1: **CANDIDATE DATA QA PASS / 3 PROVINCE DRIFTS IDENTIFIED / TEMPORAL MODEL DESIGNED / OFFICIAL NSO PAYLOAD, LIVE DB AUDIT AND MIGRATION DRY-RUN STILL OPEN**. Không tự sửa ba tỉnh trong seed 2025 vì phải giữ snapshot lịch sử và chuyển đổi theo thời gian.
