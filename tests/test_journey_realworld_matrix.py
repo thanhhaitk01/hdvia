@@ -162,7 +162,7 @@ def test_live_osrm_geometry_is_preserved_for_downstream_corridor_analysis(monkey
     e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
     result = e.analyze("QA route geometry", "Ngày 1: Đà Nẵng → Hội An")
 
-    day_route = result["route"][0]
+    day_route = result["days"][0]
     assert day_route["route_geometry"] == geometry
     assert day_route["route_geometry_status"] == "LIVE_OSRM_GEOJSON"
 
@@ -180,7 +180,7 @@ def test_route_geometry_is_not_fabricated_when_provider_omits_it(monkeypatch):
     e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
     result = e.analyze("QA missing route geometry", "Ngày 1: Đà Nẵng → Hội An")
 
-    day_route = result["route"][0]
+    day_route = result["days"][0]
     assert day_route["route_geometry"] is None
     assert day_route["route_geometry_status"] == "GEOMETRY_UNAVAILABLE"
 
