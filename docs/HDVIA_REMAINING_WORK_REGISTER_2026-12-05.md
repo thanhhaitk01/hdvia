@@ -201,3 +201,12 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Thiết kế xử lý bản đồ đề xuất: (1) dựng danh sách điểm theo đúng thứ tự itinerary; (2) chỉ nhận tọa độ có lat/lon hợp lệ và gắn nguồn; (3) gọi OSRM một lần cho chuỗi tọa độ đủ điều kiện, có cache/rate-limit/timeout; (4) nếu lỗi hoặc thiếu điểm thì hiển thị các marker hợp lệ và thông báo rõ phần tuyến chưa xác định; (5) không nối đường thẳng giả hoặc tự geocode mơ hồ; (6) map tiles dùng OpenStreetMap với attribution hiển thị đúng, kiểm tra chính sách tile/traffic trước public launch.
 - Chưa sửa giao diện trong bước này vì cần kiểm tra CSP, bố cục PC/mobile, nguồn tọa độ, quyền dùng tile và hợp đồng dữ liệu trước khi thêm thư viện/bản đồ. Không thêm package backend; cần quyết định thư viện frontend tối thiểu hoặc giải pháp bản đồ nhẹ sau kiểm tra CSP.
 - QA run `47520378718`: tại lần poll mới nhất vẫn ở bước stress 10.000 câu hỏi; các bước 1–9 PASS, answer contract và summary còn chờ. Không được báo run PASS cho tới khi job kết thúc.
+
+
+### Kiểm tra CSP ảnh hưởng bản đồ — bổ sung 05/12/2026
+
+- Đã đọc trực tiếp cấu hình `_response_hardening` trong `app.py`. CSP hiện đặt `img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io`; chưa có nguồn tile OpenStreetMap.
+- Vì tile bản đồ thường được tải như ảnh từ máy chủ tile, nếu chọn OSM tile mà không cập nhật CSP theo đúng host được phép thì trình duyệt sẽ chặn tile. Đây là một phụ thuộc bảo mật cần xử lý cùng lúc với bản đồ, không phải lỗi tọa độ/OSRM.
+- Chưa thay CSP hoặc thêm thư viện ở bước này: trước tiên phải chốt nhà cung cấp tile, chính sách sử dụng/attribution và kiểm tra network origins thực tế; chỉ mở đúng host cần thiết, không dùng wildcard rộng. Cũng phải kiểm tra CSP cho script/style nếu dùng thư viện ngoài; ưu tiên tự host asset để giữ CSP chặt.
+- Trạng thái mốc 3 vẫn **NOT DONE / GAP CONFIRMED**. Bước tiếp theo: kiểm tra cấu trúc asset/template hiện có và nguồn tọa độ catalog, sau đó triển khai map frontend tối thiểu cùng CSP/attribution/cache/rate-limit và regression cho thiếu tọa độ, lỗi OSRM, PC/mobile.
+- QA run `47520378718` tại lần kiểm tra gần nhất vẫn IN_PROGRESS ở stress matrix 10.000 câu hỏi; không suy diễn thành PASS.
