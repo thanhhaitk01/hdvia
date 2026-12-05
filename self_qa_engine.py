@@ -93,8 +93,9 @@ def audit_research_memory(path: Path) -> dict[str, Any]:
     return result
 
 
-def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
-    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
+def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...] | None = None) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field,
+              "duplicates": 0, "repeated_records": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
     seen = {}
@@ -111,9 +112,16 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
         if not value:
             continue
         result["checked"] += 1
-        fingerprint = json.dumps(row, ensure_ascii=False, sort_keys=True)
+        identity = ({field: row.get(field) for field in identity_fields}
+                    if identity_fields else row)
+        fingerprint = json.dumps(identity, ensure_ascii=False, sort_keys=True)
         if value in seen:
-            if seen[value] != fingerprint:
+            if seen[value] == fingerprint:
+                # Repeated observation timestamps are allowed for an
+                # append-only ledger when the deterministic logical state ID
+                # and its state fingerprint are unchanged.
+                result["repeated_records"] += 1
+            else:
                 result["duplicates"] += 1
         else:
             seen[value] = fingerprint
@@ -174,7 +182,7 @@ def run() -> dict[str, Any]:
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id"),
+        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id", ("completion_id", "state_fingerprint")),
         audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
