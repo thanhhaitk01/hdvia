@@ -69,8 +69,15 @@ class AdministrativeReferenceValidatorTests(unittest.TestCase):
         core = [
             {"code": "22", "name": "Tỉnh Quảng Ninh", "type": "tỉnh"}
         ]
+        communes = {
+            **self.communes,
+            "dong": [
+                {"ma_xa": "00001", "ma_tinh": "22"},
+                {"ma_xa": "00002", "ma_tinh": "22"},
+            ],
+        }
         report = validate_payloads(
-            provinces, self.communes, self.mapping,
+            provinces, communes, self.mapping,
             expected={"provinces": 1, "communes": 2, "legacy_mapping": 2},
             core_provinces=core,
         )
