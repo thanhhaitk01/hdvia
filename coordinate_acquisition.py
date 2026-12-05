@@ -17,7 +17,8 @@ WAREHOUSE = ROOT / "data" / "warehouse"
 INDEX = WAREHOUSE / "coordinate_index.json"
 USER_AGENT = os.getenv("HDVIA_INGEST_USER_AGENT", "HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)")
 TIMEOUT = float(os.getenv("HDVIA_OPEN_API_TIMEOUT", "8"))
-MAX_TARGETS = max(1, int(os.getenv("HDVIA_COORDINATE_MAX_TARGETS", "500")))
+MAX_TARGETS = max(1, int(os.getenv("HDVIA_COORDINATE_MAX_TARGETS", "60")))
+NOMINATIM_MIN_INTERVAL_SECONDS = max(1.0, float(os.getenv("HDVIA_NOMINATIM_MIN_INTERVAL_SECONDS", "1.0")))
 REFRESH_CURATED = os.getenv("HDVIA_COORDINATE_REFRESH_CURATED", "0").lower() in {"1", "true", "yes", "on"}
 
 
@@ -73,10 +74,16 @@ def _geocode_osm(name: str) -> Optional[Dict[str, Any]]:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             rows = json.loads(r.read().decode("utf-8"))
         for row in rows or []:
+            address = row.get("address") if isinstance(row.get("address"), dict) else {}
+            # Nominatim's public endpoint is queried for Vietnam only; reject
+            # results without an explicit Vietnam country code to avoid silently
+            # attaching a similarly named place in another country.
+            if str(address.get("country_code") or "").lower() != "vn":
+                continue
             if _valid(row.get("lat"), row.get("lon")):
                 return {"lat": float(row["lat"]), "lon": float(row["lon"]),
                         "label": row.get("display_name") or name, "provider": "osm_nominatim",
-                        "osm_type": row.get("type"), "address": row.get("address") or {}}
+                        "osm_type": row.get("type"), "address": address}
     except Exception:
         pass
     return None
@@ -183,7 +190,8 @@ def main() -> Dict[str, Any]:
         except Exception as exc:
             stats["errors"] += 1
             errors.append({"name": target["name"], "error": str(exc)[:200]})
-        time.sleep(0.08)
+        # Respect the public Nominatim usage policy (at most one request/second).
+        time.sleep(NOMINATIM_MIN_INTERVAL_SECONDS)
     payload = {"version": "2.0-coordinate-engine", "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
                "policy": {"overwrite_curated": REFRESH_CURATED, "validation": "open-meteo + osm when both available", "max_distance_between_sources_km": 25},
                "records": records, "stats": stats, "errors": errors[:50]}
