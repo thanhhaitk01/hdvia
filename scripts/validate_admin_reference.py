@@ -42,6 +42,7 @@ def validate_payloads(
     communes_payload: dict[str, Any],
     mapping_payload: dict[str, Any],
     expected: dict[str, int] | None = None,
+    core_provinces: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     expected = expected or EXPECTED
     provinces = provinces_payload.get("dong", [])
@@ -131,6 +132,34 @@ def validate_payloads(
     if licenses != {"CC BY 4.0"}:
         warnings.append("license_metadata_not_consistent")
 
+    core_drift: list[dict[str, Any]] = []
+    if core_provinces is not None:
+        core_by_code = {str(row.get("code", "")): row for row in core_provinces}
+        for source_row in provinces:
+            code = str(source_row.get("ma_tinh", ""))
+            core_row = core_by_code.get(code)
+            if core_row is None:
+                core_drift.append({
+                    "code": code,
+                    "change": "MISSING_IN_CORE",
+                    "source_name": source_row.get("ten_day_du"),
+                })
+                continue
+            source_name = str(source_row.get("ten_day_du", "")).strip()
+            core_name = str(core_row.get("name", "")).strip()
+            source_type = str(source_row.get("loai", "")).strip().casefold()
+            core_type = str(core_row.get("type", "")).strip().casefold()
+            if source_name != core_name or source_type != core_type:
+                core_drift.append({
+                    "code": code,
+                    "source_name": source_name,
+                    "core_name": core_name,
+                    "source_type": source_type,
+                    "core_type": core_type,
+                })
+        if core_drift:
+            warnings.append(f"core_province_drift:{len(core_drift)}")
+
     return {
         "ok": not errors,
         "errors": errors,
@@ -147,7 +176,9 @@ def validate_payloads(
             "mapping_rows_with_nonstandard_scope_note": len(unusual_scope),
             "duplicate_exact_mapping_rows": duplicate_exact_rows,
             "mapping_targets_missing": len(missing_new_refs),
+            "core_province_drift": len(core_drift),
         },
+        "core_province_drift_records": core_drift,
         "source_effective_date": next(iter(source_dates)) if len(source_dates) == 1 else None,
         "source_license": next(iter(licenses)) if len(licenses) == 1 else None,
     }
@@ -190,7 +221,9 @@ def main() -> int:
     parser.add_argument("--output", help="Optional path to write the candidate JSON snapshot.")
     args = parser.parse_args()
     payloads = [_download(name) for name in ("tinh.json", "xa.json", "xa-cu-moi.json")]
-    report = validate_payloads(*payloads)
+    seed_path = Path(__file__).resolve().parents[1] / "data" / "warehouse" / "seed_v2.json"
+    core_provinces = json.loads(seed_path.read_text(encoding="utf-8")).get("administrative", [])
+    report = validate_payloads(*payloads, core_provinces=core_provinces)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     if not report["ok"]:
         return 1
