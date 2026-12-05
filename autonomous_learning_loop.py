@@ -2,8 +2,77 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+import re
+import unicodedata
 from intelligence_orchestrator import IntelligenceOrchestrator
+from entity_capability_engine import EntityCapabilityEngine
 BASE=Path(__file__).resolve().parent
+
+
+def _normalise_place_name(value):
+    """Normalise formatting only; retain Vietnamese diacritics to avoid false matches."""
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+    value = value.replace("–", "-").replace("—", "-")
+    value = re.sub(r"\s+", " ", value)
+    value = re.sub(r"\s*-\s*", "-", value)
+    return value
+
+
+def _valid_coordinates(lat, lon):
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return False
+    return -90 <= lat <= 90 and -180 <= lon <= 180
+
+
+def _coordinate_index():
+    data = load(BASE / "data" / "warehouse" / "coordinate_index.json", {})
+    records = data.get("records", {}) if isinstance(data, dict) else {}
+    if not isinstance(records, dict):
+        return {}
+    index = {}
+    for key, record in records.items():
+        if not isinstance(record, dict):
+            continue
+        lat, lon = record.get("lat"), record.get("lon")
+        # Only attach coordinates cross-checked by both canonical providers.
+        # Single-source MEDIUM entries remain candidates for live resolution.
+        if str(record.get("confidence") or "").upper() != "HIGH":
+            continue
+        if not _valid_coordinates(lat, lon):
+            continue
+        # Only canonical key/name/source_query; provider labels can be misleading.
+        for name in {key, record.get("name"), record.get("source_query")}:
+            normalised = _normalise_place_name(name)
+            if normalised:
+                index.setdefault(normalised, []).append(record)
+    return index
+
+
+def _attach_index_coordinates(entity, index):
+    """Attach coordinates only on a unique canonical-name match."""
+    lat_present = entity.get("lat") is not None
+    lon_present = entity.get("lon") is not None
+    if _valid_coordinates(entity.get("lat"), entity.get("lon")):
+        return entity
+    if lat_present or lon_present:
+        # A partial or invalid embedded pair must not be silently replaced by
+        # a different place's coordinates. Let the downstream resolver handle it.
+        entity["coordinate_resolution_required"] = True
+        entity.pop("lat", None)
+        entity.pop("lon", None)
+        return entity
+    matches = index.get(_normalise_place_name(entity.get("name")), [])
+    unique = {(float(r["lat"]), float(r["lon"])): r for r in matches}
+    if len(unique) != 1:
+        return entity
+    record = next(iter(unique.values()))
+    entity["lat"], entity["lon"] = next(iter(unique))
+    entity["coordinate_source"] = record.get("source", "coordinate_index")
+    entity["coordinate_confidence"] = record.get("confidence")
+    entity["coordinate_updated_at"] = record.get("updated_at")
+    return entity
 
 def load(p, default):
     try:
@@ -19,6 +88,7 @@ def discover_entities():
     for root in roots:
         if root.exists():
             files.extend([p for p in root.rglob("*.json") if p.name in preferred or "entity" in p.name.lower() or "seed" in p.name.lower()])
+    coordinate_index = _coordinate_index()
     for p in files:
         d=load(p,{})
         rows=[]
@@ -32,15 +102,34 @@ def discover_entities():
             if not isinstance(r,dict): continue
             name=r.get("name") or r.get("place") or r.get("target") or r.get("entity")
             if not name: continue
-            candidates.append({
+            entity = {
                 "entity_id":r.get("entity_id") or r.get("id"),
                 "name":str(name).strip(),
                 "province":r.get("province",""),
-                "lat":r.get("lat") or r.get("latitude"),
-                "lon":r.get("lon") or r.get("lng") or r.get("longitude"),
+                "lat":r.get("lat") if r.get("lat") is not None else r.get("latitude"),
+                "lon":r.get("lon") if r.get("lon") is not None else (r.get("lng") if r.get("lng") is not None else r.get("longitude")),
                 "entity_type":r.get("entity_type") or r.get("type"),
                 "description":r.get("description") or r.get("summary") or "",
-            })
+            }
+            entity = _attach_index_coordinates(entity, coordinate_index)
+            # Keep absent coordinates absent; downstream planners distinguish
+            # unresolved coordinates from explicit numeric values.
+            if entity.get("lat") is None:
+                entity.pop("lat", None)
+            if entity.get("lon") is None:
+                entity.pop("lon", None)
+            inferred_type = EntityCapabilityEngine().classify(
+                entity["name"], entity.get("entity_type"),
+                description=entity.get("description", ""),
+            ).get("entity_type", "UNKNOWN")
+            if inferred_type != "UNKNOWN":
+                entity["entity_type"] = inferred_type
+            elif _valid_coordinates(entity.get("lat"), entity.get("lon")):
+                # A uniquely geocoded, coordinate-backed entity is a place,
+                # not an unknown object. More specific keyword classification
+                # above always takes precedence.
+                entity["entity_type"] = "PLACE"
+            candidates.append(entity)
     seen=set(); result=[]
     for e in candidates:
         key=e["name"].casefold()
