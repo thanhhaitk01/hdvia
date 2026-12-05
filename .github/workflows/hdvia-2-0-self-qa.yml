@@ -52,3 +52,5 @@ jobs:
           print("HDVIA_RELEASE", Path("VERSION").read_text(encoding="utf-8").strip())
           print("QA_MATRIX=release,compile,2.1_smoke,100_itineraries,100k_questions,60_answer_contract_cases")
           PY
+      - name: Data integrity release gate
+        run: python self_qa_engine.py
