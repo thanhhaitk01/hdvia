@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import self_qa_engine
 from smart_knowledge_acquisition import _mapping, _provider_rows
+from research_completion_ledger import ResearchCompletionLedger
 
 
 class ProviderPayloadNormalizationTests(unittest.TestCase):
@@ -20,6 +22,30 @@ class ProviderPayloadNormalizationTests(unittest.TestCase):
         rows = _provider_rows(payload, "results", ("latitude", "longitude"))
         self.assertEqual(rows, [{"latitude": 16.05, "longitude": 108.2}])
 
+
+class CompletionLedgerConcurrencyTests(unittest.TestCase):
+    def test_concurrent_identical_marks_append_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = ResearchCompletionLedger(Path(tmp))
+            task = {
+                "task_id": "r:parallel",
+                "entity": "Đà Nẵng",
+                "entity_id": "danang",
+                "question": "Lịch sử Đà Nẵng",
+                "domain": "HISTORY",
+            }
+            with ThreadPoolExecutor(max_workers=12) as pool:
+                results = list(pool.map(
+                    lambda _: ledger.mark(
+                        task,
+                        {"decision": "RESEARCH_AGAIN"},
+                        {"independent_sources": 1, "status": "CANDIDATE"},
+                    ),
+                    range(24),
+                ))
+            rows = [line for line in ledger.path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(sum(bool(row.get("idempotent")) for row in results), 23)
 
 class ResearchMemoryAuditTests(unittest.TestCase):
     def _temp_jsonl(self, rows):
