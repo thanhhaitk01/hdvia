@@ -792,3 +792,17 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Championship QA run `47534463348`: **SUCCESS**. Data Regression run `47534463366`: đang cài dependencies tại lần poll gần nhất, test và validator chưa chạy. Chờ kết quả để xác nhận test mới.
 - 2.1 Self QA run `47533920152` vẫn đang ở bounded stress matrix; answer contract và release summary chưa chạy.
 - Trạng thái Đợt 1: **CANDIDATE DATA QA PASS / 3 PROVINCE DRIFTS IDENTIFIED / TEMPORAL MODEL DESIGNED / OFFICIAL NSO PAYLOAD, LIVE DB AUDIT AND MIGRATION DRY-RUN STILL OPEN**. Không tự sửa ba tỉnh trong seed 2025 vì phải giữ snapshot lịch sử và chuyển đổi theo thời gian.
+
+
+### Xác nhận hồi quy sau khi bổ sung kiểm tra độ lệch danh mục — 05/12/2026
+
+- Lần chạy đầu của test drift fail do fixture dùng mã tỉnh 22 nhưng các xã fixture vẫn tham chiếu tỉnh 01. Đã đọc log, xác định đúng nguyên nhân test fixture, không sửa nới logic kiểm tra.
+- Đã chỉnh fixture để các xã tham chiếu mã tỉnh 22 và chạy lại.
+- Data Regression run `47534592124`: **SUCCESS**. Log xác nhận:
+  - Toàn bộ focused regression tests PASS (169 tests).
+  - Validator snapshot tham chiếu chạy thật PASS.
+  - Warehouse self-audit PASS, `failure_count=0`, `warning_count=0`.
+- Championship QA run `47534596156`: **SUCCESS**.
+- Championship QA push run `47534592120`: regression và release contract PASS; trạng thái hoàn tất cleanup chưa cần suy diễn thêm vì PR QA run đã SUCCESS.
+- HDVIA 2.1 Self QA run `47534596165`: vẫn **IN_PROGRESS** ở Journey weather/risk/route/Plan-B regression; stress matrix, answer contract và summary chưa chạy.
+- Trạng thái: **DATA REGRESSION + ADMIN REFERENCE VALIDATOR + WAREHOUSE SELF-AUDIT PASS / CHAMPIONSHIP QA PASS / 2.1 SELF QA PENDING**.
