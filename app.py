@@ -2096,7 +2096,7 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync","championship"],"time":now()})
 
 @app.get("/__version")
 def build_info():
