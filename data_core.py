@@ -38,17 +38,34 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     # deterministic IDs from the natural key before validation.
     id_field=ID_FIELDS[kind]
     if not data.get(id_field):
-        # Administrative references are generated from province_code. Use the
-        # official administrative code for the parent ID as well; using slug
-        # here would create adm:ha-noi while child records point to adm:01.
+        # Stable IDs must represent the full natural key. Using title alone for
+        # knowledge/experience caused collisions when different places shared
+        # a title, silently dropping later records during ID-based bootstrap.
+        natural_fields = {
+            "administrative": ("code",),
+            "destinations": ("slug",),
+            "knowledge": ("title", "place", "topic"),
+            "experiences": ("title", "place", "season"),
+            "weather_risk": ("destination_id", "admin_id", "location_code", "observed_at", "forecast_type"),
+            "journeys": ("title", "destination_ids", "duration_days"),
+            "market": ("destination_id", "admin_id", "segment", "market", "season"),
+            "lineage": ("record_ref",),
+        }[kind]
+        natural_parts = [data.get(field) for field in natural_fields if data.get(field) not in (None, "", [])]
         if kind == "administrative":
-            natural=(data.get("code") or data.get("slug") or data.get("name") or "record")
+            # Keep official administrative IDs compatible with child references.
+            natural = str(natural_parts[0] if natural_parts else "record")
         else:
-            natural=(data.get("slug") or data.get("title") or data.get("name") or data.get("record_ref") or data.get("location_code") or "record")
-        import re
-        slug=re.sub(r"[^a-z0-9]+","-",str(natural).lower()).strip("-") or "record"
-        prefix={"administrative":"adm","destinations":"dst","knowledge":"kn","experiences":"exp","weather_risk":"risk","journeys":"jny","market":"mkt","lineage":"lin"}[kind]
-        data[id_field]=f"{prefix}:{slug}"
+            import hashlib, re
+            material = json.dumps(natural_parts, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            readable = "-".join(str(x) for x in natural_parts)
+            slug = re.sub(r"[^a-z0-9]+", "-", readable.lower()).strip("-") or "record"
+            digest = hashlib.sha256(material.encode("utf-8")).hexdigest()[:10]
+            natural = f"{slug[:72]}-{digest}"
+        if kind == "administrative":
+            slug = re.sub(r"[^a-z0-9]+", "-", natural.lower()).strip("-") or "record"
+        prefix = {"administrative":"adm","destinations":"dst","knowledge":"kn","experiences":"exp","weather_risk":"risk","journeys":"jny","market":"mkt","lineage":"lin"}[kind]
+        data[id_field] = f"{prefix}:{slug if kind == 'administrative' else natural}"
     if kind in {"destinations","knowledge","experiences","weather_risk","market"} and not data.get("admin_id") and data.get("province_code"):
         data["admin_id"]=f"adm:{data['province_code']}"
     missing=[k for k in meta["required"] if data.get(k) is None or (isinstance(data.get(k),str) and not data.get(k).strip())]
