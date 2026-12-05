@@ -534,3 +534,11 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - CI `HDVIA Championship QA` run `47526226899` / run #146 đã được tạo và đang QUEUED tại lần kiểm tra; chưa có kết quả.
 - Lưu ý kỹ thuật: migration là bổ sung cột/bảng, không xóa hay ghi đè dữ liệu cũ. Cần xác nhận qua CI cả SQLite lẫn PostgreSQL adapter trước khi coi migration sẵn sàng triển khai.
 - Duyệt theo lô vẫn chưa triển khai; không cho duyệt hàng loạt cho tới khi quy tắc cảnh báo và kiểm tra từng candidate được ổn định.
+
+### Phát hiện và khóa lỗi QA cũ sau khi chỉnh sửa candidate — 05/12/2026
+
+- Rà soát lại luồng chỉnh sửa phát hiện: candidate có kết quả QA PASS trước đó vẫn giữ nguyên `qa_json` sau khi người quản trị sửa nội dung. Khi đó có nguy cơ dùng kết quả QA cũ để duyệt nội dung mới.
+- Đã sửa `championship.py` commit `f4c7fd5fc35ff008d8014549e2467c7f83c1df67`: mỗi lần sửa candidate sẽ đặt QA về `PENDING_RECHECK`, bật `blocking=true` và ghi cảnh báo bắt buộc kiểm tra lại. Máy chủ từ chối duyệt cho đến khi có kết quả QA mới hợp lệ.
+- Đã thêm kiểm thử `test_candidate_edit_invalidates_previous_qa_and_blocks_approval` trong commit `e72848cd7c6d4aef2ae1b13e41785aea0ff240fd`.
+- CI cho commit test mới chưa xuất hiện trong lần truy vấn ngay sau commit; cần kiểm tra lại. Không đánh dấu PASS cho thay đổi này cho đến khi run hoàn tất.
+- Đây là khóa an toàn có chủ ý: hiện chưa có nút/chức năng chạy lại QA candidate, nên câu sau khi sửa sẽ ở trạng thái chờ kiểm tra lại và không thể duyệt cho đến khi pipeline QA được triển khai.
