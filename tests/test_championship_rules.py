@@ -205,6 +205,90 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         self.assertEqual(audit["decision"], "APPROVE")
         self.assertTrue(audit["official_question_id"])
 
+    def test_candidate_edit_creates_version_snapshot_and_audit(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu hỏi bản đầu", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu hỏi bản đầu",),
+        ).fetchone()
+        conn.close()
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/edit",
+            data={
+                "csrf_token": "csrf-test", "reason": "Làm rõ cách diễn đạt",
+                "topic": "Địa lý Việt Nam", "difficulty": "SPECIALIST",
+                "question": "Câu hỏi bản hai", "option_0": "A", "option_1": "B",
+                "option_2": "C", "option_3": "D", "correct_index": "2",
+                "explanation": "Giải thích đã cập nhật",
+                "source_url": "https://example.org/source",
+                "source_excerpt": "Trích đoạn", "source_updated_at": "2026-12-05",
+                "source_ref": "knowledge-123",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        conn = self.db()
+        updated = conn.execute(
+            "SELECT question,version,status FROM championship_question_candidates WHERE id=?",
+            (candidate["id"],),
+        ).fetchone()
+        history = conn.execute(
+            "SELECT version,snapshot_json,editor_id FROM championship_question_candidate_versions WHERE candidate_id=?",
+            (candidate["id"],),
+        ).fetchone()
+        audit = conn.execute(
+            "SELECT decision,reviewer_id FROM championship_question_review_audit WHERE candidate_id=? ORDER BY created_at DESC LIMIT 1",
+            (candidate["id"],),
+        ).fetchone()
+        conn.close()
+        self.assertEqual((updated["question"], updated["version"], updated["status"]), ("Câu hỏi bản hai", 2, "PENDING"))
+        self.assertEqual(history["version"], 1)
+        self.assertIn("Câu hỏi bản đầu", history["snapshot_json"])
+        self.assertEqual(history["editor_id"], 99)
+        self.assertEqual((audit["decision"], audit["reviewer_id"]), ("EDIT", 99))
+
+    def test_critical_candidate_warning_blocks_approval(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Lịch sử", "difficulty": "FOUNDATION",
+            "question": "Câu có cảnh báo nghiêm trọng", "options": ["A", "B", "C", "D"],
+            "correct_index": 0, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+            "qa": {"critical_warnings": ["Nguồn mâu thuẫn"]},
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu có cảnh báo nghiêm trọng",),
+        ).fetchone()
+        conn.close()
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "APPROVE"},
+        )
+        self.assertEqual(response.status_code, 409)
+        conn = self.db()
+        count = conn.execute(
+            "SELECT COUNT(*) AS n FROM championship_questions WHERE question=?",
+            ("Câu có cảnh báo nghiêm trọng",),
+        ).fetchone()["n"]
+        conn.close()
+        self.assertEqual(count, 0)
+
     def test_revision_and_rejection_require_a_reason(self):
         self.user = {"id": 99, "role": "ADMIN"}
         payload = [{
