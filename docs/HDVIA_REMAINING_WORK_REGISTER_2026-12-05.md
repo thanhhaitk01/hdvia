@@ -421,3 +421,20 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Phạm vi đầu vào ưu tiên: địa lý/hành chính; lịch sử-di sản; văn hóa-con người; ẩm thực-lễ hội; tuyến điểm và nghiệp vụ thuyết minh; an toàn/rủi ro và xử lý tình huống. Dữ liệu thời tiết, giá, giờ mở cửa, sự kiện ngắn hạn phải có hạn sử dụng và không đưa vào đề thi kiến thức ổn định nếu đã hết hiệu lực.
 - Cần bổ sung kiểm thử: lineage bị thiếu/không còn hiệu lực thì không sinh câu; câu hỏi không có căn cứ hoặc có nhiều đáp án hợp lý thì bị từ chối; trùng lặp giữa ngân hàng và candidate; phát hiện nguồn mâu thuẫn; phân bổ đúng 60/60/50/30; audit người duyệt; rollback câu hỏi khi nguồn bị đính chính.
 - Trạng thái: **REQUIREMENT ACCEPTED / CODE NOT IMPLEMENTED / NOT RELEASE-READY**. Đây là hạng mục mới cần triển khai theo nguyên tắc tiết kiệm chi phí: tận dụng pipeline và kho tri thức hiện có, không mua thêm dịch vụ AI riêng nếu mô hình hiện tại đáp ứng được.
+
+
+### Chốt quy trình duyệt ngân hàng câu hỏi do AI đề xuất — 05/12/2026
+
+- Người dùng xác nhận sẽ trực tiếp duyệt ngân hàng câu hỏi trước khi câu được đưa vào cuộc thi chính thức.
+- Quy trình bắt buộc: AI khai thác tri thức đã PUBLISHED/ACTIVE và có lineage → sinh QUESTION_CANDIDATE kèm nguồn/bản ghi căn cứ → tự kiểm tra chất lượng, đáp án, trùng lặp, độ khó và tính thời sự → hiển thị hàng đợi duyệt cho quản trị viên/người được ủy quyền → người duyệt chọn Duyệt / Yêu cầu sửa / Loại bỏ. Chỉ thao tác Duyệt của người có quyền mới tạo/đưa câu vào ngân hàng chính thức và đặt verified=1.
+- Giao diện duyệt cần xem được câu hỏi, 4 lựa chọn, đáp án dự kiến, giải thích, nhóm/độ khó, nguồn gốc, trích đoạn căn cứ, thời điểm dữ liệu, kết quả kiểm tra và cảnh báo mâu thuẫn. Hỗ trợ duyệt từng câu hoặc duyệt theo lô có xem trước; không cho phép duyệt hàng loạt nếu còn cảnh báo nghiêm trọng.
+- Bắt buộc lưu audit: candidate ID, phiên bản nội dung, người duyệt, thời điểm, quyết định, lý do sửa/loại, câu hỏi chính thức ID; hỗ trợ thu hồi/ngừng sử dụng khi nguồn bị đính chính. AI không có quyền tự phê duyệt, không được tự đặt verified=true.
+- Trạng thái: USER APPROVAL WORKFLOW CONFIRMED / CODE NOT IMPLEMENTED. Cần triển khai cùng hạng mục Knowledge-to-Question Pipeline, không tạo một dịch vụ trả phí riêng.
+
+### Ước lượng tiến độ theo sổ công việc tại thời điểm 05/12/2026
+
+- Ước lượng tổng thể theo phạm vi 14 mốc bàn giao và các checklist A–G: khoảng 25% hoàn thành có bằng chứng. Đây là ước lượng quản trị dựa trên các phần đã được kiểm tra/sửa và có commit/CI; không phải tỷ lệ tính tự động theo số dòng checklist.
+- Các phần có bằng chứng đáng kể: một số regression/2.1 smoke; sửa kiểm soát effective_role cho các endpoint data acquisition; kiểm thử DB resolver phân quyền; loại password_hash khỏi tombstone; sửa vòng quay câu hỏi theo tuần; bổ sung sổ tay và các yêu cầu mới. CI Data Regression 137 test và Championship 11 test đã PASS trên các run được ghi ở trên.
+- Các phần còn thiếu lớn: kiến trúc/schema/engine chưa có migration dry-run + backup + rollback; độ phủ dữ liệu 3.321 xã/phường/POI và ánh xạ địa giới chưa nghiệm thu; bản đồ tương tác chưa được xác minh/hoàn thiện; PC/mobile browser QA chưa có bằng chứng; OAuth Production, reset password và route/session integration còn thiếu; privacy retention/xóa dữ liệu đầu-cuối còn thiếu; Championship chưa chứng minh đủ 200 câu VERIFIED, lịch khai mạc riêng, leaderboard/consent/lịch sử và luồng duyệt câu hỏi AI; backup/restore, monitoring, pilot thực địa và release gates chưa đạt.
+- Mức sẵn sàng phát hành Production: CHƯA ĐẠT. Không đồng nhất 25% tiến độ với 25% chất lượng hay khả năng phát hành; các hạng mục chặn phát hành có trọng số/rủi ro cao vẫn còn.
+- Workflow 2.1 Self QA run 47524245786 tại lần poll mới nhất vẫn IN_PROGRESS: release contract, compile, smoke, 100 itinerary, weather/risk/route/Plan B đã PASS; stress matrix, answer contract và summary chưa hoàn tất. Không ghi QA 2.1 tổng thể là PASS cho tới khi job kết thúc SUCCESS.
