@@ -6,7 +6,9 @@ class ResearchResultEvaluator:
     def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict]) -> Dict[str,Any]:
         status=str(evidence.get("status") or "UNVERIFIED").upper()
         if status=="VERIFIED": decision="DONE"
+        elif status=="CANDIDATE_REVIEW": decision="DONE"
         elif status=="CONFLICT": decision="RESEARCH_AGAIN"
         elif followups: decision="RESEARCH_AGAIN"
         else: decision="ESCALATE"
-        return {"decision":decision,"reason":status,"next_questions":len(followups),"version":self.VERSION}
+        reason = "RESEARCH_COMPLETE_HELD_FOR_CURATOR" if status=="CANDIDATE_REVIEW" else status
+        return {"decision":decision,"reason":reason,"next_questions":len(followups),"version":self.VERSION}
