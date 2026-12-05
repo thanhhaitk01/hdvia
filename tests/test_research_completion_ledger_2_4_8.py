@@ -47,6 +47,30 @@ def test_completion_ledger_returns_latest_transition_and_reopens():
         assert len({row["record_id"] for row in rows}) == 2
 
 
+def test_completion_ledger_concurrent_identical_marks_append_once():
+    from concurrent.futures import ThreadPoolExecutor
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ledger = ResearchCompletionLedger(Path(tmp))
+        t = task()
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            results = list(pool.map(
+                lambda _: ledger.mark(
+                    t,
+                    evaluation("RESEARCH_AGAIN"),
+                    {"independent_sources": 1, "status": "CANDIDATE"},
+                ),
+                range(24),
+            ))
+        rows = [
+            json.loads(line)
+            for line in ledger.path.read_text(encoding="utf8").splitlines()
+            if line.strip()
+        ]
+        assert len(rows) == 1
+        assert sum(bool(row.get("idempotent")) for row in results) == 23
+
+
 def test_completion_ledger_can_complete_again_after_reopen():
     with tempfile.TemporaryDirectory() as tmp:
         ledger = ResearchCompletionLedger(Path(tmp))
