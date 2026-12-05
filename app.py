@@ -49,6 +49,8 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
+from destination_dossier_engine import build_destination_dossier, render_destination_dossier
+from guide_narration_engine import generate_guide_narration
 
 BASE=os.path.dirname(__file__)
 _PLACE_IMAGE_CACHE = {}
@@ -1313,6 +1315,7 @@ def _destination_context_for_places(places):
                     smart_used += 1
             except Exception:
                 pass
+        card["destination_dossier"] = build_destination_dossier(card)
         contexts.append(card)
     # Final entity-level collapse protects the UI from duplicate cards produced
     # by different knowledge sources or aliases.
@@ -1537,6 +1540,20 @@ def _ai_query_analyze(query):
         journey_context["query"] = q
         journey_context["destination_context"] = _destination_context_for_places(journey_context.get("places") or places)
         journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
+        _dossiers = [x.get("destination_dossier") for x in journey_context.get("destination_context", []) if x.get("destination_dossier")]
+        if "GUIDE_SCRIPT" in intents and _dossiers:
+            _minutes_match = re.search(r"(\d{1,2})\s*(?:phút|phut)", q.lower())
+            _minutes = int(_minutes_match.group(1)) if _minutes_match else 5
+            _script = generate_guide_narration(ai_gateway, _dossiers[0], minutes=_minutes, audience="khách du lịch", tone="tự nhiên, chuyên nghiệp")
+            journey_context["guide_narration"] = _script
+            if _script.get("ok") and _script.get("text"):
+                journey_context["answer"] = _script["text"]
+            elif _script.get("status") == "NOT_CONFIGURED":
+                journey_context["answer"] = (journey_context.get("answer") or "") + "\n\nHDVIA chưa thể tạo bài thuyết minh tự động vì nhà cung cấp AI chưa được cấu hình."
+        elif _dossiers:
+            dossier_text = "\n\n".join(render_destination_dossier(x, max_chars=4200) for x in _dossiers[:3])
+            journey_context["destination_dossier_text"] = dossier_text
+            journey_context["answer"] = ((journey_context.get("answer") or "").strip() + "\n\n" + dossier_text).strip()
         _queue_knowledge_update(journey_context)
         return _attach_cns(journey_context), None
     _queue_knowledge_update(result)

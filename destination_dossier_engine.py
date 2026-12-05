@@ -1,0 +1,90 @@
+"""Evidence-first destination dossiers. Missing facts are never inferred."""
+from __future__ import annotations
+from datetime import datetime, timezone
+from typing import Any, Dict, List
+import re
+
+VERSION = "1.0.0"
+SPECS = (
+    ("overview", "Tổng quan địa phương", ("overview",)),
+    ("administration", "Địa lý và hành chính", ("geography", "administrative", "admin")),
+    ("history", "Lịch sử hình thành và phát triển", ("history", "historical")),
+    ("culture", "Văn hóa, con người và tín ngưỡng", ("culture", "people", "religion")),
+    ("economy", "Kinh tế và thành tựu", ("economy", "industry", "achievement")),
+    ("attractions", "Điểm tham quan và di sản", ("tourism", "landmarks", "heritage", "attraction")),
+    ("photography", "Điểm chụp ảnh và cảnh quan", ("photo", "checkin", "scenic")),
+    ("food", "Ẩm thực và đặc sản", ("food", "cuisine", "gastronomy")),
+    ("festivals", "Lễ hội và sự kiện", ("festival", "event")),
+    ("nature", "Thiên nhiên và môi trường", ("nature", "environment", "ecology")),
+    ("guide_operations", "Cẩm nang dành cho hướng dẫn viên", ("guide", "operation", "safety", "transport")),
+)
+
+def _clean(value: Any, limit: int = 1800) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+def _entry(title: Any, text: Any, source: Any, status: Any) -> Dict[str, Any]:
+    state = str(status or "REFERENCE").upper()
+    if state not in {"VERIFIED", "PUBLISHED", "CURATED", "REFERENCE", "CANDIDATE", "UNKNOWN"}:
+        state = "REFERENCE"
+    return {"title": _clean(title, 240), "text": _clean(text), "source": _clean(source, 500),
+            "status": state, "verified": state in {"VERIFIED", "PUBLISHED"}}
+
+def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
+    c = card if isinstance(card, dict) else {}
+    name = _clean(c.get("name"), 240)
+    sections: Dict[str, List[Dict[str, Any]]] = {key: [] for key, _, _ in SPECS}
+    if c.get("overview"):
+        sections["overview"].append(_entry(name, c["overview"], "HDVIA Destination Catalog", c.get("knowledge_status", "CURATED")))
+    if c.get("region"):
+        sections["administration"].append(_entry("Vùng địa lý", c["region"], "HDVIA Destination Catalog", "CURATED"))
+    for key, field, title in (("history", "history", "Thông tin lịch sử hiện có"),
+                              ("culture", "culture", "Văn hóa địa phương"),
+                              ("food", "food", "Ẩm thực và đặc sản")):
+        if c.get(field):
+            sections[key].append(_entry(title, c[field], "HDVIA Destination Catalog", c.get("knowledge_status", "CURATED")))
+    highlights = c.get("highlights") or []
+    if isinstance(highlights, list) and highlights:
+        sections["attractions"].append(_entry("Điểm nổi bật trong danh mục", " · ".join(map(str, highlights[:30])), "HDVIA Destination Catalog", "CURATED"))
+    for block in (c.get("knowledge_blocks") or [])[:80]:
+        if not isinstance(block, dict):
+            continue
+        domain = _clean(block.get("domain") or block.get("category") or block.get("topic"), 80).lower()
+        text = _clean(block.get("extract") or block.get("content") or block.get("summary"))
+        if not text:
+            continue
+        target = next((key for key, _, aliases in SPECS if any(alias in domain for alias in aliases)), "overview")
+        sections[target].append(_entry(block.get("title") or name, text, block.get("source") or "Nguồn tham khảo", block.get("status") or "REFERENCE"))
+    for item in (c.get("related_entities") or [])[:30]:
+        if isinstance(item, dict) and (item.get("label") or item.get("title")) and (item.get("description") or item.get("extract")):
+            sections["culture"].append(_entry(item.get("label") or item.get("title"), item.get("description") or item.get("extract"), item.get("source") or "Nguồn tham khảo", item.get("status") or "REFERENCE"))
+    sources = []
+    for item in (c.get("web_sources") or [])[:40]:
+        if isinstance(item, dict) and (item.get("url") or item.get("source")):
+            sources.append(_clean(item.get("url") or item.get("source"), 500))
+    for rows in sections.values():
+        sources.extend(x["source"] for x in rows if x["source"])
+    missing = [{"section": key, "label": label} for key, label, _ in SPECS if not sections[key]]
+    populated = sum(bool(rows) for rows in sections.values())
+    return {"version": VERSION, "name": name, "generated_at": datetime.now(timezone.utc).isoformat(),
+            "administrative_effective_date": c.get("administrative_effective_date") or "NOT_ESTABLISHED",
+            "sections": sections, "coverage": {"populated_sections": populated, "total_sections": len(SPECS),
+            "ratio": round(populated / len(SPECS), 3), "missing": missing},
+            "sources": list(dict.fromkeys(sources))[:80], "knowledge_status": c.get("knowledge_status", "UNKNOWN"),
+            "evidence_policy": "Giữ nguyên trạng thái nguồn; không suy diễn dữ kiện còn thiếu."}
+
+def render_destination_dossier(dossier: Dict[str, Any], max_chars: int = 5000) -> str:
+    d = dossier if isinstance(dossier, dict) else {}
+    labels = {key: label for key, label, _ in SPECS}
+    lines = [f"HỒ SƠ ĐỊA PHƯƠNG: {_clean(d.get('name'), 240)}"]
+    for key, rows in (d.get("sections") or {}).items():
+        if not rows:
+            continue
+        lines.append("\n" + labels.get(key, key))
+        for row in rows[:5]:
+            text = _clean(row.get("text"), 900)
+            if text:
+                lines.append("• " + text)
+    missing = [x.get("label") for x in (d.get("coverage") or {}).get("missing", []) if isinstance(x, dict)]
+    if missing:
+        lines.append("\nNội dung chưa đủ tư liệu xác minh: " + ", ".join(missing[:8]) + ".")
+    return "\n".join(lines)[:max(500, int(max_chars))]
