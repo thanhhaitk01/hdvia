@@ -31,6 +31,9 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-approved-backgrounds.css')}}?v=20261204b">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-auth-forms-final.css')}}?v=20261204c">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-system-accessible.css')}}?v=20261204d">
+
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
 <div class="app-shell">
