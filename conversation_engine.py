@@ -559,6 +559,7 @@ class ConversationIntelligenceEngine:
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
+        pending_domain_boundary=[]
 
         # Short conceptual definitions must answer the concept directly. Do not
         # fall through to destination retrieval, because "di sản là gì" asks for
@@ -806,9 +807,12 @@ class ConversationIntelligenceEngine:
             lines.append("Thông tin hành chính có thể thay đổi; với nội dung thuyết minh, nên ưu tiên dữ liệu chính thức mới nhất.")
             confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Coverage Registry")
         elif primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
-            lines.append(f"Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời đầy đủ câu hỏi về {primary.lower()} của {places[0]['name']}.")
-            lines.append("Không nên suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội khi chưa có dữ liệu phù hợp.")
-            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
+            # Defer the boundary message until after verified retrieval. A verified
+            # promoted claim must replace, not sit beside, a stale "not enough data" notice.
+            pending_domain_boundary = [
+                f"Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời đầy đủ câu hỏi về {primary.lower()} của {places[0]['name']}.",
+                "Không nên suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội khi chưa có dữ liệu phù hợp.",
+            ]
         elif primary in ("PEOPLE","RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
             d=places[0]["catalog"]
             detail=(d.get("culture","") if primary in ("PEOPLE","RELIGION") else d.get("overview","") if primary=="NATURE" else d.get("food",""))
@@ -879,6 +883,10 @@ class ConversationIntelligenceEngine:
             if used_verified:
                 confidence = "HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in used_verified) else ("MEDIUM" if len(used_verified) >= 2 else "LOW")
                 data_status = "VERIFIED"
+
+        if pending_domain_boundary and not verified:
+            lines.extend(pending_domain_boundary)
+            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
         # Self-healing knowledge loop: when the curated warehouse is sparse,
         # HDVIA automatically acquires reference evidence for the detected place
