@@ -1,0 +1,2411 @@
+
+/* ===== HDVIA source: hdvia-journey-unified.css ===== */
+/* HDVIA JOURNEY UNIFIED CONTENT SYSTEM — 2026-12-01
+   One visual module per journey day. Same information hierarchy on PC + mobile.
+   Child cards lose their independent surfaces; spacing is content-driven.
+*/
+.journey-page,
+.journey-layout,
+.ai-assistant-shell{min-width:0}
+
+.journey-page .ai-assistant-header{
+  background:rgba(4,45,69,.68)!important;
+  border:1px solid rgba(37,217,245,.50)!important;
+  border-radius:0 0 22px 22px!important;
+  box-shadow:0 8px 22px rgba(0,35,55,.10)!important;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  padding:18px 26px!important;
+}
+.journey-page .ai-assistant-header h1{
+  color:#f7fcff!important;
+  font-size:clamp(32px,3.6vw,52px)!important;
+  line-height:1.02!important;
+  margin:2px 0 4px!important;
+}
+.journey-page .ai-assistant-header p{
+  color:#eef9fd!important;
+  max-width:920px;
+  line-height:1.55!important;
+}
+
+.journey-page .ai-live-answer,
+.journey-page .ai-followup-inline,
+.journey-page .ai-assistant-input,
+.journey-page .journey-overview-card{
+  background:rgba(248,253,255,.78)!important;
+  border:1px solid rgba(37,217,245,.50)!important;
+  box-shadow:0 12px 32px rgba(0,35,55,.12)!important;
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+  color:#073b5c!important;
+}
+.journey-page .ai-live-answer,
+.journey-page .ai-followup-inline,
+.journey-page .ai-assistant-input{border-radius:24px!important}
+.journey-page .ai-live-answer-text,
+.journey-page .ai-live-answer p,
+.journey-page .ai-live-answer div,
+.journey-page .ai-followup-title,
+.journey-page .ai-assistant-input label{
+  color:#073b5c!important;
+}
+.journey-page .ai-followup-title{
+  font-weight:850!important;
+}
+.journey-page .ai-predicted-question{
+  color:#f7fcff!important;
+  background:rgba(5,55,82,.88)!important;
+  border:1px solid rgba(37,217,245,.68)!important;
+}
+.journey-page .ai-predicted-question:hover,
+.journey-page .ai-predicted-question:focus{
+  color:#fff!important;
+  background:rgba(7,72,102,.94)!important;
+}
+
+.journey-page .ai-assistant-input{
+  padding:22px 24px!important;
+  margin-top:18px!important;
+}
+.journey-page .ai-assistant-input textarea{
+  color:#073b5c!important;
+  background:rgba(255,255,255,.74)!important;
+  border:1px solid rgba(36,192,229,.56)!important;
+}
+.journey-page .ai-query-hints{
+  gap:8px!important;
+  flex-wrap:wrap!important;
+}
+.journey-page .ai-query-hints button{
+  color:#073b5c!important;
+  background:rgba(255,255,255,.62)!important;
+  border:1px solid rgba(36,192,229,.48)!important;
+}
+
+/* The journey result is one continuous glass module. */
+.journey-page .journey-overview-card{
+  padding:24px!important;
+  margin-top:20px!important;
+}
+.journey-page .journey-overview-head{
+  gap:22px!important;
+  align-items:flex-start!important;
+}
+.journey-page .journey-overview-head h3{
+  color:#073b5c!important;
+  font-size:clamp(28px,3.2vw,42px)!important;
+  line-height:1.08!important;
+  margin:6px 0 6px!important;
+}
+.journey-page .journey-overview-head p{
+  color:#456d83!important;
+  margin:0!important;
+  line-height:1.5!important;
+}
+.journey-page .journey-summary-metrics{
+  grid-template-columns:repeat(2,minmax(150px,1fr))!important;
+  min-width:min(420px,100%)!important;
+  margin-top:0!important;
+}
+.journey-page .journey-summary-metrics>div{
+  background:rgba(5,55,82,.76)!important;
+  border:1px solid rgba(37,217,245,.52)!important;
+  border-radius:14px!important;
+}
+.journey-page .journey-summary-metrics span{color:#bce8f1!important}
+.journey-page .journey-summary-metrics b{color:#fff!important;font-size:13px!important}
+
+/* Day = one and only one dark content surface. */
+.journey-page .journey-timeline{
+  margin-top:20px!important;
+}
+.journey-page .journey-timeline:before{
+  display:none!important;
+}
+.journey-page .journey-day-intel{
+  display:grid!important;
+  grid-template-columns:86px minmax(0,1fr)!important;
+  gap:12px!important;
+  margin:0 0 18px!important;
+}
+.journey-page .journey-day-marker{
+  min-height:58px!important;
+  align-self:start!important;
+  position:sticky!important;
+  top:78px!important;
+  background:linear-gradient(145deg,#073f5b,#06253b)!important;
+  border:1px solid rgba(37,217,245,.78)!important;
+  border-radius:15px!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-day-marker span{color:#fff!important;font-size:12px!important}
+.journey-page .journey-day-marker small{color:#8ce9f6!important}
+
+.journey-page .journey-day-body{
+  min-width:0!important;
+  padding:18px 20px 22px!important;
+  border:1px solid rgba(37,217,245,.58)!important;
+  border-radius:22px!important;
+  background:rgba(3,34,52,.86)!important;
+  box-shadow:0 10px 28px rgba(0,25,40,.13)!important;
+}
+.journey-page .journey-day-route{
+  margin-bottom:14px!important;
+  padding-bottom:12px!important;
+  border-bottom:1px solid rgba(90,194,220,.30)!important;
+}
+.journey-page .journey-day-route strong{
+  color:#f4fcff!important;
+  font-size:16px!important;
+}
+.journey-page .journey-day-route span{
+  color:#b8dbe5!important;
+  font-size:10px!important;
+}
+
+/* Place information stays inside the day module; no extra card surface. */
+.journey-page .journey-place-intel{
+  display:grid!important;
+  grid-template-columns:minmax(150px,190px) minmax(0,1fr)!important;
+  gap:18px!important;
+  padding:15px 0!important;
+  border-bottom:1px solid rgba(90,194,220,.25)!important;
+}
+.journey-page .journey-place-intel:last-child{
+  border-bottom:0!important;
+}
+.journey-page .journey-place-visual{
+  min-height:128px!important;
+  height:100%!important;
+  border:1px solid rgba(37,217,245,.50)!important;
+  border-radius:16px!important;
+  background:rgba(5,55,82,.58)!important;
+  overflow:hidden!important;
+  position:relative!important;
+}
+.journey-page .journey-place-image{
+  min-height:128px!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
+.journey-page .journey-place-visual>span{
+  color:#fff!important;
+  background:rgba(2,16,27,.78)!important;
+  font-size:12px!important;
+}
+.journey-page .journey-place-main{min-width:0!important}
+.journey-page .ai-knowledge-region{
+  display:inline-block!important;
+  color:#8de9f5!important;
+  font-weight:800!important;
+  margin-bottom:5px!important;
+}
+.journey-page .journey-place-overview{
+  color:#d7eaf0!important;
+  font-size:12px!important;
+  line-height:1.55!important;
+  margin:4px 0 10px!important;
+}
+
+/* Facts are text rows, not cards inside the card. */
+.journey-page .journey-fact-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px 18px!important;
+}
+.journey-page .journey-fact-grid>div{
+  min-height:0!important;
+  padding:8px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.journey-page .journey-fact-grid b{
+  color:#55e5f7!important;
+  font-size:11px!important;
+  margin-bottom:2px!important;
+}
+.journey-page .journey-fact-grid span{
+  color:#d7eaf0!important;
+  font-size:11px!important;
+  line-height:1.48!important;
+}
+
+/* Live data is a compact inline strip, never another module. */
+.journey-page .journey-live-strip{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  margin-top:10px!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+.journey-page .journey-live-strip span{
+  color:#bfe9f1!important;
+  background:rgba(8,79,103,.48)!important;
+  border:1px solid rgba(37,217,245,.28)!important;
+  border-radius:999px!important;
+  padding:7px 10px!important;
+  font-size:10px!important;
+}
+
+/* Weather, risk, Plan B and briefing share the same day surface. */
+.journey-page .journey-integrated-section,
+.journey-page .journey-risk-list,
+.journey-page .journey-backup-list,
+.journey-page .journey-briefing-section{
+  margin-top:15px!important;
+  padding:14px 0 0!important;
+  border-top:1px solid rgba(90,194,220,.25)!important;
+}
+.journey-page .journey-integrated-section .eyebrow,
+.journey-page .journey-briefing-section .eyebrow{
+  color:#8deff7!important;
+}
+.journey-page .weather-destination-list{
+  display:grid!important;
+  gap:7px!important;
+}
+.journey-page .weather-destination-card,
+.journey-page .journey-risk-card,
+.journey-page .journey-backup-card{
+  margin:0!important;
+  padding:8px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.journey-page .weather-place-head{
+  display:flex!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  align-items:flex-start!important;
+}
+.journey-page .weather-place-head strong,
+.journey-page .journey-risk-card strong,
+.journey-page .journey-backup-card strong{
+  color:#f4fcff!important;
+}
+.journey-page .weather-place-head span,
+.journey-page .journey-risk-card p,
+.journey-page .journey-backup-card p{
+  color:#c9e1e8!important;
+  line-height:1.55!important;
+  margin:3px 0!important;
+}
+.journey-page .journey-risk-card small{
+  color:#bfe9f1!important;
+}
+.journey-page .journey-risk-card small b{color:#fff!important}
+.journey-page .journey-briefing-section ul{
+  color:#d7eaf0!important;
+  margin:6px 0 8px!important;
+  padding-left:20px!important;
+  line-height:1.55!important;
+}
+.journey-page .journey-briefing-section small{
+  color:#a9d4df!important;
+}
+
+/* Never show raw technical labels to the user when the backend supplies them. */
+.journey-page .journey-live-strip span{
+  font-family:inherit!important;
+}
+
+/* Remove accidental fixed-height whitespace from journey surfaces. */
+.journey-page .journey-day-body,
+.journey-page .journey-place-main,
+.journey-page .journey-fact-grid>div,
+.journey-page .weather-destination-card,
+.journey-page .journey-risk-card,
+.journey-page .journey-backup-card,
+.journey-page .journey-briefing-section{
+  height:auto!important;
+  min-height:0!important;
+}
+
+/* Same structure on PC and mobile; only dimensions adapt. */
+@media(max-width:800px){
+  .journey-page .ai-assistant-header{
+    padding:14px 16px!important;
+    border-radius:0 0 18px 18px!important;
+  }
+  .journey-page .ai-assistant-header h1{
+    font-size:clamp(28px,8vw,38px)!important;
+    margin:0 0 3px!important;
+  }
+  .journey-page .ai-assistant-header p{
+    font-size:15px!important;
+  }
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .journey-overview-card{
+    border-radius:20px!important;
+  }
+  .journey-page .journey-overview-card{
+    padding:15px!important;
+    margin-top:14px!important;
+  }
+  .journey-page .journey-overview-head h3{
+    font-size:32px!important;
+  }
+  .journey-page .journey-summary-metrics{
+    min-width:0!important;
+    width:100%!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .journey-page .journey-summary-metrics>div{
+    padding:10px!important;
+  }
+  .journey-page .journey-day-intel{
+    grid-template-columns:62px minmax(0,1fr)!important;
+    gap:7px!important;
+  }
+  .journey-page .journey-day-marker{
+    position:relative!important;
+    top:auto!important;
+    min-height:52px!important;
+    border-radius:13px!important;
+  }
+  .journey-page .journey-day-marker span{
+    font-size:10px!important;
+  }
+  .journey-page .journey-day-body{
+    padding:13px 14px 17px!important;
+    border-radius:18px!important;
+  }
+  .journey-page .journey-day-route{
+    display:block!important;
+  }
+  .journey-page .journey-day-route strong{
+    display:block!important;
+    font-size:14px!important;
+    margin-bottom:5px!important;
+  }
+  .journey-page .journey-place-intel{
+    grid-template-columns:1fr!important;
+    gap:10px!important;
+    padding:12px 0!important;
+  }
+  .journey-page .journey-place-visual{
+    min-height:104px!important;
+    height:104px!important;
+  }
+  .journey-page .journey-place-image{
+    min-height:104px!important;
+  }
+  .journey-page .journey-fact-grid{
+    grid-template-columns:1fr!important;
+    gap:3px!important;
+  }
+  .journey-page .journey-fact-grid>div{
+    padding:6px 0!important;
+  }
+  .journey-page .journey-fact-grid span{
+    font-size:11px!important;
+  }
+  .journey-page .weather-place-head{
+    display:block!important;
+  }
+  .journey-page .weather-place-head span{
+    display:block!important;
+    margin-top:3px!important;
+  }
+}
+
+@media(min-width:801px){
+  .journey-page .journey-overview-card{
+    max-width:1180px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+}
+
+
+/* Respect semantic hidden state while image/data is loading. */
+.journey-page img[hidden],
+.journey-page .journey-image-source[hidden]{
+  display:none!important;
+}
+
+/* HDVIA ONE-SURFACE JOURNEY OVERRIDE — 2026-12-01
+   The journey result itself is one continuous surface. Internal elements are
+   layout/content only, not nested cards. This is shared by PC + mobile.
+*/
+.journey-page .journey-overview-card{
+  background:rgba(3,34,52,.88)!important;
+  border:1px solid rgba(37,217,245,.62)!important;
+  color:#f4fcff!important;
+  padding:24px!important;
+  box-shadow:0 14px 36px rgba(0,25,40,.16)!important;
+}
+.journey-page .journey-overview-head h3,
+.journey-page .journey-overview-head p,
+.journey-page .journey-overview-head .eyebrow{
+  color:#f4fcff!important;
+}
+.journey-page .journey-overview-head p{color:#b9dce6!important}
+.journey-page .journey-summary-metrics{
+  min-width:0!important;
+  margin:0!important;
+  gap:22px!important;
+}
+.journey-page .journey-summary-metrics>div{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.journey-page .journey-summary-metrics span{color:#8edce9!important}
+.journey-page .journey-summary-metrics b{color:#fff!important}
+
+.journey-page .journey-day-intel{
+  grid-template-columns:70px minmax(0,1fr)!important;
+  gap:12px!important;
+  margin:0!important;
+}
+.journey-page .journey-day-marker{
+  position:relative!important;
+  top:auto!important;
+  background:transparent!important;
+  border:0!important;
+  border-right:1px solid rgba(90,194,220,.28)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  min-height:0!important;
+  padding:8px 10px 8px 0!important;
+}
+.journey-page .journey-day-body{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:16px 0 22px!important;
+}
+.journey-page .journey-day-route{
+  margin-bottom:8px!important;
+}
+.journey-page .journey-place-intel{
+  grid-template-columns:minmax(150px,190px) minmax(0,1fr)!important;
+  border-bottom:1px solid rgba(90,194,220,.25)!important;
+}
+.journey-page .journey-place-visual{
+  background:rgba(5,55,82,.35)!important;
+  border:1px solid rgba(37,217,245,.42)!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-place-visual,
+.journey-page .journey-place-image{
+  min-height:128px!important;
+}
+.journey-page .journey-fact-grid>div,
+.journey-page .weather-destination-card,
+.journey-page .journey-risk-card,
+.journey-page .journey-backup-card{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-integrated-section,
+.journey-page .journey-risk-list,
+.journey-page .journey-backup-list,
+.journey-page .journey-briefing-section{
+  padding-left:0!important;
+  padding-right:0!important;
+}
+
+/* Compact mobile: same single surface, no nested grey/white frame. */
+@media(max-width:800px){
+  .journey-page .journey-overview-card{
+    margin-top:14px!important;
+    padding:16px 17px!important;
+    border-radius:20px!important;
+  }
+  .journey-page .journey-overview-head{
+    display:block!important;
+  }
+  .journey-page .journey-overview-head h3{
+    color:#fff!important;
+    font-size:32px!important;
+  }
+  .journey-page .journey-summary-metrics{
+    margin-top:10px!important;
+    padding:9px 0!important;
+    border-top:1px solid rgba(90,194,220,.25)!important;
+    border-bottom:1px solid rgba(90,194,220,.25)!important;
+    gap:18px!important;
+  }
+  .journey-page .journey-summary-metrics>div{
+    padding:0!important;
+  }
+  .journey-page .journey-day-intel{
+    grid-template-columns:54px minmax(0,1fr)!important;
+    gap:8px!important;
+  }
+  .journey-page .journey-day-marker{
+    padding-right:7px!important;
+  }
+  .journey-page .journey-day-marker span{
+    color:#fff!important;
+  }
+  .journey-page .journey-day-body{
+    padding:12px 0 18px!important;
+  }
+  .journey-page .journey-place-intel{
+    grid-template-columns:1fr!important;
+    gap:8px!important;
+    padding:10px 0!important;
+  }
+  .journey-page .journey-place-visual{
+    min-height:104px!important;
+    height:104px!important;
+  }
+  .journey-page .journey-place-image{
+    min-height:104px!important;
+  }
+  .journey-page .journey-fact-grid{
+    grid-template-columns:1fr!important;
+  }
+}
+
+/* FINAL JOURNEY FLAT SURFACE
+   Remove every presentation layer between the result and its content.
+   The result container is the only visible module on PC + mobile.
+*/
+.journey-page .analysis-result.ai-itinerary-details,
+.journey-page .analysis-result.ai-conversation-context{
+  margin:18px 0 0!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  min-height:0!important;
+}
+.journey-page .journey-overview-card{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:22px 24px 24px!important;
+  background:rgba(3,34,52,.92)!important;
+  border:1px solid rgba(37,217,245,.62)!important;
+  border-radius:24px!important;
+  box-shadow:0 12px 34px rgba(0,25,40,.16)!important;
+}
+.journey-page .journey-timeline{
+  margin:18px 0 0!important;
+  padding:0!important;
+}
+.journey-page .journey-day-intel{
+  display:block!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+.journey-page .journey-day-marker{
+  display:inline-flex!important;
+  min-height:0!important;
+  width:auto!important;
+  position:static!important;
+  padding:7px 12px!important;
+  margin:0 0 8px!important;
+  background:transparent!important;
+  border:0!important;
+  border-left:3px solid #25d9f5!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-day-body{
+  display:block!important;
+  margin:0!important;
+  padding:0 0 22px!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-day-intel:not(:first-child){
+  margin-top:20px!important;
+  padding-top:18px!important;
+  border-top:1px solid rgba(90,194,220,.30)!important;
+}
+.journey-page .journey-place-intel{
+  grid-template-columns:190px minmax(0,1fr)!important;
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid rgba(90,194,220,.22)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-place-intel:last-child{border-bottom:0!important}
+.journey-page .journey-place-visual{
+  border-radius:14px!important;
+  box-shadow:none!important;
+}
+.journey-page .journey-integrated-section,
+.journey-page .journey-risk-list,
+.journey-page .journey-backup-list,
+.journey-page .journey-briefing-section{
+  margin-top:12px!important;
+  padding:12px 0 0!important;
+  background:transparent!important;
+  border-top:1px solid rgba(90,194,220,.22)!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-bottom:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+@media(max-width:800px){
+  .journey-page .analysis-result.ai-itinerary-details,
+  .journey-page .analysis-result.ai-conversation-context{
+    margin:14px 0 0!important;
+  }
+  .journey-page .journey-overview-card{
+    padding:16px 17px 18px!important;
+    border-radius:20px!important;
+  }
+  .journey-page .journey-timeline{margin-top:14px!important}
+  .journey-page .journey-day-marker{
+    margin-bottom:7px!important;
+    padding:6px 10px!important;
+  }
+  .journey-page .journey-day-body{padding-bottom:16px!important}
+  .journey-page .journey-place-intel{
+    grid-template-columns:1fr!important;
+    gap:8px!important;
+    padding:10px 0!important;
+  }
+  .journey-page .journey-place-visual,
+  .journey-page .journey-place-image{
+    min-height:104px!important;
+    height:104px!important;
+  }
+  .journey-page .journey-day-intel:not(:first-child){
+    margin-top:15px!important;
+    padding-top:14px!important;
+  }
+}
+/* Keep only the main result surface; no accidental white frame from generic result styles. */
+.journey-page .analysis-result.ai-itinerary-details *,
+.journey-page .analysis-result.ai-conversation-context *{
+  box-sizing:border-box;
+}
+
+
+/* HDVIA editorial answer presentation */
+.journey-page .ai-live-answer{
+  padding:clamp(18px,2.2vw,28px)!important;
+  background:linear-gradient(145deg,rgba(5,39,61,.94),rgba(4,25,43,.92))!important;
+  border:1px solid rgba(70,205,230,.28)!important;
+  border-radius:22px!important;
+}
+.journey-page .ai-answer-heading h2{
+  margin:7px 0 14px!important;
+  color:#f5fbff!important;
+  font-size:clamp(20px,2vw,26px)!important;
+  line-height:1.25!important;
+  letter-spacing:-.02em;
+}
+.journey-page .ai-live-answer-text{
+  max-width:980px;
+  color:#e7f3f8!important;
+  font-size:clamp(15px,1.15vw,17px)!important;
+  font-weight:400!important;
+  line-height:1.82!important;
+  white-space:normal!important;
+}
+.journey-page .ai-live-answer-text p{
+  margin:0 0 13px!important;
+  color:inherit!important;
+  line-height:inherit!important;
+}
+.journey-page .ai-live-answer-text p:last-child{margin-bottom:0!important}
+.journey-page .ai-live-answer-text .ai-answer-point{
+  position:relative;
+  margin:8px 0 8px 3px!important;
+  padding:10px 14px 10px 18px!important;
+  border-left:2px solid rgba(54,207,231,.68);
+  border-radius:0 10px 10px 0;
+  background:rgba(23,112,143,.12);
+}
+@media(max-width:800px){
+  .journey-page .ai-live-answer{padding:17px!important;border-radius:17px!important}
+  .journey-page .ai-live-answer-text{font-size:15px!important;line-height:1.75!important}
+}
+
+
+/* Unified Hành Trình AI composer: one request surface for all capabilities. */
+.journey-page .ai-assistant-header>div p{
+  margin:8px 0 0!important;
+  color:#c7e7ef!important;
+  max-width:760px!important;
+  font-size:clamp(13px,1.05vw,15px)!important;
+  line-height:1.55!important;
+}
+.journey-page .journey-unified-hint{
+  margin:9px 2px 14px!important;
+  color:#47788d!important;
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+@media(max-width:800px){
+  .journey-page .journey-unified-hint{font-size:11px!important}
+}
+
+
+/* Chat-style prompt suggestions for the unified Journey AI composer. */
+.journey-page .journey-chat-suggestions{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:12px 0 16px;
+}
+.journey-page .journey-chat-suggestions-title{
+  flex:0 0 100%;font-size:12px;font-weight:700;
+  color:#47788d;letter-spacing:.02em;margin-bottom:1px;
+}
+.journey-page .journey-suggestion-chip{
+  appearance:none;border:1px solid rgba(18,169,205,.3);
+  border-radius:999px;background:rgba(10,104,139,.09);
+  color:#075b78;padding:9px 13px;font:600 12px/1.35 inherit;
+  cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.journey-page .journey-suggestion-chip:hover,
+.journey-page .journey-suggestion-chip:focus-visible{
+  background:rgba(16,177,213,.18);border-color:#16b5d5;outline:none;
+}
+.journey-page .ai-predicted-list{display:flex;flex-wrap:wrap;gap:8px}
+.journey-page .ai-predicted-form{display:contents}
+@media(max-width:700px){
+  .journey-page .journey-chat-suggestions{gap:7px}
+  .journey-page .journey-suggestion-chip{padding:8px 11px;font-size:11px}
+}
+
+
+/* Realtime HDVIA conversation surface — additive; preserves the approved Journey layout. */
+.hdvia-chat-log{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+.hdvia-chat-message{max-width:min(92%,820px);padding:14px 16px;border:1px solid rgba(105,205,231,.22);border-radius:16px;background:rgba(4,35,54,.68);color:#edf8fc}
+.hdvia-chat-message.is-user{align-self:flex-end;background:rgba(5,91,125,.82)}
+.hdvia-chat-message.is-assistant{align-self:flex-start}
+.hdvia-chat-message strong{display:block;margin-bottom:6px;color:#78e5f4}
+.hdvia-chat-message p{margin:0;white-space:pre-wrap;line-height:1.65}
+.hdvia-chat-followups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.hdvia-chat-followups>span{width:100%;font-size:.82rem;color:#b9dce8}
+.hdvia-chat-result-note{margin-top:10px!important;color:#b9dce8;font-size:.86rem}
+.journey-chat-submit:disabled{opacity:.7;cursor:wait}
+@media(max-width:640px){.hdvia-chat-message{max-width:100%;padding:12px 13px}.hdvia-chat-log{gap:9px}}
+
+
+/* ===== HDVIA source: hdvia-one-surface-final.css ===== */
+/* HDVIA — ONE SURFACE FINAL v2026-12-01
+   Final layer cleanup. Mobile only.
+   Principle: one page presentation surface; descendants are content, separators,
+   controls or media — never nested page panels.
+*/
+@media (max-width:800px){
+
+  /* Global page shell: background artwork is the only page-level backdrop. */
+  html, body, .app-shell, .workspace, .page, .main, .content, .site-main,
+  .journey-page, .journey-layout, .admin-page{
+    background-color:transparent!important;
+    background-image:none!important;
+    box-shadow:none!important;
+  }
+
+  /* JOURNEY: one continuous glass surface for the whole assistant + result. */
+  .journey-page .ai-assistant-shell{
+    background:rgba(3,34,52,.72)!important;
+    border:1px solid rgba(37,217,245,.55)!important;
+    border-radius:24px!important;
+    box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+    backdrop-filter:blur(5px)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+    overflow:hidden!important;
+  }
+
+  .journey-page .ai-assistant-shell > *,
+  .journey-page .ai-assistant-header,
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .analysis-result,
+  .journey-page .journey-overview-card,
+  .journey-page .journey-day-body,
+  .journey-page .journey-place-main,
+  .journey-page .journey-integrated-section,
+  .journey-page .journey-risk-list,
+  .journey-page .journey-backup-list,
+  .journey-page .journey-briefing-section{
+    background:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+
+  .journey-page .ai-assistant-header,
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input,
+  .journey-page .analysis-result,
+  .journey-page .journey-overview-card{
+    border-left:0!important;
+    border-right:0!important;
+    border-radius:0!important;
+  }
+
+  .journey-page .ai-assistant-header{
+    border-top:0!important;
+    border-bottom:1px solid rgba(132,222,237,.24)!important;
+  }
+  .journey-page .ai-live-answer,
+  .journey-page .ai-followup-inline,
+  .journey-page .ai-assistant-input{
+    border-top:0!important;
+    border-bottom:1px solid rgba(132,222,237,.22)!important;
+  }
+  .journey-page .journey-overview-card{
+    border-top:0!important;
+    border-bottom:0!important;
+  }
+
+  /* The form is content, not another white panel. Only the actual textarea stays light. */
+  .journey-page .ai-assistant-input{
+    margin:0!important;
+    padding:18px 16px!important;
+  }
+  .journey-page .ai-assistant-input textarea{
+    background:rgba(248,253,255,.86)!important;
+    color:#073b5c!important;
+    border:1px solid rgba(37,217,245,.58)!important;
+    border-radius:18px!important;
+  }
+  .journey-page .ai-query-hints button{
+    background:rgba(5,55,82,.52)!important;
+    border:1px solid rgba(37,217,245,.52)!important;
+    color:#f4fcff!important;
+  }
+
+  /* Result: no second dark card inside the main glass surface. */
+  .journey-page .journey-overview-card{
+    width:100%!important;
+    margin:0!important;
+    padding:18px 16px 22px!important;
+  }
+  .journey-page .journey-summary-metrics > div{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-day-intel{
+    margin:0!important;
+  }
+  .journey-page .journey-day-marker{
+    background:transparent!important;
+    border:0!important;
+    border-right:1px solid rgba(90,194,220,.28)!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-day-body{
+    border:0!important;
+    border-radius:0!important;
+    padding:12px 0 18px!important;
+  }
+  .journey-page .journey-place-visual{
+    background:rgba(5,55,82,.30)!important;
+    border:1px solid rgba(37,217,245,.42)!important;
+    box-shadow:none!important;
+  }
+  .journey-page .journey-place-visual > span{
+    background:rgba(2,16,27,.62)!important;
+  }
+
+  /* ADMIN: one continuous dashboard surface. */
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.68)!important;
+    border:1px solid rgba(37,217,245,.50)!important;
+    border-radius:24px!important;
+    box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+    backdrop-filter:blur(5px)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+    overflow:hidden!important;
+  }
+
+  .admin-mobile-shell > .admin-mobile-top,
+  .admin-mobile-shell > .admin-priority,
+  .admin-mobile-shell > .admin-stat-grid-mobile,
+  .admin-mobile-shell > .admin-section,
+  .admin-mobile-shell .admin-action-grid,
+  .admin-mobile-shell .admin-system-grid{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+
+  .admin-mobile-shell .admin-priority,
+  .admin-mobile-shell .admin-section{
+    border-top:1px solid rgba(132,222,237,.22)!important;
+    border-radius:0!important;
+  }
+  .admin-mobile-shell .admin-priority{
+    border-bottom:1px solid rgba(132,222,237,.20)!important;
+  }
+  .admin-mobile-shell .admin-stat-grid-mobile,
+  .admin-mobile-shell .admin-action-grid,
+  .admin-mobile-shell .admin-system-grid{
+    gap:0!important;
+  }
+
+  .admin-mobile-shell .priority-grid a,
+  .admin-mobile-shell .admin-stat-grid-mobile a,
+  .admin-mobile-shell .admin-action-grid a,
+  .admin-mobile-shell .admin-system-grid div{
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+  }
+
+  .admin-mobile-shell .priority-grid a,
+  .admin-mobile-shell .admin-stat-grid-mobile a,
+  .admin-mobile-shell .admin-action-grid a,
+  .admin-mobile-shell .admin-system-grid div{
+    border-bottom:1px solid rgba(132,222,237,.15)!important;
+  }
+
+  /* Keep the fixed navigation as a single navigation surface. */
+  .admin-bottom-nav{
+    background:rgba(1,22,36,.82)!important;
+    backdrop-filter:blur(12px)!important;
+    -webkit-backdrop-filter:blur(12px)!important;
+  }
+
+  /* Footer is also transparent to the approved artwork. */
+  .site-footer{
+    background:rgba(2,35,53,.58)!important;
+    border-top:1px solid rgba(37,217,245,.30)!important;
+  }
+}
+
+
+/* ===== HDVIA source: hdvia-background-final.css ===== */
+/* HDVIA — APPROVED PC/MOBILE BACKGROUNDS v2026-12-04
+   Loaded LAST. Purpose: prevent later visual layers from accidentally clearing
+   the approved PC/Mobile background. No layout or functionality changes.
+*/
+
+html, body {
+  background-color:#06263b !important;
+}
+
+/* PC */
+@media (min-width:801px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:fixed !important;
+  }
+
+  .app-shell,
+  .workspace,
+  .page,
+  .main,
+  .content,
+  .site-main{
+    background-color:transparent !important;
+    background-image:none !important;
+  }
+}
+
+/* Mobile */
+@media (max-width:800px){
+  body{
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg") !important;
+    background-position:center top !important;
+    background-size:cover !important;
+    background-repeat:no-repeat !important;
+    background-attachment:scroll !important;
+  }
+
+  .app-shell,
+  .workspace,
+  .page,
+  .main,
+  .content,
+  .site-main,
+  .auth-page,
+  .admin-page,
+  .journey-page,
+  .journey-layout{
+    background-color:transparent !important;
+    background-image:none !important;
+  }
+
+  /* The page-level modules remain glass so the artwork is visible behind them. */
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.60) !important;
+  }
+
+  .journey-page .ai-assistant-shell{
+    background:rgba(3,34,52,.68) !important;
+  }
+
+  .site-footer{
+    background:rgba(2,35,53,.54) !important;
+  }
+}
+
+
+/* ===== HDVIA source: hdvia-contrast-glass-final.css ===== */
+/* HDVIA — GLOBAL CONTRAST + GLASS FINAL
+   2026-12-01
+   Final visual consistency layer. Loaded after every existing visual layer.
+   Goals:
+   1) Bright readable text on dark/translucent tourism surfaces.
+   2) Dark navy/cyan glass modules with controlled opacity.
+   3) Light glass only for forms/account inputs.
+   4) No page-specific dark-text leakage through shared .page inheritance.
+*/
+
+/* ---------- Global dark-surface typography ---------- */
+.page,
+.page > *,
+.journey-page,
+.journey-page * {
+  --hdvia-fg: #f5fcff;
+  --hdvia-fg-soft: #c9e4ec;
+  --hdvia-accent: #2bdcf6;
+}
+
+.page {
+  color: #f5fcff !important;
+}
+
+.page h1,
+.page h2,
+.page h3,
+.page h4,
+.page h5,
+.page h6,
+.page strong,
+.page b {
+  color: #f7fdff !important;
+}
+
+.page p,
+.page li,
+.page dd,
+.page dt,
+.page .muted,
+.page .secondary,
+.page small {
+  color: #c9e4ec !important;
+  opacity: 1 !important;
+}
+
+.page a {
+  color: #8feeff;
+}
+
+.page a:hover,
+.page a:focus {
+  color: #c9f8ff;
+}
+
+/* ---------- Shared dark glass ---------- */
+.page > .card,
+.page > .panel,
+.page > .module,
+.page > .post,
+.page > .dest-card,
+.page > .cta,
+.page > .article,
+.page > .detail > div,
+.page > .result,
+.page > .narrow,
+.page > .journey-layout,
+.page > .journey-layout > *,
+.page > .grid2 > *,
+.page > .grid2 .card,
+.page > .summary-grid > .metric {
+  background: rgba(4, 43, 67, .60) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .46) !important;
+  box-shadow: 0 10px 30px rgba(0, 25, 40, .14) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Keep the page-level journey assistant as one surface. */
+.journey-page .ai-assistant-shell {
+  background: rgba(3, 34, 52, .68) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .55) !important;
+}
+
+.journey-page .ai-assistant-shell,
+.journey-page .ai-assistant-shell * {
+  color: inherit;
+}
+
+.journey-page .ai-assistant-shell h1,
+.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,
+.journey-page .ai-assistant-shell h4,
+.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b {
+  color: #f7fdff !important;
+}
+
+.journey-page .ai-assistant-shell p,
+.journey-page .ai-assistant-shell li,
+.journey-page .ai-assistant-shell small {
+  color: #c9e4ec !important;
+}
+
+/* Journey result must remain a single readable glass surface, not a dark-text
+   block leaking from the generic .page color rule. */
+.journey-page .journey-overview-card {
+  background: rgba(3, 34, 52, .68) !important;
+  color: #f5fcff !important;
+  border-color: rgba(43, 220, 246, .58) !important;
+}
+
+.journey-page .journey-overview-card h1,
+.journey-page .journey-overview-card h2,
+.journey-page .journey-overview-card h3,
+.journey-page .journey-overview-card h4,
+.journey-page .journey-overview-card strong,
+.journey-page .journey-overview-card b,
+.journey-page .journey-overview-card .journey-day-marker span {
+  color: #f7fdff !important;
+}
+
+.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li,
+.journey-page .journey-overview-card small,
+.journey-page .journey-overview-card .journey-fact-grid span {
+  color: #c9e4ec !important;
+}
+
+.journey-page .journey-overview-card .journey-summary-metrics span {
+  color: #8fe8f4 !important;
+}
+
+.journey-page .journey-overview-card .journey-summary-metrics b {
+  color: #fff !important;
+}
+
+/* ---------- Community / knowledge / destination pages ---------- */
+.page .page-head h1,
+.page .page-head h2,
+.page .page-head h3,
+.page .section-title h1,
+.page .section-title h2,
+.page .section-title h3,
+.page .hero-copy h1,
+.page .hero-copy h2 {
+  color: #f7fdff !important;
+}
+
+.page .page-head p,
+.page .section-title p,
+.page .hero-copy p {
+  color: #c9e4ec !important;
+}
+
+.dest-card .dest-body h2,
+.dest-card .dest-body h3,
+.post h2,
+.post h3,
+.article h1,
+.article h2,
+.article h3 {
+  color: #f7fdff !important;
+}
+
+.dest-card .dest-body p,
+.post p,
+.article p,
+.article-body,
+.detail p,
+.detail li {
+  color: #c9e4ec !important;
+}
+
+/* Search / filter controls on dark pages. */
+.page .dest-toolbar select,
+.page .searchbar input,
+.page .searchbar select {
+  color: #f5fcff !important;
+  background: rgba(4, 26, 42, .82) !important;
+  border-color: rgba(43, 220, 246, .48) !important;
+}
+
+.page input::placeholder,
+.page textarea::placeholder {
+  color: #7899aa !important;
+}
+
+/* ---------- Light glass is deliberately scoped ---------- */
+.auth-card,
+.profile-card,
+.page .glass-light,
+.page .card.glass-light,
+.page .panel.glass-light {
+  background: rgba(248, 253, 255, .78) !important;
+  color: #073b5c !important;
+  border-color: rgba(37, 217, 245, .52) !important;
+}
+
+.auth-card h1,
+.auth-card h2,
+.auth-card h3,
+.profile-card h1,
+.profile-card h2,
+.profile-card h3,
+.glass-light h1,
+.glass-light h2,
+.glass-light h3 {
+  color: #073b5c !important;
+}
+
+.auth-card p,
+.profile-card p,
+.glass-light p,
+.auth-card small,
+.profile-card small,
+.glass-light small {
+  color: #466a7f !important;
+}
+
+/* Actual form controls stay light only when the page already uses a light
+   account/auth surface. */
+.auth-card input,
+.auth-card textarea,
+.auth-card select,
+.profile-card input,
+.profile-card textarea,
+.profile-card select {
+  background: rgba(255,255,255,.88) !important;
+  color: #073b5c !important;
+  border-color: rgba(37, 183, 225, .55) !important;
+}
+
+/* Journey input is intentionally light for user entry, while its surrounding
+   module remains dark glass. */
+.journey-page .ai-assistant-input textarea {
+  background: rgba(248,253,255,.86) !important;
+  color: #073b5c !important;
+}
+
+/* ---------- Buttons / pills ---------- */
+.page .btn,
+.page button,
+.page a.btn,
+.page .primary-btn,
+.page .btn-primary {
+  font-weight: 800 !important;
+}
+
+.page .primary-btn,
+.page .btn-primary,
+.page .btn.primary {
+  color: #042e48 !important;
+  background: linear-gradient(100deg,#18a8ee,#2bdcf6) !important;
+  border-color: rgba(7,69,91,.35) !important;
+}
+
+.page .journey-page,
+.page .ai-query-hints button,
+.journey-page .ai-query-hints button {
+  border-color: rgba(43,220,246,.52);
+}
+
+.journey-page .ai-query-hints button {
+  color: #f5fcff !important;
+  background: rgba(5,55,82,.52) !important;
+}
+
+/* ---------- Remove accidental opaque white/black descendants ---------- */
+.page .journey-overview-card,
+.page .journey-overview-card *,
+.page .ai-live-answer,
+.page .ai-followup-inline,
+.page .journey-day-body,
+.page .journey-place-main,
+.page .journey-integrated-section,
+.page .journey-risk-list,
+.page .journey-backup-list,
+.page .journey-briefing-section {
+  box-shadow: none !important;
+}
+
+@media(max-width:800px){
+  /* Phone needs slightly stronger glass than PC, but still visibly translucent. */
+  .page > .card,
+  .page > .panel,
+  .page > .module,
+  .page > .post,
+  .page > .dest-card,
+  .page > .cta,
+  .page > .article,
+  .page > .detail > div,
+  .page > .grid2 > *,
+  .page > .grid2 .card {
+    background: rgba(4, 43, 67, .64) !important;
+  }
+
+  .journey-page .ai-assistant-shell,
+  .journey-page .journey-overview-card {
+    background: rgba(3,34,52,.68) !important;
+  }
+
+  .page .page-head h1 {
+    font-size: clamp(30px, 9vw, 46px) !important;
+  }
+
+  .page p,
+  .page li {
+    line-height: 1.55;
+  }
+
+  .auth-card,
+  .profile-card {
+    background: rgba(248,253,255,.80) !important;
+  }
+}
+
+@media(min-width:801px){
+  .page > .card,
+  .page > .panel,
+  .page > .module,
+  .page > .post,
+  .page > .dest-card,
+  .page > .cta,
+  .page > .article,
+  .page > .detail > div,
+  .page > .grid2 > *,
+  .page > .grid2 .card {
+    background: rgba(4,43,67,.54) !important;
+  }
+
+  .journey-page .ai-assistant-shell,
+  .journey-page .journey-overview-card {
+    background: rgba(3,34,52,.64) !important;
+  }
+
+  .auth-card,
+  .profile-card {
+    background: rgba(248,253,255,.76) !important;
+  }
+}
+
+/* Do not hide the approved artwork behind a generic page background. */
+html,body,.app-shell,.workspace,.page {
+  background-color: transparent !important;
+}
+
+
+/* ---------- Route-specific final surfaces: community / knowledge / destinations ---------- */
+/* These selectors match the actual page markup, so no generic inheritance can
+   leave dark text on the approved dark tourism background. */
+.community-hero,
+.knowledge-hero,
+.dest-hero,
+.location-hero{
+  background:rgba(4,43,67,.60)!important;
+  border:1px solid rgba(43,220,246,.46)!important;
+  border-radius:24px!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.community-hero h1,
+.knowledge-hero h1,
+.dest-hero h1,
+.location-hero h1{
+  color:#f7fdff!important;
+}
+.community-hero p,
+.knowledge-hero p,
+.dest-hero p,
+.location-hero p{
+  color:#c9e4ec!important;
+}
+.community-hero .eyebrow,
+.knowledge-hero .eyebrow,
+.dest-hero .eyebrow,
+.location-hero .eyebrow{
+  color:#8feeff!important;
+}
+
+/* Community member cards. */
+.community-grid .member-card{
+  background:rgba(4,43,67,.64)!important;
+  color:#f5fcff!important;
+  border:1px solid rgba(43,220,246,.46)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+.community-grid .member-card h3,
+.community-grid .member-card strong,
+.community-grid .member-card b{
+  color:#f7fdff!important;
+}
+.community-grid .member-card p{
+  color:#c9e4ec!important;
+}
+.community-grid .member-type{
+  color:#8feeff!important;
+  border-color:rgba(43,220,246,.58)!important;
+}
+.community-grid .member-card .btn{
+  color:#073b5c!important;
+}
+
+/* Knowledge posts. */
+.knowledge-list .knowledge-post,
+.post-list .post{
+  background:rgba(4,43,67,.60)!important;
+  color:#f5fcff!important;
+  border-color:rgba(43,220,246,.46)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.14)!important;
+}
+.knowledge-list .knowledge-post h2,
+.knowledge-list .knowledge-post h2 a,
+.knowledge-list .knowledge-post h3{
+  color:#f7fdff!important;
+}
+.knowledge-list .knowledge-post p,
+.knowledge-list .knowledge-post small{
+  color:#c9e4ec!important;
+}
+.knowledge-list .knowledge-post .tag{
+  color:#8feeff!important;
+}
+
+/* Destination information cards and province cards. */
+.dest-section .section-head h2,
+.dest-section>h2{
+  color:#f7fdff!important;
+}
+.dest-section .section-head a{
+  color:#8feeff!important;
+}
+.dest-section .section-sub{
+  color:#c9e4ec!important;
+}
+.dest-section .dest-tile,
+.dest-section .info-card,
+.dest-section .province-card{
+  background:rgba(4,43,67,.58)!important;
+  color:#f5fcff!important;
+  border:1px solid rgba(43,220,246,.44)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.12)!important;
+  backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+.dest-section .dest-tile b,
+.dest-section .dest-tile strong,
+.dest-section .info-card h3,
+.dest-section .province-card strong{
+  color:#f7fdff!important;
+}
+.dest-section .dest-tile small,
+.dest-section .info-card p,
+.dest-section .province-card small{
+  color:#c9e4ec!important;
+}
+.dest-section .info-card>span,
+.dest-section .province-code{
+  color:#8feeff!important;
+}
+
+/* Dark-page search/filter controls stay readable. */
+.community-filter select,
+.community-filter input,
+.knowledge-search input,
+.destination-search input{
+  color:#073b5c!important;
+  background:rgba(248,253,255,.84)!important;
+  border:1px solid rgba(37,217,245,.52)!important;
+}
+.community-filter input::placeholder,
+.knowledge-search input::placeholder,
+.destination-search input::placeholder{
+  color:#607f90!important;
+}
+
+/* Keep the one-surface mobile treatment: the route hero/card remains glass,
+   controls remain light, and there are no opaque nested blocks. */
+@media(max-width:800px){
+  .community-hero,
+  .knowledge-hero,
+  .dest-hero,
+  .location-hero{
+    background:rgba(4,43,67,.64)!important;
+    border-radius:22px!important;
+  }
+  .community-grid .member-card,
+  .knowledge-list .knowledge-post,
+  .dest-section .dest-tile,
+  .dest-section .info-card,
+  .dest-section .province-card{
+    background:rgba(4,43,67,.64)!important;
+  }
+  .community-hero h1,
+  .knowledge-hero h1,
+  .dest-hero h1,
+  .location-hero h1{
+    color:#fff!important;
+  }
+  .community-hero p,
+  .knowledge-hero p,
+  .dest-hero p,
+  .location-hero p,
+  .community-grid .member-card p,
+  .knowledge-list .knowledge-post p,
+  .knowledge-list .knowledge-post small,
+  .dest-section .dest-tile small,
+  .dest-section .info-card p,
+  .dest-section .province-card small{
+    color:#d3e9ef!important;
+  }
+}
+
+
+/* ===== HDVIA source: hdvia-global-glass-balance.css ===== */
+/* HDVIA — GLOBAL GLASS BALANCE v2026-12-01
+   Final shared visual layer. Loaded last.
+   Goal: more transparent modules while preserving text contrast.
+   No layout/function/data changes.
+*/
+:root{
+  --hdvia-glass-pc:rgba(4,43,67,.50);
+  --hdvia-glass-mobile:rgba(4,43,67,.56);
+  --hdvia-glass-strong-pc:rgba(3,34,52,.58);
+  --hdvia-glass-strong-mobile:rgba(3,34,52,.62);
+  --hdvia-glass-light-pc:rgba(248,253,255,.70);
+  --hdvia-glass-light-mobile:rgba(248,253,255,.74);
+  --hdvia-glass-border:rgba(43,220,246,.48);
+  --hdvia-text:#f7fdff;
+  --hdvia-text-soft:#c9e4ec;
+}
+
+/* Shared dark modules across routes */
+.page > .card,
+.page > .panel,
+.page > .module,
+.page > .post,
+.page > .dest-card,
+.page > .cta,
+.page > .article,
+.page > .result,
+.page > .narrow,
+.page > .detail > div,
+.page > .grid2 > *,
+.page > .grid2 .card,
+.page > .summary-grid > .metric,
+.community-hero,
+.knowledge-hero,
+.dest-hero,
+.location-hero,
+.community-grid .member-card,
+.knowledge-list .knowledge-post,
+.post-list .post,
+.dest-section .dest-tile,
+.dest-section .info-card,
+.dest-section .province-card{
+  background:var(--hdvia-glass-pc)!important;
+  color:var(--hdvia-text)!important;
+  border-color:var(--hdvia-glass-border)!important;
+  box-shadow:0 10px 30px rgba(0,25,40,.13)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+
+/* Dark glass typography always stays bright */
+.page > .card h1,.page > .card h2,.page > .card h3,.page > .card strong,.page > .card b,
+.page > .panel h1,.page > .panel h2,.page > .panel h3,.page > .panel strong,.page > .panel b,
+.page > .module h1,.page > .module h2,.page > .module h3,.page > .module strong,.page > .module b,
+.community-hero h1,.knowledge-hero h1,.dest-hero h1,.location-hero h1,
+.community-grid .member-card h3,.community-grid .member-card strong,.community-grid .member-card b,
+.knowledge-list .knowledge-post h2,.knowledge-list .knowledge-post h2 a,.knowledge-list .knowledge-post h3,
+.dest-section .dest-tile b,.dest-section .dest-tile strong,.dest-section .info-card h3,.dest-section .province-card strong{
+  color:var(--hdvia-text)!important;
+}
+.page > .card p,.page > .card li,.page > .card small,
+.page > .panel p,.page > .panel li,.page > .panel small,
+.page > .module p,.page > .module li,.page > .module small,
+.community-hero p,.knowledge-hero p,.dest-hero p,.location-hero p,
+.community-grid .member-card p,.knowledge-list .knowledge-post p,.knowledge-list .knowledge-post small,
+.dest-section .section-sub,.dest-section .dest-tile small,.dest-section .info-card p,.dest-section .province-card small{
+  color:var(--hdvia-text-soft)!important;
+  opacity:1!important;
+}
+
+/* Journey: one readable glass surface, but lighter than the previous dark version */
+.journey-page .ai-assistant-shell,
+.journey-page .journey-overview-card{
+  background:var(--hdvia-glass-strong-pc)!important;
+  color:var(--hdvia-text)!important;
+  border-color:rgba(43,220,246,.54)!important;
+  box-shadow:0 12px 34px rgba(0,25,40,.14)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.journey-page .ai-assistant-shell h1,.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b,.journey-page .journey-overview-card h1,
+.journey-page .journey-overview-card h2,.journey-page .journey-overview-card h3,
+.journey-page .journey-overview-card strong,.journey-page .journey-overview-card b{
+  color:#f7fdff!important;
+}
+.journey-page .ai-assistant-shell p,.journey-page .ai-assistant-shell li,
+.journey-page .ai-assistant-shell small,.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li,.journey-page .journey-overview-card small{
+  color:#c9e4ec!important;
+}
+
+/* Admin: preserve the successful dashboard treatment, only slightly more transparent */
+.admin-mobile-shell{
+  background:rgba(3,34,52,.54)!important;
+}
+.admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+  background:rgba(4,43,67,.50)!important;
+  color:#f7fdff!important;
+  border-color:rgba(43,220,246,.48)!important;
+}
+.admin-priority .priority-head b,.admin-section-head b,.admin-action-grid a b,
+.admin-system-grid b,.admin-mobile-top h1{
+  color:#fff!important;
+}
+.admin-priority .priority-head small,.admin-section-head small,.admin-action-grid a small,
+.admin-system-grid span,.admin-mobile-top p{
+  color:#c9e4ec!important;
+}
+
+/* Light glass: transparent enough to keep artwork visible, dark text retained */
+.auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+  background:var(--hdvia-glass-light-pc)!important;
+  color:#073b5c!important;
+  border-color:rgba(37,217,245,.52)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.auth-card h1,.auth-card h2,.auth-card h3,.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:#073b5c!important;
+}
+.auth-card p,.profile-card p,.glass-light p,.auth-card small,.profile-card small,.glass-light small{
+  color:#466a7f!important;
+}
+
+/* Controls remain intentionally stronger than surrounding modules */
+.page .searchbar input,.page .searchbar select,.page .dest-toolbar select{
+  background:rgba(4,26,42,.78)!important;
+  color:#f5fcff!important;
+}
+.journey-page .ai-assistant-input textarea{
+  background:rgba(248,253,255,.86)!important;
+  color:#073b5c!important;
+}
+
+/* Header/nav keep their existing readable translucent treatment */
+.topbar{
+  background:rgba(2,25,42,.78)!important;
+}
+.admin-bottom-nav{
+  background:rgba(1,22,36,.82)!important;
+}
+
+@media(max-width:800px){
+  .page > .card,.page > .panel,.page > .module,.page > .post,.page > .dest-card,
+  .page > .cta,.page > .article,.page > .result,.page > .narrow,.page > .detail > div,
+  .page > .grid2 > *,.page > .grid2 .card,.page > .summary-grid > .metric,
+  .community-hero,.knowledge-hero,.dest-hero,.location-hero,
+  .community-grid .member-card,.knowledge-list .knowledge-post,.post-list .post,
+  .dest-section .dest-tile,.dest-section .info-card,.dest-section .province-card{
+    background:var(--hdvia-glass-mobile)!important;
+  }
+
+  .journey-page .ai-assistant-shell,.journey-page .journey-overview-card{
+    background:var(--hdvia-glass-strong-mobile)!important;
+  }
+
+  .admin-mobile-shell{
+    background:rgba(3,34,52,.58)!important;
+  }
+  .admin-priority,.admin-stat-grid-mobile a,.admin-action-grid a,.admin-system-grid div{
+    background:rgba(4,43,67,.54)!important;
+  }
+
+  .auth-card,.profile-card,.page .glass-light,.page .card.glass-light,.page .panel.glass-light{
+    background:var(--hdvia-glass-light-mobile)!important;
+  }
+
+  .topbar{background:rgba(2,25,42,.80)!important}
+  .admin-bottom-nav{background:rgba(1,22,36,.84)!important}
+}
+
+/* Accessibility floor: opacity is never reduced on readable text */
+.page p,.page li,.page small,.page .muted,.page .secondary{
+  opacity:1!important;
+}
+
+
+/* ===== HDVIA source: hdvia-approved-backgrounds.css ===== */
+/* HDVIA — locked owner-approved homepage artwork.
+   Desktop uses the exact landscape file; mobile uses the exact portrait file.
+   Loaded after all legacy visual layers so old external backgrounds cannot win. */
+:root{--hdvia-home-bg:#06263b}
+body{background-color:var(--hdvia-home-bg)!important}
+body.home-body{background-color:var(--hdvia-home-bg)!important;background-image:none!important}
+body.home-body .hdvia-home-final{
+  background-color:var(--hdvia-home-bg)!important;
+  background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg")!important;
+  background-position:center top!important;
+  background-size:100% auto!important;
+  background-repeat:no-repeat!important;
+}
+body.home-body .hdvia-landing-hero,
+body.home-body .hdvia-master-home .hdvia-landing-hero{
+  background:transparent!important;
+  background-image:none!important;
+}
+body.home-body .hdvia-landing-overlay{
+  background:linear-gradient(180deg,rgba(0,24,48,.02),rgba(0,34,67,.10) 54%,rgba(0,25,50,.24))!important;
+}
+@media(max-width:800px){
+  body.home-body .hdvia-home-final{
+    background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg")!important;
+    background-position:center top!important;
+    background-size:100% auto!important;
+    background-repeat:no-repeat!important;
+  }
+}
+
+
+/* ===== HDVIA source: hdvia-auth-forms-final.css ===== */
+/* HDVIA AUTH FORMS — focused layout and accessibility corrections */
+body.auth-body .auth{width:min(100% - 32px,780px);max-width:780px;margin:34px auto 52px}
+body.auth-body .auth>.card{
+  width:100%;margin:0!important;padding:clamp(22px,4vw,38px)!important;
+  text-align:left!important;background:rgba(248,253,255,.94)!important;
+  color:#12364c!important;border:1px solid rgba(27,173,211,.58)!important;
+  box-shadow:0 18px 55px rgba(0,28,55,.24)!important;
+}
+body.auth-body .auth>.card h1{color:#073b5c!important;font-size:clamp(25px,3vw,34px);line-height:1.2;margin:12px 0}
+body.auth-body .auth>.card>p{color:#35596d!important;line-height:1.6}
+body.auth-body .auth form{text-align:left!important}
+body.auth-body .auth .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+body.auth-body .auth .form-grid>div{min-width:0}
+body.auth-body .auth .form-grid label{display:block;color:#123f59!important;font-size:13px;font-weight:800;margin:0 0 6px}
+body.auth-body .auth .form-grid input,
+body.auth-body .auth .form-grid select{
+  display:block;width:100%;min-width:0;min-height:48px;padding:11px 13px;
+  border:1px solid #9bbdcd!important;border-radius:11px;
+  background:#fff!important;color:#17384b!important;font-size:14px;
+}
+body.auth-body .auth .form-grid input::placeholder{color:#6a8492!important;opacity:1}
+body.auth-body .auth button[type="submit"]{
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;
+  margin:18px 0 0;padding:11px 22px;border-radius:12px;
+  background:linear-gradient(100deg,#087fca,#12c7e8)!important;
+  color:#fff!important;font-weight:850;border:0;box-shadow:0 6px 18px rgba(0,135,190,.22)
+}
+body.auth-body .register-policy{
+  display:flex!important;align-items:flex-start!important;gap:11px!important;
+  width:100%;margin:14px 0 4px!important;padding:13px 15px;
+  border:1px solid #b7d3df;border-radius:12px;background:#f2f9fc;
+  color:#234b60!important;font-size:13px!important;line-height:1.55!important;
+  cursor:pointer;
+}
+body.auth-body .register-policy input[type="checkbox"]{
+  appearance:auto!important;-webkit-appearance:checkbox!important;
+  display:block!important;flex:0 0 18px!important;width:18px!important;
+  min-width:18px!important;height:18px!important;margin:2px 0 0!important;
+  padding:0!important;accent-color:#078fc7;cursor:pointer;
+}
+body.auth-body .register-policy span{display:block;flex:1;min-width:0;color:#234b60!important}
+body.auth-body .register-policy a{color:#006da8!important;text-decoration:underline;font-weight:800}
+body.auth-body .auth .card>div:has(>#register-google){display:flex;gap:10px;flex-wrap:wrap;margin-top:16px!important}
+body.auth-body #register-google,body.auth-body #register-facebook{
+  min-height:46px;padding:10px 16px;border-radius:12px;
+  background:#fff!important;color:#17445c!important;border:1px solid #9bbdcd!important;
+}
+body.auth-body #register-google:hover,body.auth-body #register-facebook:hover{background:#eaf8fc!important}
+body.auth-body .auth .card>p:last-child{color:#557386!important;font-size:12px!important}
+body.auth-body .login-form-panel .login-form label{color:#eaf8fc!important}
+body.auth-body .login-options{gap:14px;flex-wrap:wrap}
+body.auth-body .login-options .remember{
+  display:inline-flex!important;align-items:center!important;gap:8px!important;
+  width:auto!important;white-space:nowrap;color:#eaf8fc!important;
+}
+body.auth-body .login-options .remember input,
+body.auth-body .policy-consent input[type="checkbox"]{
+  appearance:auto!important;-webkit-appearance:checkbox!important;
+  width:18px!important;min-width:18px!important;height:18px!important;
+  flex:0 0 18px!important;margin:0!important;padding:0!important;
+}
+body.auth-body .policy-consent label{
+  display:flex!important;align-items:flex-start!important;gap:10px!important;
+  color:#eaf8fc!important;line-height:1.5!important;font-size:13px!important;
+}
+body.auth-body .policy-consent label span{flex:1;min-width:0}
+body.auth-body .policy-consent a{color:#45e5f6!important;text-decoration:underline}
+@media(max-width:600px){
+  body.auth-body .auth{width:calc(100% - 20px);margin:20px auto 32px}
+  body.auth-body .auth>.card{padding:20px 16px!important;border-radius:18px}
+  body.auth-body .auth .form-grid{grid-template-columns:1fr;gap:12px}
+  body.auth-body .auth button[type="submit"]{width:100%}
+  body.auth-body .auth .card>div:has(>#register-google){display:grid;grid-template-columns:1fr}
+  body.auth-body #register-google,body.auth-body #register-facebook{width:100%;justify-content:center}
+  body.auth-body .login-options{align-items:flex-start}
+}
+
+/* OAuth provider marks — consistent sizing and brand-accurate contrast. */
+body.auth-body .provider-logo-wrap{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px}
+body.auth-body .provider-logo{display:block;width:20px;height:20px;flex:none}
+body.auth-body .provider-logo-google{background:#fff;border-radius:50%}
+body.auth-body .provider-logo-facebook{color:#fff}
+body.auth-body .social-login a,
+body.auth-body #register-google,
+body.auth-body #register-facebook{
+  min-height:48px!important;height:48px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;padding:0 18px!important;
+  font-size:14px!important;font-weight:600!important;letter-spacing:0!important;
+  text-decoration:none!important;border-radius:8px!important;
+  box-shadow:none!important;transform:none;
+}
+body.auth-body .social-login .social-google,
+body.auth-body #register-google{
+  background:#fff!important;color:#1f1f1f!important;
+  border:1px solid #747775!important;
+}
+body.auth-body .social-login .social-facebook,
+body.auth-body #register-facebook{
+  background:#0866ff!important;color:#fff!important;
+  border:1px solid #0866ff!important;
+}
+body.auth-body .social-login a:hover,
+body.auth-body #register-google:hover,
+body.auth-body #register-facebook:hover{filter:brightness(.97);transform:translateY(-1px)}
+body.auth-body .social-login a:focus-visible,
+body.auth-body #register-google:focus-visible,
+body.auth-body #register-facebook:focus-visible{
+  outline:3px solid #72e8f6!important;outline-offset:3px!important;
+}
+@media(max-width:600px){
+ body.auth-body .social-login a,
+ body.auth-body #register-google,
+ body.auth-body #register-facebook{width:100%!important}
+}
+
+
+/* ===== HDVIA source: hdvia-design-system-accessible.css ===== */
+/* HDVIA — DESIGN SYSTEM UNIFIED / ACCESSIBLE READING
+   Shared visual tokens for PC + mobile. Presentation-only: no layout, route,
+   permission, form-validation or application logic changes.
+*/
+:root{
+  color-scheme:dark;
+  --hdvia-font: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --hdvia-ink:#F5FAFC;
+  --hdvia-ink-strong:#FFFFFF;
+  --hdvia-ink-muted:#D0E0E8;
+  --hdvia-ink-subtle:#B8CCD7;
+  --hdvia-accent:#65DDF2;
+  --hdvia-accent-strong:#22C8E8;
+  --hdvia-surface:rgba(4,35,54,.54);
+  --hdvia-surface-strong:rgba(3,29,46,.66);
+  --hdvia-surface-soft:rgba(7,49,70,.48);
+  --hdvia-surface-border:rgba(110,202,225,.34);
+  --hdvia-divider:rgba(180,220,233,.18);
+  --hdvia-shadow:0 12px 34px rgba(0,18,31,.18);
+  --hdvia-radius:18px;
+}
+html,body,button,input,textarea,select{
+  font-family:var(--hdvia-font)!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body{font-size:15px;line-height:1.6}
+.page{color:var(--hdvia-ink)!important}
+.page h1,.page h2,.page h3,.page h4,.page h5,.page h6,
+.page b,.page strong{
+  color:var(--hdvia-ink-strong)!important;
+  letter-spacing:normal;
+}
+.page h1{font-size:clamp(30px,3.2vw,42px);line-height:1.18;font-weight:800}
+.page h2{font-size:clamp(22px,2.4vw,30px);line-height:1.25;font-weight:780}
+.page h3{font-size:clamp(17px,1.8vw,21px);line-height:1.32;font-weight:750}
+.page h4{font-size:16px;line-height:1.35;font-weight:720}
+.page p,.page li,.page dd,.page dt,.page small,
+.page .muted,.page .secondary,.page .description{
+  color:var(--hdvia-ink-muted)!important;
+  opacity:1!important;
+  line-height:1.65;
+}
+.page small{font-size:12px}
+.page a:not(.btn):not(.button){color:var(--hdvia-accent)!important}
+.page a:not(.btn):not(.button):hover,
+.page a:not(.btn):not(.button):focus-visible{color:#B8F3FC!important}
+.page :focus-visible,.topbar :focus-visible{
+  outline:2px solid #8CEBFA!important;
+  outline-offset:3px!important;
+}
+.page > .card,.page > .panel,.page > .module,.page > .post,
+.page > .dest-card,.page > .cta,.page > .article,.page > .result,
+.page > .narrow,.page > .detail > div,.page > .grid2 > *,
+.page > .grid2 .card,.page > .summary-grid > .metric,
+.community-hero,.knowledge-hero,.dest-hero,.location-hero,
+.community-grid .member-card,.knowledge-list .knowledge-post,
+.post-list .post,.dest-section .dest-tile,.dest-section .info-card,
+.dest-section .province-card,.journey-page .ai-assistant-shell,
+.journey-page .journey-overview-card,.admin-mobile-shell{
+  background-color:var(--hdvia-surface)!important;
+  color:var(--hdvia-ink)!important;
+  border-color:var(--hdvia-surface-border)!important;
+  box-shadow:var(--hdvia-shadow)!important;
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+  border-radius:var(--hdvia-radius);
+}
+.page > .card p,.page > .panel p,.page > .module p,
+.page > .post p,.page > .article p,
+.page > .card li,.page > .panel li,.page > .article li,
+.journey-page .ai-assistant-shell p,
+.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li{
+  color:var(--hdvia-ink-muted)!important;
+}
+.page .eyebrow,.page .section-kicker,.page .overline{
+  color:#9BEAF5!important;font-weight:750;letter-spacing:.06em;
+}
+.page .badge,.page .pill,.page .status-pill{
+  color:#DDF8FC!important;
+}
+.page .table-wrap table,.page table{
+  color:var(--hdvia-ink)!important;
+}
+.page .table-wrap th,.page th{
+  color:#A9EFF8!important;
+  background:rgba(3,29,46,.86)!important;
+}
+.page .table-wrap td,.page td{
+  color:var(--hdvia-ink-muted)!important;
+  border-color:var(--hdvia-divider)!important;
+}
+.page input:not([type=checkbox]):not([type=radio]),
+.page textarea,.page select{
+  color:#12394F!important;
+  background:rgba(249,253,255,.94)!important;
+  border:1px solid rgba(107,164,187,.72)!important;
+  border-radius:11px;
+}
+.page input::placeholder,.page textarea::placeholder{
+  color:#607D8D!important;opacity:1!important;
+}
+.page .btn,.page button,.page a.btn{
+  font-family:var(--hdvia-font)!important;font-weight:750;
+}
+.page .btn.primary,.page button.primary,.page .btn-primary,
+.page .primary-btn{
+  color:#07364D!important;
+  background:linear-gradient(100deg,#55D9EF,#28BFE3)!important;
+  border:1px solid rgba(9,89,117,.38)!important;
+  box-shadow:0 5px 16px rgba(0,40,60,.16)!important;
+}
+.topbar,.mobile-menu-panel,.admin-bottom-nav{
+  font-family:var(--hdvia-font)!important;
+}
+.topbar{color:#F5FAFC!important}
+.topbar a,.mobile-menu-panel a{color:#E7F3F7!important}
+.site-footer{color:#C3D5DE!important}
+.site-footer a{color:#8DE6F3!important}
+
+/* Keep intentionally light account/auth surfaces dark-text-on-light. */
+body.auth-body .auth>.card,
+.auth-card,.profile-card,.page .glass-light,
+.page .card.glass-light,.page .panel.glass-light{
+  color:#173E53!important;
+  background:rgba(248,253,255,.94)!important;
+}
+body.auth-body .auth>.card h1,body.auth-body .auth>.card h2,
+.auth-card h1,.auth-card h2,.auth-card h3,
+.profile-card h1,.profile-card h2,.profile-card h3,
+.glass-light h1,.glass-light h2,.glass-light h3{
+  color:#073B5C!important;
+}
+body.auth-body .auth>.card p,.auth-card p,.profile-card p,.glass-light p,
+.auth-card small,.profile-card small,.glass-light small{
+  color:#466A7F!important;
+}
+body.auth-body .auth>.card input,body.auth-body .auth>.card select,
+.auth-card input,.auth-card textarea,.auth-card select,
+.profile-card input,.profile-card textarea,.profile-card select{
+  color:#173E53!important;background:#fff!important;
+}
+body.auth-body .login-form-panel .login-form label,
+body.auth-body .policy-consent label{color:#EAF8FC!important}
+@media(max-width:800px){
+  :root{--hdvia-surface:rgba(4,35,54,.60);--hdvia-surface-strong:rgba(3,29,46,.72);--hdvia-surface-soft:rgba(7,49,70,.54)}
+  body{font-size:15px}
+  .page h1{font-size:clamp(28px,7.5vw,36px)}
+  .page h2{font-size:clamp(21px,6vw,26px)}
+  .page h3{font-size:18px}
+  .page p,.page li{line-height:1.62}
+}
+@media(prefers-reduced-transparency:reduce){
+  :root{--hdvia-surface:rgba(4,35,54,.96);--hdvia-surface-strong:rgba(3,29,46,.98)}
+  .page > .card,.page > .panel,.page > .module,.page > .post,
+  .page > .dest-card,.page > .article,.journey-page .ai-assistant-shell{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
+
+
+/* HDVIA FINAL CONSISTENCY PASS — shared surfaces across nested modules
+   Loaded last by base.html. Presentation only; preserve image cards and auth usability.
+*/
+:root{
+  --hdvia-surface:rgba(4,35,54,.54);
+  --hdvia-surface-strong:rgba(3,29,46,.66);
+  --hdvia-surface-soft:rgba(7,49,70,.48);
+  --hdvia-surface-border:rgba(110,202,225,.38);
+  --hdvia-text:#F5FAFC;
+  --hdvia-text-muted:#D0E0E8;
+}
+@media(max-width:800px){
+  :root{
+    --hdvia-surface:rgba(4,35,54,.60);
+    --hdvia-surface-strong:rgba(3,29,46,.72);
+    --hdvia-surface-soft:rgba(7,49,70,.54);
+  }
+}
+/* Standard dark glass for nested cards, panels and information blocks. */
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card),
+.page .panel:not(.glass-light),
+.page .module,
+.page .post,
+.page .article,
+.page .metric,
+.page .info-card,
+.page .province-card,
+.page .dest-tile,
+.page .member-card,
+.page .knowledge-post,
+.page .admin-priority,
+.page .admin-action-grid a,
+.page .admin-system-grid div{
+  color:var(--hdvia-text)!important;
+  border-color:var(--hdvia-surface-border)!important;
+  box-shadow:0 10px 30px rgba(0,18,31,.16)!important;
+}
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card),
+.page .panel:not(.glass-light),
+.page .module,
+.page .post,
+.page .article,
+.page .metric,
+.page .info-card,
+.page .province-card,
+.page .member-card,
+.page .knowledge-post{
+  background-color:var(--hdvia-surface)!important;
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+}
+.page .card h1,.page .card h2,.page .card h3,.page .card h4,
+.page .panel h1,.page .panel h2,.page .panel h3,.page .panel h4,
+.page .module h1,.page .module h2,.page .module h3,
+.page .post h1,.page .post h2,.page .post h3,
+.page .article h1,.page .article h2,.page .article h3,
+.page .card b,.page .card strong,.page .panel b,.page .panel strong{
+  color:#FFFFFF!important;
+}
+.page .card p,.page .card li,.page .card small,
+.page .panel p,.page .panel li,.page .panel small,
+.page .module p,.page .post p,.page .article p,
+.page .info-card p,.page .province-card small{
+  color:var(--hdvia-text-muted)!important;
+  opacity:1!important;
+}
+/* Journey answer, itinerary and follow-up surfaces share one translucent navy scale. */
+.journey-page .ai-assistant-shell,
+.journey-page .journey-overview-card,
+.journey-page .ai-live-answer,
+.journey-page .ai-followup-inline,
+.journey-page .ai-assistant-input,
+.journey-page .ai-itinerary-details,
+.journey-page .ai-conversation-context{
+  background:var(--hdvia-surface-strong)!important;
+  color:var(--hdvia-text)!important;
+  border-color:var(--hdvia-surface-border)!important;
+  box-shadow:0 12px 34px rgba(0,18,31,.18)!important;
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+}
+.journey-page .ai-assistant-shell h1,
+.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,
+.journey-page .journey-overview-card h1,
+.journey-page .journey-overview-card h2,
+.journey-page .journey-overview-card h3,
+.journey-page .ai-live-answer h1,
+.journey-page .ai-live-answer h2,
+.journey-page .ai-live-answer h3{color:#FFFFFF!important}
+.journey-page .ai-assistant-shell p,
+.journey-page .ai-assistant-shell li,
+.journey-page .ai-assistant-shell small,
+.journey-page .journey-overview-card p,
+.journey-page .journey-overview-card li,
+.journey-page .journey-overview-card small,
+.journey-page .ai-live-answer p,
+.journey-page .ai-live-answer li{color:#D0E0E8!important;opacity:1!important}
+/* Homepage image cards retain their imagery; normalize frame and text treatment only. */
+.hdvia-master-home .hdvia-path-card{
+  border-color:rgba(110,225,244,.62)!important;
+  box-shadow:0 10px 30px rgba(0,18,31,.22)!important;
+}
+.hdvia-master-home .hdvia-path-card:after{
+  background:linear-gradient(180deg,rgba(0,30,50,.04) 15%,rgba(0,25,45,.18) 52%,rgba(0,22,42,.66) 100%)!important;
+}
+.hdvia-master-home .hdvia-path-title{color:#FFFFFF!important;text-shadow:0 2px 10px rgba(0,15,30,.55)!important}
+/* Shared navigation: consistent navy glass, with strong contrast on both breakpoints. */
+.topbar,.mobile-menu-panel,.admin-bottom-nav,.mobile-module-nav{
+  background:rgba(2,25,42,.84)!important;
+  border-color:rgba(110,202,225,.34)!important;
+  color:#F5FAFC!important;
+  backdrop-filter:blur(10px)!important;
+  -webkit-backdrop-filter:blur(10px)!important;
+}
+.topbar a,.mobile-menu-panel a,.mobile-module-nav a{color:#EAF6FA!important}
+.topbar a.active,.mobile-menu-panel a:hover,.mobile-module-nav a.active{
+  color:#FFFFFF!important;
+  background:rgba(34,200,232,.18)!important;
+}
+/* Auth and profile remain intentionally light for form readability, with shared cyan accents. */
+body.auth-body .auth>.card,.auth-card,.profile-card{
+  border-color:rgba(34,200,232,.42)!important;
+  box-shadow:0 12px 34px rgba(0,35,55,.14)!important;
+}
+body.auth-body .auth>.card h1,.auth-card h1,.auth-card h2,.profile-card h1,.profile-card h2{color:#073B5C!important}
+body.auth-body .auth>.card p,.auth-card p,.profile-card p{color:#466A7F!important}
+/* Respect reduced-transparency preference while preserving the same palette. */
+@media(prefers-reduced-transparency:reduce){
+  .page .card:not(.glass-light):not(.auth-card):not(.profile-card),
+  .page .panel:not(.glass-light),.page .module,.page .post,.page .article,
+  .journey-page .ai-assistant-shell,.journey-page .journey-overview-card,
+  .journey-page .ai-live-answer{
+    background-color:rgba(3,29,46,.96)!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
+
+
+/* HDVIA READABILITY HOTFIX — white / ice-cyan typography on every dark glass surface.
+   Root cause: legacy journey selectors and auth templates bypassed the shared
+   .card/.auth-card rules. Keep form controls light with dark input text.
+*/
+:root{
+  --hdvia-text:#FFFFFF;
+  --hdvia-text-muted:#DDF0F6;
+  --hdvia-text-soft:#BDE8F2;
+  --hdvia-cyan:#69E5F5;
+}
+/* Registration and login template uses .auth > .card, not .auth-card. */
+body.auth-body .auth>.card{
+  color:#FFFFFF!important;
+  background:rgba(3,31,51,.84)!important;
+  border:1px solid rgba(105,229,245,.58)!important;
+}
+body.auth-body .auth>.card h1,
+body.auth-body .auth>.card h2,
+body.auth-body .auth>.card h3,
+body.auth-body .auth>.card label:not(.register-policy),
+body.auth-body .auth>.card .form-grid label{
+  color:#FFFFFF!important;
+}
+body.auth-body .auth>.card p,
+body.auth-body .auth>.card small,
+body.auth-body .auth>.card .form-hint{
+  color:#DDF0F6!important;
+  opacity:1!important;
+}
+body.auth-body .auth>.card a:not(.btn){
+  color:#69E5F5!important;
+}
+body.auth-body .auth>.card input:not([type=checkbox]):not([type=radio]),
+body.auth-body .auth>.card textarea,
+body.auth-body .auth>.card select{
+  color:#173E53!important;
+  background:#F8FCFE!important;
+}
+body.auth-body .auth>.card input::placeholder{color:#668392!important;opacity:1!important}
+body.auth-body .auth>.card .register-policy{
+  color:#173E53!important;
+  background:#F1F9FC!important;
+}
+body.auth-body .auth>.card .register-policy a{color:#087F9C!important}
+/* Journey AI: override the legacy high-specificity dark-blue text selectors. */
+.journey-page .ai-live-answer p,
+.journey-page .ai-live-answer div,
+.journey-page .ai-followup-title,
+.journey-page .ai-assistant-input label,
+.journey-page .journey-chat-suggestions-title,
+.journey-page .journey-unified-hint,
+.journey-page .journey-suggestion-chip,
+.journey-page .ai-live-answer-text,
+.journey-page .ai-live-answer-text p{
+  color:#DDF0F6!important;
+  opacity:1!important;
+}
+.journey-page .ai-followup-title,
+.journey-page .journey-chat-suggestions-title{
+  color:#FFFFFF!important;
+}
+.journey-page .journey-suggestion-chip{
+  background:rgba(24,151,183,.22)!important;
+  border-color:rgba(105,229,245,.55)!important;
+}
+.journey-page .journey-suggestion-chip:hover,
+.journey-page .journey-suggestion-chip:focus-visible{
+  color:#FFFFFF!important;
+  background:rgba(24,151,183,.38)!important;
+  border-color:#69E5F5!important;
+}
+.journey-page .ai-assistant-shell h1,
+.journey-page .ai-assistant-shell h2,
+.journey-page .ai-assistant-shell h3,
+.journey-page .ai-assistant-shell h4,
+.journey-page .ai-assistant-shell strong,
+.journey-page .ai-assistant-shell b{
+  color:#FFFFFF!important;
+}
+/* Knowledge hub: readable hero, search label, filters, empty states and actions. */
+.knowledge-hero h1,.knowledge-hero h2,.knowledge-hero h3,
+.knowledge-hero p,.knowledge-hero .eyebrow,
+.knowledge-list h1,.knowledge-list h2,.knowledge-list h3,
+.knowledge-list p,.knowledge-list small,
+.knowledge-list .post-stats{
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+.chips a,.chips a:visited{
+  color:#EAF9FC!important;
+  border-color:rgba(105,229,245,.52)!important;
+}
+.chips a.active{
+  color:#07364D!important;
+  background:#69E5F5!important;
+}
+.share-experience,.share-experience:visited{
+  color:#07364D!important;
+}
+.page .empty-state,.page .empty-state *,
+.page .no-results,.page .no-results *{
+  color:#FFFFFF!important;
+}
+/* Global safety net: any text inside dark glass modules must not inherit ink-dark. */
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card) label,
+.page .panel:not(.glass-light) label,
+.page .module label,
+.page .post label,
+.page .article label{
+  color:#EAF6FA!important;
+}
+.page .card:not(.glass-light):not(.auth-card):not(.profile-card) .muted,
+.page .panel:not(.glass-light) .muted,
+.page .module .muted,
+.page .post .muted,
+.page .article .muted{
+  color:#CDE5ED!important;
+}
+
+
+/* AUDIT FOLLOW-UP — target fixes from live 390px + 1440px review. */
+/* Login form panel: make the glass surface genuinely dark so white labels remain legible. */
+body.auth-body .login-form-panel{
+  background:rgba(3,31,51,.90)!important;
+  border-color:rgba(105,229,245,.42)!important;
+  color:#FFFFFF!important;
+}
+body.auth-body .login-form-panel .login-form label,
+body.auth-body .login-form-panel .login-options,
+body.auth-body .login-form-panel .login-options .remember,
+body.auth-body .login-form-panel .login-options .remember span,
+body.auth-body .login-form-panel .login-divider,
+body.auth-body .login-form-panel .register-divider{
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+body.auth-body .login-form-panel .login-options a,
+body.auth-body .login-form-panel .policy-consent a,
+body.auth-body .login-form-panel .register-cta{
+  color:#72E8F6!important;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+body.auth-body .login-form-panel .policy-consent label,
+body.auth-body .login-form-panel .policy-consent label span{
+  color:#EAF7FB!important;
+  opacity:1!important;
+}
+body.auth-body .login-form-panel .login-input input{
+  color:#173E53!important;
+  background:#F8FCFE!important;
+}
+body.auth-body .login-form-panel .login-input input::placeholder{
+  color:#607D8D!important;opacity:1!important;
+}
+body.auth-body .login-form-panel .social-google{
+  color:#17445C!important;background:#FFFFFF!important;
+}
+body.auth-body .login-form-panel .social-facebook{
+  color:#FFFFFF!important;
+}
+/* Home hero: strengthen the full-width dark veil and use solid white for the subtitle. */
+body.home-body .hdvia-landing-overlay{
+  background:linear-gradient(180deg,
+    rgba(0,18,36,.48) 0%,
+    rgba(0,24,48,.56) 42%,
+    rgba(0,20,42,.68) 100%)!important;
+}
+body.home-body #hdvia-home-title,
+body.home-body #hdvia-home-title span,
+body.home-body .hdvia-home-tagline,
+body.home-body .hdvia-beta{
+  color:#FFFFFF!important;
+  text-shadow:0 2px 12px rgba(0,12,26,.72)!important;
+}
+body.home-body .hdvia-beta{
+  border-color:rgba(105,229,245,.78)!important;
+}
+/* Footer is also a dark glass strip: keep copyright and links in the same palette. */
+.site-footer{
+  color:#E4F4F8!important;
+  background:rgba(2,25,42,.92)!important;
+  border-top:1px solid rgba(105,229,245,.34)!important;
+}
+.site-footer a{
+  color:#72E8F6!important;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.site-footer small{color:#D6EAF0!important}
