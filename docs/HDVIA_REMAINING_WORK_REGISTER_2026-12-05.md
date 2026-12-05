@@ -363,3 +363,12 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - **Chưa tự quyết định xóa/ẩn danh dữ liệu lịch sử còn lại:** cần chốt retention matrix theo mục đích, căn cứ pháp lý, thời hạn và yêu cầu kiểm toán; sau đó thiết kế xóa/ẩn danh theo nhóm dữ liệu, thu hồi API keys, xóa file thẻ riêng tư, bảo toàn audit tối thiểu khi có căn cứ. Chính sách hiện chỉ mô tả khái quát thời hạn lưu, chưa nêu thời hạn cụ thể hoặc ánh xạ từng bảng.
 - Trang `data_deletion.html` hiện hướng dẫn gửi email; chưa có workflow tiếp nhận/ticket, xác minh danh tính, trạng thái xử lý và bằng chứng hoàn tất. Đây vẫn là GAP.
 - Trạng thái mốc privacy/data deletion: **INVENTORY DONE / CREDENTIAL RETENTION FIX COMMITTED / CI PENDING / RETENTION POLICY & END-TO-END DELETION NOT DONE**. Không tuyên bố tuân thủ đầy đủ hoặc xóa vật lý toàn bộ dữ liệu.
+
+
+### Hồi quy CI cho tombstone và sửa lỗi do chính kiểm thử phát hiện — 05/12/2026
+
+- Poll các run trên PR #55 cho commit `8cad458...`: Championship QA **PASS**, nhưng Data Regression **FAIL** ở test mới `test_deleted_account_tombstone_does_not_retain_password_hash`.
+- Log xác định nguyên nhân chính xác: `NameError: name 'tomb' is not defined`. Lỗi phát sinh do khối chú thích và câu lệnh snapshot được ghi với ký tự xuống dòng literal trong lần cập nhật trước, khiến các câu lệnh tạo `tomb` không được thực thi như dự kiến. Đây là lỗi code thực, không phải lỗi môi trường hay fixture.
+- Đã sửa lại khối này bằng các dòng Python thực, kiểm tra lại nội dung file trên đúng nhánh release: `user_snapshot=dict(u)`, loại `password_hash`, sau đó tạo `tomb`. Commit sửa: `f9622767a76f35a09525fd4856088d13757d03c2`.
+- CI trên commit sửa đang chạy: Championship QA run `47524000001` **PASS**; PR Championship QA `47524004089` **PASS**; Data Regression `47524004119` **IN PROGRESS**; 2.1 Self QA `47524004092` **IN PROGRESS** tại thời điểm cập nhật. Chưa kết luận test tombstone PASS cho tới khi Data Regression hoàn tất.
+- Bài học kiểm soát: không coi một commit sửa bảo mật là hoàn tất chỉ vì diff nhìn hợp lý; phải đọc log hồi quy và xác nhận đường chạy thực tế. Không merge hoặc deploy Production.
