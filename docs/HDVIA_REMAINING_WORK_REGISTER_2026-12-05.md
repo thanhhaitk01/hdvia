@@ -559,3 +559,10 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - `tests/test_championship_rules.py` commits `906d6b3cf51db58e1df6f557759cdf1aeb449480` và `4c3c5f9ad75a4a405630f4d8a0711a7aaeb5b443`: cập nhật luồng duyệt cần QA recheck; thêm test thiếu dấu vết nguồn phải FAIL và không thể duyệt.
 - Tại thời điểm ghi sổ, chưa thấy workflow run gắn với commit test mới; chờ CI. Chưa coi thay đổi đạt cho đến khi test và release contract PASS.
 - Phạm vi còn thiếu: xác minh sự thật nội dung bằng đối chiếu nguồn độc lập, tự động QA lại bằng mô hình AI, và browser QA. Không gắn nhãn QA cấu trúc là “đã xác minh nội dung”.
+
+### Chặn QA giả mạo từ payload nhập câu hỏi — 05/12/2026
+
+- Rà soát sâu hơn phát hiện route nhập candidate vẫn nhận trường `qa` do payload gửi lên và lưu trực tiếp. Dù chỉ ADMIN được gọi route, dữ liệu QA phía client không phải bằng chứng do máy chủ tạo; có thể tạo đường vòng để candidate mới mang trạng thái PASS giả.
+- `championship.py` commit `e24bae1cdf88a199f8b11f5b52a254393c2625c1`: bỏ qua hoàn toàn QA trong payload; mọi candidate nhập mới luôn ở `PENDING_RECHECK`, blocking=true, phải chạy route QA trên máy chủ. Đồng thời kiểm tra URL nguồn HTTPS có hostname hợp lệ, không chấp nhận chuỗi giả dạng `https://`.
+- `tests/test_championship_rules.py` commit `297ec06085056c1c829b908a0ea92bb006b660c5`: thêm test payload tự khai PASS nhưng vẫn bị khóa, và test URL nguồn sai định dạng bị loại.
+- CI cho test mới chưa được xác nhận tại thời điểm ghi sổ; cần chờ run. Không đánh dấu hoàn tất cho tới khi CI PASS.
