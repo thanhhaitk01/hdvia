@@ -438,3 +438,15 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Các phần còn thiếu lớn: kiến trúc/schema/engine chưa có migration dry-run + backup + rollback; độ phủ dữ liệu 3.321 xã/phường/POI và ánh xạ địa giới chưa nghiệm thu; bản đồ tương tác chưa được xác minh/hoàn thiện; PC/mobile browser QA chưa có bằng chứng; OAuth Production, reset password và route/session integration còn thiếu; privacy retention/xóa dữ liệu đầu-cuối còn thiếu; Championship chưa chứng minh đủ 200 câu VERIFIED, lịch khai mạc riêng, leaderboard/consent/lịch sử và luồng duyệt câu hỏi AI; backup/restore, monitoring, pilot thực địa và release gates chưa đạt.
 - Mức sẵn sàng phát hành Production: CHƯA ĐẠT. Không đồng nhất 25% tiến độ với 25% chất lượng hay khả năng phát hành; các hạng mục chặn phát hành có trọng số/rủi ro cao vẫn còn.
 - Workflow 2.1 Self QA run 47524245786 tại lần poll mới nhất vẫn IN_PROGRESS: release contract, compile, smoke, 100 itinerary, weather/risk/route/Plan B đã PASS; stress matrix, answer contract và summary chưa hoàn tất. Không ghi QA 2.1 tổng thể là PASS cho tới khi job kết thúc SUCCESS.
+
+
+### Championship — sửa lỗi cạn ngân hàng câu hỏi giữa nhiều người dự thi — 05/12/2026
+
+- Rà soát lại toàn bộ luồng `start_attempt()` và `_available_questions()` phát hiện lỗi nghiêm trọng hơn lỗi luân phiên tuần: hàm chọn câu loại mọi câu đã được ghi vào `championship_question_usage` trong tuần hiện tại. Sau khi người đầu tiên bắt đầu thi, các câu được đánh dấu đã dùng trên phạm vi toàn tuần, không phải phạm vi một bài thi.
+- Hệ quả: nếu ngân hàng có đúng 200 câu theo cơ cấu 60/60/50/30, người đầu tiên có thể tiêu thụ toàn bộ pool; người dự thi tiếp theo trong cùng tuần không còn đủ 200 câu. Đây là lỗi chặn nhiều người tham gia, dù một người thi vẫn có thể chạy.
+- Đã sửa root cause: `_available_questions()` trả về toàn bộ câu hỏi active + verified theo độ khó; mỗi attempt tự lấy mẫu ID duy nhất từ pool. Không ghi/reserve question ID toàn cục khi bắt đầu bài thi. Bảng `championship_question_usage` được giữ nguyên để tương thích dữ liệu cũ nhưng không còn quyết định khả năng lấy câu.
+- Code commit: `b2c25b2bc3e22f61561bc356d70914b4b931380b`.
+- Đã thay test cũ vốn xác nhận hành vi sai bằng test chứng minh: (1) câu vẫn khả dụng cho nhiều người trong cùng tuần dù có legacy usage row; (2) ngân hàng đúng 200 câu theo cơ cấu 60/60/50/30 vẫn đủ cho ba lượt chọn độc lập. Test commit: `782587a9d7cd812c46f81bc922770cfd1e4aeb23`.
+- CI cho test commit chưa xuất hiện tại lần kiểm tra đầu tiên; chưa đánh dấu PASS. Cần kiểm tra lại workflow trên PR head và lấy log. Chưa xác minh concurrency PostgreSQL/Production, dữ liệu thực tế đủ 200 câu, hay toàn bộ start-attempt route dưới tải.
+- 2.1 Self QA run `47524245786` vẫn ở bước stress matrix tại lần poll gần nhất; answer contract và release summary chưa chạy. Không chạy thêm stress trùng lặp; theo dõi run hiện có.
+- Trạng thái Championship: **ROOT CAUSE FIX COMMITTED / REGRESSION TEST ADDED / CI PENDING / LIVE QUESTION COUNT & CONCURRENCY NOT VERIFIED**. Không merge/deploy Production.
