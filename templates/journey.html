@@ -1,24 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
-<script>
-(function(){
-  const q = (document.getElementById('query')?.value || '').toLowerCase();
-  const has = (...words)=>words.some(w=>q.includes(w));
-  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
-  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
-  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
-  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
-  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
-    const title=(el.innerText||'').toLowerCase();
-    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
-  });
-  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
-  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
-  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
-})();
-</script>
-
-{% endblock %}
+{% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
   <section class="ai-assistant-shell">
@@ -64,7 +45,7 @@
           {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
           {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
           {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
-          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}">
+          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}" data-place-fallback="{{d.get('name','')|e}}">
             <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
           </div>
         </article>
@@ -144,7 +125,7 @@
 
                 <div class="journey-place-intel">
                   <div class="journey-place-visual journey-place-image-wrap"
-                       data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}"
+                       data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}" data-place-fallback="{{place_name|e}}"
                        {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
@@ -252,125 +233,5 @@
 {% endblock %}
 
 {% block scripts %}
-
-<script>
-(function(){
-  const form=document.getElementById('journey-chat-form');
-  const input=document.getElementById('query');
-  const log=document.getElementById('hdvia-chat-log');
-  if(!form||!input||!log)return;
-  const token=form.querySelector('input[name="csrf_token"]')?.value||'';
-  const submit=form.querySelector('button[type="submit"]');
-  let busy=false;
-  function bubble(role,text){
-    const item=document.createElement('article');
-    item.className='hdvia-chat-message '+(role==='user'?'is-user':'is-assistant');
-    const who=document.createElement('strong');who.textContent=role==='user'?'Anh':'HDVIA';
-    const body=document.createElement('p');body.textContent=text||'';
-    item.append(who,body);log.appendChild(item);item.scrollIntoView({block:'nearest',behavior:'smooth'});
-    return item;
-  }
-  function suggestions(items){
-    if(!Array.isArray(items)||!items.length)return;
-    const wrap=document.createElement('div');wrap.className='hdvia-chat-followups';
-    const label=document.createElement('span');label.textContent='Anh có thể hỏi tiếp';wrap.appendChild(label);
-    items.slice(0,4).forEach(value=>{
-      const b=document.createElement('button');b.type='button';b.className='ai-predicted-question';
-      b.textContent=String(value);b.addEventListener('click',()=>{input.value=String(value);input.focus();input.dispatchEvent(new Event('input'));});
-      wrap.appendChild(b);
-    });
-    log.appendChild(wrap);
-  }
-  form.addEventListener('submit',async event=>{
-    event.preventDefault();
-    if(busy)return;
-    const message=input.value.trim();if(!message)return;
-    busy=true;if(submit){submit.disabled=true;submit.textContent='HDVIA đang xử lý…';}
-    bubble('user',message);input.value='';input.dispatchEvent(new Event('input'));
-    const pending=bubble('assistant','HDVIA đang phân tích yêu cầu của anh…');
-    try{
-      const response=await fetch('/api/v1/conversation',{method:'POST',credentials:'same-origin',
-        headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-Token':token},
-        body:JSON.stringify({message})});
-      const data=await response.json();
-      if(!response.ok||!data.ok)throw new Error(data.error||'Không thể nhận phản hồi từ HDVIA.');
-      pending.querySelector('p').textContent=data.answer||'HDVIA đã hoàn tất yêu cầu.';
-      suggestions(data.predicted_questions);
-      if(data.result&&data.result.days&&data.result.days.length){
-        const note=document.createElement('p');note.className='hdvia-chat-result-note';
-        note.textContent='HDVIA đã tạo dữ liệu hành trình chi tiết. Kết quả đã được lưu trong lịch sử hành trình.';
-        pending.appendChild(note);
-      }
-    }catch(error){
-      pending.querySelector('p').textContent=error.message+' Nội dung đã gửi; anh có thể nhập lại để thử lần nữa.';
-    }finally{
-      busy=false;if(submit){submit.disabled=false;submit.textContent='✦  Gửi cho Hành Trình AI';}
-      input.focus();
-    }
-  });
-})();
-</script>
-
-<script>
-(function(){
-  const nodes=[...document.querySelectorAll('[data-place-image]')];
-  nodes.forEach(async (node)=>{
-    const q=node.dataset.placeImage;
-    const applyImage=(data)=>{
-      if(!data || !data.image_url) return false;
-      const img=node.querySelector('img'); if(!img) return false;
-      img.src=data.image_url;
-      img.addEventListener('error',()=>{ if(!node.dataset.liveFallbackTried){node.dataset.liveFallbackTried='1';fetchLive();}},{once:true});
-      img.hidden=false;
-      const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
-      const source=node.querySelector('.journey-image-source');
-      if(source){
-        const artist=data.artist || node.dataset.imageArtist;
-        const license=data.license || node.dataset.imageLicense;
-        source.textContent='Ảnh: Wikimedia Commons'+(artist?' · '+artist:'')+(license?' · '+license:'');
-        source.hidden=false;
-      }
-      return true;
-    };
-    const fetchLive=async()=>{
-      try{
-        const r=await fetch('/api/v1/place-image?name='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
-        if(r.ok) applyImage(await r.json());
-      }catch(_e){}
-    };
-    if(!applyImage({image_url:node.dataset.imageUrl,artist:node.dataset.imageArtist,license:node.dataset.imageLicense})) {
-      fetchLive();
-      const slug=(q||'').toLowerCase()
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
-        .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-      const localFallback=slug ? '/static/destinations/'+slug+'.svg' : '';
-      if(localFallback){
-        const img=node.querySelector('img');
-        if(img){
-          img.addEventListener('error',()=>{img.hidden=true; const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=false;},{once:true});
-          img.src=localFallback;
-          img.hidden=false;
-          const icon=node.querySelector('.journey-place-icon'); if(icon) icon.hidden=true;
-        }
-      }
-    }
-  });
-})();
-function setJourneyQuery(v){
-  const q=document.getElementById('query');
-  if(!q)return;
-  q.value=v;q.focus();q.dispatchEvent(new Event('input'));
-}
-document.addEventListener('click',function(event){
-  const chip=event.target.closest('[data-journey-query]');
-  if(!chip)return;
-  setJourneyQuery(chip.getAttribute('data-journey-query')||'');
-});
-(function(){
-  const q=document.getElementById('query');
-  if(!q)return;
-  const sync=()=>{q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,150),520)+'px';};
-  q.addEventListener('input',sync);sync();
-})();
-</script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261205a" defer></script>
 {% endblock %}
