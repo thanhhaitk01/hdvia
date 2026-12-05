@@ -86,3 +86,15 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
     assert "không suy diễn" in r["answer"]
+
+def test_route_intent_wins_when_weather_is_only_a_secondary_condition():
+    e = ConversationIntelligenceEngine()
+    queries = [
+        "Nếu tuyến từ Đà Nẵng đến Hội An bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+        "Nếu tuyến từ Hội An đến Huế bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+        "Nếu tuyến từ Hà Nội đến Hạ Long bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+    ]
+    for query in queries:
+        intents = e.detect_intents(query)
+        assert "WEATHER" in intents  # Weather remains a supporting signal.
+        assert e._primary_intent(query, intents) == "ROUTE"
