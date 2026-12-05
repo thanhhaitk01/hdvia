@@ -10,7 +10,7 @@ import championship as module
 from flask import Flask
 from championship import (
     add_months, event_open, init_schema, register_championship,
-    sunday_key, _safe_question, _score_attempt,
+    sunday_key, _safe_question, _score_attempt, _available_questions,
 )
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -97,6 +97,40 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             self.assertNotIn(b"200.000", response.data)
         finally:
             module.local_now = old_now
+
+    def test_questions_rotate_between_weeks_without_repeating_in_same_week(self):
+        conn = self.db()
+        conn.execute(
+            "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            ("q-rotate", "Lịch sử", "FOUNDATION", "Câu luân phiên", '["A","B","C","D"]', 0, "Giải thích", "https://example.org", 1, 1, "2026-12-01T00:00:00+07:00"),
+        )
+        conn.execute(
+            "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)",
+            ("q-rotate", "2026-11-29", "2026-11-29T20:00:00+07:00"),
+        )
+        conn.commit()
+        conn.close()
+
+        # A question used in the prior week is eligible again in the new week.
+        self.assertEqual(
+            [row["id"] for row in _available_questions(self.db, "FOUNDATION", "2026-12-06")],
+            ["q-rotate"],
+        )
+
+        conn = self.db()
+        conn.execute(
+            "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?) "
+            "ON CONFLICT(question_id) DO UPDATE SET used_week=excluded.used_week, used_at=excluded.used_at",
+            ("q-rotate", "2026-12-06", "2026-12-06T20:00:00+07:00"),
+        )
+        conn.commit()
+        conn.close()
+
+        # Once assigned in the current week, it is excluded from further draws.
+        self.assertEqual(
+            _available_questions(self.db, "FOUNDATION", "2026-12-06"),
+            [],
+        )
 
     def test_question_payload_never_exposes_answer_key_or_source(self):
         row = {
