@@ -14,7 +14,8 @@ from coverage_registry import resolve_known_place
 from question_brain import QuestionBrain
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
-from scripts.refresh_data_manifest import build_manifest\nimport source_research_engine as source_research_module
+from scripts.refresh_data_manifest import build_manifest
+import source_research_engine as source_research_module
 
 
 class ConversationRoutingRegressionTests(unittest.TestCase):
