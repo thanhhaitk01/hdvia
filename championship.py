@@ -511,10 +511,16 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             ).fetchone()["n"]
             for d in WEEKLY_COUNTS
         }
-        candidates = c.execute(
+        candidate_rows = c.execute(
             "SELECT * FROM championship_question_candidates WHERE status IN ('PENDING','NEEDS_REVISION') ORDER BY created_at ASC LIMIT 100"
         ).fetchall()
         c.close()
+        candidates = []
+        for row in candidate_rows:
+            item = dict(row)
+            item["options"] = json.loads(item["options_json"])
+            item["qa"] = json.loads(item["qa_json"] or "{}")
+            candidates.append(item)
         return render_template(
             "championship.html", mode="admin", counts=counts,
             candidates=candidates, csrf=csrf_token(),
@@ -595,6 +601,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         reason = str(request.form.get("reason", "")).strip()[:1000]
         if decision not in ("APPROVE", "NEEDS_REVISION", "REJECT"):
             return "Quyết định duyệt không hợp lệ.", 400
+        if decision in ("NEEDS_REVISION", "REJECT") and not reason:
+            return "Cần ghi lý do khi yêu cầu chỉnh sửa hoặc loại bỏ.", 400
         c = db()
         candidate = c.execute(
             "SELECT * FROM championship_question_candidates WHERE id=?",
