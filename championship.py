@@ -142,19 +142,19 @@ def _phase(db, value=None):
     return "OPEN" if (value or local_now()) < add_months(_launch_at(db), 6) else "PRO_GUIDE"
 
 
-def _available_questions(db, difficulty, week):
-    """Return verified active questions not already used in this competition week.
+def _available_questions(db, difficulty, week=None):
+    """Return the full verified active pool for a difficulty.
 
-    The usage ledger is a weekly rotation marker, not a lifetime exclusion list.
-    This lets a reviewed 200-question bank serve later weeks without repeating
-    a question inside the same week.
+    Question reuse is per attempt, not global per competition week. Each attempt
+    samples unique IDs from this pool; globally reserving a question after one
+    participant starts would exhaust an exact 200-question bank for everyone
+    else in the same week.
     """
     c = db()
     rows = c.execute(
         "SELECT id FROM championship_questions "
-        "WHERE active=1 AND verified=1 AND difficulty=? "
-        "AND id NOT IN (SELECT question_id FROM championship_question_usage WHERE used_week=?)",
-        (difficulty, week),
+        "WHERE active=1 AND verified=1 AND difficulty=?",
+        (difficulty,),
     ).fetchall()
     c.close()
     return rows
@@ -359,12 +359,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             if persisted_in_tx and persisted_in_tx["status"] == "IN_PROGRESS" and _parse_iso(persisted_in_tx["deadline_at"]) > local_now():
                 return jsonify({"ok": True, "attempt_id": persisted_in_tx["id"], "resumed": True, "deadline_at": persisted_in_tx["deadline_at"]})
             return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
-        for qid in chosen:
-            c.execute(
-                "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?) "
-                "ON CONFLICT(question_id) DO UPDATE SET used_week=excluded.used_week, used_at=excluded.used_at",
-                (qid, week, _iso(started)),
-            )
+        # Do not reserve question IDs globally: each participant receives a
+        # randomized, duplicate-free draw from the verified pool.
         c.commit()
         c.close()
         # The shared DB adapter applies ON CONFLICT DO NOTHING to inserts.
