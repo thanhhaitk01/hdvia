@@ -33,3 +33,12 @@ def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced():
 
 def test_admin_cannot_manually_bypass_verification_for_guide_or_partner():
     assert "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác." in APP
+
+
+def test_ai_connect_uses_verified_effective_role_not_raw_user_role():
+    start = APP.index("def ai_connect_guard(")
+    end = APP.index("def permission_required(", start)
+    guard = APP[start:end]
+    assert "role=effective_role(u)" in guard
+    assert 'PERMISSIONS.get(role,set())' in guard
+    assert 'PERMISSIONS.get(u["role"],set())' not in guard
