@@ -63,7 +63,7 @@ class AdministrativeReferenceValidatorTests(unittest.TestCase):
             "du_lieu_den": "20/09/2026",
             "giay_phep": "CC BY 4.0",
             "dong": [
-                {"ma_tinh": "22", "ten_day_du": "Thành phố Quảng Ninh", "loai": "Thành phố"}
+                {"ma_tinh": "22", "ten_day_du": "Thành phố Quảng Ninh", "loai": "Thành phố", "so_don_vi_cap_xa": 2}
             ],
         }
         core = [
