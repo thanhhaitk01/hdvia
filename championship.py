@@ -23,8 +23,6 @@ WEEKLY_COUNTS = {
     "EXPERT": 30,
 }
 TOTAL_QUESTIONS = 200
-bp = Blueprint("championship", __name__)
-_schema_ready = False
 
 
 def local_now():
@@ -215,12 +213,14 @@ def _active_attempt(db, user_id):
 
 def register_championship(app, db, current_user, csrf_token, require_csrf):
     """Attach routes, the timed navigation entry and the server-side exam lock."""
+    bp = Blueprint("championship", __name__)
+    schema_state = {"ready": False}
+
     @app.before_request
     def _championship_schema():
-        global _schema_ready
-        if not _schema_ready:
+        if not schema_state["ready"]:
             init_schema(db)
-            _schema_ready = True
+            schema_state["ready"] = True
 
     @app.before_request
     def _lock_hdvia_during_exam():
