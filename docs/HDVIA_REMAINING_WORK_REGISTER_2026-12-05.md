@@ -210,3 +210,18 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Chưa thay CSP hoặc thêm thư viện ở bước này: trước tiên phải chốt nhà cung cấp tile, chính sách sử dụng/attribution và kiểm tra network origins thực tế; chỉ mở đúng host cần thiết, không dùng wildcard rộng. Cũng phải kiểm tra CSP cho script/style nếu dùng thư viện ngoài; ưu tiên tự host asset để giữ CSP chặt.
 - Trạng thái mốc 3 vẫn **NOT DONE / GAP CONFIRMED**. Bước tiếp theo: kiểm tra cấu trúc asset/template hiện có và nguồn tọa độ catalog, sau đó triển khai map frontend tối thiểu cùng CSP/attribution/cache/rate-limit và regression cho thiếu tọa độ, lỗi OSRM, PC/mobile.
 - QA run `47520378718` tại lần kiểm tra gần nhất vẫn IN_PROGRESS ở stress matrix 10.000 câu hỏi; không suy diễn thành PASS.
+
+
+### Rà soát Championship — công khai, riêng tư và quy tắc giải thưởng — bổ sung 05/12/2026
+
+- Đã đọc trực tiếp `championship.py` và `templates/championship.html`; xác nhận có các GAP so với yêu cầu phát hành, không chỉ là thiếu giao diện:
+  1. Route landing `/championship/` trả 404 ngoài khung giờ thi Chủ nhật 20:00–21:00; trong khung giờ lại chuyển người chưa đăng nhập sang trang đăng nhập. Vì vậy khách không thể xem thể lệ/lịch/kết quả công khai như yêu cầu.
+  2. Leaderboard hiện truy vấn `users.name` và render tên trực tiếp, chưa thấy cơ chế opt-in tên/avatar trong luồng này. Không được công khai bảng xếp hạng chính thức trước khi có consent/ẩn danh mặc định.
+  3. Template đang hiển thị giải nhất `200.000đ` hardcode; sổ bàn giao yêu cầu không công bố tiền thưởng nếu chưa có quy chế và ngân sách được xác nhận. Cần bỏ giá trị mặc định hoặc chỉ render từ cấu hình đã được duyệt.
+  4. Màn landing hiện chỉ hiển thị leaderboard tuần hiện tại trong khung giờ; chưa có bằng chứng trang lịch sử tuần/tháng/quý và kết quả đã công bố công khai.
+- Các kiểm soát server-side hiện có đã quan sát được: đề thi chỉ chọn câu `active=1 AND verified=1`; thiếu đủ 200 câu theo cơ cấu sẽ trả 409; attempt có unique(user_id, week_key); endpoint lấy câu hỏi không trả correct_index; lưu đáp án và chấm ở server. Các điểm này không thay thế kiểm thử concurrency, consent, lịch khai mạc và public visibility.
+- Trạng thái mốc 10–11: **NOT DONE / BLOCKED** cho đến khi xử lý public landing, opt-in/ẩn danh, lịch sử kết quả, giải thưởng, và xác minh 200 câu VERIFIED + lịch khai mạc riêng. Không sửa nóng route/template chỉ để bỏ 404; cần thiết kế view công khai tách khỏi thao tác dự thi có đăng nhập, rồi viết test cho anonymous/authenticated/out-of-window/in-window.
+- Rà soát xác thực: `effective_role()` đã hạ GUIDE/PARTNER chưa VERIFIED về USER và `role_required` dùng effective role. Tuy nhiên `ai_connect_guard` hiện lấy quyền từ `u["role"]` thô thay vì `effective_role(u)`; đây là sai lệch policy cần sửa đồng bộ và thêm test pending/rejected/suspended trước khi đánh dấu mốc 9 đạt.
+- OAuth: `oauth.py` chỉ đăng ký provider khi có đủ cặp client ID/secret; chưa có bằng chứng môi trường Vercel/domain thực tế đang cấu hình đúng. Trạng thái Google/Facebook vẫn **NOT VERIFIED**, không được tuyên bố đã hoạt động.
+- UI: base template đang nạp nhiều lớp CSS toàn cục chồng nhau; chưa có browser visual regression. Không xóa/consolidate CSS khi chưa có ảnh chụp PC/mobile và kiểm tra cascade, vì có nguy cơ phá giao diện đã duyệt.
+- QA 2.1 run `47520378718` tại lần poll tiếp tục vẫn IN_PROGRESS ở stress matrix; answer contract và release summary còn pending.
