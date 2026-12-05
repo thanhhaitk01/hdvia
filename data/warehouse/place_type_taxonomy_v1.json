@@ -1,0 +1,630 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_PLACE_TYPE_TAXONOMY",
+  "status": "PROPOSED_APPROVED_BY_USER_SCOPE_PENDING_IMPLEMENTATION",
+  "decision": "Full taxonomy including official and emerging/unrecognized tourism places; allow controlled addition of new types.",
+  "principles": [
+    "Classification is independent from legal recognition status.",
+    "One place may have one primary type and multiple secondary tags; do not create duplicate entities for multiple types.",
+    "Recognition status is a separate field from place type.",
+    "Names-only source observations do not justify inferred coordinates, safety, accessibility or official status.",
+    "Unknown or ambiguous types remain pending review; do not force-fit."
+  ],
+  "recognition_status": [
+    "officially_recognized",
+    "locally_managed_or_listed",
+    "community_reported",
+    "emerging_unverified",
+    "unknown"
+  ],
+  "publication_status": [
+    "candidate",
+    "identity_verified",
+    "content_verified",
+    "approved_for_public_use",
+    "restricted_or_closed"
+  ],
+  "groups": [
+    {
+      "group_id": "place_group:adm",
+      "code": "ADM",
+      "name": "Hành chính và đô thị",
+      "types": [
+        {
+          "type_id": "place_type:adm:01",
+          "label": "Tỉnh, thành phố"
+        },
+        {
+          "type_id": "place_type:adm:02",
+          "label": "Quận, huyện cũ"
+        },
+        {
+          "type_id": "place_type:adm:03",
+          "label": "Xã, phường, đặc khu"
+        },
+        {
+          "type_id": "place_type:adm:04",
+          "label": "Thành phố, thị xã"
+        },
+        {
+          "type_id": "place_type:adm:05",
+          "label": "Trung tâm đô thị"
+        },
+        {
+          "type_id": "place_type:adm:06",
+          "label": "Khu dân cư, khu phố"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:nat",
+      "code": "NAT",
+      "name": "Danh thắng thiên nhiên",
+      "types": [
+        {
+          "type_id": "place_type:nat:01",
+          "label": "Núi, đỉnh núi"
+        },
+        {
+          "type_id": "place_type:nat:02",
+          "label": "Đồi, cao nguyên"
+        },
+        {
+          "type_id": "place_type:nat:03",
+          "label": "Thung lũng"
+        },
+        {
+          "type_id": "place_type:nat:04",
+          "label": "Thác nước"
+        },
+        {
+          "type_id": "place_type:nat:05",
+          "label": "Hang động"
+        },
+        {
+          "type_id": "place_type:nat:06",
+          "label": "Hồ, đầm, phá"
+        },
+        {
+          "type_id": "place_type:nat:07",
+          "label": "Sông, suối"
+        },
+        {
+          "type_id": "place_type:nat:08",
+          "label": "Rừng, vườn quốc gia"
+        },
+        {
+          "type_id": "place_type:nat:09",
+          "label": "Khu bảo tồn thiên nhiên"
+        },
+        {
+          "type_id": "place_type:nat:10",
+          "label": "Cảnh quan địa chất"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:sea",
+      "code": "SEA",
+      "name": "Biển đảo và ven biển",
+      "types": [
+        {
+          "type_id": "place_type:sea:01",
+          "label": "Bãi biển, bãi tắm"
+        },
+        {
+          "type_id": "place_type:sea:02",
+          "label": "Vịnh"
+        },
+        {
+          "type_id": "place_type:sea:03",
+          "label": "Đảo, quần đảo"
+        },
+        {
+          "type_id": "place_type:sea:04",
+          "label": "Bán đảo"
+        },
+        {
+          "type_id": "place_type:sea:05",
+          "label": "Mũi đất, ghềnh đá"
+        },
+        {
+          "type_id": "place_type:sea:06",
+          "label": "Bãi đá, rạn san hô"
+        },
+        {
+          "type_id": "place_type:sea:07",
+          "label": "Làng chài ven biển"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:chk",
+      "code": "CHK",
+      "name": "Điểm check-in và ngắm cảnh",
+      "types": [
+        {
+          "type_id": "place_type:chk:01",
+          "label": "Điểm săn mây"
+        },
+        {
+          "type_id": "place_type:chk:02",
+          "label": "Điểm ngắm bình minh"
+        },
+        {
+          "type_id": "place_type:chk:03",
+          "label": "Điểm ngắm hoàng hôn"
+        },
+        {
+          "type_id": "place_type:chk:04",
+          "label": "Điểm ngắm toàn cảnh"
+        },
+        {
+          "type_id": "place_type:chk:05",
+          "label": "Mỏm đá check-in"
+        },
+        {
+          "type_id": "place_type:chk:06",
+          "label": "Cánh đồng hoa"
+        },
+        {
+          "type_id": "place_type:chk:07",
+          "label": "Đồi chè, vườn cây"
+        },
+        {
+          "type_id": "place_type:chk:08",
+          "label": "Cung đường cảnh đẹp"
+        },
+        {
+          "type_id": "place_type:chk:09",
+          "label": "Cầu ngắm cảnh"
+        },
+        {
+          "type_id": "place_type:chk:10",
+          "label": "Điểm chụp ảnh cộng đồng"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:his",
+      "code": "HIS",
+      "name": "Di tích lịch sử và cách mạng",
+      "types": [
+        {
+          "type_id": "place_type:his:01",
+          "label": "Di tích lịch sử"
+        },
+        {
+          "type_id": "place_type:his:02",
+          "label": "Di tích cách mạng"
+        },
+        {
+          "type_id": "place_type:his:03",
+          "label": "Chiến trường xưa"
+        },
+        {
+          "type_id": "place_type:his:04",
+          "label": "Địa đạo"
+        },
+        {
+          "type_id": "place_type:his:05",
+          "label": "Thành cổ, thành lũy"
+        },
+        {
+          "type_id": "place_type:his:06",
+          "label": "Nhà lưu niệm"
+        },
+        {
+          "type_id": "place_type:his:07",
+          "label": "Nghĩa trang liệt sĩ"
+        },
+        {
+          "type_id": "place_type:his:08",
+          "label": "Di tích khảo cổ"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:her",
+      "code": "HER",
+      "name": "Di sản văn hóa và kiến trúc",
+      "types": [
+        {
+          "type_id": "place_type:her:01",
+          "label": "Di sản thế giới"
+        },
+        {
+          "type_id": "place_type:her:02",
+          "label": "Di tích quốc gia đặc biệt"
+        },
+        {
+          "type_id": "place_type:her:03",
+          "label": "Di tích quốc gia"
+        },
+        {
+          "type_id": "place_type:her:04",
+          "label": "Di tích cấp tỉnh"
+        },
+        {
+          "type_id": "place_type:her:05",
+          "label": "Phố cổ"
+        },
+        {
+          "type_id": "place_type:her:06",
+          "label": "Nhà cổ"
+        },
+        {
+          "type_id": "place_type:her:07",
+          "label": "Làng nghề truyền thống"
+        },
+        {
+          "type_id": "place_type:her:08",
+          "label": "Công trình kiến trúc đặc sắc"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:rel",
+      "code": "REL",
+      "name": "Tôn giáo và tín ngưỡng",
+      "types": [
+        {
+          "type_id": "place_type:rel:01",
+          "label": "Chùa"
+        },
+        {
+          "type_id": "place_type:rel:02",
+          "label": "Thiền viện"
+        },
+        {
+          "type_id": "place_type:rel:03",
+          "label": "Đền"
+        },
+        {
+          "type_id": "place_type:rel:04",
+          "label": "Đình"
+        },
+        {
+          "type_id": "place_type:rel:05",
+          "label": "Miếu"
+        },
+        {
+          "type_id": "place_type:rel:06",
+          "label": "Nhà thờ"
+        },
+        {
+          "type_id": "place_type:rel:07",
+          "label": "Thánh thất"
+        },
+        {
+          "type_id": "place_type:rel:08",
+          "label": "Thánh địa"
+        },
+        {
+          "type_id": "place_type:rel:09",
+          "label": "Tượng đài, tượng Phật"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:cul",
+      "code": "CUL",
+      "name": "Bảo tàng và văn hóa",
+      "types": [
+        {
+          "type_id": "place_type:cul:01",
+          "label": "Bảo tàng"
+        },
+        {
+          "type_id": "place_type:cul:02",
+          "label": "Nhà trưng bày"
+        },
+        {
+          "type_id": "place_type:cul:03",
+          "label": "Nhà hát"
+        },
+        {
+          "type_id": "place_type:cul:04",
+          "label": "Trung tâm văn hóa"
+        },
+        {
+          "type_id": "place_type:cul:05",
+          "label": "Không gian nghệ thuật"
+        },
+        {
+          "type_id": "place_type:cul:06",
+          "label": "Làng văn hóa"
+        },
+        {
+          "type_id": "place_type:cul:07",
+          "label": "Công trình văn hóa dân tộc"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:com",
+      "code": "COM",
+      "name": "Làng bản và du lịch cộng đồng",
+      "types": [
+        {
+          "type_id": "place_type:com:01",
+          "label": "Bản du lịch cộng đồng"
+        },
+        {
+          "type_id": "place_type:com:02",
+          "label": "Làng dân tộc"
+        },
+        {
+          "type_id": "place_type:com:03",
+          "label": "Làng chài"
+        },
+        {
+          "type_id": "place_type:com:04",
+          "label": "Làng sinh thái"
+        },
+        {
+          "type_id": "place_type:com:05",
+          "label": "Làng nông nghiệp"
+        },
+        {
+          "type_id": "place_type:com:06",
+          "label": "Làng nghề"
+        },
+        {
+          "type_id": "place_type:com:07",
+          "label": "Không gian trải nghiệm văn hóa bản địa"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:tou",
+      "code": "TOU",
+      "name": "Khu du lịch và nghỉ dưỡng",
+      "types": [
+        {
+          "type_id": "place_type:tou:01",
+          "label": "Khu du lịch quốc gia"
+        },
+        {
+          "type_id": "place_type:tou:02",
+          "label": "Khu du lịch cấp tỉnh"
+        },
+        {
+          "type_id": "place_type:tou:03",
+          "label": "Khu du lịch sinh thái"
+        },
+        {
+          "type_id": "place_type:tou:04",
+          "label": "Khu nghỉ dưỡng"
+        },
+        {
+          "type_id": "place_type:tou:05",
+          "label": "Resort"
+        },
+        {
+          "type_id": "place_type:tou:06",
+          "label": "Khu du lịch biển"
+        },
+        {
+          "type_id": "place_type:tou:07",
+          "label": "Khu du lịch núi"
+        },
+        {
+          "type_id": "place_type:tou:08",
+          "label": "Khu du lịch phức hợp"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:ent",
+      "code": "ENT",
+      "name": "Vui chơi và giải trí",
+      "types": [
+        {
+          "type_id": "place_type:ent:01",
+          "label": "Công viên"
+        },
+        {
+          "type_id": "place_type:ent:02",
+          "label": "Công viên nước"
+        },
+        {
+          "type_id": "place_type:ent:03",
+          "label": "Công viên chủ đề"
+        },
+        {
+          "type_id": "place_type:ent:04",
+          "label": "Khu vui chơi"
+        },
+        {
+          "type_id": "place_type:ent:05",
+          "label": "Khu giải trí"
+        },
+        {
+          "type_id": "place_type:ent:06",
+          "label": "Sở thú"
+        },
+        {
+          "type_id": "place_type:ent:07",
+          "label": "Thủy cung"
+        },
+        {
+          "type_id": "place_type:ent:08",
+          "label": "Khu trải nghiệm"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:agr",
+      "code": "AGR",
+      "name": "Nông nghiệp và sinh thái",
+      "types": [
+        {
+          "type_id": "place_type:agr:01",
+          "label": "Nông trại"
+        },
+        {
+          "type_id": "place_type:agr:02",
+          "label": "Trang trại sinh thái"
+        },
+        {
+          "type_id": "place_type:agr:03",
+          "label": "Vườn trái cây"
+        },
+        {
+          "type_id": "place_type:agr:04",
+          "label": "Vườn hoa"
+        },
+        {
+          "type_id": "place_type:agr:05",
+          "label": "Vườn rau"
+        },
+        {
+          "type_id": "place_type:agr:06",
+          "label": "Đồi cà phê"
+        },
+        {
+          "type_id": "place_type:agr:07",
+          "label": "Đồi chè"
+        },
+        {
+          "type_id": "place_type:agr:08",
+          "label": "Khu trồng dược liệu"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:wel",
+      "code": "WEL",
+      "name": "Suối khoáng và chăm sóc sức khỏe",
+      "types": [
+        {
+          "type_id": "place_type:wel:01",
+          "label": "Suối khoáng nóng"
+        },
+        {
+          "type_id": "place_type:wel:02",
+          "label": "Khu tắm bùn"
+        },
+        {
+          "type_id": "place_type:wel:03",
+          "label": "Khu nghỉ dưỡng khoáng nóng"
+        },
+        {
+          "type_id": "place_type:wel:04",
+          "label": "Khu chăm sóc sức khỏe thiên nhiên"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:act",
+      "code": "ACT",
+      "name": "Thể thao và trải nghiệm",
+      "types": [
+        {
+          "type_id": "place_type:act:01",
+          "label": "Điểm trekking"
+        },
+        {
+          "type_id": "place_type:act:02",
+          "label": "Điểm leo núi"
+        },
+        {
+          "type_id": "place_type:act:03",
+          "label": "Điểm cắm trại"
+        },
+        {
+          "type_id": "place_type:act:04",
+          "label": "Điểm chèo kayak"
+        },
+        {
+          "type_id": "place_type:act:05",
+          "label": "Điểm lặn biển"
+        },
+        {
+          "type_id": "place_type:act:06",
+          "label": "Điểm dù lượn"
+        },
+        {
+          "type_id": "place_type:act:07",
+          "label": "Điểm đạp xe"
+        },
+        {
+          "type_id": "place_type:act:08",
+          "label": "Điểm thể thao ngoài trời"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:inf",
+      "code": "INF",
+      "name": "Công trình và hạ tầng tham quan",
+      "types": [
+        {
+          "type_id": "place_type:inf:01",
+          "label": "Cầu nổi tiếng"
+        },
+        {
+          "type_id": "place_type:inf:02",
+          "label": "Hải đăng"
+        },
+        {
+          "type_id": "place_type:inf:03",
+          "label": "Nhà ga"
+        },
+        {
+          "type_id": "place_type:inf:04",
+          "label": "Bến cảng"
+        },
+        {
+          "type_id": "place_type:inf:05",
+          "label": "Đập thủy điện"
+        },
+        {
+          "type_id": "place_type:inf:06",
+          "label": "Hồ chứa nước"
+        },
+        {
+          "type_id": "place_type:inf:07",
+          "label": "Công trình kiến trúc đặc biệt"
+        },
+        {
+          "type_id": "place_type:inf:08",
+          "label": "Đường hầm, đèo nổi tiếng"
+        }
+      ]
+    },
+    {
+      "group_id": "place_group:emg",
+      "code": "EMG",
+      "name": "Điểm mới nổi và chưa được công nhận",
+      "types": [
+        {
+          "type_id": "place_type:emg:01",
+          "label": "Điểm check-in tự phát"
+        },
+        {
+          "type_id": "place_type:emg:02",
+          "label": "Điểm ngắm cảnh do cộng đồng giới thiệu"
+        },
+        {
+          "type_id": "place_type:emg:03",
+          "label": "Cảnh quan mới phát hiện"
+        },
+        {
+          "type_id": "place_type:emg:04",
+          "label": "Điểm đến ít người biết"
+        },
+        {
+          "type_id": "place_type:emg:05",
+          "label": "Điểm tham quan địa phương chưa được xếp hạng"
+        },
+        {
+          "type_id": "place_type:emg:06",
+          "label": "Điểm du lịch tiềm năng"
+        }
+      ]
+    }
+  ],
+  "type_count": 122
+}
