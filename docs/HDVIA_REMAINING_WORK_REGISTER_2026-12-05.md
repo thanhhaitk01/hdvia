@@ -344,3 +344,22 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - **Giới hạn kiểm thử phân quyền:** test `test_identity_authorization_hardening_2_4_1.py` là source-contract test; chưa có `tests/conftest.py` hoặc bộ test app/DB fixture ở các đường dẫn đã kiểm tra. Chưa được coi là integration test request/DB thật. Cần xây test harness phù hợp trước khi đánh dấu mốc 8–9 DONE.
 - **Việc tiếp theo theo thứ tự:** (1) kiểm kê các bảng liên quan user_id, tombstone và thời hạn lưu để hoàn tất privacy/data-deletion; (2) xây integration test auth/role/session trên DB test cô lập; (3) tiếp tục các gap Championship về question rotation, launch_at và event khai mạc riêng; (4) sau đó quay lại bản đồ tương tác và hợp nhất dữ liệu/engine. Không dùng dữ liệu thật hoặc secrets Production trong test.
 - Trạng thái: QA 2.1 và Championship regression **PASS trên các commit/run nêu trên**; phân quyền tích hợp, OAuth Production, privacy/data deletion, Championship event/rotation, bản đồ tương tác và các release gate còn lại **CHƯA ĐẠT/CHƯA XÁC MINH**. Không merge PR #55, không deploy Production.
+
+
+### Kiểm kê vòng đời dữ liệu tài khoản và giảm lưu credential — 05/12/2026
+
+- Đã đối chiếu schema `init_db()`, hàm `delete_account()`, các route tự xóa/quản trị xóa và hai trang `privacy.html` / `data_deletion.html`.
+- **Bản đồ bảng có dữ liệu/liên kết người dùng theo schema hiện tại:**
+  - Danh tính và xác minh: `users`, `user_identity_profiles`, `user_profile_metadata`, `social_accounts`.
+  - Hồ sơ nghiệp vụ: `guide_applications`, `partner_applications` (bao gồm số thẻ/ảnh thẻ HDV, thông tin liên hệ tổ chức).
+  - Nội dung và hoạt động: `journeys`, `journey_feedback`, `knowledge_posts`, `notifications`.
+  - Quyền/tài nguyên: `api_keys` (owner_id), `warehouse_records` (created_by), `audit_logs` (actor_id), `account_events`, `account_tombstones`.
+  - Dữ liệu xác thực kỹ thuật: `auth_attempts` lưu identity/IP; không có user_id trực tiếp.
+- **GAP CONFIRMED:** `delete_account()` hiện chỉ xóa liên kết `social_accounts`, ẩn danh email/phone và khóa user live row. Nó chưa xóa/ẩn danh các hồ sơ HDV/đối tác, hành trình, phản hồi, bài kinh nghiệm, thông báo, API key, audit log và các bản ghi khác gắn user_id. Vì vậy thao tác hiện tại là vô hiệu hóa/ẩn danh một phần, không phải xóa toàn bộ dữ liệu liên quan.
+- **Rủi ro bảo mật đã xác nhận:** trước sửa, `original_profile_json` trong tombstone lưu `dict(users)` nguyên trạng, gồm cả `password_hash`. Hash xác thực không cần thiết cho xử lý cấm tái đăng ký và không nên được giữ trong hồ sơ xóa tài khoản.
+- Đã sửa hẹp `delete_account()`: tạo snapshot user cho tombstone sau khi loại bỏ `password_hash`. Không đổi quy tắc lưu các dữ liệu khác, không xóa dữ liệu lịch sử và không thay đổi Production. Commit code: `947138f589c347b8effd612f201e32c5d9cb9386`.
+- Đã thêm kiểm thử SQLite cô lập `tests/test_account_deletion_tombstone_privacy.py`: xác nhận tombstone không giữ password_hash, dữ liệu hồ sơ xác minh cần thiết vẫn được serialize, user live row đã xóa password_hash và chuyển DELETED. Commit test: `8cad45884eeff6ea92d332caf53e45c6bf547326`.
+- **CI CHƯA CÓ RUN** cho commit test tại thời điểm ghi sổ; chưa được coi test đã chạy/pass. Cần đợi workflow trên head mới và xem log. Nếu workflow không tự kích hoạt, kiểm tra trigger trước khi chủ động chạy, tránh tạo CI trùng.
+- **Chưa tự quyết định xóa/ẩn danh dữ liệu lịch sử còn lại:** cần chốt retention matrix theo mục đích, căn cứ pháp lý, thời hạn và yêu cầu kiểm toán; sau đó thiết kế xóa/ẩn danh theo nhóm dữ liệu, thu hồi API keys, xóa file thẻ riêng tư, bảo toàn audit tối thiểu khi có căn cứ. Chính sách hiện chỉ mô tả khái quát thời hạn lưu, chưa nêu thời hạn cụ thể hoặc ánh xạ từng bảng.
+- Trang `data_deletion.html` hiện hướng dẫn gửi email; chưa có workflow tiếp nhận/ticket, xác minh danh tính, trạng thái xử lý và bằng chứng hoàn tất. Đây vẫn là GAP.
+- Trạng thái mốc privacy/data deletion: **INVENTORY DONE / CREDENTIAL RETENTION FIX COMMITTED / CI PENDING / RETENTION POLICY & END-TO-END DELETION NOT DONE**. Không tuyên bố tuân thủ đầy đủ hoặc xóa vật lý toàn bộ dữ liệu.
