@@ -173,7 +173,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "chưa lấy được dữ liệu",
         "chưa có danh sách",
     )
-    has_numeric_or_live_evidence = bool(re.search(r"\\d|km|°c|http", norm_answer))
+    has_numeric_or_live_evidence = bool(re.search(r"\d|km|°c|http", norm_answer))
     if any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence:
         failures.append("knowledge_gap_declared")
     if actual not in _domain_aliases(expected_domain):
