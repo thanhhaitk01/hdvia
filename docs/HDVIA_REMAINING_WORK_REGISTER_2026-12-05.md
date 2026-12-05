@@ -402,3 +402,11 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Commit logic: `431f406aea5a5cffb26f91c3b019bd1050d51c3a`; commit test: `9c6793af2d2371f6accb94260b0b65d0c3f58b99`.
 - CI trên head `9c6793a...`: Championship QA run `47524245836`, Data Regression run `47524245831`, 2.1 Self QA run `47524245786` đều **IN PROGRESS** tại thời điểm ghi. Chưa được đánh dấu PASS.
 - Phạm vi sửa chỉ xử lý vòng đời sử dụng câu hỏi. Vẫn cần kiểm tra dữ liệu thực tế có đủ 200 câu VERIFIED theo từng nhóm, chống tranh chấp chọn câu khi nhiều người bắt đầu thi đồng thời, quy tắc tie-break, public leaderboard/consent, lịch sử tuần/tháng/quý và cấu hình mốc `launch_at`. Lịch khai mạc riêng ngày 08/12/2026 (Thứ Ba) chưa được xác nhận đã triển khai; lịch Chủ nhật 20:00–21:00 vẫn là lịch định kỳ độc lập.
+
+
+### Kết quả CI cho vòng luân phiên câu hỏi Championship — 05/12/2026
+
+- Championship QA run `47524245836`: **SUCCESS**; log xác nhận `Ran 11 tests ... OK`, test vòng luân phiên câu hỏi tuần mới PASS.
+- Data Regression run `47524245831`: **SUCCESS** trên cùng PR head.
+- 2.1 Self QA run `47524245786`: vẫn **IN PROGRESS** tại lần poll; stress matrix, answer contract và summary chưa hoàn tất.
+- Vòng luân phiên được xác minh ở mức hàm truy vấn/ledger SQLite và workflow regression. Chưa xác nhận hành vi tải đồng thời nhiều tài khoản trong môi trường PostgreSQL/Production; không suy diễn từ test đơn luồng.
