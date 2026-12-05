@@ -47,7 +47,12 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
 
         self.db = connect
         init_schema(self.db)
-        self.app = Flask(__name__)
+        repo_root = Path(__file__).resolve().parents[1]
+        self.app = Flask(
+            __name__,
+            template_folder=str(repo_root / "templates"),
+            static_folder=str(repo_root / "static"),
+        )
         self.app.secret_key = "test-only-secret"
         register_championship(
             self.app, self.db,
