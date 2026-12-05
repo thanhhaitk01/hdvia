@@ -138,6 +138,14 @@ def init_schema(db):
     CREATE INDEX IF NOT EXISTS idx_championship_questions_pool
       ON championship_questions(active, verified, difficulty);
     """)
+    # Safe additive migration for databases created before candidate versioning.
+    candidate_columns = {
+        row["name"] for row in c.execute("PRAGMA table_info(championship_question_candidates)").fetchall()
+    }
+    if "version" not in candidate_columns:
+        c.execute(
+            "ALTER TABLE championship_question_candidates ADD COLUMN version INTEGER NOT NULL DEFAULT 1"
+        )
     configured = os.environ.get("HDVIA_CHAMPIONSHIP_LAUNCH_AT", "").strip()
     if configured:
         launch_at = configured
