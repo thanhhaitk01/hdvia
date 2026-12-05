@@ -940,7 +940,7 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 
 ## 11. Quyết định hợp nhất phạm vi bổ sung và điều kiện đóng Đợt 1
 
-**Quyết định của chủ dự án:** Toàn bộ hạng mục bổ sung tại Mục 10 (10.1–10.8), bao gồm kho dữ liệu hành chính cấp xã, lịch sử–văn hóa–địa lý, nguồn tư liệu, pipeline học tập có kiểm soát, phân tích tuyến và Story Intelligence, được thực hiện trong cùng Đợt 1. Không tách thành một đợt độc lập và không chuyển các hạng mục đã cam kết sang Đợt 2 chỉ vì thay đổi cách tổ chức công việc.
+**Quyết định của chủ dự án:** Toàn bộ hạng mục bổ sung tại Mục 10 (10.1–10.9), bao gồm kho dữ liệu hành chính cấp xã, lịch sử–văn hóa–địa lý, nguồn tư liệu, pipeline học tập có kiểm soát, phân tích tuyến, Story Intelligence và định vị chủ động phục vụ thời tiết/cảnh báo, được thực hiện trong cùng Đợt 1. Không tách thành một đợt độc lập và không chuyển các hạng mục đã cam kết sang Đợt 2 chỉ vì thay đổi cách tổ chức công việc.
 
 ### 11.1. Cách tổ chức thực hiện
 
@@ -950,7 +950,37 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 - [ ] Tận dụng repo, Data Core, pipeline, PostgreSQL/Neon và các API hiện hữu. Không tạo kho/engine/crawler song song; không thêm dịch vụ trả phí nếu chưa có phân tích lợi ích–chi phí và chấp thuận.
 - [ ] Thực hiện theo lô tích hợp có ý nghĩa, hạn chế commit nhỏ liên tục; sau mỗi lô chạy focused tests và regression liên quan, cuối Đợt 1 chạy full release gates.
 - [ ] Không thay đổi UI đã duyệt ngoài phạm vi tích hợp cần thiết; giữ nguyên các chức năng Hành Trình AI, thời tiết, cảnh báo, bản đồ, tuyến, Plan B, POI và thuyết minh.
+- [ ] Tích hợp định vị chủ động theo yêu cầu của HDV: lấy vị trí mới khi người dùng bấm cập nhật; đối chiếu tọa độ với ranh giới xã/phường có nguồn và phiên bản; chuyển kết quả sang thời tiết/cảnh báo; không theo dõi GPS liên tục, không dùng vị trí cũ như vị trí hiện tại và không phát sinh dịch vụ Google tính phí.
 
+### 10.9. Định vị chủ động phục vụ nghiệp vụ HDV (bổ sung vào Đợt 1)
+
+**Mục tiêu:** HDVIA biết thiết bị/HDV đang ở khu vực nào để hỗ trợ nhận diện địa phương, thời tiết, cảnh báo và tri thức du lịch. Đây không phải hệ thống dẫn đường như Grab/Google Maps và không thay thế bác tài.
+
+**Hiện trạng đã rà soát ở nhánh release:** `templates/base.html` đang gọi `navigator.geolocation.getCurrentPosition()` cho mục đích ngữ cảnh/ảnh nền tại các trang được bật; cấu hình `enableHighAccuracy: false`, `maximumAge: 3600000`, `timeout: 5000`. API `/api/v1/location-context` trong `app.py` tìm điểm đến gần nhất trong catalog, không phải phép xác định xã/phường bằng polygon. Chưa tìm thấy `watchPosition` trong các tệp đã rà soát. Vì vậy không được coi hiện trạng này là theo dõi GPS trực tiếp hoặc xác định địa giới hành chính chính xác.
+
+**Phạm vi cần hoàn thiện:**
+- [ ] Thêm thao tác rõ ràng **“Cập nhật vị trí hiện tại”** trong Hành Trình AI; chỉ xin quyền vị trí khi người dùng chủ động sử dụng chức năng, giải thích ngắn gọn mục đích trước khi xin quyền.
+- [ ] Lấy một lần tọa độ mới qua Geolocation API; ưu tiên `enableHighAccuracy: true` khi thiết bị hỗ trợ, đặt timeout hợp lý và không tái sử dụng vị trí cache cũ để tuyên bố đó là vị trí hiện tại. Hiển thị thời điểm lấy, độ chính xác `accuracy` (mét) và trạng thái lấy vị trí.
+- [ ] Không dùng `watchPosition`, không chạy nền và không gửi tọa độ định kỳ. Chỉ lấy lại vị trí khi HDV bấm cập nhật hoặc chủ động yêu cầu chức năng cần vị trí.
+- [ ] Đối chiếu tọa độ với polygon ranh giới hành chính xã/phường/đặc khu có nguồn, mã định danh, phiên bản và hiệu lực thời gian. Không suy ra xã/phường chỉ bằng điểm đến gần nhất hoặc tâm xã.
+- [ ] Nếu thiếu polygon, tọa độ có sai số lớn, nằm sát ranh giới hoặc nhiều vùng cùng phù hợp: trả trạng thái **chưa xác định chắc chắn** / **khu vực lân cận**, không tự gán xã/phường.
+- [ ] Dùng tọa độ vừa lấy hoặc tọa độ đại diện có ghi rõ nguồn để truy vấn thời tiết/cảnh báo. Phân biệt “thời tiết tại vị trí thiết bị” với “dự báo đại diện cho xã/địa phương”; lưu timestamp, nguồn, freshness và độ tin cậy.
+- [ ] Kết nối kết quả định vị với Hành Trình AI, thời tiết, cảnh báo và tri thức địa phương theo luồng hiện có; không tạo engine/kho dữ liệu song song và không làm mất các chức năng tuyến, bản đồ, POI, Plan B, thuyết minh.
+- [ ] Xử lý rõ các trường hợp người dùng từ chối quyền, trình duyệt/thiết bị không hỗ trợ, GPS tắt, timeout, mất mạng, tọa độ ngoài vùng Việt Nam, dữ liệu địa giới thiếu hoặc API thời tiết lỗi.
+- [ ] Tối thiểu hóa dữ liệu cá nhân: không lưu lịch sử tọa độ hoặc gửi tọa độ lên server nếu không cần cho tác vụ; nếu cần xử lý phía server thì chỉ gửi khi người dùng yêu cầu, dùng cho đúng mục đích và không lưu lâu hơn chính sách đã công bố.
+- [ ] Không sử dụng Google Maps Platform hoặc API tính phí trong luồng mặc định; giữ cấu hình ngân sách Google bằng 0 đồng/tháng. Tận dụng dữ liệu địa giới và dịch vụ hiện có trong giới hạn điều khoản/quotas.
+
+**Kiểm thử và nghiệm thu:**
+- [ ] Kiểm thử trên iOS Safari và Android Chrome, PC browser có/không có thiết bị định vị; xác nhận hành vi xin quyền, từ chối quyền và cập nhật lại.
+- [ ] Kiểm thử tọa độ trong nội bộ xã, sát ranh giới, ngoài polygon, sai số lớn và dữ liệu địa giới lịch sử/hiện hành; không kết luận sai xã/phường.
+- [ ] Kiểm thử vị trí cache cũ, timeout, GPS không khả dụng, mất mạng, API lỗi và thời tiết thiếu dữ liệu; giao diện phải hiển thị trạng thái dễ hiểu, không lộ log kỹ thuật.
+- [ ] Kiểm thử dữ liệu tọa độ đi xuyên suốt từ trình duyệt → API/đối chiếu địa giới → thời tiết/cảnh báo → Hành Trình AI; xác nhận không lưu tọa độ ngoài chủ đích và không có lời gọi Google tính phí.
+- [ ] Chạy regression các luồng Hành Trình AI, bản đồ/tuyến tham khảo, POI, thời tiết, cảnh báo, Plan B và giao diện PC/mobile.
+
+**Tiêu chí nghiệm thu:** vị trí chỉ được lấy khi HDV chủ động yêu cầu; tọa độ mới có timestamp/accuracy; xã/phường chỉ hiển thị khi phép đối chiếu địa giới đủ căn cứ; trường hợp không chắc chắn phải nói rõ; dữ liệu vị trí không bị theo dõi liên tục; không phát sinh phí Google; có commit SHA và bằng chứng test.
+
+**Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 / IMPLEMENTATION AND ACCEPTANCE NOT YET VERIFIED. Đây là bổ sung phạm vi Đợt 1, không phải xác nhận tính năng đã hoàn thành.
+ 
 ### 11.2. Phân biệt điều kiện đóng Đợt 1 và công việc mở rộng sau ra mắt
 
 **Bắt buộc để đóng Đợt 1:**
