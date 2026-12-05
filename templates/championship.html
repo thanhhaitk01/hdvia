@@ -52,13 +52,17 @@
       <div><strong>200</strong><span>Câu hỏi</span></div>
       <div><strong>60 phút</strong><span>Tối đa</span></div>
       <div><strong>20:00–21:00</strong><span>Chủ nhật</span></div>
-      <div><strong>200.000đ</strong><span>Giải nhất</span></div>
+      <div><strong>Miễn phí</strong><span>Thông tin giải đấu</span></div>
     </div>
   </section>
   <section class="championship-panel">
-    {% if not eligible %}
+    {% if not authenticated %}
+      <h2>Thông tin cuộc thi được mở công khai</h2>
+      <p>Bạn có thể xem lịch thi và thông tin thể lệ mà không cần đăng nhập. Để dự thi, vui lòng đăng nhập; quyền tham gia được xác định theo trạng thái xác minh tại thời điểm mở lượt thi.</p>
+      <a class="championship-primary link-button" href="{{ url_for('login', next='/championship/') }}">Đăng nhập để dự thi</a>
+    {% elif not eligible %}
       <h2>Giải đấu dành cho HDV đã xác minh</h2>
-      <p>Giai đoạn mở cộng đồng đã kết thúc. Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
+      <p>Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
       <a class="championship-primary link-button" href="/guide/apply">Xác minh hồ sơ HDV</a>
     {% elif attempt and attempt['status'] == 'IN_PROGRESS' %}
       <h2>Bạn có bài thi đang diễn ra</h2>
