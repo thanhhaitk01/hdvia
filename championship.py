@@ -254,26 +254,27 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
 
     @bp.get("/")
     def landing():
-        if not event_open():
-            abort(404)
+        # Public information must remain available outside the timed exam window.
+        # Only exam actions and personal attempts require authentication.
         user = current_user()
-        if not user:
-            return redirect(url_for("login", next="/championship/"))
-        _close_expired(db)
-        attempt = _get_attempt(db, user["id"], sunday_key())
-        phase = _phase(db)
-        eligible = phase == "OPEN" or _verified_guide(db, user)
-        c = db()
-        leaders = c.execute(
-            "SELECT u.name,a.score,a.elapsed_seconds,a.started_at FROM championship_attempts a JOIN users u ON u.id=a.user_id WHERE a.week_key=? AND a.status IN ('SUBMITTED','TIMED_OUT') ORDER BY a.score DESC,a.correct_count DESC,a.elapsed_seconds ASC,a.started_at ASC LIMIT 10",
-            (sunday_key(),),
-        ).fetchall()
-        c.close()
+        attempt = None
+        eligible = False
+        if user:
+            _close_expired(db)
+            attempt = _get_attempt(db, user["id"], sunday_key())
+            phase = _phase(db)
+            eligible = phase == "OPEN" or _verified_guide(db, user)
+        else:
+            phase = _phase(db)
+        # Do not expose participant names until an explicit public-display consent
+        # field and an audited opt-in flow exist.
+        leaders = []
         return render_template(
             "championship.html",
-            mode="exam" if attempt and attempt["status"] == "IN_PROGRESS" else "landing",
+            mode="exam" if attempt and attempt["status"] == "IN_PROGRESS" and event_open() else "landing",
             attempt=attempt,
             eligible=eligible,
+            authenticated=bool(user),
             phase=phase,
             leaders=leaders,
             csrf=csrf_token(),
