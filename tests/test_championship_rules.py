@@ -263,6 +263,44 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         self.assertEqual(history["editor_id"], 99)
         self.assertEqual((audit["decision"], audit["reviewer_id"]), ("EDIT", 99))
 
+    def test_structural_qa_requires_source_traceability_and_binds_candidate_version(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu thiếu căn cứ", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu thiếu căn cứ",),
+        ).fetchone()
+        conn.close()
+        self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/qa",
+            data={"csrf_token": "csrf-test"},
+        )
+        conn = self.db()
+        qa = json.loads(conn.execute(
+            "SELECT qa_json FROM championship_question_candidates WHERE id=?",
+            (candidate["id"],),
+        ).fetchone()["qa_json"])
+        conn.close()
+        self.assertEqual(qa["status"], "FAIL")
+        self.assertTrue(qa["blocking"])
+        self.assertEqual(qa["scope"], "STRUCTURAL_ONLY")
+        self.assertIn("Thiếu trích đoạn căn cứ", qa["critical_warnings"][0])
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "APPROVE"},
+        )
+        self.assertEqual(response.status_code, 409)
+
     def test_candidate_edit_invalidates_previous_qa_and_blocks_approval(self):
         self.user = {"id": 99, "role": "ADMIN"}
         payload = [{
