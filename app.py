@@ -22,6 +22,7 @@ from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_r
 from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
+from data_core_link_repair import should_skip_legacy_auto_knowledge, reconcile_auto_knowledge_links
 from copilot import CopilotEngine
 from agent import HDVIAAgent, ToolRegistry
 from external_connect import ExternalConnectManager, DEFAULT_EXTERNAL_CONNECTORS
@@ -251,20 +252,63 @@ def init_db():
     if admin_id and isinstance(auto_seed_data, dict):
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
+        _core_knowledge_rows = auto_core.get("knowledge", []) if isinstance(auto_core.get("knowledge", []), list) else []
+        _core_knowledge_ids = {str(x.get("knowledge_id")) for x in _core_knowledge_rows if x.get("knowledge_id")}
         for _kind in COLLECTIONS:
             _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
             _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
             for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
+                # Prefer the linked core representation for generated IDs mirrored
+                # in both stores; never insert the unlinked legacy copy first.
+                if should_skip_legacy_auto_knowledge(_kind, _rid, _core_knowledge_ids):
+                    continue
                 if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                    _existing.add(_rid)
+
+        _core_destination_ids = {
+            str(json.loads(r[0]).get("destination_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='destinations'").fetchall()
+            if json.loads(r[0]).get("destination_id")
+        }
+        _core_admin_ids = {
+            str(json.loads(r[0]).get("admin_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='administrative'").fetchall()
+            if json.loads(r[0]).get("admin_id")
+        }
         for _kind in CORE_COLLECTIONS:
             _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
+            _existing_rows = c.execute("SELECT id,payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()
+            _existing_payloads = {}
+            for _row in _existing_rows:
+                _current = json.loads(_row["payload_json"])
+                _current_id = str(_current.get(_id_field) or "")
+                if _current_id:
+                    _existing_payloads[_current_id] = (_row["id"], _current)
+            _existing = set(_existing_payloads)
             for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                if not _rid:
+                    continue
+                if _rid in _existing:
+                    # Repair only stale/missing foreign keys on generated knowledge.
+                    # Existing content and valid canonical links remain untouched.
+                    if _kind == "knowledge" and _rid.startswith("kn:auto:"):
+                        _db_id, _current = _existing_payloads[_rid]
+                        _reconciled = reconcile_auto_knowledge_links(
+                            _current, _payload, _core_destination_ids, _core_admin_ids
+                        )
+                        if _reconciled != _current:
+                            c.execute(
+                                "UPDATE warehouse_records SET payload_json=?,updated_at=? WHERE id=?",
+                                (json.dumps(_reconciled, ensure_ascii=False), now(), _db_id)
+                            )
+                            _existing_payloads[_rid] = (_db_id, _reconciled)
+                    continue
+                c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                _existing.add(_rid)
+                _existing_payloads[_rid] = (-1, _payload)
         c.commit()
 
     # Additive identity/permission defaults. Existing users and content are preserved.
