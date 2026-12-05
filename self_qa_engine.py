@@ -34,6 +34,8 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
+        result["passed"] = None
+        result["warning"] = "store_not_materialized_in_repository"
         return result
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -186,13 +188,16 @@ def run() -> dict[str, Any]:
         audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
-    failures = [c for c in checks if not c.get("passed", True)]
+    failures = [c for c in checks if c.get("passed") is False]
+    warnings = [c for c in checks if c.get("passed") is None]
     report = {
-        "version": "2.4.4",
+        "version": "2.4.5",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
         "failure_count": len(failures),
+        "warning_count": len(warnings),
+        "warnings": warnings,
         "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
