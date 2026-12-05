@@ -334,6 +334,16 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
             (attempt_id, user["id"], week, _iso(started), _iso(deadline), json.dumps(chosen), "{}", "IN_PROGRESS"),
         )
+        persisted_in_tx = c.execute(
+            "SELECT id,status,deadline_at FROM championship_attempts WHERE user_id=? AND week_key=?",
+            (user["id"], week),
+        ).fetchone()
+        if not persisted_in_tx or persisted_in_tx["id"] != attempt_id:
+            c.rollback()
+            c.close()
+            if persisted_in_tx and persisted_in_tx["status"] == "IN_PROGRESS" and _parse_iso(persisted_in_tx["deadline_at"]) > local_now():
+                return jsonify({"ok": True, "attempt_id": persisted_in_tx["id"], "resumed": True, "deadline_at": persisted_in_tx["deadline_at"]})
+            return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
         for qid in chosen:
             c.execute("INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)", (qid, week, _iso(started)))
         c.commit()
