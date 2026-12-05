@@ -1,0 +1,901 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "multi_source_name_only_batch_005",
+  "purpose": "Name-only observations extracted from public destination headings and official UNESCO lists. This is a staging observation batch, not a canonical POI registry.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true,
+    "split_composite_source_names_automatically": false
+  },
+  "source_summary": [
+    {
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/destinations/",
+      "scope": "10 province pages fetched; 10 visible destination headings per page (100 observations). Page counters indicate more items per province; this batch does not represent the full GoVietnam archive."
+    },
+    {
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "scope": "9 properties currently shown in Viet Nam's World Heritage List."
+    },
+    {
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "scope": "9 sites shown in Viet Nam's Tentative List; kept separate from inscribed properties."
+    },
+    {
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "scope": "25 destination names shown on the public Top Destinations page; includes composite or route-like labels exactly as listed."
+    }
+  ],
+  "observation_count": 143,
+  "unique_names_added": null,
+  "observations": [
+    {
+      "observation_id": "obs005-001",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Bàu Trắng – sa mạc cát trắng ven biển"
+    },
+    {
+      "observation_id": "obs005-002",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Mũi Né – Phan Thiết – đồi cát đỏ"
+    },
+    {
+      "observation_id": "obs005-003",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Hồ Tà Đùng – “Vịnh Hạ Long của Tây Nguyên”"
+    },
+    {
+      "observation_id": "obs005-004",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Cụm thác Pongour"
+    },
+    {
+      "observation_id": "obs005-005",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "LangBiang – cao nguyên phía Bắc Đà Lạt"
+    },
+    {
+      "observation_id": "obs005-006",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Chùa Linh Phước (Chùa Ve Chai) – Trại Mát"
+    },
+    {
+      "observation_id": "obs005-007",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Đà Lạt trung tâm – hồ & thác"
+    },
+    {
+      "observation_id": "obs005-008",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Thác Yavly"
+    },
+    {
+      "observation_id": "obs005-009",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Tuyệt tình cốc hồ nước xanh Bảo Lộc"
+    },
+    {
+      "observation_id": "obs005-010",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/lam-dong/",
+      "name": "Hòn Rơm"
+    },
+    {
+      "observation_id": "obs005-011",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Đèo Pha Đin"
+    },
+    {
+      "observation_id": "obs005-012",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Sở chỉ huy Chiến dịch Điện Biên Phủ – Mường Phăng"
+    },
+    {
+      "observation_id": "obs005-013",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Quần thể di tích Chiến trường Điện Biên Phủ"
+    },
+    {
+      "observation_id": "obs005-014",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Bảo tàng Chiến thắng lịch sử Điện Biên Phủ"
+    },
+    {
+      "observation_id": "obs005-015",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "A Pa Chải – cực Tây Tổ quốc"
+    },
+    {
+      "observation_id": "obs005-016",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Cửa khẩu Tây Trang"
+    },
+    {
+      "observation_id": "obs005-017",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Động Pa Thơm"
+    },
+    {
+      "observation_id": "obs005-018",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Suối khoáng nóng U Va"
+    },
+    {
+      "observation_id": "obs005-019",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Hồ Pá Khoang"
+    },
+    {
+      "observation_id": "obs005-020",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dien-bien/",
+      "name": "Cánh đồng Mường Thanh – thành phố Điện Biên Phủ"
+    },
+    {
+      "observation_id": "obs005-021",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Núi Bà Rá"
+    },
+    {
+      "observation_id": "obs005-022",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Khu bảo tồn văn hóa S’tiêng Sóc Bom Bo"
+    },
+    {
+      "observation_id": "obs005-023",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Văn Miếu Trấn Biên – Văn Miếu đầu tiên của miền Nam"
+    },
+    {
+      "observation_id": "obs005-024",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Khu du lịch Bửu Long – cụm hồ đá & chùa Biên Hòa"
+    },
+    {
+      "observation_id": "obs005-025",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Hồ Trị An – hồ nhân tạo lớn, camping & SUP"
+    },
+    {
+      "observation_id": "obs005-026",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Vườn quốc gia Cát Tiên – Khu dự trữ sinh quyển UNESCO Đồng Nai"
+    },
+    {
+      "observation_id": "obs005-027",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Hồ Bà Hào"
+    },
+    {
+      "observation_id": "obs005-028",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Khu du lịch Đảo Ó"
+    },
+    {
+      "observation_id": "obs005-029",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Thác Trời"
+    },
+    {
+      "observation_id": "obs005-030",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/dong-nai/",
+      "name": "Khu du lịch Vườn Xoài"
+    },
+    {
+      "observation_id": "obs005-031",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Đền Ông Hoàng Mười & sông Lam"
+    },
+    {
+      "observation_id": "obs005-032",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Đồi chè Thanh Chương & hồ đảo chè"
+    },
+    {
+      "observation_id": "obs005-033",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Cổng trời Mường Lống"
+    },
+    {
+      "observation_id": "obs005-034",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Vườn quốc gia Pù Mát & Khu dự trữ sinh quyển Tây Nghệ An"
+    },
+    {
+      "observation_id": "obs005-035",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Khu di tích Kim Liên – Làng Sen quê Bác"
+    },
+    {
+      "observation_id": "obs005-036",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Biển Cửa Lò & đảo Lan Châu"
+    },
+    {
+      "observation_id": "obs005-037",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Quảng trường Hồ Chí Minh và Tượng đài Bác Hồ (Vinh)"
+    },
+    {
+      "observation_id": "obs005-038",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Bảo tàng Xô viết Nghệ Tĩnh (Vinh)"
+    },
+    {
+      "observation_id": "obs005-039",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Mường Thanh Safari Land Diễn Lâm, Nghệ An"
+    },
+    {
+      "observation_id": "obs005-040",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/nghe-an/",
+      "name": "Thác 7 tầng"
+    },
+    {
+      "observation_id": "obs005-041",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Suối cá thần Cẩm Lương"
+    },
+    {
+      "observation_id": "obs005-042",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Khu bảo tồn thiên nhiên Pù Luông & Bản Kho Mường"
+    },
+    {
+      "observation_id": "obs005-043",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Khu di tích Lam Kinh"
+    },
+    {
+      "observation_id": "obs005-044",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Thành nhà Hồ (UNESCO)"
+    },
+    {
+      "observation_id": "obs005-045",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Bãi biển Sầm Sơn – Hải Tiến"
+    },
+    {
+      "observation_id": "obs005-046",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Bảo tàng tỉnh Thanh Hóa"
+    },
+    {
+      "observation_id": "obs005-047",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Sun World Sầm Sơn, Thanh Hóa"
+    },
+    {
+      "observation_id": "obs005-048",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Bãi Biển Quảng Lợi"
+    },
+    {
+      "observation_id": "obs005-049",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Hang Dơi Kho Mường"
+    },
+    {
+      "observation_id": "obs005-050",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/thanh-hoa/",
+      "name": "Biển mây Mường Lát"
+    },
+    {
+      "observation_id": "obs005-051",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Ruộng bậc thang Hoàng Su Phì"
+    },
+    {
+      "observation_id": "obs005-052",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Khu du lịch sinh thái Na Hang – Lâm Bình"
+    },
+    {
+      "observation_id": "obs005-053",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Đèo Mã Pí Lèng & sông Nho Quế & hẻm Tu Sản"
+    },
+    {
+      "observation_id": "obs005-054",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Khu di tích Tân Trào"
+    },
+    {
+      "observation_id": "obs005-055",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Dinh thự họ Vương (Dinh Vua Mèo)"
+    },
+    {
+      "observation_id": "obs005-056",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Cột cờ Lũng Cú"
+    },
+    {
+      "observation_id": "obs005-057",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Thị trấn Đồng Văn – Cao nguyên đá"
+    },
+    {
+      "observation_id": "obs005-058",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Đền Thác Cái"
+    },
+    {
+      "observation_id": "obs005-059",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Thác Mạ Héc"
+    },
+    {
+      "observation_id": "obs005-060",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/tuyen-quang/",
+      "name": "Làng văn hóa du lịch Lũng Cẩm"
+    },
+    {
+      "observation_id": "obs005-061",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Bảo tàng Cổ vật Cung đình Huế (điện Long An)"
+    },
+    {
+      "observation_id": "obs005-062",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Vịnh Lăng Cô & Đầm An Cư (Làng Phong)"
+    },
+    {
+      "observation_id": "obs005-063",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Đầm phá Tam Giang — Rú Chá — Biển Thuận An"
+    },
+    {
+      "observation_id": "obs005-064",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Chùa Thiên Mụ & Sông Hương"
+    },
+    {
+      "observation_id": "obs005-065",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Hệ thống lăng tẩm triều Nguyễn"
+    },
+    {
+      "observation_id": "obs005-066",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Quần thể di tích Cố đô Huế"
+    },
+    {
+      "observation_id": "obs005-067",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Lăng Khải Định – Huế"
+    },
+    {
+      "observation_id": "obs005-068",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Tháp Phú Diên"
+    },
+    {
+      "observation_id": "obs005-069",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Bãi biển Thuận An"
+    },
+    {
+      "observation_id": "obs005-070",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/hue/",
+      "name": "Đầm Lập An"
+    },
+    {
+      "observation_id": "obs005-071",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Biển Thiên Cầm"
+    },
+    {
+      "observation_id": "obs005-072",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Ngã ba Đồng Lộc"
+    },
+    {
+      "observation_id": "obs005-073",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Khu lưu niệm Nguyễn Du"
+    },
+    {
+      "observation_id": "obs005-074",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Hoành Sơn Quan & Đèo Ngang"
+    },
+    {
+      "observation_id": "obs005-075",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Chùa Hương Tích (Hà Tĩnh)"
+    },
+    {
+      "observation_id": "obs005-076",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Đền Truông Bát"
+    },
+    {
+      "observation_id": "obs005-077",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Bãi biển Xuân Hải"
+    },
+    {
+      "observation_id": "obs005-078",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Vườn quốc gia Vũ Quang"
+    },
+    {
+      "observation_id": "obs005-079",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Khu du lịch sinh thái nước nóng Sơn Kim"
+    },
+    {
+      "observation_id": "obs005-080",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ha-tinh/",
+      "name": "Hồ Kẻ Gỗ"
+    },
+    {
+      "observation_id": "obs005-081",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Lạc Cảnh Đại Nam Văn Hiến (Khu du lịch Đại Nam)"
+    },
+    {
+      "observation_id": "obs005-082",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Bưu điện Trung tâm Sài Gòn (TP.HCM)"
+    },
+    {
+      "observation_id": "obs005-083",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Bảo tàng Biệt động Sài Gòn – Gia Định (TP.HCM)"
+    },
+    {
+      "observation_id": "obs005-084",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Đài quan sát SkyView, Landmark 81 (TP.HCM)"
+    },
+    {
+      "observation_id": "obs005-085",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Thảo Cầm Viên Sài Gòn"
+    },
+    {
+      "observation_id": "obs005-086",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Dinh Độc Lập (Hội trường Thống Nhất), TP.HCM"
+    },
+    {
+      "observation_id": "obs005-087",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Bảo tàng Chứng tích Chiến tranh, TP.HCM"
+    },
+    {
+      "observation_id": "obs005-088",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Côn Đảo – Vườn quốc gia & di tích nhà tù"
+    },
+    {
+      "observation_id": "obs005-089",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Cụm thành phố Vũng Tàu – Bãi Trước, Bãi Sau, tượng Chúa Kitô, hải đăng & Bạch Dinh"
+    },
+    {
+      "observation_id": "obs005-090",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/ho-chi-minh-city/",
+      "name": "Địa đạo Củ Chi"
+    },
+    {
+      "observation_id": "obs005-091",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Ngũ Hành Sơn"
+    },
+    {
+      "observation_id": "obs005-092",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Thánh địa Mỹ Sơn (UNESCO)"
+    },
+    {
+      "observation_id": "obs005-093",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Phố cổ Hội An"
+    },
+    {
+      "observation_id": "obs005-094",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Cù Lao Chàm (Khu dự trữ sinh quyển UNESCO)"
+    },
+    {
+      "observation_id": "obs005-095",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Đèo Hải Vân"
+    },
+    {
+      "observation_id": "obs005-096",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Bãi biển Mỹ Khê (Đà Nẵng)"
+    },
+    {
+      "observation_id": "obs005-097",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Bán đảo Sơn Trà — Linh Ứng / Lady Buddha"
+    },
+    {
+      "observation_id": "obs005-098",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Bà Nà Hills & Cầu Vàng"
+    },
+    {
+      "observation_id": "obs005-099",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Tháp Chăm Khương Mỹ"
+    },
+    {
+      "observation_id": "obs005-100",
+      "source_id": "govietnam_province_destination_heading",
+      "source_url": "https://govietnam.travel/province/da-nang/",
+      "name": "Công Viên Nước Mikazuki 365"
+    },
+    {
+      "observation_id": "obs005-101",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Central Sector of the Imperial Citadel of Thang Long - Hanoi"
+    },
+    {
+      "observation_id": "obs005-102",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Citadel of the Ho Dynasty"
+    },
+    {
+      "observation_id": "obs005-103",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Complex of Hué Monuments"
+    },
+    {
+      "observation_id": "obs005-104",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Hoi An Ancient Town"
+    },
+    {
+      "observation_id": "obs005-105",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "My Son Sanctuary"
+    },
+    {
+      "observation_id": "obs005-106",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Yen Tu-Vinh Nghiem-Con Son, Kiep Bac Complex of Monuments and Landscapes"
+    },
+    {
+      "observation_id": "obs005-107",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Ha Long Bay - Cat Ba Archipelago"
+    },
+    {
+      "observation_id": "obs005-108",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Phong Nha-Ke Bang National Park and Hin Nam No National Park"
+    },
+    {
+      "observation_id": "obs005-109",
+      "source_id": "unesco_world_heritage_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "name": "Trang An Landscape Complex"
+    },
+    {
+      "observation_id": "obs005-110",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "The Complex of Co Loa Ancient Citadel"
+    },
+    {
+      "observation_id": "obs005-111",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Cu Chi Tunnels"
+    },
+    {
+      "observation_id": "obs005-112",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Van Long-Kim Bang-Tam Chuc Sanctuary: Delacour’s Langur Bio-cultural Landscape"
+    },
+    {
+      "observation_id": "obs005-113",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Oc Eo - Ba The archaeological site"
+    },
+    {
+      "observation_id": "obs005-114",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Ba Be - Na Hang Natural Heritage Area"
+    },
+    {
+      "observation_id": "obs005-115",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Cat Tien National Park"
+    },
+    {
+      "observation_id": "obs005-116",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Con Moong Cave"
+    },
+    {
+      "observation_id": "obs005-117",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "The Area of Old Carved Stone in Sapa"
+    },
+    {
+      "observation_id": "obs005-118",
+      "source_id": "unesco_tentative_list_vietnam",
+      "source_url": "https://whc.unesco.org/en/tentativelists/action=listtentative&order=states&state=vn",
+      "name": "Huong Son Complex of Natural Beauty and Historical Monuments"
+    },
+    {
+      "observation_id": "obs005-119",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Phu Quoc"
+    },
+    {
+      "observation_id": "obs005-120",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ha Giang Loop"
+    },
+    {
+      "observation_id": "obs005-121",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ba Na Hills"
+    },
+    {
+      "observation_id": "obs005-122",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Marble Mountains"
+    },
+    {
+      "observation_id": "obs005-123",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Sa Pa"
+    },
+    {
+      "observation_id": "obs005-124",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Nha Trang"
+    },
+    {
+      "observation_id": "obs005-125",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Hoi An"
+    },
+    {
+      "observation_id": "obs005-126",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Phong Nha"
+    },
+    {
+      "observation_id": "obs005-127",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ha Long"
+    },
+    {
+      "observation_id": "obs005-128",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Da Lat"
+    },
+    {
+      "observation_id": "obs005-129",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Hanoi Old Quarter"
+    },
+    {
+      "observation_id": "obs005-130",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Fansipan"
+    },
+    {
+      "observation_id": "obs005-131",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Vung Tau"
+    },
+    {
+      "observation_id": "obs005-132",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ha Giang"
+    },
+    {
+      "observation_id": "obs005-133",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Con Dao"
+    },
+    {
+      "observation_id": "obs005-134",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Pu Luong"
+    },
+    {
+      "observation_id": "obs005-135",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ta Xua"
+    },
+    {
+      "observation_id": "obs005-136",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Mai Chau"
+    },
+    {
+      "observation_id": "obs005-137",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Bat Trang Pottery Village"
+    },
+    {
+      "observation_id": "obs005-138",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Phu Quy Island"
+    },
+    {
+      "observation_id": "obs005-139",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Mui Ne"
+    },
+    {
+      "observation_id": "obs005-140",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Hue Royal Tombs"
+    },
+    {
+      "observation_id": "obs005-141",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Tra Que Vegetable Village"
+    },
+    {
+      "observation_id": "obs005-142",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Bach Long Glass Bridge"
+    },
+    {
+      "observation_id": "obs005-143",
+      "source_id": "vietnam_travel_top_destinations",
+      "source_url": "https://vietnam.travel/vi/top-destinations/",
+      "name": "Ly Son Island"
+    }
+  ]
+}
