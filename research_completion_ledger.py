@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 import hashlib
 import json
+import os
+import fcntl
 
 class ResearchCompletionLedger:
     VERSION = "2.4.2"
@@ -90,11 +92,30 @@ class ResearchCompletionLedger:
             "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
             "version": self.VERSION,
         }
-        existing = self.get(task)
-        if existing:
-            if existing.get("record_id") == record["record_id"]:
-                return {**existing, "idempotent": True}
-        with self.path.open("a", encoding="utf8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        return record
+        # Serialize the read/check/append sequence. Without a lock, two
+        # concurrent requests can both observe no current row and append the
+        # same deterministic record_id with different observed_at timestamps.
+        with self.path.open("a+", encoding="utf8") as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                f.seek(0)
+                latest = None
+                for line in f:
+                    if not line.strip():
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except Exception:
+                        continue
+                    if isinstance(row, dict) and row.get("completion_id") == cid:
+                        latest = row
+                if latest and latest.get("record_id") == record["record_id"]:
+                    return {**latest, "idempotent": True}
+                f.seek(0, os.SEEK_END)
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+                return record
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
