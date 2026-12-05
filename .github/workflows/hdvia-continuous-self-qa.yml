@@ -26,6 +26,8 @@ jobs:
         continue-on-error: true
         env:
           SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
         run: |
           python - <<'PY'
           import os
