@@ -1,0 +1,1715 @@
+{
+  "version": "1.0.0",
+  "status": "CANDIDATE_NAME_INDEX_NOT_PUBLISHED",
+  "generated_from_branch": "release/hdvia-public-launch-2026-12-07",
+  "purpose": "Deduplicated, classified name-only index of HDVIA's existing curated destination labels. Not a verified POI registry.",
+  "normalization": "Unicode NFKD, case-fold, remove Vietnamese diacritics, đ->d, punctuation/spacing normalization; exact normalized key only.",
+  "categories": {
+    "destination": "Destination/city/region-level entry from the curated destination catalog.",
+    "attraction_or_highlight": "Named attraction/highlight label; may still be broad or descriptive and requires POI validation.",
+    "administrative_tourism_hub": "Tourism hub/locality label from the 2025 administrative catalog; not automatically a POI."
+  },
+  "counts": {
+    "unique_names": 209,
+    "destination_records": 18,
+    "attraction_or_highlight": 86,
+    "administrative_tourism_hub": 105
+  },
+  "external_100_site_observations": "NOT_YET_COLLECTED",
+  "publication_policy": "Do not merge distinct entities solely by name. Do not promote candidate labels into canonical POI entities without independent evidence and locality/type resolution.",
+  "names": [
+    {
+      "name": "ATK Định Hóa",
+      "normalized_name": "atk inh hoa",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ba Đình",
+      "normalized_name": "ba inh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bạc Liêu",
+      "normalized_name": "bac lieu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bảo Lộc",
+      "normalized_name": "bao loc",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bắc Hà",
+      "normalized_name": "bac ha",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Biên Hòa",
+      "normalized_name": "bien hoa",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Biển Hồ",
+      "normalized_name": "bien ho",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bổ Đà",
+      "normalized_name": "bo a",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bù Gia Mập",
+      "normalized_name": "bu gia map",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Buôn Ma Thuột",
+      "normalized_name": "buon ma thuot",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cái Bè",
+      "normalized_name": "cai be",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cái Răng",
+      "normalized_name": "cai rang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cam Ranh",
+      "normalized_name": "cam ranh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cần Giờ",
+      "normalized_name": "can gio",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Châu Đốc",
+      "normalized_name": "chau oc",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Chợ Lách",
+      "normalized_name": "cho lach",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "chùa Keo",
+      "normalized_name": "chua keo",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cô Tô",
+      "normalized_name": "co to",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cồn Phụng",
+      "normalized_name": "con phung",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Côn Sơn - Kiếp Bạc",
+      "normalized_name": "con son kiep bac",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cửa Lò",
+      "normalized_name": "cua lo",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đền Hùng",
+      "normalized_name": "en hung",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Điện Biên Phủ",
+      "normalized_name": "ien bien phu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đồ Sơn",
+      "normalized_name": "o son",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đồng Châu",
+      "normalized_name": "ong chau",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đồng Đăng",
+      "normalized_name": "ong ang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đông Hồ",
+      "normalized_name": "ong ho",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đồng Tháp Mười",
+      "normalized_name": "ong thap muoi",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Eo Gió",
+      "normalized_name": "eo gio",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Gành Đá Đĩa",
+      "normalized_name": "ganh a ia",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Gáo Giồng",
+      "normalized_name": "gao giong",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hà Giang",
+      "normalized_name": "ha giang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hà Tiên",
+      "normalized_name": "ha tien",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hậu Giang",
+      "normalized_name": "hau giang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hòa Bình",
+      "normalized_name": "hoa binh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hoa Lư",
+      "normalized_name": "hoa lu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hoàn Kiếm",
+      "normalized_name": "hoan kiem",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hồ Ba Bể",
+      "normalized_name": "ho ba be",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hương Sơn",
+      "normalized_name": "huong son",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Kim Liên",
+      "normalized_name": "kim lien",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Kon Tum",
+      "normalized_name": "kon tum",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Kỳ Co",
+      "normalized_name": "ky co",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Lam Kinh",
+      "normalized_name": "lam kinh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Lăng tẩm",
+      "normalized_name": "lang tam",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Lý Sơn",
+      "normalized_name": "ly son",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mai Châu",
+      "normalized_name": "mai chau",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Măng Đen",
+      "normalized_name": "mang en",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mẫu Sơn",
+      "normalized_name": "mau son",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mèo Vạc",
+      "normalized_name": "meo vac",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mộc Châu",
+      "normalized_name": "moc chau",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mù Cang Chải",
+      "normalized_name": "mu cang chai",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mũi Cà Mau",
+      "normalized_name": "mui ca mau",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mũi Né",
+      "normalized_name": "mui ne",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mường Phăng",
+      "normalized_name": "muong phang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Mỹ Tho",
+      "normalized_name": "my tho",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Na Hang",
+      "normalized_name": "na hang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ngã ba Đồng Lộc",
+      "normalized_name": "nga ba ong loc",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Nhà Công tử Bạc Liêu",
+      "normalized_name": "nha cong tu bac lieu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ninh Chữ",
+      "normalized_name": "ninh chu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ninh Kiều",
+      "normalized_name": "ninh kieu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Núi Bà Đen",
+      "normalized_name": "nui ba en",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Núi Bà Rá",
+      "normalized_name": "nui ba ra",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Phố Hiến",
+      "normalized_name": "pho hien",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Phủ Giầy",
+      "normalized_name": "phu giay",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Pleiku",
+      "normalized_name": "pleiku",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Pù Luông",
+      "normalized_name": "pu luong",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Pù Mát",
+      "normalized_name": "pu mat",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Pu Ta Leng",
+      "normalized_name": "pu ta leng",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Quận 1",
+      "normalized_name": "quan 1",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Quy Nhơn",
+      "normalized_name": "quy nhon",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Rừng tràm Trà Sư",
+      "normalized_name": "rung tram tra su",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sa Đéc",
+      "normalized_name": "sa ec",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sầm Sơn",
+      "normalized_name": "sam son",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sìn Hồ",
+      "normalized_name": "sin ho",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sóc Trăng",
+      "normalized_name": "soc trang",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sông Hương",
+      "normalized_name": "song huong",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sơn La",
+      "normalized_name": "son la",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sơn Tây",
+      "normalized_name": "son tay",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Sơn Trà",
+      "normalized_name": "son tra",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tà Đùng",
+      "normalized_name": "ta ung",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tà Xùa",
+      "normalized_name": "ta xua",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tam Cốc",
+      "normalized_name": "tam coc",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tam Đảo",
+      "normalized_name": "tam ao",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tam Đường",
+      "normalized_name": "tam uong",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tam Thanh",
+      "normalized_name": "tam thanh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tân An",
+      "normalized_name": "tan an",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tây Hồ",
+      "normalized_name": "tay ho",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tây Yên Tử",
+      "normalized_name": "tay yen tu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Thái Nguyên",
+      "normalized_name": "thai nguyen",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Thành cổ Quảng Trị",
+      "normalized_name": "thanh co quang tri",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Thiên Cầm",
+      "normalized_name": "thien cam",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Thủ Dầu Một",
+      "normalized_name": "thu dau mot",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tòa Thánh Tây Ninh",
+      "normalized_name": "toa thanh tay ninh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Trà Vinh",
+      "normalized_name": "tra vinh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Trị An",
+      "normalized_name": "tri an",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Trùng Khánh",
+      "normalized_name": "trung khanh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Tuy Hòa",
+      "normalized_name": "tuy hoa",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "U Minh Hạ",
+      "normalized_name": "u minh ha",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Vĩnh Hy",
+      "normalized_name": "vinh hy",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Vĩnh Linh",
+      "normalized_name": "vinh linh",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Vĩnh Long",
+      "normalized_name": "vinh long",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Vũng Tàu",
+      "normalized_name": "vung tau",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Y Tý",
+      "normalized_name": "y ty",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Yên Tử",
+      "normalized_name": "yen tu",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Yok Đôn",
+      "normalized_name": "yok on",
+      "category": "administrative_tourism_hub",
+      "origins": [
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ẩm thực buổi sáng",
+      "normalized_name": "am thuc buoi sang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Ẩm thực miền Tây",
+      "normalized_name": "am thuc mien tay",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bà Nà Hills",
+      "normalized_name": "ba na hills",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Bãi biển Mỹ Khê",
+      "normalized_name": "bai bien my khe",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bãi biển và đảo nhỏ",
+      "normalized_name": "bai bien va dao nho",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bản Cát Cát",
+      "normalized_name": "ban cat cat",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bán đảo Sơn Trà",
+      "normalized_name": "ban dao son tra",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bảo tàng Chứng tích Chiến tranh",
+      "normalized_name": "bao tang chung tich chien tranh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bảo tàng và không gian văn hóa",
+      "normalized_name": "bao tang va khong gian van hoa",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bến Ninh Kiều",
+      "normalized_name": "ben ninh kieu",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Biển Nhật Lệ",
+      "normalized_name": "bien nhat le",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bưu điện Thành phố",
+      "normalized_name": "buu dien thanh pho",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Các bãi biển và đảo",
+      "normalized_name": "cac bai bien va dao",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Các bản làng vùng cao",
+      "normalized_name": "cac ban lang vung cao",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Cảnh quan núi đá",
+      "normalized_name": "canh quan nui da",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Cao nguyên đá Đồng Văn",
+      "normalized_name": "cao nguyen da ong van",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Chợ Bến Thành",
+      "normalized_name": "cho ben thanh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Chợ nổi Cái Răng",
+      "normalized_name": "cho noi cai rang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Chùa Cầu",
+      "normalized_name": "chua cau",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Chùa Thiên Mụ",
+      "normalized_name": "chua thien mu",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Cố đô Hoa Lư",
+      "normalized_name": "co do hoa lu",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Cộng đồng vùng cao",
+      "normalized_name": "cong dong vung cao",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Dinh Độc Lập",
+      "normalized_name": "dinh oc lap",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Du thuyền và hoạt động trên vịnh",
+      "normalized_name": "du thuyen va hoat dong tren vinh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đại Nội",
+      "normalized_name": "ai noi",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đảo Cát Bà",
+      "normalized_name": "ao cat ba",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đảo Ti Tốp",
+      "normalized_name": "ao ti top",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đèo Mã Pì Lèng",
+      "normalized_name": "eo ma pi leng",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đền vua Đinh",
+      "normalized_name": "en vua inh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đền vua Lê",
+      "normalized_name": "en vua le",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đồng Hới",
+      "normalized_name": "ong hoi",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Động Phong Nha",
+      "normalized_name": "ong phong nha",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Động Thiên Đường",
+      "normalized_name": "ong thien uong",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Đời sống sông nước",
+      "normalized_name": "oi song song nuoc",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Fansipan",
+      "normalized_name": "fansipan",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Ga Đà Lạt",
+      "normalized_name": "ga a lat",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Giao thương trên sông",
+      "normalized_name": "giao thuong tren song",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hang Múa",
+      "normalized_name": "hang mua",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hang Pác Bó",
+      "normalized_name": "hang pac bo",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hang Sơn Đoòng",
+      "normalized_name": "hang son oong",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hang Sửng Sốt",
+      "normalized_name": "hang sung sot",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hoàng thành Thăng Long",
+      "normalized_name": "hoang thanh thang long",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hòn Mun",
+      "normalized_name": "hon mun",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Hồ Xuân Hương",
+      "normalized_name": "ho xuan huong",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Không gian núi đá",
+      "normalized_name": "khong gian nui da",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Không gian núi rừng",
+      "normalized_name": "khong gian nui rung",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Không gian thung lũng",
+      "normalized_name": "khong gian thung lung",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Không gian tín ngưỡng",
+      "normalized_name": "khong gian tin nguong",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Không gian vùng biên",
+      "normalized_name": "khong gian vung bien",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Khu di tích lịch sử",
+      "normalized_name": "khu di tich lich su",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Kiến trúc Chăm Pa",
+      "normalized_name": "kien truc cham pa",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Kinh đô Hoa Lư",
+      "normalized_name": "kinh do hoa lu",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Làng chài",
+      "normalized_name": "lang chai",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Làng gốm Thanh Hà",
+      "normalized_name": "lang gom thanh ha",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Làng rau Trà Quế",
+      "normalized_name": "lang rau tra que",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Lăng Khải Định",
+      "normalized_name": "lang khai inh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Lăng Minh Mạng",
+      "normalized_name": "lang minh mang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Lịch sử vùng Quảng Nam",
+      "normalized_name": "lich su vung quang nam",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Nghệ thuật kiến trúc Chăm Pa",
+      "normalized_name": "nghe thuat kien truc cham pa",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Ngũ Hành Sơn",
+      "normalized_name": "ngu hanh son",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Nhà cổ và vườn cây",
+      "normalized_name": "nha co va vuon cay",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Nha Trang",
+      "normalized_name": "nha trang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Phong Nha",
+      "normalized_name": "phong nha",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Phố cổ Đồng Văn",
+      "normalized_name": "pho co ong van",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Phố cổ Hội An",
+      "normalized_name": "pho co hoi an",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Phố cổ và hồ Hoàn Kiếm",
+      "normalized_name": "pho co va ho hoan kiem",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Quần thể đền tháp",
+      "normalized_name": "quan the den thap",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Ruộng bậc thang",
+      "normalized_name": "ruong bac thang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Suối Lê-nin",
+      "normalized_name": "suoi le nin",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Suối và hệ sinh thái karst",
+      "normalized_name": "suoi va he sinh thai karst",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Tam Cốc – Bích Động",
+      "normalized_name": "tam coc bich ong",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Thác Bản Giốc",
+      "normalized_name": "thac ban gioc",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Tháp Bà Ponagar",
+      "normalized_name": "thap ba ponagar",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py",
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Tháp chính",
+      "normalized_name": "thap chinh",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Thung lũng Tình Yêu",
+      "normalized_name": "thung lung tinh yeu",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Thuyền bán hàng",
+      "normalized_name": "thuyen ban hang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Trải nghiệm biển đảo",
+      "normalized_name": "trai nghiem bien dao",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Trải nghiệm thiên nhiên",
+      "normalized_name": "trai nghiem thien nhien",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Tràng An",
+      "normalized_name": "trang an",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Văn Miếu – Quốc Tử Giám",
+      "normalized_name": "van mieu quoc tu giam",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vịnh Hạ Long",
+      "normalized_name": "vinh ha long",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vịnh Lan Hạ",
+      "normalized_name": "vinh lan ha",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vịnh Nha Trang",
+      "normalized_name": "vinh nha trang",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vườn hoa và nông trại",
+      "normalized_name": "vuon hoa va nong trai",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vườn quốc gia",
+      "normalized_name": "vuon quoc gia",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Vườn quốc gia Cát Bà",
+      "normalized_name": "vuon quoc gia cat ba",
+      "category": "attraction_or_highlight",
+      "origins": [
+        "destination_catalog.py:highlights"
+      ]
+    },
+    {
+      "name": "Bản Giốc",
+      "normalized_name": "ban gioc",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cát Bà",
+      "normalized_name": "cat ba",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Cần Thơ",
+      "normalized_name": "can tho",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Đà Lạt",
+      "normalized_name": "a lat",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Đà Nẵng",
+      "normalized_name": "a nang",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Đồng Văn",
+      "normalized_name": "ong van",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hạ Long",
+      "normalized_name": "ha long",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Hà Nội",
+      "normalized_name": "ha noi",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Hội An",
+      "normalized_name": "hoi an",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Huế",
+      "normalized_name": "hue",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Mỹ Sơn",
+      "normalized_name": "my son",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Ninh Bình",
+      "normalized_name": "ninh binh",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Pác Bó",
+      "normalized_name": "pac bo",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Phong Nha – Kẻ Bàng",
+      "normalized_name": "phong nha ke bang",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Phú Quốc",
+      "normalized_name": "phu quoc",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "Quảng Bình",
+      "normalized_name": "quang binh",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Sa Pa",
+      "normalized_name": "sa pa",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py",
+        "province_catalog_2025.json"
+      ]
+    },
+    {
+      "name": "TP. Hồ Chí Minh",
+      "normalized_name": "tp ho chi minh",
+      "category": "destination",
+      "origins": [
+        "destination_catalog.py"
+      ]
+    }
+  ]
+}
