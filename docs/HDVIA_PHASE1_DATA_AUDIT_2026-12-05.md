@@ -83,3 +83,37 @@ PR tích hợp: #55 (Draft; chưa merge; chưa triển khai Production)
 Lỗi liên kết auto-seed, nguy cơ alias mơ hồ và nguy cơ SQLite tạm trên Vercel đã có sửa code/test. Tuy nhiên, cấp xã 3.321 đơn vị chưa được nạp, lịch sử xã cũ → xã mới chưa có dữ liệu xác minh, persistent DB thật chưa được kiểm toán, và migration dry-run/backup/rollback chưa có bằng chứng.
 
 PR #55 tiếp tục ở trạng thái Draft; chưa merge, chưa triển khai Production, chưa xóa schema legacy.
+
+
+## 6. Bổ sung kiểm toán và nguồn địa giới — 05/12/2026
+
+### 6.1. Kiểm tra lại seed và lineage
+
+- Core seed hiện có 47 bản ghi ngoài miền lineage (34 administrative, 3 destinations, 3 knowledge, 2 experiences, 2 weather_risk, 1 journey, 2 market) và 47 lineage record.
+- Kiểm tra ID theo trường ID_FIELDS: **0 duplicate ID** trên cả 8 miền.
+- Đối chiếu lineage: 47/47 bản ghi Core có lineage tương ứng; 0 lineage record trỏ tới record không tồn tại.
+- Kiểm tra natural key: 0 trùng ở administrative(code), destinations(slug), knowledge(title/place/topic), experiences(title/place/season), journeys(title), market(segment/market/season). Với weather_risk, natural key phải gồm destination_id + location_code + observed_at + forecast_type; hai bản ghi demo cùng location_code=48 nhưng khác destination_id nên không phải duplicate.
+- Auto-seed: 110 knowledge; 12 có destination_id, 91 chỉ có admin_id, 7 chưa đủ căn cứ liên kết; 0 destination/admin foreign key bị hỏng. Auto-seed có 110 lineage records. Bảy bản ghi chưa rõ vẫn giữ null.
+
+### 6.2. Nguồn chính thức cho 3.321 đơn vị cấp xã đã xác định được
+
+- Bài của Cổng Thông tin điện tử Chính phủ: https://xaydungchinhsach.chinhphu.vn/danh-sach-3321-don-vi-hanh-chinh-cap-xa-tai-34-tinh-thanh-sau-sap-xep-sap-nhap-119250710102358656.htm. Bài dẫn 34 nghị quyết UBTVQH và nội dung sắp xếp các xã/phường/đặc khu theo từng tỉnh.
+- Quyết định 19/2025/QĐ-TTg, Phụ lục II: https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/19ttg.signed.pdf. PDF có 143 trang; Phụ lục II quy định mã 5 chữ số và tên đơn vị hành chính cấp xã.
+- Lần trích xuất đầu giới hạn 120 trang nên chỉ thu được 2.753 dòng; lần sau đã đọc đủ 143/143 trang và phát hiện 3.321 dòng bảng. Bộ trích xuất OCR có 3.319 mã 5 chữ số đọc sạch; hai chuỗi OCR bị nhiễu là `.06994` và `14500-`. Đối chiếu trực tiếp PDF xác nhận mã đúng là `06994 — Đặc khu Vân Đồn` và `14500 — Xã Đại Hoàng`.
+- **Chưa nhập danh mục vào Core:** OCR cũng làm sai một số tên riêng/diacritics (ví dụ tên phường bị đọc nhầm), và việc gán tỉnh cha/đối chiếu từng tên cần kiểm chứng đầy đủ với bảng chính thức và 34 nghị quyết. Không được dùng kết quả OCR thô làm dữ liệu chuẩn.
+- Các nghị quyết có trường hợp nhập một phần diện tích và phần còn lại sau sắp xếp; do đó lịch sử cũ → mới phải lưu theo điều khoản/quan hệ có phạm vi, không chỉ tách tên bằng dấu phẩy hoặc ghép theo tên gần giống.
+
+### 6.3. Cấu hình PostgreSQL trên Vercel — xác minh ở mức metadata
+
+- Đã kiểm tra danh sách tên biến môi trường Vercel với chế độ không giải mã secret. Các biến Neon như `NEON_DATABASE_URL`, `NEON_POSTGRES_URL`, `NEON_DATABASE_URL_UNPOOLED` và biến hỗ trợ đều được cấu hình cho cả **Preview** và **Production**, không giới hạn riêng một branch.
+- Code `persistent_db.database_url()` ưu tiên `NEON_DATABASE_URL`, tiếp theo `NEON_POSTGRES_URL`, `NEON_DATABASE_URL_UNPOOLED` và các tên tương thích; do đó tên biến cấu hình khớp với code hiện tại.
+- Không đọc/giải mã giá trị secret. Endpoint kiểm tra persistence của Preview trả `login_required` do lớp bảo vệ truy cập; truy vấn runtime logs theo thông báo fail-closed không tìm thấy lỗi tương ứng trong cửa sổ 24 giờ, nhưng điều này không chứng minh kết nối DB thành công.
+- Vì chưa có endpoint response đã xác thực hoặc truy vấn read-only trực tiếp, trạng thái DB thực tế, số lượng bản ghi và tính nhất quán PostgreSQL vẫn **NOT VERIFIED**.
+
+### 6.4. CI mới nhất và kết luận
+
+- PR #55 head: `e3e787514fabe2ab714f5084ec32d870090afc5a` (commit tài liệu; code giống head đã QA `fa7b2b737eb223332c6af4d047bc00379cb8ea35`).
+- Data Regression run `47529696471`: SUCCESS.
+- Championship QA run `47529696505`: SUCCESS.
+- HDVIA 2.1 Self QA run `47529696438`: SUCCESS; các bước stress matrix, answer contract và release summary đều hoàn tất.
+- **Đợt 1 vẫn IN PROGRESS.** Đã có bằng chứng seed/lineage, CI và sự hiện diện tên biến Neon; chưa có danh mục 3.321 bản ghi được kiểm chứng và nạp, chưa hoàn thiện lịch sử cũ → mới, chưa có read-only audit DB thật, chưa có migration dry-run/backup/rollback. Không merge, không migration, không thay đổi Production.
