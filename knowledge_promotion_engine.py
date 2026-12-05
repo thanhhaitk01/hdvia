@@ -19,6 +19,7 @@ class KnowledgePromotionEngine:
             k: record.get(k)
             for k in (
                 "knowledge_id",
+                "domain",
                 "entity_id",
                 "entity",
                 "question",
@@ -69,6 +70,7 @@ class KnowledgePromotionEngine:
         record = {
             "knowledge_id": kid,
             "entity_id": task.get("entity_id"),
+            "domain": str(task.get("domain") or "GENERAL").upper(),
             "entity": task.get("entity"),
             "question": task.get("question"),
             "value": value,
