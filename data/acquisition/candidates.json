@@ -1856,7 +1856,23 @@
       "content": "Mũi Cà Mau là mũi đất ở phía Nam tỉnh Cà Mau thuộc vùng Đồng bằng sông Cửu Long. Mũi đất này còn có tên là Mũi Bãi Bùng. Đây là cực Nam trên đất liền của Việt Nam. Mũi Cà Mau không phải là điểm cố định, nó vẫn tiếp tục mở rộng do phù sa lấn ra biển hằng năm từ 60 m đến 80 m.",
       "confidence": "UNASSESSED",
       "content_digest": "bb4675c0e53d85537175f8d70ce67af966b51edacf088713bbe7898e2a64a145"
+    },
+    {
+      "candidate_id": "acq:482d08002378fe40efa0",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.7426936&mlon=106.1060926#map=16/22.7426936/106.1060926",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-05T11:08:37Z",
+      "target": "Cao Bằng",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Cao Bằng, Việt Nam",
+      "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "482d08002378fe40efa04a4981d23a0115657ccb669ac6047d6c1e32dd5430f4"
     }
   ],
-  "updated_at": "2026-12-05T09:16:54Z"
+  "updated_at": "2026-12-05T11:08:40Z"
 }

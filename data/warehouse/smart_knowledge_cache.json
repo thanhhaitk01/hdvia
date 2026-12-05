@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T09:29:01Z",
+  "updated_at": "2026-12-05T11:20:03Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -3220,22 +3220,723 @@
       ],
       "acquired_at": "2026-12-05T09:27:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "thành phố hồ chí minh": {
+      "name": "Thành phố Hồ Chí Minh",
+      "canonical_name": "Thành phố Hồ Chí Minh",
+      "entity_resolution": {
+        "input": "Thành phố Hồ Chí Minh",
+        "normalized": "thanh pho ho chi minh",
+        "canonical_name": "Thành phố Hồ Chí Minh",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q1854",
+          "label": "Ho Chi Minh City",
+          "description": "largest city in Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Thành-Phô Hồ Chí Minh"
+          }
+        },
+        "queries": [
+          {
+            "query": "Thành phố Hồ Chí Minh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.82302,
+        "lon": 106.62965
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258852034,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1973756,
+            "lat": "10.7737261",
+            "lon": "106.7166008",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6722466955683091,
+            "addresstype": "city",
+            "name": "Thành phố Hồ Chí Minh",
+            "display_name": "Thành phố Hồ Chí Minh, Việt Nam",
+            "address": {
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.3456879",
+              "11.5015885",
+              "105.9769387",
+              "108.4311207"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Thành phố Hồ Chí Minh",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/95/Ho_Chi_Minh_City_Skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Ho Chi Minh City Skyline.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_Skyline.jpg",
+        "entity_id": "Q1854",
+        "evidence": {
+          "distance_km": 10.482,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_far"
+          ],
+          "title": "File:Ho Chi Minh City Skyline.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 2,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "CC0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:13:03Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:13:03Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:13:03Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T11:13:03Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "tây ninh": {
+      "name": "Tây Ninh",
+      "canonical_name": "Tây Ninh",
+      "entity_resolution": {
+        "input": "Tây Ninh",
+        "normalized": "tay ninh",
+        "canonical_name": "Tây Ninh",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q130391",
+          "label": "Tây Ninh",
+          "description": "former provincial city and capital of Tây Ninh province in Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Tây Ninh"
+          }
+        },
+        "queries": [
+          {
+            "query": "Tây Ninh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 11.31004,
+        "lon": 106.09828
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 256712283,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1898961,
+            "lat": "11.0800527",
+            "lon": "106.2610531",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5327498287828131,
+            "addresstype": "state",
+            "name": "Tỉnh Tây Ninh",
+            "display_name": "Tỉnh Tây Ninh, Việt Nam",
+            "address": {
+              "state": "Tỉnh Tây Ninh",
+              "ISO3166-2-lvl4": "VN-37",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.3948326",
+              "11.7828532",
+              "105.5003679",
+              "106.7472410"
+            ]
+          },
+          {
+            "place_id": 256718898,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369487072,
+            "lat": "11.3136555",
+            "lon": "106.0966969",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.44483426465222636,
+            "addresstype": "city",
+            "name": "Tây Ninh",
+            "display_name": "Tây Ninh, Phường Tân Ninh, Tỉnh Tây Ninh, 84060, Việt Nam",
+            "address": {
+              "city": "Tây Ninh",
+              "county": "Phường Tân Ninh",
+              "state": "Tỉnh Tây Ninh",
+              "ISO3166-2-lvl4": "VN-37",
+              "postcode": "84060",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.1536555",
+              "11.4736555",
+              "105.9366969",
+              "106.2566969"
+            ]
+          },
+          {
+            "place_id": 221087216,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 2707990,
+            "lat": "36.8244630",
+            "lon": "101.4408110",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 10,
+            "importance": 0.5743502300824214,
+            "addresstype": "region",
+            "name": "西宁市",
+            "display_name": "西宁市, 青海省, 中国",
+            "address": {
+              "region": "西宁市",
+              "state": "青海省",
+              "ISO3166-2-lvl4": "CN-QH",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "36.2296895",
+              "37.4698675",
+              "100.8703098",
+              "101.9122277"
+            ]
+          },
+          {
+            "place_id": 218143940,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 244082386,
+            "lat": "36.6172544",
+            "lon": "101.7761582",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.5743502300824214,
+            "addresstype": "city",
+            "name": "西宁市",
+            "display_name": "西宁市, 城中区, 西宁市, 青海省, 810000, 中国",
+            "address": {
+              "city": "西宁市",
+              "district": "城中区",
+              "region": "西宁市",
+              "state": "青海省",
+              "ISO3166-2-lvl4": "CN-QH",
+              "postcode": "810000",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "36.4572544",
+              "36.7772544",
+              "101.6161582",
+              "101.9361582"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Tây Ninh",
+        "image_url": "https://api.openverse.org/v1/images/206cd780-e319-4c94-8170-502647ca3cff/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Núi Bà Đen (Black Virgin Mountain) & Tây Ninh Aerial 1967-68 - Photo by D Hillard",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/97930879@N02/9783793314",
+        "entity_id": "Q130391",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Núi Bà Đen (Black Virgin Mountain) & Tây Ninh Aerial 1967-68 - Photo by D Hillard"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:15:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:15:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:15:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T11:15:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "đồng tháp": {
+      "name": "Đồng Tháp",
+      "canonical_name": "Đồng Tháp",
+      "entity_resolution": {
+        "input": "Đồng Tháp",
+        "normalized": "dong thap",
+        "canonical_name": "Đồng Tháp",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q31617931",
+          "label": "Động Tháp",
+          "description": "mountain in Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Động Tháp"
+          }
+        },
+        "queries": [
+          {
+            "query": "Đồng Tháp",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 16.11667,
+        "lon": 107.73333
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258561146,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1875866,
+            "lat": "10.4251830",
+            "lon": "105.9271362",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5338918025150162,
+            "addresstype": "state",
+            "name": "Tỉnh Đồng Tháp",
+            "display_name": "Tỉnh Đồng Tháp, Việt Nam",
+            "address": {
+              "state": "Tỉnh Đồng Tháp",
+              "ISO3166-2-lvl4": "VN-45",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.1347692",
+              "10.9734667",
+              "105.1855756",
+              "106.9933717"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Đồng Tháp",
+        "image_url": "https://api.openverse.org/v1/images/f12f64f0-f3af-4128-aabd-fbba05682933/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Gáo Giồng, Đồng Tháp",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/8633741942",
+        "entity_id": "Q31617931",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Gáo Giồng, Đồng Tháp"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 11,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:18:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:18:01Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:18:01Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T11:18:01Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "vĩnh long": {
+      "name": "Vĩnh Long",
+      "canonical_name": "Vĩnh Long",
+      "entity_resolution": {
+        "input": "Vĩnh Long",
+        "normalized": "vinh long",
+        "canonical_name": "Vĩnh Long",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q7333405",
+          "label": "Vĩnh Long",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Vĩnh Long"
+          }
+        },
+        "queries": [
+          {
+            "query": "Vĩnh Long",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.25369,
+        "lon": 105.9722
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 260062451,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1875887,
+            "lat": "10.0467650",
+            "lon": "106.2947443",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5398569755430047,
+            "addresstype": "state",
+            "name": "Tỉnh Vĩnh Long",
+            "display_name": "Tỉnh Vĩnh Long, Việt Nam",
+            "address": {
+              "state": "Tỉnh Vĩnh Long",
+              "ISO3166-2-lvl4": "VN-49",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.0800586",
+              "10.3403324",
+              "105.6818716",
+              "106.9933717"
+            ]
+          },
+          {
+            "place_id": 258850139,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 1527965399,
+            "lat": "10.2548090",
+            "lon": "105.9714673",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.4647138372859263,
+            "addresstype": "city",
+            "name": "Vĩnh Long",
+            "display_name": "Vĩnh Long, Tỉnh Vĩnh Long, 85067, Việt Nam",
+            "address": {
+              "city": "Vĩnh Long",
+              "state": "Tỉnh Vĩnh Long",
+              "ISO3166-2-lvl4": "VN-49",
+              "postcode": "85067",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.0948090",
+              "10.4148090",
+              "105.8114673",
+              "106.1314673"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Vĩnh Long",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Trung_t%C3%A2m_H%C3%A0nh_ch%C3%ADnh_t%E1%BB%89nh_V%C4%A9nh_Long.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Trung tâm Hành chính tỉnh Vĩnh Long.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Trung_tâm_Hành_chính_tỉnh_Vĩnh_Long.jpg",
+        "entity_id": "Q7333405",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present"
+          ],
+          "title": "File:Trung tâm Hành chính tỉnh Vĩnh Long.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 1,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 4.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:20:03Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:20:03Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T11:20:03Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T11:20:03Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 41,
-    "next_cursor": 45,
+    "cursor": 45,
+    "next_cursor": 49,
     "targets": [
-      "Khánh Hòa",
-      "Đắk Lắk",
-      "Lâm Đồng",
-      "Đồng Nai"
+      "Thành phố Hồ Chí Minh",
+      "Tây Ninh",
+      "Đồng Tháp",
+      "Vĩnh Long"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
