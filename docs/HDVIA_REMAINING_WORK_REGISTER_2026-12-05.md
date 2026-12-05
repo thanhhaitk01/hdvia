@@ -108,3 +108,51 @@ Nguyên tắc: không thay đổi Production, không xóa dữ liệu cũ, khôn
 ## 5. Điều kiện chuyển trạng thái DONE
 
 Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fail, dữ liệu/route đã kiểm tra, và nếu liên quan migration thì có dry-run + backup + rollback. Tài liệu kế hoạch hoặc Vercel Preview READY không tự động chứng minh tính năng đã hoàn tất.
+
+
+## 6. Sổ bàn giao liên cuộc trò chuyện — 14 mốc bắt buộc
+
+Đây là khung nghiệm thu cố định theo yêu cầu của chủ dự án ngày 05/12/2026. Mọi phiên làm việc tiếp theo phải đọc mục này và cập nhật trạng thái, không tự ý đổi thứ tự hoặc bỏ chi tiết.
+
+1. **Bố cục giao diện đã chốt:** PC ba vùng (Điều khiển AI / Nội dung hành trình / Phân tích và hỗ trợ); Mobile một cột, thao tác cảm ứng.
+2. **Quyết định UI/UX:** Navy–Neon Cyan; logo Neon Cyan/Navy đã duyệt; header, tiếng Việt, Hành Trình AI là điểm vào chính; không tự ý redesign hoặc xóa chức năng.
+3. **Bản đồ:** giữ bản đồ tương tác, toàn bộ điểm hành trình, tuyến đường, khoảng cách/thời gian, chọn POI, nội dung, thời tiết/rủi ro/Plan B; PC và Mobile.
+4. **Hành Trình AI:** hành trình nhiều ngày/điểm, thuyết minh, văn hóa/lịch sử/con người/kinh tế/ẩm thực/lễ hội, hội thoại theo ngữ cảnh, thời tiết và phương án dự phòng; không bịa dữ liệu.
+5. **Kho dữ liệu và tri thức:** tỉnh/thành → xã/phường/đặc khu → làng/thôn → POI; ánh xạ địa giới cũ/mới, bảy lớp Journey Data Fusion, provenance, timestamp, freshness, confidence, status.
+6. **Ảnh và đa phương tiện:** ảnh phải đúng POI, có nguồn/quyền sử dụng; không hiển thị ảnh sai hoặc coi tìm được ảnh là đã xác minh.
+7. **Tự học/tự QA:** AI tự đặt câu hỏi, tự kiểm tra và thu thập; kết quả chỉ là candidate cho tới khi được duyệt, không tự xuất bản VERIFIED/PUBLISHED.
+8. **Tài khoản và xác thực:** email/điện thoại, Google/Facebook, phiên thống nhất; xác minh giấy phép HDV và hồ sơ đối tác; kiểm thử OAuth/reset password.
+9. **Phân quyền và quyền riêng tư:** USER/GUIDE/PARTNER/ADMIN/SUPER_ADMIN; server-side permission authoritative; kiểm thử pending/rejected/suspended; bảo vệ PII và xóa dữ liệu.
+10. **Cuộc thi HDVIA:** cấu trúc 200 câu theo 4 nhóm; lịch tuần Chủ nhật 20:00–21:00 và kỳ khai mạc riêng 08/12/2026; chỉ dùng câu VERIFIED; một lượt/kỳ, chấm server-side.
+11. **Bảng xếp hạng và Vinh danh:** công khai thể lệ/lịch/kết quả được phép; opt-in tên/avatar; lịch sử tuần/tháng/quý; tách điểm thi và điểm đóng góp đã duyệt; audit trail.
+12. **Kiến trúc hợp nhất:** inventory module/API/engine/schema/route; chuẩn hóa service/repository; xử lý trùng schema và engine; migration dry-run/backup/rollback; không làm mất chức năng cũ.
+13. **Chi phí và vận hành:** tránh project/dịch vụ trùng; giới hạn tần suất job, tải và stress; cache/rate-limit; monitoring, backup/restore/rollback, chi phí mỗi tác vụ.
+14. **Kiểm thử và phát hành:** kiểm thử hồi quy toàn hệ thống sau thay đổi liên quan; PC/mobile, tuyến thực tế, security, pilot, điều khoản/chính sách; chỉ merge/Production khi mọi cổng phát hành đạt.
+
+### Quy tắc phối hợp và báo cáo bắt buộc
+
+- Không coi 14 mốc là 14 dự án rời. Chúng là một hệ thống tích hợp; mọi thay đổi phải đánh giá ảnh hưởng chéo.
+- Khi có lỗi: truy nguyên nhân gốc → kiểm tra các luồng phụ thuộc → sửa theo nhóm → chạy lại bộ regression liên quan và rà soát tổng thể 14 mốc trước khi kết luận.
+- Báo cáo theo từng mốc: việc đã làm, commit/PR, kiểm thử và kết quả, lỗi còn lại, ảnh hưởng chéo, bước kế tiếp.
+- Chỉ ghi DONE khi có bằng chứng; ghi rõ NOT VERIFIED nếu chưa kiểm chứng.
+- Không merge hoặc deploy Production nếu chưa đạt release gates và chưa có xác nhận kỹ thuật.
+
+## 7. Nhật ký phiên làm việc và điểm tiếp tục — 05/12/2026
+
+### Điểm tiếp tục được xác minh
+
+- Branch: `release/hdvia-public-launch-2026-12-07`.
+- PR tích hợp: #55 (Draft, chưa merge).
+- Head SHA tại lúc kiểm tra: `4d592ea68805694f489dbe5bc978d184444f70d8`.
+- Không thay đổi Production.
+- Sổ công việc này là điểm bàn giao chính; trước khi tiếp tục phải xác minh lại head SHA và CI mới nhất.
+
+### Phát hiện CI mới từ log thực tế
+
+- Workflow run `47519408830`, job `145672148020`, commit `4d592ea...`: Championship QA thất bại ở bài test `JourneyChatContractTests.test_chat_displays_structured_travel_sections`.
+- Workflow run `47518937278`, job `145670694451`, commit `a7e74f...`: Data Regression thất bại ở cùng bài test; 128 tests đã chạy, 1 failure.
+- Nguyên nhân trực tiếp đã xác minh: test `tests/test_championship_rules.py:127` đọc riêng `templates/journey.html` rồi tìm chuỗi `function renderStructuredResult(result)`; nhưng template tải `static/hdvia-journey-chat.js` bằng script tag, và hàm thực tế nằm trong tệp JS đó.
+- Đã xác minh `static/hdvia-journey-chat.js` có `renderStructuredResult`, `journey-briefing-section`, `journey-risk-list`, `journey-backup-list`. Chuỗi `Nguồn tham chiếu và căn cứ` không có trong template hoặc JS này; cần truy nguyên hợp đồng evidence ở API/engine trước khi thay đổi assertion. Không được xóa assertion này chỉ để làm CI xanh.
+- Các test lịch thi, week key, scoring phía server, 1 lượt/user/tuần, payload không lộ answer key/source và trạng thái route trong suite Championship đều PASS trong run `47519408830`; chỉ bài test giao diện nêu trên FAIL.
+- Run `47518937232` (2.1 Self QA) khi kiểm tra còn IN_PROGRESS: compile, smoke, 100 itinerary, weather/risk/route/Plan-B đều PASS; stress matrix đang chạy, answer contract và summary chưa hoàn tất.
+- Việc tiếp theo: (1) kiểm tra luồng evidence/reference phrase và contract thực tế trong API/engine; (2) sửa test để kiểm tra đúng template + JS + hợp đồng evidence, không làm yếu yêu cầu; (3) chạy lại suite 9 test Championship và Data Regression 128 test; (4) tiếp tục kiểm tra toàn bộ 14 mốc, cập nhật trạng thái ở đây.
