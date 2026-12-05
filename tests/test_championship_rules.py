@@ -62,9 +62,10 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             view_func=lambda: "login",
             methods=["GET"],
         )
+        self.user = None
         register_championship(
             self.app, self.db,
-            current_user=lambda: None,
+            current_user=lambda: self.user,
             csrf_token=lambda: "csrf-test",
             require_csrf=lambda: True,
         )
@@ -137,6 +138,96 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
                 self.assertEqual(len(pool), needed)
                 total += len(pool)
             self.assertEqual(total, module.TOTAL_QUESTIONS)
+
+    def test_imported_question_is_candidate_even_if_payload_claims_verified(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Lịch sử", "difficulty": "FOUNDATION",
+            "question": "Câu hỏi chờ duyệt", "options": ["A", "B", "C", "D"],
+            "correct_index": 0, "explanation": "Giải thích",
+            "source_url": "https://example.org/source", "verified": True,
+            "source_excerpt": "Đoạn căn cứ",
+        }]
+        response = self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        self.assertEqual(response.status_code, 302)
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT * FROM championship_question_candidates WHERE question=?",
+            ("Câu hỏi chờ duyệt",),
+        ).fetchone()
+        official_count = conn.execute(
+            "SELECT COUNT(*) AS n FROM championship_questions WHERE question=?",
+            ("Câu hỏi chờ duyệt",),
+        ).fetchone()["n"]
+        conn.close()
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["status"], "PENDING")
+        self.assertEqual(official_count, 0)
+
+    def test_only_explicit_admin_approval_promotes_candidate_and_writes_audit(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Văn hóa", "difficulty": "SPECIALIST",
+            "question": "Câu hỏi được duyệt", "options": ["A", "B", "C", "D"],
+            "correct_index": 2, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu hỏi được duyệt",),
+        ).fetchone()
+        conn.close()
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "APPROVE"},
+        )
+        self.assertEqual(response.status_code, 302)
+        conn = self.db()
+        official = conn.execute(
+            "SELECT verified,active FROM championship_questions WHERE question=?",
+            ("Câu hỏi được duyệt",),
+        ).fetchone()
+        audit = conn.execute(
+            "SELECT reviewer_id,decision,official_question_id FROM championship_question_review_audit WHERE candidate_id=?",
+            (candidate["id"],),
+        ).fetchone()
+        conn.close()
+        self.assertEqual((official["verified"], official["active"]), (1, 1))
+        self.assertEqual(audit["reviewer_id"], 99)
+        self.assertEqual(audit["decision"], "APPROVE")
+        self.assertTrue(audit["official_question_id"])
+
+    def test_revision_and_rejection_require_a_reason(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu hỏi cần sửa", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu hỏi cần sửa",),
+        ).fetchone()
+        conn.close()
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "NEEDS_REVISION"},
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_question_payload_never_exposes_answer_key_or_source(self):
         row = {
