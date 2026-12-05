@@ -2112,7 +2112,23 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "0cb1eec464216a2d645599f4baac81e2e5767a5b7997664e4cf319dd4529ddb4"
+    },
+    {
+      "candidate_id": "acq:69cd1364ce61be436097",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.7426936&mlon=106.1060926#map=16/22.7426936/106.1060926",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-05T19:33:12Z",
+      "target": "Cao Bằng",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Cao Bằng, Việt Nam",
+      "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "69cd1364ce61be4360979ed9e4d9d60b15375eb83f0a2f50e1d572fe2e95ea04"
     }
   ],
-  "updated_at": "2026-12-05T19:17:02Z"
+  "updated_at": "2026-12-05T19:33:15Z"
 }

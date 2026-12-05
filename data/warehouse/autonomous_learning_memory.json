@@ -13612,6 +13612,22 @@
         "confidence": 0.65,
         "status": "CANDIDATE_REVIEW",
         "updated_at": "2026-12-05T19:28:18Z"
+      },
+      {
+        "claim_id": "c:1871ca3d84b1a3f28428bf94",
+        "entity_id": "poi-name:atk-inh-hoa",
+        "question": "Thông tin nào về ATK Định Hóa đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "ATK Định Hóa"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:06Z"
       }
     ],
     "c:02c5561f578a1837549cc884": [
@@ -13655,6 +13671,47 @@
         "confidence": 0.65,
         "status": "CANDIDATE_REVIEW",
         "updated_at": "2026-12-05T19:28:18Z"
+      },
+      {
+        "claim_id": "c:02c5561f578a1837549cc884",
+        "entity_id": "poi-name:atk-inh-hoa",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho ATK Định Hóa?",
+        "answer": [
+          {
+            "place_id": 238963836,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 5630671423,
+            "lat": "21.7882992",
+            "lon": "105.5098493",
+            "category": "tourism",
+            "type": "artwork",
+            "place_rank": 30,
+            "importance": 9.99999999995449e-06,
+            "addresstype": "tourism",
+            "name": "ATK Định Hóa",
+            "display_name": "ATK Định Hóa, Đèo De, Xã Phú Đình, Tỉnh Thái Nguyên, Việt Nam",
+            "address": {
+              "tourism": "ATK Định Hóa",
+              "road": "Đèo De",
+              "town": "Xã Phú Đình",
+              "state": "Tỉnh Thái Nguyên",
+              "ISO3166-2-lvl4": "VN-69",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.7882492",
+              "21.7883492",
+              "105.5097993",
+              "105.5098993"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:06Z"
       }
     ],
     "c:f1243818e7a5bde74321d7ce": [
@@ -13918,6 +13975,152 @@
         "confidence": 0.65,
         "status": "CANDIDATE_REVIEW",
         "updated_at": "2026-12-05T19:29:00Z"
+      },
+      {
+        "claim_id": "c:0dab82db65edffd6ad817006",
+        "entity_id": "poi-name:ba-inh",
+        "question": "Thông tin nào về Ba Đình đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Ba Đình"
+          },
+          "search": [
+            {
+              "id": "Q890194",
+              "title": "Q890194",
+              "pageid": 841149,
+              "concepturi": "http://www.wikidata.org/entity/Q890194",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q890194",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former urban district of Hanoi",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "former urban district of Hanoi",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q135114131",
+              "title": "Q135114131",
+              "pageid": 128927721,
+              "concepturi": "http://www.wikidata.org/entity/Q135114131",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q135114131",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "mul"
+                },
+                "description": {
+                  "value": "commune in Thanh Hóa province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "commune in Thanh Hóa province, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Ba Đình commune"
+              },
+              "aliases": [
+                "Ba Đình commune"
+              ]
+            },
+            {
+              "id": "Q10736959",
+              "title": "Q10736959",
+              "pageid": 12011817,
+              "concepturi": "http://www.wikidata.org/entity/Q10736959",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10736959",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Bỉm Sơn",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "ward in Bỉm Sơn",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q10736962",
+              "title": "Q10736962",
+              "pageid": 12011821,
+              "concepturi": "http://www.wikidata.org/entity/Q10736962",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10736962",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Thanh Hóa city",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "ward in Thanh Hóa city",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q11839350",
+              "title": "Q11839350",
+              "pageid": 12974942,
+              "concepturi": "http://www.wikidata.org/entity/Q11839350",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q11839350",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Nga Sơn district",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "commune in Nga Sơn district",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:08Z"
       }
     ],
     "c:b366468fc2051e12df8c3d61": [
@@ -14077,6 +14280,163 @@
         "confidence": 0.65,
         "status": "CANDIDATE_REVIEW",
         "updated_at": "2026-12-05T19:29:00Z"
+      },
+      {
+        "claim_id": "c:b366468fc2051e12df8c3d61",
+        "entity_id": "poi-name:ba-inh",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Ba Đình?",
+        "answer": [
+          {
+            "place_id": 238242849,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19331652,
+            "lat": "21.0395325",
+            "lon": "105.8364230",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.3811603398772719,
+            "addresstype": "suburb",
+            "name": "Phường Ba Đình",
+            "display_name": "Phường Ba Đình, Thành phố Hà Nội, 11120, Việt Nam",
+            "address": {
+              "suburb": "Phường Ba Đình",
+              "city": "Thành phố Hà Nội",
+              "ISO3166-2-lvl4": "VN-HN",
+              "postcode": "11120",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.0282601",
+              "21.0506205",
+              "105.8265879",
+              "105.8500934"
+            ]
+          },
+          {
+            "place_id": 238988083,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 9820662720,
+            "lat": "19.8014961",
+            "lon": "105.7750461",
+            "category": "place",
+            "type": "suburb",
+            "place_rank": 19,
+            "importance": 0.2521482229732802,
+            "addresstype": "suburb",
+            "name": "Ba Đình",
+            "display_name": "Ba Đình, Phường Hạc Thành, Tỉnh Thanh Hóa, 45000, Việt Nam",
+            "address": {
+              "suburb": "Ba Đình",
+              "city": "Phường Hạc Thành",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "postcode": "45000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.7814961",
+              "19.8214961",
+              "105.7550461",
+              "105.7950461"
+            ]
+          },
+          {
+            "place_id": 238347282,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19521182,
+            "lat": "20.0284485",
+            "lon": "105.9548421",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24004500114442662,
+            "addresstype": "town",
+            "name": "Xã Ba Đình",
+            "display_name": "Xã Ba Đình, Tỉnh Thanh Hóa, Việt Nam",
+            "address": {
+              "town": "Xã Ba Đình",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.0058027",
+              "20.0686733",
+              "105.9099897",
+              "105.9971196"
+            ]
+          },
+          {
+            "place_id": 258808156,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19350702,
+            "lat": "10.9756175",
+            "lon": "106.7680565",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 18,
+            "importance": 0.16005500190737773,
+            "addresstype": "neighbourhood",
+            "name": "Khu phố Ba Đình",
+            "display_name": "Khu phố Ba Đình, Phường Tân Đông Hiệp, Thành phố Hồ Chí Minh, 75311, Việt Nam",
+            "address": {
+              "neighbourhood": "Khu phố Ba Đình",
+              "suburb": "Phường Tân Đông Hiệp",
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "postcode": "75311",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.9666167",
+              "10.9808016",
+              "106.7649731",
+              "106.7760216"
+            ]
+          },
+          {
+            "place_id": 258994388,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13282167198,
+            "lat": "9.6382255",
+            "lon": "105.2889923",
+            "category": "place",
+            "type": "village",
+            "place_rank": 19,
+            "importance": 0.14670416800183103,
+            "addresstype": "village",
+            "name": "Ba Đình",
+            "display_name": "Ba Đình, Xã Vĩnh Bình, Tỉnh An Giang, Việt Nam",
+            "address": {
+              "village": "Ba Đình",
+              "county": "Xã Vĩnh Bình",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.6182255",
+              "9.6582255",
+              "105.2689923",
+              "105.3089923"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:09Z"
       }
     ],
     "c:b789a099e020d1dbae13e291": [
@@ -14543,6 +14903,2267 @@
         "confidence": 0.65,
         "status": "CANDIDATE_REVIEW",
         "updated_at": "2026-12-05T19:29:04Z"
+      }
+    ],
+    "c:07da39dc8d2e5112e0728ddb": [
+      {
+        "claim_id": "c:07da39dc8d2e5112e0728ddb",
+        "entity_id": "poi-name:bac-lieu",
+        "question": "Thông tin nào về Bạc Liêu đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bạc Liêu"
+          },
+          "search": [
+            {
+              "id": "Q36658",
+              "title": "Q36658",
+              "pageid": 39282,
+              "concepturi": "http://www.wikidata.org/entity/Q36658",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q36658",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "former province of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q36142",
+              "title": "Q36142",
+              "pageid": 38796,
+              "concepturi": "http://www.wikidata.org/entity/Q36142",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q36142",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former provincial city and capital of former Bạc Liêu province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "former provincial city and capital of former Bạc Liêu province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q136675904",
+              "title": "Q136675904",
+              "pageid": 130356066,
+              "concepturi": "http://www.wikidata.org/entity/Q136675904",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q136675904",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward of Ca Mau province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "ward of Ca Mau province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q115923406",
+              "title": "Q115923406",
+              "pageid": 110548854,
+              "concepturi": "http://www.wikidata.org/entity/Q115923406",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q115923406",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu Sports Team",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Sports Team of Bạc Liêu province",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu Sports Team",
+              "description": "Sports Team of Bạc Liêu province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu Sports Team"
+              }
+            },
+            {
+              "id": "Q10757741",
+              "title": "Q10757741",
+              "pageid": 12031917,
+              "concepturi": "http://www.wikidata.org/entity/Q10757741",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10757741",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu wind farm",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "near-shore wind farm in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu wind farm",
+              "description": "near-shore wind farm in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu wind farm"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:43Z"
+      }
+    ],
+    "c:64b9f34e26ddb152ef90c1b9": [
+      {
+        "claim_id": "c:64b9f34e26ddb152ef90c1b9",
+        "entity_id": "poi-name:bac-lieu",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bạc Liêu?",
+        "answer": [
+          {
+            "place_id": 259475234,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1873533,
+            "lat": "8.8962569",
+            "lon": "105.6969184",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5098910202183407,
+            "addresstype": "historic",
+            "name": "Tỉnh Bạc Liêu",
+            "display_name": "Tỉnh Bạc Liêu, Tỉnh Cà Mau, 97000, Việt Nam",
+            "address": {
+              "historic": "Tỉnh Bạc Liêu",
+              "ISO3166-2-lvl15": "VN-55",
+              "state": "Tỉnh Cà Mau",
+              "ISO3166-2-lvl4": "VN-59",
+              "postcode": "97000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.2912310",
+              "9.6375498",
+              "105.2323669",
+              "106.0553036"
+            ]
+          },
+          {
+            "place_id": 258879146,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369486941,
+            "lat": "9.2855006",
+            "lon": "105.7239040",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.45439195690859274,
+            "addresstype": "city",
+            "name": "Bạc Liêu",
+            "display_name": "Bạc Liêu, Phường Bạc Liêu, Tỉnh Cà Mau, 97000, Việt Nam",
+            "address": {
+              "city": "Bạc Liêu",
+              "county": "Phường Bạc Liêu",
+              "state": "Tỉnh Cà Mau",
+              "ISO3166-2-lvl4": "VN-59",
+              "postcode": "97000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.1255006",
+              "9.4455006",
+              "105.5639040",
+              "105.8839040"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:45:43Z"
+      }
+    ],
+    "c:7b89ddac4e628253215d7db5": [
+      {
+        "claim_id": "c:7b89ddac4e628253215d7db5",
+        "entity_id": "poi-name:bao-loc",
+        "question": "Thông tin nào về Bảo Lộc đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bảo Lộc"
+          },
+          "search": [
+            {
+              "id": "Q35620",
+              "title": "Q35620",
+              "pageid": 38290,
+              "concepturi": "http://www.wikidata.org/entity/Q35620",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q35620",
+              "display": {
+                "label": {
+                  "value": "Bảo Lộc",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "city in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bảo Lộc",
+              "description": "city in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bảo Lộc"
+              }
+            },
+            {
+              "id": "Q102304628",
+              "title": "Q102304628",
+              "pageid": 99077209,
+              "concepturi": "http://www.wikidata.org/entity/Q102304628",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q102304628",
+              "display": {
+                "label": {
+                  "value": "Bao-Loc Minh Tran",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ph.D. University of Texas at Arlington 2002",
+                  "language": "en"
+                }
+              },
+              "label": "Bao-Loc Minh Tran",
+              "description": "Ph.D. University of Texas at Arlington 2002",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bao-Loc Minh Tran"
+              }
+            },
+            {
+              "id": "Q61132305",
+              "title": "Q61132305",
+              "pageid": 60984885,
+              "concepturi": "http://www.wikidata.org/entity/Q61132305",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q61132305",
+              "display": {
+                "label": {
+                  "value": "Đèo Bảo Lộc",
+                  "language": "en"
+                }
+              },
+              "label": "Đèo Bảo Lộc",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Bảo Lộc Pass"
+              },
+              "aliases": [
+                "Bảo Lộc Pass"
+              ]
+            },
+            {
+              "id": "Q13219479",
+              "title": "Q13219479",
+              "pageid": 14834926,
+              "concepturi": "http://www.wikidata.org/entity/Q13219479",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q13219479",
+              "display": {
+                "label": {
+                  "value": "Cyclone Mahasen",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "North Indian cyclone in 2013",
+                  "language": "en"
+                }
+              },
+              "label": "Cyclone Mahasen",
+              "description": "North Indian cyclone in 2013",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Bão lốc xoáy Mahasen"
+              },
+              "aliases": [
+                "Bão lốc xoáy Mahasen"
+              ]
+            },
+            {
+              "id": "Q2215044",
+              "title": "Q2215044",
+              "pageid": 2138965,
+              "concepturi": "http://www.wikidata.org/entity/Q2215044",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2215044",
+              "display": {
+                "label": {
+                  "value": "2011 Joplin tornado",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "tornado in Missouri, US",
+                  "language": "en"
+                }
+              },
+              "label": "2011 Joplin tornado",
+              "description": "tornado in Missouri, US",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Bão lốc xoáy tại Joplin"
+              },
+              "aliases": [
+                "Bão lốc xoáy tại Joplin"
+              ]
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:01Z"
+      }
+    ],
+    "c:020c11c06f5b5585e56b84fb": [
+      {
+        "claim_id": "c:020c11c06f5b5585e56b84fb",
+        "entity_id": "poi-name:bao-loc",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bảo Lộc?",
+        "answer": [
+          {
+            "place_id": 258226350,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19394116,
+            "lat": "11.5460816",
+            "lon": "107.8094962",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.4173921172966249,
+            "addresstype": "historic",
+            "name": "Thành phố Bảo Lộc",
+            "display_name": "Thành phố Bảo Lộc, Phường B'Lao, Tỉnh Lâm Đồng, Việt Nam",
+            "address": {
+              "historic": "Thành phố Bảo Lộc",
+              "county": "Phường B'Lao",
+              "state": "Tỉnh Lâm Đồng",
+              "ISO3166-2-lvl4": "VN-35",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.4384220",
+              "11.6537705",
+              "107.6960655",
+              "107.8942689"
+            ]
+          },
+          {
+            "place_id": 258022761,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369487998,
+            "lat": "11.5492101",
+            "lon": "107.8085831",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.4173921172966249,
+            "addresstype": "city",
+            "name": "Bảo Lộc",
+            "display_name": "Bảo Lộc, Tỉnh Lâm Đồng, 66456, Việt Nam",
+            "address": {
+              "city": "Bảo Lộc",
+              "state": "Tỉnh Lâm Đồng",
+              "ISO3166-2-lvl4": "VN-35",
+              "postcode": "66456",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.3892101",
+              "11.7092101",
+              "107.6485831",
+              "107.9685831"
+            ]
+          },
+          {
+            "place_id": 433709321,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 14409602259,
+            "lat": "21.1315541",
+            "lon": "105.5656805",
+            "category": "place",
+            "type": "village",
+            "place_rank": 19,
+            "importance": 0.14673949721522847,
+            "addresstype": "village",
+            "name": "Bảo Lộc",
+            "display_name": "Bảo Lộc, Thành phố Hà Nội, 12829, Việt Nam",
+            "address": {
+              "village": "Bảo Lộc",
+              "city": "Thành phố Hà Nội",
+              "ISO3166-2-lvl4": "VN-HN",
+              "postcode": "12829",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.1115541",
+              "21.1515541",
+              "105.5456805",
+              "105.5856805"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:02Z"
+      }
+    ],
+    "c:94cce4d014ff0fea008c1799": [
+      {
+        "claim_id": "c:94cce4d014ff0fea008c1799",
+        "entity_id": "poi-name:bac-ha",
+        "question": "Thông tin nào về Bắc Hà đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bắc Hà"
+          },
+          "search": [
+            {
+              "id": "Q4838559",
+              "title": "Q4838559",
+              "pageid": 4624448,
+              "concepturi": "http://www.wikidata.org/entity/Q4838559",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q4838559",
+              "display": {
+                "label": {
+                  "value": "Bắc Hà",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "rural district of Lao Cai, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bắc Hà",
+              "description": "rural district of Lao Cai, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bắc Hà"
+              }
+            },
+            {
+              "id": "Q10743333",
+              "title": "Q10743333",
+              "pageid": 12018236,
+              "concepturi": "http://www.wikidata.org/entity/Q10743333",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10743333",
+              "display": {
+                "label": {
+                  "value": "Bắc Hà",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Hà Tĩnh city, Hà Tĩnh province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bắc Hà",
+              "description": "ward in Hà Tĩnh city, Hà Tĩnh province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bắc Hà"
+              }
+            },
+            {
+              "id": "Q10743334",
+              "title": "Q10743334",
+              "pageid": 12018237,
+              "concepturi": "http://www.wikidata.org/entity/Q10743334",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10743334",
+              "display": {
+                "label": {
+                  "value": "Bắc Hà",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune of Lao Cai province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bắc Hà",
+              "description": "commune of Lao Cai province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bắc Hà"
+              }
+            },
+            {
+              "id": "Q142279751",
+              "title": "Q142279751",
+              "pageid": 135912616,
+              "concepturi": "http://www.wikidata.org/entity/Q142279751",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q142279751",
+              "display": {
+                "label": {
+                  "value": "Bắc Hà",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former ward in Kiến An district, Vietnam, dissolved 2025",
+                  "language": "en"
+                }
+              },
+              "label": "Bắc Hà",
+              "description": "former ward in Kiến An district, Vietnam, dissolved 2025",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bắc Hà"
+              }
+            },
+            {
+              "id": "Q423",
+              "title": "Q423",
+              "pageid": 635,
+              "concepturi": "http://www.wikidata.org/entity/Q423",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q423",
+              "display": {
+                "label": {
+                  "value": "North Korea",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "sovereign state in East Asia",
+                  "language": "en"
+                }
+              },
+              "label": "North Korea",
+              "description": "sovereign state in East Asia",
+              "match": {
+                "type": "alias",
+                "language": "vi",
+                "text": "Bắc Hàn"
+              },
+              "aliases": [
+                "Bắc Hàn"
+              ]
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:04Z"
+      }
+    ],
+    "c:db41e5d9525cdff91b693366": [
+      {
+        "claim_id": "c:db41e5d9525cdff91b693366",
+        "entity_id": "poi-name:bac-ha",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bắc Hà?",
+        "answer": [
+          {
+            "place_id": 234994189,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 2430745549,
+            "lat": "22.5377556",
+            "lon": "104.2915569",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.2647815871063118,
+            "addresstype": "town",
+            "name": "Bắc Hà",
+            "display_name": "Bắc Hà, Xã Bắc Hà, Tỉnh Lào Cai, Việt Nam",
+            "address": {
+              "town": "Bắc Hà",
+              "county": "Xã Bắc Hà",
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.4977556",
+              "22.5777556",
+              "104.2515569",
+              "104.3315569"
+            ]
+          },
+          {
+            "place_id": 275211732,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 62149,
+            "lat": "54.7023545",
+            "lon": "-3.2765753",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 4,
+            "importance": 0.9388533772580386,
+            "addresstype": "country",
+            "name": "United Kingdom",
+            "display_name": "United Kingdom",
+            "address": {
+              "country": "United Kingdom",
+              "country_code": "gb"
+            },
+            "boundingbox": [
+              "49.6740000",
+              "61.0610000",
+              "-14.0155170",
+              "2.0919117"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:04Z"
+      }
+    ],
+    "c:d4939a91ae81bf9b7601d13e": [
+      {
+        "claim_id": "c:d4939a91ae81bf9b7601d13e",
+        "entity_id": "poi-name:bien-hoa",
+        "question": "Thông tin nào về Biên Hòa đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biên Hòa"
+          },
+          "search": [
+            {
+              "id": "Q19316",
+              "title": "Q19316",
+              "pageid": 22453,
+              "concepturi": "http://www.wikidata.org/entity/Q19316",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q19316",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "old city in Đồng Nai province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "old city in Đồng Nai province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q2502014",
+              "title": "Q2502014",
+              "pageid": 2415298,
+              "concepturi": "http://www.wikidata.org/entity/Q2502014",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2502014",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q10740297",
+              "title": "Q10740297",
+              "pageid": 12015202,
+              "concepturi": "http://www.wikidata.org/entity/Q10740297",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10740297",
+              "display": {
+                "label": {
+                  "value": "Biển Hồ",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Gia Lai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Biển Hồ",
+              "description": "commune in Gia Lai Province",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Bien Hoa"
+              },
+              "aliases": [
+                "Bien Hoa"
+              ]
+            },
+            {
+              "id": "Q2012224",
+              "title": "Q2012224",
+              "pageid": 1940427,
+              "concepturi": "http://www.wikidata.org/entity/Q2012224",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2012224",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa railway station",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "railway station in Biên Hòa, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa railway station",
+              "description": "railway station in Biên Hòa, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa railway station"
+              }
+            },
+            {
+              "id": "Q136456637",
+              "title": "Q136456637",
+              "pageid": 130157542,
+              "concepturi": "http://www.wikidata.org/entity/Q136456637",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q136456637",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Dong Nai City",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "ward in Dong Nai City",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:06Z"
+      }
+    ],
+    "c:ef0d88d12ee5ad47bc26306c": [
+      {
+        "claim_id": "c:ef0d88d12ee5ad47bc26306c",
+        "entity_id": "poi-name:bien-hoa",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Biên Hòa?",
+        "answer": [
+          {
+            "place_id": 259500070,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19274180,
+            "lat": "10.9142127",
+            "lon": "106.8916043",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.49988174881634756,
+            "addresstype": "historic",
+            "name": "Thành phố Biên Hòa",
+            "display_name": "Thành phố Biên Hòa, Thành phố Đồng Nai, Việt Nam",
+            "address": {
+              "historic": "Thành phố Biên Hòa",
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.8225010",
+              "11.0058625",
+              "106.7619663",
+              "106.9871127"
+            ]
+          },
+          {
+            "place_id": 259474740,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 10591979654,
+            "lat": "10.9507929",
+            "lon": "106.8263284",
+            "category": "railway",
+            "type": "station",
+            "place_rank": 30,
+            "importance": 0.3737616996631093,
+            "addresstype": "railway",
+            "name": "Biên Hòa",
+            "display_name": "Biên Hòa, Đường Hưng Đạo Vương, Khu phố Quyết Thắng, Phường Trấn Biên, Đồng Nai, Thành phố Đồng Nai, 76137, Việt Nam",
+            "address": {
+              "railway": "Biên Hòa",
+              "road": "Đường Hưng Đạo Vương",
+              "quarter": "Khu phố Quyết Thắng",
+              "suburb": "Phường Trấn Biên",
+              "city": "Đồng Nai",
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "postcode": "76137",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.9457929",
+              "10.9557929",
+              "106.8213284",
+              "106.8313284"
+            ]
+          },
+          {
+            "place_id": 259609826,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 8392664,
+            "lat": "10.9364123",
+            "lon": "106.8047174",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.3002719692158251,
+            "addresstype": "suburb",
+            "name": "Phường Biên Hòa",
+            "display_name": "Phường Biên Hòa, Đồng Nai, Thành phố Đồng Nai, 76136, Việt Nam",
+            "address": {
+              "suburb": "Phường Biên Hòa",
+              "city": "Đồng Nai",
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "postcode": "76136",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.9027958",
+              "10.9652796",
+              "106.7619663",
+              "106.8404473"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:07Z"
+      }
+    ],
+    "c:c8c356867a30f3f75d447e5c": [
+      {
+        "claim_id": "c:c8c356867a30f3f75d447e5c",
+        "entity_id": "poi-name:bien-ho",
+        "question": "Thông tin nào về Biển Hồ đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Hồ"
+          },
+          "search": [
+            {
+              "id": "Q19316",
+              "title": "Q19316",
+              "pageid": 22453,
+              "concepturi": "http://www.wikidata.org/entity/Q19316",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q19316",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "old city in Đồng Nai province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "old city in Đồng Nai province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q10740297",
+              "title": "Q10740297",
+              "pageid": 12015202,
+              "concepturi": "http://www.wikidata.org/entity/Q10740297",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10740297",
+              "display": {
+                "label": {
+                  "value": "Biển Hồ",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Gia Lai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Biển Hồ",
+              "description": "commune in Gia Lai Province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biển Hồ"
+              }
+            },
+            {
+              "id": "Q30697397",
+              "title": "Q30697397",
+              "pageid": 32307811,
+              "concepturi": "http://www.wikidata.org/entity/Q30697397",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q30697397",
+              "display": {
+                "label": {
+                  "value": "Bien Höhe",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "hill in Germany",
+                  "language": "en"
+                }
+              },
+              "label": "Bien Höhe",
+              "description": "hill in Germany",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bien Höhe"
+              }
+            },
+            {
+              "id": "Q2502014",
+              "title": "Q2502014",
+              "pageid": 2415298,
+              "concepturi": "http://www.wikidata.org/entity/Q2502014",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2502014",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q2012224",
+              "title": "Q2012224",
+              "pageid": 1940427,
+              "concepturi": "http://www.wikidata.org/entity/Q2012224",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2012224",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa railway station",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "railway station in Biên Hòa, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa railway station",
+              "description": "railway station in Biên Hòa, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa railway station"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:41Z"
+      }
+    ],
+    "c:51863a457b2780f3e8b7b1cd": [
+      {
+        "claim_id": "c:51863a457b2780f3e8b7b1cd",
+        "entity_id": "poi-name:bien-ho",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Biển Hồ?",
+        "answer": [
+          {
+            "place_id": 257642403,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 5638825,
+            "lat": "12.8860844",
+            "lon": "104.0200447",
+            "category": "water",
+            "type": "lake",
+            "place_rank": 20,
+            "importance": 0.4800292222848527,
+            "addresstype": "lake",
+            "name": "បឹង​ទន្លេសាប",
+            "display_name": "បឹង​ទន្លេសាប, ខេត្តពោធិ៍សាត់, ព្រះរាជាណាចក្រ​កម្ពុជា",
+            "address": {
+              "lake": "បឹង​ទន្លេសាប",
+              "state": "ខេត្តពោធិ៍សាត់",
+              "ISO3166-2-lvl4": "KH-15",
+              "country": "ព្រះរាជាណាចក្រ​កម្ពុជា",
+              "country_code": "kh"
+            },
+            "boundingbox": [
+              "12.5116235",
+              "13.2613880",
+              "103.6927736",
+              "104.4716012"
+            ]
+          },
+          {
+            "place_id": 257869645,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 506959800,
+            "lat": "14.0453573",
+            "lon": "107.9980662",
+            "category": "water",
+            "type": "lake",
+            "place_rank": 20,
+            "importance": 0.13338616693369953,
+            "addresstype": "lake",
+            "name": "Biển Hồ",
+            "display_name": "Biển Hồ, Xã Biển Hồ, Tỉnh Gia Lai, Việt Nam",
+            "address": {
+              "lake": "Biển Hồ",
+              "county": "Xã Biển Hồ",
+              "state": "Tỉnh Gia Lai",
+              "ISO3166-2-lvl4": "VN-30",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.0339894",
+              "14.0567304",
+              "107.9922795",
+              "108.0073898"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:46:41Z"
+      }
+    ],
+    "c:f0d00e3abdf574f4a93426cc": [
+      {
+        "claim_id": "c:f0d00e3abdf574f4a93426cc",
+        "entity_id": "poi-name:bo-a",
+        "question": "Thông tin nào về Bổ Đà đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "batchcomplete": "",
+          "continue": {
+            "sroffset": 5,
+            "continue": "-||"
+          },
+          "query": {
+            "searchinfo": {
+              "totalhits": 5636
+            },
+            "search": [
+              {
+                "ns": 0,
+                "title": "Chùa Bổ Đà",
+                "pageid": 18968,
+                "size": 53004,
+                "wordcount": 6486,
+                "snippet": "Chùa <span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span> còn được gọi là chùa <span class=\"searchmatch\">Bổ</span>, chùa Tam Giáo, còn có tên chữ là Tứ Ân tự (四恩寺) toạ lạc trên ngọn núi Phượng Hoàng (<span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span> sơn), bờ tả dòng sông Cầu",
+                "timestamp": "2026-11-29T00:50:24Z"
+              },
+              {
+                "ns": 0,
+                "title": "Đà Nẵng",
+                "pageid": 999,
+                "size": 333453,
+                "wordcount": 33719,
+                "snippet": "<span class=\"searchmatch\">Đà</span> Nẵng là một trong chín thành phố trực thuộc trung ương của Việt Nam, nằm tại khu vực Duyên hải Nam Trung Bộ và Tây Nguyên. Đây là thành phố có diện",
+                "timestamp": "2026-12-05T13:39:58Z"
+              },
+              {
+                "ns": 0,
+                "title": "Bắc Ninh",
+                "pageid": 4669,
+                "size": 135930,
+                "wordcount": 14337,
+                "snippet": "Trong đó có những lễ hội lớn như: hội Yên Thế, hội Xương Giang, hội chùa <span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span>, hội Thổ Hà, hội chùa Dâu, Hội Lim, hội Đền Đô (Đền Lý Bát Đế – thờ 8 vị",
+                "timestamp": "2026-12-05T13:57:56Z"
+              },
+              {
+                "ns": 0,
+                "title": "Khu du lịch Núi Bà Đen",
+                "pageid": 19776988,
+                "size": 107387,
+                "wordcount": 11920,
+                "snippet": "&quot;Nhà ga cáp treo lớn nhất thế giới&quot;. Ngoài ra, còn có Tượng Phật Bà Tây <span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span> Sơn với hai kỷ lục &quot;Tượng Phật Bà bằng đồng cao nhất châu Á tọa lạc trên",
+                "timestamp": "2026-08-08T17:19:43Z"
+              },
+              {
+                "ns": 0,
+                "title": "Quan Âm Thị Kính (truyện thơ)",
+                "pageid": 63989,
+                "size": 20235,
+                "wordcount": 2865,
+                "snippet": "ông. Ngoài ra,trong gia phả tại chùa <span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span> ghi, sư cụ Nguyễn Đình Cấp dựa vào phong cảnh trang Tiên Lát (chùa <span class=\"searchmatch\">Bổ</span> <span class=\"searchmatch\">Đà</span>) để mô tả ngôi chùa trong cốt truyện",
+                "timestamp": "2026-11-22T16:11:41Z"
+              }
+            ]
+          }
+        },
+        "source": "wikipedia",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:01Z"
+      }
+    ],
+    "c:13d144f5f45d2856c9e7526c": [
+      {
+        "claim_id": "c:13d144f5f45d2856c9e7526c",
+        "entity_id": "poi-name:bo-a",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bổ Đà?",
+        "answer": [
+          {
+            "place_id": 301291139,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 476650148,
+            "lat": "7.0117700",
+            "lon": "-11.3739200",
+            "category": "place",
+            "type": "village",
+            "place_rank": 19,
+            "importance": 0.14670416800183103,
+            "addresstype": "village",
+            "name": "Bo",
+            "display_name": "Bo, Tewor, Grand Cape Mount County, Liberia",
+            "address": {
+              "village": "Bo",
+              "county": "Tewor",
+              "state": "Grand Cape Mount County",
+              "ISO3166-2-lvl4": "LR-CM",
+              "country": "Liberia",
+              "country_code": "lr"
+            },
+            "boundingbox": [
+              "6.9917700",
+              "7.0317700",
+              "-11.3939200",
+              "-11.3539200"
+            ]
+          },
+          {
+            "place_id": 301095682,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 245693923,
+            "lat": "5.7160128",
+            "lon": "-9.8836890",
+            "category": "waterway",
+            "type": "river",
+            "place_rank": 19,
+            "importance": 0.14670166857404435,
+            "addresstype": "river",
+            "name": "Bo",
+            "display_name": "Bo, District 4, Grand Bassa County, Liberia",
+            "address": {
+              "river": "Bo",
+              "county": "District 4",
+              "state": "Grand Bassa County",
+              "ISO3166-2-lvl4": "LR-GB",
+              "country": "Liberia",
+              "country_code": "lr"
+            },
+            "boundingbox": [
+              "5.7147359",
+              "5.7237792",
+              "-9.9002035",
+              "-9.8766466"
+            ]
+          },
+          {
+            "place_id": 149472439,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 386501225,
+            "lat": "55.1101030",
+            "lon": "10.6687086",
+            "category": "place",
+            "type": "islet",
+            "place_rank": 20,
+            "importance": 0.13339050507362477,
+            "addresstype": "islet",
+            "name": "Bo",
+            "display_name": "Bo, Skårup, Svendborg Kommune, Region Syddanmark, Danmark",
+            "address": {
+              "islet": "Bo",
+              "village": "Skårup",
+              "municipality": "Svendborg Kommune",
+              "state": "Region Syddanmark",
+              "ISO3166-2-lvl4": "DK-83",
+              "country": "Danmark",
+              "country_code": "dk"
+            },
+            "boundingbox": [
+              "55.1100523",
+              "55.1101566",
+              "10.6686191",
+              "10.6687988"
+            ]
+          },
+          {
+            "place_id": 242571393,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 10296364693,
+            "lat": "30.1406684",
+            "lon": "93.3526398",
+            "category": "place",
+            "type": "village",
+            "place_rank": 19,
+            "importance": 0.14671166781109327,
+            "addresstype": "village",
+            "name": "波",
+            "display_name": "波, 朱拉乡, 工布江达县 ཀོང་པོ་རྒྱ་མདའ་རྫོང།, 林芝市 ཉིང་ཁྲི་གྲོང་ཁྱེར།, 西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 860000, 中国",
+            "address": {
+              "village": "波",
+              "town": "朱拉乡",
+              "county": "工布江达县 ཀོང་པོ་རྒྱ་མདའ་རྫོང།",
+              "region": "林芝市 ཉིང་ཁྲི་གྲོང་ཁྱེར།",
+              "state": "西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།",
+              "ISO3166-2-lvl4": "CN-XZ",
+              "postcode": "860000",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "30.1206684",
+              "30.1606684",
+              "93.3326398",
+              "93.3726398"
+            ]
+          },
+          {
+            "place_id": 292204942,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 9332577518,
+            "lat": "42.3437476",
+            "lon": "-7.9346723",
+            "category": "place",
+            "type": "hamlet",
+            "place_rank": 20,
+            "importance": 0.13339661936369876,
+            "addresstype": "hamlet",
+            "name": "Barrio",
+            "display_name": "Barrio, Untes, Ourense, Galicia, 32930, España",
+            "address": {
+              "hamlet": "Barrio",
+              "civil_parish": "Untes",
+              "municipality": "Ourense",
+              "county": "Ourense",
+              "province": "Ourense",
+              "ISO3166-2-lvl6": "ES-OR",
+              "state": "Galicia",
+              "ISO3166-2-lvl4": "ES-GA",
+              "postcode": "32930",
+              "country": "España",
+              "country_code": "es"
+            },
+            "boundingbox": [
+              "42.3237476",
+              "42.3637476",
+              "-7.9546723",
+              "-7.9146723"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:02Z"
+      }
+    ],
+    "c:00d661a2be9b2062d4fdb4cd": [
+      {
+        "claim_id": "c:00d661a2be9b2062d4fdb4cd",
+        "entity_id": "poi-name:bu-gia-map",
+        "question": "Thông tin nào về Bù Gia Mập đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bù Gia Mập"
+          },
+          "search": [
+            {
+              "id": "Q4982064",
+              "title": "Q4982064",
+              "pageid": 4762720,
+              "concepturi": "http://www.wikidata.org/entity/Q4982064",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q4982064",
+              "display": {
+                "label": {
+                  "value": "Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "rural district of Binh Phuoc, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bù Gia Mập",
+              "description": "rural district of Binh Phuoc, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bù Gia Mập"
+              }
+            },
+            {
+              "id": "Q10742749",
+              "title": "Q10742749",
+              "pageid": 12017643,
+              "concepturi": "http://www.wikidata.org/entity/Q10742749",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10742749",
+              "display": {
+                "label": {
+                  "value": "Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Dong Nai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Bù Gia Mập",
+              "description": "commune in Dong Nai Province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bù Gia Mập"
+              }
+            },
+            {
+              "id": "Q3895703",
+              "title": "Q3895703",
+              "pageid": 3717090,
+              "concepturi": "http://www.wikidata.org/entity/Q3895703",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q3895703",
+              "display": {
+                "label": {
+                  "value": "Bu Gia Map National Park",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "national park in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bu Gia Map National Park",
+              "description": "national park in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bu Gia Map National Park"
+              }
+            },
+            {
+              "id": "Q142255731",
+              "title": "Q142255731",
+              "pageid": 135889093,
+              "concepturi": "http://www.wikidata.org/entity/Q142255731",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q142255731",
+              "display": {
+                "label": {
+                  "value": "Xã Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former commune in Bù Gia Mập district, Vietnam, dissolved 2025",
+                  "language": "en"
+                }
+              },
+              "label": "Xã Bù Gia Mập",
+              "description": "former commune in Bù Gia Mập district, Vietnam, dissolved 2025",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Bù Gia Mập"
+              },
+              "aliases": [
+                "Bù Gia Mập"
+              ]
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:03Z"
+      }
+    ],
+    "c:457b96e057583b16b45532d5": [
+      {
+        "claim_id": "c:457b96e057583b16b45532d5",
+        "entity_id": "poi-name:bu-gia-map",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bù Gia Mập?",
+        "answer": [
+          {
+            "place_id": 257557734,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 15835262,
+            "lat": "12.1840345",
+            "lon": "107.1587697",
+            "category": "boundary",
+            "type": "national_park",
+            "place_rank": 25,
+            "importance": 0.33029660482760953,
+            "addresstype": "national_park",
+            "name": "Vườn quốc gia Bù Gia Mập",
+            "display_name": "Vườn quốc gia Bù Gia Mập, Xã Bù Gia Mập, Thành phố Đồng Nai, 67513, Việt Nam",
+            "address": {
+              "national_park": "Vườn quốc gia Bù Gia Mập",
+              "county": "Xã Bù Gia Mập",
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "postcode": "67513",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.0695848",
+              "12.2984546",
+              "107.0466237",
+              "107.2300476"
+            ]
+          },
+          {
+            "place_id": 258071080,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19274160,
+            "lat": "12.0602212",
+            "lon": "107.1073872",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.3113151607222326,
+            "addresstype": "historic",
+            "name": "Huyện Bù Gia Mập",
+            "display_name": "Huyện Bù Gia Mập, Xã Đăk Ơ, Thành phố Đồng Nai, 67512, Việt Nam",
+            "address": {
+              "historic": "Huyện Bù Gia Mập",
+              "county": "Xã Đăk Ơ",
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "postcode": "67512",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.8219086",
+              "12.2984546",
+              "106.7482262",
+              "107.2405762"
+            ]
+          },
+          {
+            "place_id": 258895079,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 5826260261,
+            "lat": "8.6407500",
+            "lon": "106.6134976",
+            "category": "natural",
+            "type": "cape",
+            "place_rank": 22,
+            "importance": 0.10670666742961774,
+            "addresstype": "cape",
+            "name": "Mũi Cá Mập",
+            "display_name": "Mũi Cá Mập, Thành phố Hồ Chí Minh, 78400, Việt Nam",
+            "address": {
+              "cape": "Mũi Cá Mập",
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "postcode": "78400",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.6407000",
+              "8.6408000",
+              "106.6134476",
+              "106.6135476"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:04Z"
+      }
+    ],
+    "c:211a49b69d11d6b646b6404f": [
+      {
+        "claim_id": "c:211a49b69d11d6b646b6404f",
+        "entity_id": "poi-name:buon-ma-thuot",
+        "question": "Thông tin nào về Buôn Ma Thuột đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Buôn Ma Thuột"
+          },
+          "search": [
+            {
+              "id": "Q33469",
+              "title": "Q33469",
+              "pageid": 36307,
+              "concepturi": "http://www.wikidata.org/entity/Q33469",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q33469",
+              "display": {
+                "label": {
+                  "value": "Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "capital of Đắk Lắk province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Buôn Ma Thuột",
+              "description": "capital of Đắk Lắk province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buôn Ma Thuột"
+              }
+            },
+            {
+              "id": "Q10831911",
+              "title": "Q10831911",
+              "pageid": 12104641,
+              "concepturi": "http://www.wikidata.org/entity/Q10831911",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10831911",
+              "display": {
+                "label": {
+                  "value": "Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ward and capital of Đắk Lắk province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Buôn Ma Thuột",
+              "description": "Ward and capital of Đắk Lắk province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buôn Ma Thuột"
+              }
+            },
+            {
+              "id": "Q20026052",
+              "title": "Q20026052",
+              "pageid": 21696485,
+              "concepturi": "http://www.wikidata.org/entity/Q20026052",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q20026052",
+              "display": {
+                "label": {
+                  "value": "Sacred Heart Cathedral",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "church in Buôn Ma Thuột, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Sacred Heart Cathedral",
+              "description": "church in Buôn Ma Thuột, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Buôn Ma Thuột Cathedral"
+              },
+              "aliases": [
+                "Buôn Ma Thuột Cathedral"
+              ]
+            },
+            {
+              "id": "Q695570",
+              "title": "Q695570",
+              "pageid": 655128,
+              "concepturi": "http://www.wikidata.org/entity/Q695570",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q695570",
+              "display": {
+                "label": {
+                  "value": "Buon Ma Thuot Airport",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "airport",
+                  "language": "en"
+                }
+              },
+              "label": "Buon Ma Thuot Airport",
+              "description": "airport",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buon Ma Thuot Airport"
+              }
+            },
+            {
+              "id": "Q141194654",
+              "title": "Q141194654",
+              "pageid": 134647846,
+              "concepturi": "http://www.wikidata.org/entity/Q141194654",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q141194654",
+              "display": {
+                "label": {
+                  "value": "Trường Đại học Y Dược Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "education organization in Buon Ma Thuot, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Trường Đại học Y Dược Buôn Ma Thuột",
+              "description": "education organization in Buon Ma Thuot, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Buon Ma Thuot Medical University"
+              },
+              "aliases": [
+                "Buon Ma Thuot Medical University"
+              ]
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:06Z"
+      }
+    ],
+    "c:6c03eb570907a37ee2137cfd": [
+      {
+        "claim_id": "c:6c03eb570907a37ee2137cfd",
+        "entity_id": "poi-name:buon-ma-thuot",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Buôn Ma Thuột?",
+        "answer": [
+          {
+            "place_id": 258470333,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 3273657,
+            "lat": "12.6612624",
+            "lon": "108.0310213",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.47549550312112043,
+            "addresstype": "historic",
+            "name": "Thành phố Buôn Ma Thuột",
+            "display_name": "Thành phố Buôn Ma Thuột, Xã Hòa Phú, Tỉnh Đắk Lắk, Việt Nam",
+            "address": {
+              "historic": "Thành phố Buôn Ma Thuột",
+              "county": "Xã Hòa Phú",
+              "state": "Tỉnh Đắk Lắk",
+              "ISO3166-2-lvl4": "VN-33",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.5530136",
+              "12.7695612",
+              "107.8920722",
+              "108.1658807"
+            ]
+          },
+          {
+            "place_id": 255219283,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 17567483,
+            "lat": "12.6843232",
+            "lon": "108.0508288",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24005386053253983,
+            "addresstype": "suburb",
+            "name": "Phường Buôn Ma Thuột",
+            "display_name": "Phường Buôn Ma Thuột, Buôn Ma Thuột, Tỉnh Đắk Lắk, 63107, Việt Nam",
+            "address": {
+              "suburb": "Phường Buôn Ma Thuột",
+              "city": "Buôn Ma Thuột",
+              "state": "Tỉnh Đắk Lắk",
+              "ISO3166-2-lvl4": "VN-33",
+              "postcode": "63107",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.6550544",
+              "12.7465496",
+              "107.9650632",
+              "108.0793440"
+            ]
+          },
+          {
+            "place_id": 421356898,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 2502425156,
+            "lat": "12.6797024",
+            "lon": "108.0446684",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.18672052719920648,
+            "addresstype": "city",
+            "name": "Buôn Ma Thuột",
+            "display_name": "Buôn Ma Thuột, Tỉnh Đắk Lắk, 63119, Việt Nam",
+            "address": {
+              "city": "Buôn Ma Thuột",
+              "state": "Tỉnh Đắk Lắk",
+              "ISO3166-2-lvl4": "VN-33",
+              "postcode": "63119",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.5197024",
+              "12.8397024",
+              "107.8846684",
+              "108.2046684"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:21Z"
+      }
+    ],
+    "c:7b9cdfdb1efb490a40e59694": [
+      {
+        "claim_id": "c:7b9cdfdb1efb490a40e59694",
+        "entity_id": "poi-name:cai-be",
+        "question": "Thông tin nào về Cái Bè đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Cái Bè"
+          },
+          "search": [
+            {
+              "id": "Q5017480",
+              "title": "Q5017480",
+              "pageid": 4794294,
+              "concepturi": "http://www.wikidata.org/entity/Q5017480",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5017480",
+              "display": {
+                "label": {
+                  "value": "Cái Bè",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "district in Mekong Delta, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Bè",
+              "description": "district in Mekong Delta, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Bè"
+              }
+            },
+            {
+              "id": "Q10751743",
+              "title": "Q10751743",
+              "pageid": 12026180,
+              "concepturi": "http://www.wikidata.org/entity/Q10751743",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10751743",
+              "display": {
+                "label": {
+                  "value": "Cái Bè",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Commune of Đồng Tháp province, Vietnam.",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Bè",
+              "description": "Commune of Đồng Tháp province, Vietnam.",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Bè"
+              }
+            },
+            {
+              "id": "Q105873328",
+              "title": "Q105873328",
+              "pageid": 101220123,
+              "concepturi": "http://www.wikidata.org/entity/Q105873328",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q105873328",
+              "display": {
+                "label": {
+                  "value": "Cai Bentsen Ahlefeldt, of Lehmkulen",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Abt 1465 - 6 Apr 1520",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Bentsen Ahlefeldt, of Lehmkulen",
+              "description": "Abt 1465 - 6 Apr 1520",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Bentsen Ahlefeldt, of Lehmkulen"
+              }
+            },
+            {
+              "id": "Q45499287",
+              "title": "Q45499287",
+              "pageid": 46667441,
+              "concepturi": "http://www.wikidata.org/entity/Q45499287",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q45499287",
+              "display": {
+                "label": {
+                  "value": "Cai Benduan",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ming dynasty person CBDB=204234",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Benduan",
+              "description": "Ming dynasty person CBDB=204234",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Benduan"
+              }
+            },
+            {
+              "id": "Q55848749",
+              "title": "Q55848749",
+              "pageid": 55805701,
+              "concepturi": "http://www.wikidata.org/entity/Q55848749",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q55848749",
+              "display": {
+                "label": {
+                  "value": "Cai Bertram Graf von Brockdorff",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "25 Sep 1619 - certain 14 Jul 1689",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Bertram Graf von Brockdorff",
+              "description": "25 Sep 1619 - certain 14 Jul 1689",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Bertram Graf von Brockdorff"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:23Z"
+      }
+    ],
+    "c:51a35671a4dc97deb90de9b8": [
+      {
+        "claim_id": "c:51a35671a4dc97deb90de9b8",
+        "entity_id": "poi-name:cai-be",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cái Bè?",
+        "answer": [
+          {
+            "place_id": 258645958,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 12945891058,
+            "lat": "10.3348473",
+            "lon": "106.0336205",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.1600375013351644,
+            "addresstype": "town",
+            "name": "Cái Bè",
+            "display_name": "Cái Bè, Xã Cái Bè, Tỉnh Đồng Tháp, Việt Nam",
+            "address": {
+              "town": "Cái Bè",
+              "county": "Xã Cái Bè",
+              "state": "Tỉnh Đồng Tháp",
+              "ISO3166-2-lvl4": "VN-45",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.2948473",
+              "10.3748473",
+              "105.9936205",
+              "106.0736205"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:47:26Z"
+      }
+    ],
+    "c:8c7affa190862978d57916a8": [
+      {
+        "claim_id": "c:8c7affa190862978d57916a8",
+        "entity_id": "poi-name:cai-rang",
+        "question": "Thông tin nào về Cái Răng đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Cái Răng"
+          },
+          "search": [
+            {
+              "id": "Q5017492",
+              "title": "Q5017492",
+              "pageid": 4794306,
+              "concepturi": "http://www.wikidata.org/entity/Q5017492",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5017492",
+              "display": {
+                "label": {
+                  "value": "Cái Răng",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "old district of Can Tho city, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Răng",
+              "description": "old district of Can Tho city, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Răng"
+              }
+            },
+            {
+              "id": "Q137592379",
+              "title": "Q137592379",
+              "pageid": 131257222,
+              "concepturi": "http://www.wikidata.org/entity/Q137592379",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q137592379",
+              "display": {
+                "label": {
+                  "value": "Cái Răng",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward of Can Tho city, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Răng",
+              "description": "ward of Can Tho city, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Răng"
+              }
+            },
+            {
+              "id": "Q32175877",
+              "title": "Q32175877",
+              "pageid": 33639687,
+              "concepturi": "http://www.wikidata.org/entity/Q32175877",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q32175877",
+              "display": {
+                "label": {
+                  "value": "Cái Răng",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Răng",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Răng"
+              }
+            },
+            {
+              "id": "Q11075775",
+              "title": "Q11075775",
+              "pageid": 12285950,
+              "concepturi": "http://www.wikidata.org/entity/Q11075775",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q11075775",
+              "display": {
+                "label": {
+                  "value": "Cai Rang",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Chinese politician",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Rang",
+              "description": "Chinese politician",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Rang"
+              }
+            },
+            {
+              "id": "Q10748803",
+              "title": "Q10748803",
+              "pageid": 12023467,
+              "concepturi": "http://www.wikidata.org/entity/Q10748803",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10748803",
+              "display": {
+                "label": {
+                  "value": "Cái Răng Floating Market",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Floating market in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Răng Floating Market",
+              "description": "Floating market in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Răng Floating Market"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:48:00Z"
+      }
+    ],
+    "c:e01f57f8c39648da61c7c0bd": [
+      {
+        "claim_id": "c:e01f57f8c39648da61c7c0bd",
+        "entity_id": "poi-name:cai-rang",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cái Răng?",
+        "answer": [
+          {
+            "place_id": 258859427,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 11242559744,
+            "lat": "10.0053201",
+            "lon": "105.7510953",
+            "category": "place",
+            "type": "suburb",
+            "place_rank": 19,
+            "importance": 0.14672796597238114,
+            "addresstype": "suburb",
+            "name": "Cái Răng",
+            "display_name": "Cái Răng, Phường Cái Răng, Thành phố Cần Thơ, 94908, Việt Nam",
+            "address": {
+              "suburb": "Cái Răng",
+              "city_district": "Phường Cái Răng",
+              "city": "Thành phố Cần Thơ",
+              "ISO3166-2-lvl4": "VN-CT",
+              "postcode": "94908",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.9853201",
+              "10.0253201",
+              "105.7310953",
+              "105.7710953"
+            ]
+          },
+          {
+            "place_id": 258967515,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 458794532,
+            "lat": "10.1432112",
+            "lon": "105.5097130",
+            "category": "waterway",
+            "type": "canal",
+            "place_rank": 20,
+            "importance": 0.13339463263904783,
+            "addresstype": "canal",
+            "name": "Cái Răng",
+            "display_name": "Cái Răng, Xã Thới Hưng, Thành phố Cần Thơ, Việt Nam",
+            "address": {
+              "canal": "Cái Răng",
+              "city_district": "Xã Thới Hưng",
+              "city": "Thành phố Cần Thơ",
+              "ISO3166-2-lvl4": "VN-CT",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.1419341",
+              "10.1444918",
+              "105.5079073",
+              "105.5115162"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-05T19:48:02Z"
       }
     ]
   },
@@ -15522,8 +18143,8 @@
     "r:78db8ce19d80449f07e3": {
       "task_id": "r:78db8ce19d80449f07e3",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "CURRENT",
       "question": "có nguồn độc lập nào xác nhận không?",
       "sources": [
@@ -15542,16 +18163,16 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:05Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:c3555e68be5dff4a5341": {
       "task_id": "r:c3555e68be5dff4a5341",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "CURRENT",
       "question": "có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?",
       "sources": [
@@ -15570,16 +18191,16 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:05Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:7a05368a49e36414c7f2": {
       "task_id": "r:7a05368a49e36414c7f2",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "CURRENT",
       "question": "còn dữ kiện quan trọng nào đang thiếu không?",
       "sources": [
@@ -15598,16 +18219,16 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:05Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:2ccdca7b9babd3d14713": {
       "task_id": "r:2ccdca7b9babd3d14713",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "SAFETY",
       "question": "có cảnh báo hoặc nguồn chính thức mới hơn không?",
       "sources": [
@@ -15622,16 +18243,16 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:04Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:acdeb3ee776551d31b38": {
       "task_id": "r:acdeb3ee776551d31b38",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "SAFETY",
       "question": "điều kiện này ảnh hưởng khu vực nào và thời gian nào?",
       "sources": [
@@ -15646,16 +18267,16 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:04Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:d17a5569f96041874f9d": {
       "task_id": "r:d17a5569f96041874f9d",
       "question_id": null,
-      "entity_id": "96d635b3b9053bd6aa45",
-      "entity": "Làng rau Trà Quế",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
       "domain": "SAFETY",
       "question": "có phương án thay thế an toàn không?",
       "sources": [
@@ -15670,10 +18291,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T11:25:04Z",
+      "created_at": "2026-12-05T19:48:02Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-05T11:25:04Z"
+      "updated_at": "2026-12-05T19:48:05Z"
     },
     "r:23765f47b893d5289fc7": {
       "task_id": "r:23765f47b893d5289fc7",
@@ -31397,6 +34018,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -31413,7 +34035,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31426,7 +34048,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:7e217ca37641e65d3ca1": {
       "task_id": "r:7e217ca37641e65d3ca1",
@@ -31439,6 +34061,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -31451,7 +34074,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31464,7 +34087,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:c64f2e48bf0053bf0681": {
       "task_id": "r:c64f2e48bf0053bf0681",
@@ -31595,6 +34218,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -31611,7 +34235,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31624,7 +34248,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:de62f5709ab15a0e1156": {
       "task_id": "r:de62f5709ab15a0e1156",
@@ -31637,6 +34261,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -31649,7 +34274,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31662,7 +34287,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:fb3f1946074361810dea": {
       "task_id": "r:fb3f1946074361810dea",
@@ -31793,6 +34418,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -31809,7 +34435,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31822,7 +34448,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:341338f93faf2c51b605": {
       "task_id": "r:341338f93faf2c51b605",
@@ -31835,6 +34461,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -31847,7 +34474,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -31860,7 +34487,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:a5113744c70eae8465c9": {
       "task_id": "r:a5113744c70eae8465c9",
@@ -31991,6 +34618,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -32007,7 +34635,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32020,7 +34648,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:9d58196f173f57a3b2c9": {
       "task_id": "r:9d58196f173f57a3b2c9",
@@ -32033,6 +34661,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -32045,7 +34674,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32058,7 +34687,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:4a634927c78b52e07c2c": {
       "task_id": "r:4a634927c78b52e07c2c",
@@ -32189,6 +34818,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -32205,7 +34835,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32218,7 +34848,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:f9da10e7ad117ab647ec": {
       "task_id": "r:f9da10e7ad117ab647ec",
@@ -32231,6 +34861,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -32243,7 +34874,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32256,7 +34887,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:bad870429bd0e3933472": {
       "task_id": "r:bad870429bd0e3933472",
@@ -32387,6 +35018,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -32403,7 +35035,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32416,7 +35048,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:b086ee9667fd2cccbdd0": {
       "task_id": "r:b086ee9667fd2cccbdd0",
@@ -32429,6 +35061,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -32441,7 +35074,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32454,7 +35087,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:150d0fce5d303d4e0c95": {
       "task_id": "r:150d0fce5d303d4e0c95",
@@ -32585,6 +35218,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -32601,7 +35235,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32614,7 +35248,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:157c8ff9ca24a3c71a64": {
       "task_id": "r:157c8ff9ca24a3c71a64",
@@ -32627,6 +35261,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_meteo",
         "open_meteo_air_quality",
@@ -32639,7 +35274,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -32652,7 +35287,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:718609e1565672ea2ce5": {
       "task_id": "r:718609e1565672ea2ce5",
@@ -32783,9 +35418,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32798,7 +35434,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:a39a469e35279f231f0d": {
       "task_id": "r:a39a469e35279f231f0d",
@@ -32811,9 +35447,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32826,7 +35463,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:036b58faeab173e12981": {
       "task_id": "r:036b58faeab173e12981",
@@ -32839,9 +35476,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32854,7 +35492,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:9a00f614893702f2c303": {
       "task_id": "r:9a00f614893702f2c303",
@@ -32867,9 +35505,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32882,7 +35521,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:e2d0727f4906141013e4": {
       "task_id": "r:e2d0727f4906141013e4",
@@ -32895,9 +35534,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32910,7 +35550,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:e5c6cdd4fd8e8b405e76": {
       "task_id": "r:e5c6cdd4fd8e8b405e76",
@@ -32923,9 +35563,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32938,7 +35579,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:15deb2cd8e3eed10a57c": {
       "task_id": "r:15deb2cd8e3eed10a57c",
@@ -32951,9 +35592,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32966,7 +35608,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:2db375fe67e1ae52add8": {
       "task_id": "r:2db375fe67e1ae52add8",
@@ -32979,9 +35621,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -32994,7 +35637,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:39cc41a3695adc4d84da": {
       "task_id": "r:39cc41a3695adc4d84da",
@@ -33007,6 +35650,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_data_tourism",
         "unesco",
@@ -33022,7 +35666,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33035,7 +35679,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:03fdab875f4639b4b83c": {
       "task_id": "r:03fdab875f4639b4b83c",
@@ -33048,6 +35692,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_data_tourism",
         "unesco",
@@ -33059,7 +35704,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33072,7 +35717,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:04Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:f5fbd7f9406163fd383a": {
       "task_id": "r:f5fbd7f9406163fd383a",
@@ -33085,6 +35730,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_data_tourism",
         "unesco",
@@ -33097,7 +35743,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33110,7 +35756,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:3f13c0798cde3616833d": {
       "task_id": "r:3f13c0798cde3616833d",
@@ -33123,9 +35769,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33138,7 +35785,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:afdbb0e864253c99eb9e": {
       "task_id": "r:afdbb0e864253c99eb9e",
@@ -33151,9 +35798,10 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33166,7 +35814,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:f6ddc846b8d6882d706d": {
       "task_id": "r:f6ddc846b8d6882d706d",
@@ -33179,6 +35827,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_data_tourism",
         "unesco",
@@ -33186,7 +35835,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33199,7 +35848,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:214bae06e1516df3a26e": {
       "task_id": "r:214bae06e1516df3a26e",
@@ -33212,6 +35861,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "unesco",
         "vietnam_tourism_platform",
@@ -33226,7 +35876,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33239,7 +35889,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:85bc14f4bd82841a113d": {
       "task_id": "r:85bc14f4bd82841a113d",
@@ -33252,6 +35902,7 @@
       "identity_resolution_status": "UNRESOLVED",
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
       "sources": [
         "open_data_tourism",
         "unesco",
@@ -33267,7 +35918,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-05T19:28:03Z",
+      "created_at": "2026-12-05T19:45:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -33280,7 +35931,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-05T19:28:05Z"
+      "updated_at": "2026-12-05T19:45:03Z"
     },
     "r:bfa9c9f224a1b6adda5b": {
       "task_id": "r:bfa9c9f224a1b6adda5b",
@@ -42323,7 +44974,755 @@
       "priority": "NORMAL",
       "version": "1.0",
       "updated_at": "2026-12-05T19:28:09Z"
+    },
+    "r:201df5136a707fa55952": {
+      "task_id": "r:201df5136a707fa55952",
+      "question_id": "q:c8e548e81619c82d6ba8",
+      "entity_id": "poi-name:bo-a",
+      "entity": "Bổ Đà",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Bổ Đà đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:bo-a",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:5f0d4295c4ad7094af72": {
+      "task_id": "r:5f0d4295c4ad7094af72",
+      "question_id": "q:9e12095c582eecfbe22a",
+      "entity_id": "poi-name:bo-a",
+      "entity": "Bổ Đà",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bổ Đà?",
+      "candidate_id": "poi-name:bo-a",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:b16f669f6b794a39acbf": {
+      "task_id": "r:b16f669f6b794a39acbf",
+      "question_id": "q:6f1c51684e4d848a2492",
+      "entity_id": "poi-name:bu-gia-map",
+      "entity": "Bù Gia Mập",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Bù Gia Mập đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:bu-gia-map",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:d20d45d892e757568073": {
+      "task_id": "r:d20d45d892e757568073",
+      "question_id": "q:01f68be9494133892a9c",
+      "entity_id": "poi-name:bu-gia-map",
+      "entity": "Bù Gia Mập",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bù Gia Mập?",
+      "candidate_id": "poi-name:bu-gia-map",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:807079dc689297c40295": {
+      "task_id": "r:807079dc689297c40295",
+      "question_id": "q:2b36d35aba3d634ccf96",
+      "entity_id": "poi-name:buon-ma-thuot",
+      "entity": "Buôn Ma Thuột",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Buôn Ma Thuột đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:buon-ma-thuot",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:906b73da096fb3b6d3a7": {
+      "task_id": "r:906b73da096fb3b6d3a7",
+      "question_id": "q:539e7fc1d4cdb286eea0",
+      "entity_id": "poi-name:buon-ma-thuot",
+      "entity": "Buôn Ma Thuột",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Buôn Ma Thuột?",
+      "candidate_id": "poi-name:buon-ma-thuot",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:62de28c0db755c4ae0a7": {
+      "task_id": "r:62de28c0db755c4ae0a7",
+      "question_id": "q:7f7967584c2644dab630",
+      "entity_id": "poi-name:cai-be",
+      "entity": "Cái Bè",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Cái Bè đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:cai-be",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:1dce071ccff1302d9fdc": {
+      "task_id": "r:1dce071ccff1302d9fdc",
+      "question_id": "q:3b3f601738dd2fb7b7a1",
+      "entity_id": "poi-name:cai-be",
+      "entity": "Cái Bè",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cái Bè?",
+      "candidate_id": "poi-name:cai-be",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:ebc1c4f012315cd2250f": {
+      "task_id": "r:ebc1c4f012315cd2250f",
+      "question_id": "q:ebf362a7a65d7d3edab2",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Cái Răng đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:cai-rang",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:1841e5959d6a04e5d8cd": {
+      "task_id": "r:1841e5959d6a04e5d8cd",
+      "question_id": "q:2e05af0bf7d7a1d41895",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cái Răng?",
+      "candidate_id": "poi-name:cai-rang",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:57f761291f9504b7305c": {
+      "task_id": "r:57f761291f9504b7305c",
+      "question_id": "q:bbd8680ba17e0af9a2f6",
+      "entity_id": "poi-name:cam-ranh",
+      "entity": "Cam Ranh",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Cam Ranh đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:cam-ranh",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:88d27ff0352bb8b91a18": {
+      "task_id": "r:88d27ff0352bb8b91a18",
+      "question_id": "q:cf7ff8da93b094222c7c",
+      "entity_id": "poi-name:cam-ranh",
+      "entity": "Cam Ranh",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cam Ranh?",
+      "candidate_id": "poi-name:cam-ranh",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:a16784e68c40edda58cf": {
+      "task_id": "r:a16784e68c40edda58cf",
+      "question_id": "q:c5c6b74f00a494895641",
+      "entity_id": "poi-name:can-gio",
+      "entity": "Cần Giờ",
+      "domain": "CURRENT",
+      "question": "Thông tin nào về Cần Giờ đã thay đổi gần đây và cần cập nhật?",
+      "candidate_id": "poi-name:can-gio",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "open_meteo",
+        "open_meteo_marine",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:79916133e751aa4248fc": {
+      "task_id": "r:79916133e751aa4248fc",
+      "question_id": "q:9863d846618c13fb3347",
+      "entity_id": "poi-name:can-gio",
+      "entity": "Cần Giờ",
+      "domain": "SAFETY",
+      "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Cần Giờ?",
+      "candidate_id": "poi-name:can-gio",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [
+        "open_meteo",
+        "open_meteo_air_quality",
+        "open_meteo_marine",
+        "osrm",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "opentripmap",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 1.0,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.636,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:252d0e08c45f47ac13ca": {
+      "task_id": "r:252d0e08c45f47ac13ca",
+      "question_id": "q:efa01f070f9e9239c108",
+      "entity_id": "poi-name:bu-gia-map",
+      "entity": "Bù Gia Mập",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Bù Gia Mập?",
+      "candidate_id": "poi-name:bu-gia-map",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:a8cc79d5fc54e9a1ce6e": {
+      "task_id": "r:a8cc79d5fc54e9a1ce6e",
+      "question_id": "q:88490e94a101dfeafb9f",
+      "entity_id": "poi-name:buon-ma-thuot",
+      "entity": "Buôn Ma Thuột",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Buôn Ma Thuột?",
+      "candidate_id": "poi-name:buon-ma-thuot",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:b8666b7a7dcef80778b7": {
+      "task_id": "r:b8666b7a7dcef80778b7",
+      "question_id": "q:06e85b677a8a8014166f",
+      "entity_id": "poi-name:cai-be",
+      "entity": "Cái Bè",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cái Bè?",
+      "candidate_id": "poi-name:cai-be",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:a858c5643d9bb5bcfc0e": {
+      "task_id": "r:a858c5643d9bb5bcfc0e",
+      "question_id": "q:372e86c0856c2fea0dfa",
+      "entity_id": "poi-name:cai-rang",
+      "entity": "Cái Răng",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cái Răng?",
+      "candidate_id": "poi-name:cai-rang",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:308df0f6f364e4a9af21": {
+      "task_id": "r:308df0f6f364e4a9af21",
+      "question_id": "q:3afb678f4a5dca2c461c",
+      "entity_id": "poi-name:cam-ranh",
+      "entity": "Cam Ranh",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cam Ranh?",
+      "candidate_id": "poi-name:cam-ranh",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
+    },
+    "r:d01998e96a326e5e476b": {
+      "task_id": "r:d01998e96a326e5e476b",
+      "question_id": "q:751995c3ad3cde462527",
+      "entity_id": "poi-name:can-gio",
+      "entity": "Cần Giờ",
+      "domain": "EVENT",
+      "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cần Giờ?",
+      "candidate_id": "poi-name:can-gio",
+      "identity_resolution_status": "UNRESOLVED",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "source_catalog_category": "administrative_tourism_hub",
+      "curator_approved_for_publication": false,
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-05T19:45:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "freshness_need": 0.4,
+      "user_demand": 0.5,
+      "risk": 0.3,
+      "change_rate": 0.4,
+      "geo_relevance": 1.0,
+      "source_availability": 0.7,
+      "gap_severity": 0.5,
+      "score": 0.552,
+      "priority": "NORMAL",
+      "version": "1.0",
+      "updated_at": "2026-12-05T19:45:03Z"
     }
   },
-  "updated_at": "2026-12-05T19:29:04Z"
+  "updated_at": "2026-12-05T19:48:05Z"
 }
