@@ -142,3 +142,32 @@ Không merge hoặc deploy production khi một trong các điều kiện sau ch
 - Chưa có kế hoạch backup/rollback.
 
 Tài liệu này là bản kiểm toán và kế hoạch chuẩn hóa; các mục chỉ được chuyển sang **DONE** khi có commit triển khai và bằng chứng kiểm thử tương ứng.
+
+## 8. Chiến lược công khai lần đầu — chất lượng trước độ phủ
+
+Mục tiêu là biến lần công khai đầu tiên thành một cột mốc đáng tin cậy trong cộng đồng HDV và ngành du lịch, không phải chỉ mở URL cho mọi người truy cập. Không quảng bá rộng khi các cổng chất lượng chưa đạt.
+
+### Trải nghiệm trước đăng nhập
+- Trang giới thiệu HDVIA phải giải thích rõ đây là AI đồng hành nghiệp vụ du lịch Việt Nam, phạm vi hỗ trợ, giới hạn hiện tại và cách gửi phản hồi.
+- Cho phép khách xem thử các năng lực an toàn: hỏi đáp tri thức có dẫn nguồn, trang điểm đến, mẫu hành trình, thời tiết/rủi ro khi dữ liệu live khả dụng, cuộc thi & vinh danh công khai.
+- Không yêu cầu tài khoản chỉ để đọc nội dung công khai; đăng nhập chỉ bắt buộc cho tính năng cá nhân hóa, lưu hành trình, tham gia thi và thao tác ghi dữ liệu.
+- Trước khi gửi câu hỏi tốn chi phí, hiển thị giới hạn sử dụng và thông báo khi hệ thống chuyển sang chế độ dữ liệu dự phòng.
+
+### Công bố có kiểm soát
+- Giai đoạn nội bộ: kiểm tra dữ liệu, bảo mật, quyền, phục hồi và chi phí.
+- Giai đoạn pilot: nhóm HDV được mời dùng theo tuyến thực tế, có kênh báo lỗi và thu thập phản hồi có đồng thuận.
+- Giai đoạn mở công khai: chỉ mở rộng sau khi xử lý lỗi nghiêm trọng của pilot, xác nhận sức tải, giới hạn chi phí và quy trình hỗ trợ.
+- Công bố thay đổi theo phiên bản; không tuyên bố “AI chính xác tuyệt đối”, “bao phủ toàn quốc đầy đủ” hoặc năng lực chưa được đo kiểm.
+
+### Điều kiện sẵn sàng công khai
+- Tất cả luồng chính hoạt động trên PC/mobile và có trạng thái lỗi dễ hiểu.
+- Các câu trả lời nhạy cảm theo thời gian (thời tiết, giờ mở cửa, giá, sự kiện) có timestamp/nguồn và cảnh báo khi không có dữ liệu live.
+- Kiểm thử bảo mật, quyền riêng tư, rate limit, chống lạm dụng, backup/restore và rollback.
+- Có dashboard theo dõi lỗi, độ trễ, chi phí, tỷ lệ trả lời có nguồn, tỷ lệ dữ liệu thiếu/sai và phản hồi pilot.
+- Có trang điều khoản, quyền riêng tư, xóa dữ liệu, liên hệ hỗ trợ và quy trình tiếp nhận yêu cầu.
+- Có bộ demo thực tế được kiểm chứng trên một số tuyến mẫu; không dùng kết quả giả hoặc số liệu chưa đo.
+- Có kế hoạch xử lý sự cố và người chịu trách nhiệm trong thời gian công khai.
+
+### Chỉ số sau công khai
+Theo dõi theo tuần: người dùng hoạt động, tỷ lệ hoàn tất tác vụ, câu trả lời có bằng chứng, lỗi theo luồng, thời gian phản hồi, chi phí mỗi tác vụ, phản hồi HDV và số lỗi dữ liệu được xác nhận/khắc phục. Không tối ưu lượt truy cập bằng cách đánh đổi độ tin cậy.
+
