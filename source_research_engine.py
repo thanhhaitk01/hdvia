@@ -48,7 +48,7 @@ class SourceResearchEngine:
             result = self._call(source, entity, question, task)
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
             if result.get("ok"):
-                observations.append(self._observation(source, entity, question, result))
+                observations.append(self._observation(source, entity, question, result, domain=domain))
         execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
         return {
             "ok": execution_ok,
@@ -168,16 +168,73 @@ class SourceResearchEngine:
             return {"ok": False, "error": str(exc)[:300]}
 
     @staticmethod
-    def _observation(source: str, entity: str, question: str, result: Dict[str, Any]) -> Dict[str, Any]:
+    def _normalized_claim(source: str, data: Any, domain: str) -> str | None:
+        """Return a comparable claim only for provider payloads with a known schema.
+
+        Raw search results and arbitrary JSON are provenance, not factual claims.
+        The weather adapter is normalized to a stable forecast envelope; route
+        data is reduced to the provider's explicit distance/duration fields.
+        """
+        import json
+        if not isinstance(data, dict):
+            return None
+        domain = str(domain or "").upper()
+        if source == "open_meteo" and domain == "WEATHER":
+            daily = data.get("daily")
+            if not isinstance(daily, dict):
+                return None
+            dates = daily.get("time")
+            if not isinstance(dates, list) or not dates:
+                return None
+            forecast = {}
+            for key in (
+                "weather_code", "temperature_2m_max", "temperature_2m_min",
+                "precipitation_probability_max", "wind_speed_10m_max",
+            ):
+                values = daily.get(key)
+                if not isinstance(values, list) or len(values) != len(dates):
+                    return None
+                forecast[key] = values
+            normalized = {
+                "timezone": data.get("timezone"),
+                "forecast_days": len(dates),
+                "daily": {"time": dates, **forecast},
+            }
+            return json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        if source == "osrm" and domain == "ROUTE":
+            routes = data.get("routes")
+            if not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+                return None
+            route = routes[0]
+            distance, duration = route.get("distance"), route.get("duration")
+            if not isinstance(distance, (int, float)) or not isinstance(duration, (int, float)):
+                return None
+            return json.dumps(
+                {"distance_m": distance, "duration_seconds": duration},
+                sort_keys=True, separators=(",", ":"),
+            )
+        return None
+
+    @staticmethod
+    def _observation(source: str, entity: str, question: str, result: Dict[str, Any],
+                     *, domain: str = "GENERAL") -> Dict[str, Any]:
         data = result.get("data")
-        return {
+        claim_value = SourceResearchEngine._normalized_claim(source, data, domain)
+        confidence = 0.85 if claim_value is not None else (
+            0.65 if source in {"wikipedia", "wikidata", "openstreetmap"} else 0.55
+        )
+        observation = {
             "claim_key": f"{entity}|{question}",
             "entity": entity,
             "question": question,
             "source": source,
             "value": data,
-            "confidence": 0.65 if source in {"wikipedia", "wikidata", "openstreetmap"} else 0.55,
+            "confidence": confidence,
             "attribution": result.get("attribution", ""),
             "raw_provider": source,
             "coordinate_resolution": result.get("coordinate_resolution"),
         }
+        if claim_value is not None:
+            observation["claim_value"] = claim_value
+            observation["normalization"] = "OPEN_METEO_DAILY_FORECAST_V1" if source == "open_meteo" else "OSRM_ROUTE_METRICS_V1"
+        return observation
