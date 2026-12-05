@@ -36,6 +36,10 @@ def _coordinate_index():
         if not isinstance(record, dict):
             continue
         lat, lon = record.get("lat"), record.get("lon")
+        # Only attach coordinates cross-checked by both canonical providers.
+        # Single-source MEDIUM entries remain candidates for live resolution.
+        if str(record.get("confidence") or "").upper() != "HIGH":
+            continue
         if not _valid_coordinates(lat, lon):
             continue
         # Only canonical key/name/source_query; provider labels can be misleading.
