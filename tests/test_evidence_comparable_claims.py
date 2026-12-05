@@ -26,7 +26,7 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
     def test_two_independent_comparable_families_can_verify(self):
         observations = [
             {"claim_key":"x","source":"source_a","source_family":"family_a",
-             "claim_value":"same answer","confidence":0.8},
+             "claim_value":"same answer","value":"same answer","confidence":0.8},
             {"claim_key":"x","source":"source_b","source_family":"family_b",
              "claim_value":"same answer","confidence":0.8},
         ]
@@ -38,9 +38,9 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
     def test_conflicting_comparable_claims_are_not_verified(self):
         observations = [
             {"claim_key":"x","source":"source_a","source_family":"family_a",
-             "claim_value":"answer a","confidence":0.9},
+             "claim_value":"answer a","value":"answer a","confidence":0.9},
             {"claim_key":"x","source":"source_b","source_family":"family_b",
-             "claim_value":"answer b","confidence":0.9},
+             "claim_value":"answer b","value":"answer b","confidence":0.9},
         ]
         result = self.engine.assess(observations, "GENERAL")
         self.assertEqual(result["status"], "CONFLICT")
