@@ -652,3 +652,20 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Báo cáo audit chi tiết vừa cập nhật tại `docs/HDVIA_PHASE1_DATA_AUDIT_2026-12-05.md`, commit `b9ad5aa82e4ac05208a4e6f0b652ef1ee75f36df`.
 - **Kết luận Đợt 1: IN PROGRESS, chưa nghiệm thu.** Còn phải xác minh và nạp đủ 3.321 đơn vị với mã/tên/tỉnh cha, dựng quan hệ lịch sử theo 34 nghị quyết (đặc biệt các trường hợp nhập một phần), thực hiện read-only audit DB persistent, đối chiếu Legacy/Core đầy đủ và chứng minh migration dry-run + backup + rollback.
 - Không merge PR #55, không migration, không thay đổi Production. Chỉ chuyển sang Đợt 2 sau khi toàn bộ điều kiện Đợt 1 được chứng minh.
+
+
+### Tiếp tục xử lý các cổng còn thiếu Đợt 1 — 05/12/2026 (phiên kết nối tiếp theo)
+
+- PR #55 head được kiểm tra lại: `0d4e0c47898ba1ae4374624065e1e3ac8e9fe840`; PR vẫn OPEN/DRAFT, chưa merge.
+- CI trên đúng head này: 
+  - HDVIA Data Regression run `47532100614`: **SUCCESS**; focused regression tests và actual warehouse self-audit đều PASS.
+  - HDVIA Championship QA run `47532100577`: **SUCCESS**; Championship regression và release contract PASS.
+  - HDVIA 2.1 Self QA run `47532100592`: **IN_PROGRESS**; release contract, compile, 2.1 smoke, 100-itinerary matrix, weather/risk/route/Plan-B đều PASS; bounded tourism question stress matrix đang chạy; answer contract và release summary chưa chạy. Không được đánh dấu Self QA tổng thể PASS.
+- Nguồn địa giới cấp xã đã được đối chiếu lại trực tiếp qua hai nguồn nhà nước:
+  1. Quyết định 19/2025/QĐ-TTg, Phụ lục II trên PDF của Cục Thống kê: `https://www.nso.gov.vn/wp-content/uploads/2025/07/19_2025_qd-ttg_30062025-signed-6-143-da-nen.pdf`. Bản PDF có bảng mã 5 chữ số và tên đơn vị cấp xã theo từng tỉnh; cấu trúc trích xuất web thể hiện đầy đủ các bảng và tổng số theo tỉnh.
+  2. Bài tổng hợp chính thức của Cổng TTĐT Chính phủ về 3.321 đơn vị và 34 nghị quyết: `https://xaydungchinhsach.chinhphu.vn/danh-sach-3321-don-vi-hanh-chinh-cap-xa-tai-34-tinh-thanh-sau-sap-xep-sap-nhap-119250710102358656.htm`. Nội dung có các điều khoản mô tả xã/phường cũ, phần diện tích nhập một phần và tên đơn vị mới; đây là nguồn quan trọng để xây quan hệ lịch sử, không chỉ là danh sách tên.
+- Phát hiện tiến triển: có thể dùng PDF để lấy mã/tên/tỉnh cha, và dùng bài 34 nghị quyết để tạo quan hệ cũ → mới có nguồn. Tuy nhiên, chưa nhập hoặc commit bộ dữ liệu vì phải kiểm tra đủ 3.321 dòng, mã duy nhất, tổng theo 34 tỉnh, tên OCR, và xử lý đúng các trường hợp nhập một phần/đơn vị không sắp xếp. Không được suy diễn một-một từ tên giống nhau.
+- Vercel API liệt kê deployment của project trả 403 forbidden trong lượt này; truy cập HTTP trực tiếp endpoint persistence qua công cụ web cũng không truy xuất được. Do đó **không có bằng chứng mới về kết nối PostgreSQL hoặc nội dung DB thật**. Không đọc/giải mã secret, không thực hiện thao tác ghi.
+- Firecrawl connector không thể thực hiện lượt scrape mới do hạn mức tín dụng của connector đã hết; không thử lại bằng cách đổi tham số. Nguồn nhà nước vẫn truy xuất được qua công cụ tìm kiếm/mở trang, nhưng không dùng kết quả OCR chưa kiểm định để nạp dữ liệu.
+- Việc tiếp theo có thể làm an toàn: (1) tạo quy trình trích xuất có kiểm đếm và kiểm tra chéo từ PDF/34 nghị quyết, chỉ xuất dữ liệu candidate; (2) kiểm thử parser bằng tổng phụ từng tỉnh, mã 5 chữ số duy nhất và đối chiếu toàn bộ tên; (3) thiết kế read-only DB audit chạy bằng kết nối đã cấu hình phía môi trường, không in secret; (4) chỉ sau đó mới làm migration dry-run trên bản sao, backup và thử rollback.
+- **Trạng thái Đợt 1: IN PROGRESS / NOT ACCEPTED.** Không merge PR #55, không migration, không thay đổi Production, không chuyển sang Đợt 2.
