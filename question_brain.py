@@ -62,7 +62,10 @@ class QuestionBrain:
         depth=KnowledgeDepthEngine()
         depth_rows=depth.questions(entity, existing=list(existing), limit=max(1,int(limit)))
         depth_seen=set()
+        allowed_domains = {str(x).upper() for x in chosen}
         for row in depth_rows:
+            if domains is not None and str(row.get("domain") or "GENERAL").upper() not in allowed_domains:
+                continue
             depth_question = str(row.get("question") or "").strip()
             if name and _norm(name) not in _norm(depth_question):
                 depth_question = f"{name}: {depth_question}"
