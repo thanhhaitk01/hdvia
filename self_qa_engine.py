@@ -63,7 +63,11 @@ def audit_research_memory(path: Path) -> dict[str, Any]:
     Research memory records are decisions and unanswered questions, not
     verified knowledge claims; they do not require entity_id/source/confidence.
     """
-    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
+    try:
+        display_path = str(path.relative_to(ROOT))
+    except ValueError:
+        display_path = str(path)
+    result = {"path": display_path, "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
         result["passed"] = True
