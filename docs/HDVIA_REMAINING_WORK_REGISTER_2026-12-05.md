@@ -499,7 +499,7 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Chưa thấy cơ chế riêng lưu candidate, phiên bản nguồn, trích đoạn căn cứ, kết quả tự kiểm tra, người duyệt và lịch sử quyết định trong module Championship. Không được coi route nhập hiện tại là đã đáp ứng quy trình duyệt AI.
 - Rủi ro cần khép lại: trường `verified` từ JSON là dữ liệu do người gửi cung cấp. Dù route đang giới hạn ADMIN, trạng thái xác minh vẫn cần được quyết định rõ ràng ở thao tác duyệt phía máy chủ, không được kế thừa mù quáng từ payload.
 - Việc tiếp theo: thiết kế bảng candidate riêng và route duyệt có phân quyền/CSRF/audit; khi duyệt, máy chủ tự chuyển candidate hợp lệ thành câu chính thức. Route nhập cũ cần được giữ tương thích có kiểm soát hoặc chuyển thành công cụ nhập vào hàng đợi, không tự bật VERIFIED chỉ từ JSON.
-- Trạng thái: **GAP CONFIRMED / NO CODE CHANGE YET**. Chưa sửa route để tránh làm gián đoạn công cụ nhập câu đang có trước khi hoàn tất thiết kế và regression.
+- Trạng thái ban đầu: GAP CONFIRMED. Đã triển khai bước đầu trên nhánh release: bảng candidate riêng, bảng nhật ký duyệt, nhập câu vào trạng thái chờ duyệt, trang quản trị hiển thị hàng đợi và ba quyết định Duyệt / Yêu cầu chỉnh sửa / Loại bỏ. Trường `verified=true` do người gửi truyền lên bị bỏ qua; chỉ thao tác Duyệt của ADMIN/SUPER_ADMIN mới tạo bản ghi chính thức `verified=1`. Yêu cầu lý do khi chỉnh sửa/từ chối. Chưa có cơ chế sửa nội dung candidate ngay trên trang, chưa có công cụ duyệt theo lô, và chưa có kiểm chứng PostgreSQL/Production. Regression mới đang chạy; không đánh dấu DONE.
 
 ### Bằng chứng CI mới — 05/12/2026
 
@@ -507,3 +507,12 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - `HDVIA Championship QA`: run `47525127366` và `47525153043` — SUCCESS.
 - `HDVIA 2.1 Self QA`: run `47525153030` (run #506) — IN_PROGRESS tại bước kiểm thử ma trận câu hỏi du lịch; chưa có kết luận tổng thể.
 - Các kết quả này không thay thế kiểm thử browser PC/mobile, dữ liệu Production, PostgreSQL concurrency, backup/restore hay pilot thực địa.
+
+### Triển khai bước đầu hàng đợi duyệt câu hỏi — 05/12/2026
+
+- `championship.py` commit `8369dda1eb4274f1b76bfe68b455376adc2695c6`: thêm bảng `championship_question_candidates` và `championship_question_review_audit`; luồng nhập không còn ghi thẳng câu vào ngân hàng chính thức.
+- `championship.py` commit `9256febee3fa13d5be60b757962c802c06500ce4`: trang quản trị tải candidate cùng lựa chọn đã giải mã; yêu cầu lý do khi đề nghị sửa hoặc loại bỏ.
+- `templates/championship.html` commit `0e1ce7687336aa40bc2ffe68b455376adc2695c6`, sửa render commit `f68ac83d102c95c4297162d204d66b21759cd868`: Việt hóa nhóm câu hỏi và thêm giao diện xem căn cứ, duyệt/sửa/từ chối.
+- `tests/test_championship_rules.py` commit `89037c3d0fb24b571b2d9b0fc0aa17d0dfa455e0`: thêm kiểm thử nhập không tự VERIFIED dù payload gửi `verified=true`, chỉ duyệt thủ công mới tạo câu chính thức và ghi audit, yêu cầu lý do khi sửa/từ chối.
+- CI `HDVIA Championship QA` run `47525981916` đang chạy tại bước cài dependencies khi kiểm tra; chưa có kết quả test. Cần poll đến khi hoàn tất và sửa mọi lỗi trước khi coi là đạt.
+- Giới hạn đã biết: chưa có thao tác chỉnh sửa nội dung candidate tại chỗ; trạng thái NEEDS_REVISION hiện chỉ đưa câu trở lại hàng chờ, cần quy trình cập nhật nội dung có versioning; chưa có duyệt theo lô; QA warning chưa có quy tắc tự động khóa phê duyệt; chưa kiểm tra trên PostgreSQL/Vercel. Cần hoàn thiện trước khi dùng để vận hành 10.000 câu.
