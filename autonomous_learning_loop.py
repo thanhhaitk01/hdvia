@@ -190,10 +190,22 @@ def main():
     result["entities_scanned"]=len(entities)
     result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
     result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
+    # Persist a compact operational report, not the entire 10k-task queue or raw provider payloads.
+    research=result.get("research") or {}
+    all_tasks=list(research.pop("tasks",[]) or [])
+    preview_limit=int(runtime.get("task_preview_limit",50))
+    research["total_tasks"]=len(all_tasks)
+    research["task_preview"]=[{k:t.get(k) for k in ("task_id","candidate_id","entity_id","entity","domain","question","status")} for t in all_tasks[:preview_limit]]
+    research["tasks_truncated"]=len(all_tasks)>preview_limit
+    execution=result.get("execution") or {}
+    execution_fields=("ok","executed_tasks","skipped_completed_tasks","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","loop_state","internet_acquisition")
+    result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
+    for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):
+        result.pop(key,None)
     path=BASE/"data"/"acquisition"/"autonomous_learning_loop.json"
     path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
-    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned") if k in result},ensure_ascii=False,indent=2))
+    path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf8")
+    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned","poi_candidates_loaded") if k in result},ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
     main()
