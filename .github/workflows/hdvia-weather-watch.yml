@@ -20,7 +20,7 @@ jobs:
           python-version: '3.12'
       - name: Refresh tracked Journey points (resilient)
         env:
-          HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
+          HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn
           HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
         run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
       - name: Commit workflow state
