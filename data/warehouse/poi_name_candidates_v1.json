@@ -34,7 +34,7 @@
     "publication_gate": "Only SAME_ENTITY_CONFIRMED records may link to an existing canonical entity; DISTINCT_ENTITY_CONFIRMED creates a separate stable ID; UNRESOLVED stays in review. Canonical publication additionally requires verified identity, type, administrative containment, independent evidence and lineage."
   },
   "counts": {
-    "total_candidates": 411,
+    "total_candidates": 413,
     "destination_source_labels": 18,
     "attraction_or_highlight_source_labels": 60,
     "administrative_tourism_hub_source_labels": 104,
@@ -42,11 +42,12 @@
     "official_source_batch_001": 79,
     "official_source_batch_002": 69,
     "official_source_batch_003": 81,
-    "taxonomy_pending": 403,
+    "taxonomy_pending": 405,
     "taxonomy_provisional_name_inferred": 8,
     "canonical_records_published": 0,
     "curator_reviewed": 7,
-    "held_for_identity_mismatch": 1
+    "held_for_identity_mismatch": 1,
+    "vietnam_tourism_map_sitemap_batch_004": 2
   },
   "candidates": [
     {
@@ -11682,6 +11683,64 @@
       "curator_evidence_urls": [
         "https://www.trungtambaotonditichtphcm.com/Hoat-dong-trung-tam/10035/HOI-QU%C3%81N-LE-CHAU-%28NHA-THO-TO-THO-BAC%29.aspx",
         "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/danh-sach-cac-cong-trinh-%C4%91ia-%C4%91iem-%C4%91a-%C4%91uoc-quyet-%C4%91inh-xep-hang-di-tich-tren-%C4%91ia-ban-thanh-pho-ho-chi-minh-tinh-%C4%91en-het-thang-10-nam-2022--21236-1.html"
+      ]
+    },
+    {
+      "candidate_id": "poi-name:di-tich-nha-tu-con-dao",
+      "canonical_name_candidate": "Di tích Nhà tù Côn Đảo",
+      "normalized_name": "di tich nha tu con dao",
+      "source_catalog_category": "vietnam_tourism_map_sitemap",
+      "source_files": [
+        "bandodulich_sitemap_batch_004"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING",
+      "taxonomy_version": "1.0.0",
+      "primary_place_type_id": null,
+      "secondary_place_type_ids": [],
+      "recognition_status": "unknown",
+      "type_assignment_status": "PENDING",
+      "type_assignment_basis": null,
+      "type_assignment_observation_ids": [
+        "obs004-009"
+      ]
+    },
+    {
+      "candidate_id": "poi-name:mui-ke-ga-va-hai-dang-ke-ga",
+      "canonical_name_candidate": "Mũi Kê Gà và hải đăng Kê Gà",
+      "normalized_name": "mui ke ga va hai dang ke ga",
+      "source_catalog_category": "vietnam_tourism_map_sitemap",
+      "source_files": [
+        "bandodulich_sitemap_batch_004"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING",
+      "taxonomy_version": "1.0.0",
+      "primary_place_type_id": null,
+      "secondary_place_type_ids": [],
+      "recognition_status": "unknown",
+      "type_assignment_status": "PENDING",
+      "type_assignment_basis": null,
+      "type_assignment_observation_ids": [
+        "obs004-010"
       ]
     }
   ],
