@@ -232,6 +232,12 @@
 </section>
 {% endblock %}
 
+<nav class="journey-workspace-bottom-nav" aria-label="Điều hướng Hành Trình AI">
+  <a href="/journey" aria-current="page"><span class="nav-symbol">✦</span><span>AI</span></a>
+  <a href="/journey#journey-itinerary"><span class="nav-symbol">▤</span><span>Hành trình</span></a>
+  <a href="/journey#journey-map"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
+  <a href="/kinh-nghiem"><span class="nav-symbol">▣</span><span>Tri thức</span></a>
+</nav>
 {% block scripts %}
 <script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261205a" defer></script>
 {% endblock %}
