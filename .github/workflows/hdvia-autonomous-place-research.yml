@@ -27,7 +27,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: hdvia-autonomous-place-research-${{ github.ref }}
+  group: hdvia-continuous-learning-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -79,7 +79,7 @@ jobs:
                   "run_id": os.environ.get("GITHUB_RUN_ID"),
                   "sha": os.environ.get("GITHUB_SHA"),
               }, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
           PY
 
       - name: Commit additive research state
