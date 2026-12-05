@@ -1,0 +1,35 @@
+name: HDVIA Data Regression Tests
+
+on:
+  pull_request:
+    paths:
+      - "smart_knowledge_acquisition.py"
+      - "self_qa_engine.py"
+      - "tests/**"
+      - ".github/workflows/hdvia-data-regression.yml"
+  push:
+    branches:
+      - "fix/data-ingestion-root-cause-2026-12-05"
+    paths:
+      - "smart_knowledge_acquisition.py"
+      - "self_qa_engine.py"
+      - "tests/**"
+      - ".github/workflows/hdvia-data-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run focused regression tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
