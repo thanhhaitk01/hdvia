@@ -239,7 +239,10 @@ class SourceResearchCoordinateTests(unittest.TestCase):
         with patch.object(source_research_module, "_catalog_coordinates", return_value=None), \
              patch.object(source_research_module, "geocode", return_value={
                  "ok": True,
-                 "data": {"results": [{"latitude": 10.123, "longitude": 106.456}]},
+                 "data": {"results": [{
+                     "name": "Địa danh thử nghiệm", "country_code": "VN",
+                     "latitude": 10.123, "longitude": 106.456,
+                 }]},
              }):
             result = source_research_module._resolve_coordinates("Địa danh thử nghiệm", {})
         self.assertEqual(result, (10.123, 106.456, "OPEN_METEO_GEOCODING"))
