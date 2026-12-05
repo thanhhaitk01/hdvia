@@ -566,3 +566,17 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - `championship.py` commit `e24bae1cdf88a199f8b11f5b52a254393c2625c1`: bỏ qua hoàn toàn QA trong payload; mọi candidate nhập mới luôn ở `PENDING_RECHECK`, blocking=true, phải chạy route QA trên máy chủ. Đồng thời kiểm tra URL nguồn HTTPS có hostname hợp lệ, không chấp nhận chuỗi giả dạng `https://`.
 - `tests/test_championship_rules.py` commit `297ec06085056c1c829b908a0ea92bb006b660c5`: thêm test payload tự khai PASS nhưng vẫn bị khóa, và test URL nguồn sai định dạng bị loại.
 - CI cho test mới chưa được xác nhận tại thời điểm ghi sổ; cần chờ run. Không đánh dấu hoàn tất cho tới khi CI PASS.
+
+
+### Triển khai 5 đợt — cập nhật phiên làm việc tiếp theo
+
+- **CI Championship #173:** PASS trên commit `e8a0f484fe3cbbee80e47984dd59ec6960801020`; bước kiểm thử hồi quy và release contract đều thành công. Bài test audit đã được chỉnh để truy vấn đúng sự kiện `APPROVE`, không nhầm sự kiện `QA_RECHECK`.
+- **Đợt 1 — kiểm kê dữ liệu bước đầu (chưa hoàn tất):**
+  - `warehouse.py` còn mô hình legacy 5 collection: destinations, knowledge, guide_scripts, experiences, media.
+  - `data_core.py` khai báo 8 miền và `DataCoreBridge` đọc các record trạng thái ACTIVE/PUBLISHED trong `warehouse_records`; bridge hiện nối điểm đến bằng tên/slug/alias, chưa có ánh xạ chắc chắn theo mã hành chính cũ/mới.
+  - Seed v2 được đếm trực tiếp: administrative 34, destinations 3, knowledge 3, experiences 2, weather_risk 2, journeys 1, market 2, lineage 47. Các dòng seed đều có ID theo trường ID_FIELDS; 47 lineage tương ứng tổng 47 bản ghi thuộc 7 miền còn lại. Đây chỉ là số lượng seed, không chứng minh độ phủ hay độ chính xác dữ liệu.
+  - Seed legacy có destinations 3, knowledge 3, guide_scripts 3, experiences 3, media 0. Chưa có bằng chứng đối chiếu/di trú legacy sang 8 miền; không được gộp hoặc xóa seed cũ.
+  - Phát hiện lỗi metadata schema: `schema_v2.json` khai báo nhầm `knowledg_id` trong danh sách fields của knowledge, trong khi ID chuẩn và required là `knowledge_id`. Đã sửa đúng metadata field thành `knowledge_id` tại commit `a2b6d9ba2908793df9a012f6daa13b6419298521`. Cần kiểm tra CI Data Regression và các consumer đọc metadata sau thay đổi.
+  - Mốc coverage 3.321 xã/phường/đặc khu, lịch sử địa giới, provenance, duplicate/conflict và đối chiếu legacy/v2 vẫn **NOT VERIFIED**.
+- **Trạng thái 5 đợt:** Đợt 1 đang kiểm kê và sửa lỗi metadata có phạm vi rõ; Đợt 2–5 chưa nghiệm thu. Chưa migration, chưa merge PR #55, chưa thay đổi Production.
+- **Bước kế tiếp:** xác minh CI trên commit schema mới; kiểm tra nơi dùng schema fields/ID và hợp đồng đọc/ghi `warehouse_records`; lập báo cáo duplicate/missing refs và phương án dry-run/backup/rollback trước bất kỳ migration nào.
