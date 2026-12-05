@@ -450,3 +450,22 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - CI cho test commit chưa xuất hiện tại lần kiểm tra đầu tiên; chưa đánh dấu PASS. Cần kiểm tra lại workflow trên PR head và lấy log. Chưa xác minh concurrency PostgreSQL/Production, dữ liệu thực tế đủ 200 câu, hay toàn bộ start-attempt route dưới tải.
 - 2.1 Self QA run `47524245786` vẫn ở bước stress matrix tại lần poll gần nhất; answer contract và release summary chưa chạy. Không chạy thêm stress trùng lặp; theo dõi run hiện có.
 - Trạng thái Championship: **ROOT CAUSE FIX COMMITTED / REGRESSION TEST ADDED / CI PENDING / LIVE QUESTION COUNT & CONCURRENCY NOT VERIFIED**. Không merge/deploy Production.
+
+## 8. Mở rộng ngân hàng câu hỏi — yêu cầu bổ sung 10.000 câu
+
+Quyết định của chủ dự án: mở rộng thêm **10.000 câu hỏi dự phòng** để tăng độ phủ kiến thức và giảm nguy cơ cạn ngân hàng câu hỏi. Đây là mục tiêu quy mô kho đề xuất, không phải 10.000 câu được mặc định đưa vào cuộc thi.
+
+### Phân lớp và điều kiện dữ liệu
+
+- [ ] Tạo lô tối đa 10.000 `QUESTION_CANDIDATE` từ tri thức du lịch đã có trạng thái PUBLISHED/ACTIVE và có provenance; ưu tiên phủ rộng địa lý, lịch sử-văn hóa, di sản, địa danh, tuyến điểm, ẩm thực, lễ hội, quy tắc an toàn và nghiệp vụ HDV.
+- [ ] Mỗi candidate phải lưu: câu hỏi, 4 lựa chọn, đáp án đề xuất, giải thích, chủ đề, độ khó, nguồn URL/định danh tri thức, trích đoạn căn cứ, thời điểm dữ liệu, phiên bản nguồn, mã lô và kết quả QA.
+- [ ] Không bịa nguồn, không suy diễn chi tiết thiếu căn cứ; nếu nguồn mâu thuẫn/lỗi thời/không đủ chứng cứ thì gắn cờ để người duyệt xử lý.
+- [ ] Khử trùng lặp theo nội dung và ý nghĩa; kiểm tra một đáp án đúng, tính rõ ràng, độ khó, thiên lệch, nội dung lỗi thời và mức độ phù hợp với từng nhóm.
+- [ ] Duy trì cơ cấu chính thức 60 FOUNDATION / 60 SPECIALIST / 50 SCENARIO / 30 EXPERT cho mỗi lượt thi; 10.000 câu là nguồn dự phòng luân phiên, không làm thay đổi cấu trúc 200 câu/lượt.
+- [ ] Tạo hàng đợi duyệt cho ADMIN/nhân sự được ủy quyền: xem căn cứ và cảnh báo, duyệt/sửa/từ chối; hỗ trợ duyệt từng câu và duyệt theo lô có kiểm tra, không cho duyệt hàng loạt khi còn cảnh báo nghiêm trọng.
+- [ ] Chỉ người có quyền mới được chuyển candidate thành câu chính thức VERIFIED/ACTIVE. AI không có quyền tự duyệt hoặc tự đặt cờ VERIFIED.
+- [ ] Ghi audit: candidate ID, phiên bản, người duyệt, thời gian, quyết định, lý do và ID câu chính thức; hỗ trợ thu hồi câu khi nguồn thay đổi.
+- [ ] Nạp theo từng lô nhỏ có giới hạn chi phí/tốc độ; báo cáo số tạo, số trùng, số lỗi QA, số chờ duyệt, số được duyệt và số bị từ chối. Không chạy một lần tốn phí hoặc ghi ồ ạt vào Production.
+- [ ] Chỉ công bố số lượng câu đã duyệt; không báo “đã có 10.000 câu đạt chuẩn” khi mới chỉ sinh candidate.
+
+**Trạng thái:** QUY MÔ 10.000 CANDIDATE ĐÃ ĐƯỢC CHỦ DỰ ÁN YÊU CẦU; PIPELINE TẠO/DUYỆT CHƯA ĐƯỢC TRIỂN KHAI HOẶC KIỂM CHỨNG. Không thay đổi Production. Trước khi tạo dữ liệu cần hoàn thiện pipeline có provenance, deduplication, QA, human approval, batch/retry và cost guardrails.
