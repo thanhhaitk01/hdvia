@@ -72,3 +72,13 @@ def test_smart_acquisition_tolerates_nested_provider_result_rows(monkeypatch):
     assert out["profile"]["coordinates"] == {"lat": 16.0544, "lon": 108.2022}
     assert out["profile"]["knowledge_blocks"]
     assert out["profile"]["related_entities"]
+
+
+def test_continuous_learning_schedule_does_not_cancel_active_data_sync():
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    workflow=(root/".github/workflows/hdvia-continuous-knowledge-media.yml").read_text(encoding="utf-8")
+    assert "cron: '*/3 * * * *'" in workflow
+    assert "group: hdvia-data-sync" in workflow
+    assert "cancel-in-progress: false" in workflow
+    assert "gh run cancel" not in workflow
