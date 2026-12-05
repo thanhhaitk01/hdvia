@@ -878,3 +878,29 @@ Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới 
 
 **Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 REGISTER / IMPLEMENTATION AND ACCEPTANCE NOT YET VERIFIED. Việc bổ sung phạm vi không làm thay đổi các release gates cũ và không tự động cho phép merge PR #55 hoặc deploy Production.
 
+
+### 10.6. Danh mục nguồn tri thức và thuyết minh thông minh theo tuyến
+
+- [ ] Tạo registry nguồn dữ liệu theo lĩnh vực: lịch sử/sử liệu; văn hóa và di sản vật thể/phi vật thể; dân tộc học; địa lý/địa danh/địa giới; danh nhân; bảo tàng/hiện vật; POI và dịch vụ du lịch.
+- [ ] Ưu tiên đánh giá và tích hợp nguồn cơ quan nhà nước, viện nghiên cứu, bảo tàng, thư viện và tổ chức khoa học: Kho dữ liệu Văn hóa số Quốc gia (cdt.gov.vn/dt.gov.vn); Cục Di sản Văn hóa và CSDL Di sản; Viện Sử học và Thư viện Viện Sử học; Viện Dân tộc học; Bảo tàng Dân tộc học Việt Nam; Bảo tàng Lịch sử Quốc gia; Cổng thông tin không gian địa lý Việt Nam (VNSDI); Thư viện số Quốc hội và CSDL Việt Nam – Đất nước, Con người.
+- [ ] Với từng nguồn, ghi rõ cơ quan sở hữu, loại dữ liệu, phạm vi địa lý/thời kỳ, cách truy cập (API/tải dữ liệu/trang web), tần suất cập nhật, điều khoản/quyền sử dụng, trường metadata, độ tin cậy, giới hạn truy cập và trạng thái tích hợp. Không mặc định trang web có thể crawl hàng loạt hoặc nội dung được phép tái sử dụng thương mại.
+- [ ] Kiểm tra bản ghi và metadata mẫu trước khi nhập: nguồn gốc, tác giả/cơ quan, mã định danh, ngày tạo/cập nhật, địa điểm, tọa độ, giấy phép/quyền sử dụng, trạng thái xác minh, trích dẫn và liên kết ngược về tài liệu gốc.
+- [ ] Dùng nguồn chính thức/chuyên môn làm căn cứ chính; nguồn báo chí, cộng đồng, doanh nghiệp và nền tảng bản đồ dùng bổ trợ/đối chiếu. Với tài liệu lịch sử, phân biệt tư liệu gốc, công trình nghiên cứu, diễn giải và nội dung phổ thông; lưu ý bối cảnh và thiên lệch nguồn.
+- [ ] Không sao chép toàn văn sách, bài báo, ảnh, bản đồ hoặc tư liệu có bản quyền vào kho huấn luyện/hiển thị nếu chưa có quyền. Ưu tiên metadata, trích dẫn ngắn hợp lệ, liên kết nguồn, tóm tắt do hệ thống biên soạn theo phạm vi được phép và lưu điều kiện sử dụng.
+
+### 10.7. Phân tích tuyến và tạo nội dung thuyết minh theo hành trình
+
+- [ ] Khi HDV nhập tuyến (điểm đầu, điểm cuối, các điểm dừng, thời gian/ngày đi nếu có), chuẩn hóa địa danh và dựng tuyến đường thực tế bằng routing hiện có; không dùng đường thẳng giữa hai điểm thay cho tuyến đường.
+- [ ] Chia tuyến thành các đoạn/đoạn đường và tạo vùng tìm kiếm POI theo hành lang tuyến có cấu hình; ưu tiên các địa điểm gần tuyến, không mặc định mọi điểm gần về đường chim bay đều thuận tiện ghé thăm.
+- [ ] Ghép POI với xã/phường hiện hành và địa danh lịch sử; truy xuất lớp tri thức liên quan: địa lý tự nhiên, lịch sử địa phương, danh nhân, di tích, dân tộc học, kiến trúc, làng nghề, ẩm thực, lễ hội, cảnh quan và câu chuyện văn hóa.
+- [ ] Xếp hạng điểm gợi ý theo độ lệch tuyến/thời gian đi vòng, tính xác thực, mức độ hấp dẫn theo nhóm khách, khả năng tiếp cận, giờ hoạt động đã xác minh, thời lượng tham quan và sự phù hợp với lịch trình.
+- [ ] Phân biệt rõ: điểm nhìn thấy/được giới thiệu khi xe đi qua; điểm cần rẽ vào; điểm cần dừng tham quan; điểm có thể gợi ý tùy thời gian. Không khẳng định có thể nhìn thấy từ xe nếu chưa xác minh tầm nhìn.
+- [ ] Mỗi gợi ý phải nêu tên, vị trí/đoạn tuyến, lý do đáng chú ý, độ lệch tuyến và thời gian đi vòng nếu routing có dữ liệu, thời lượng tham quan ước tính có căn cứ, tình trạng hoạt động/nguồn kiểm chứng và mức tin cậy.
+- [ ] Tạo nội dung thuyết minh theo ngữ cảnh: bản ngắn 30–60 giây; bản tiêu chuẩn 2–3 phút; bản chuyên sâu; phiên bản cho khách gia đình/trẻ em/khách quốc tế khi có yêu cầu. Nội dung phải dễ nói, đúng địa danh, có mở–thân–kết và không biến truyền thuyết thành sự kiện lịch sử.
+- [ ] Hỗ trợ HDV chọn điểm muốn đưa vào lịch trình, bỏ qua điểm không phù hợp, điều chỉnh thời lượng và tạo lại lời thuyết minh; AI không tự thay đổi lịch trình đã xác nhận.
+- [ ] Mỗi đoạn thuyết minh cần có nguồn/căn cứ ở chế độ HDV; tách phần thông tin đã xác minh, giai thoại/truyền thuyết, nhận định và thông tin chưa chắc chắn. Không hiển thị log hoặc metadata kỹ thuật cho khách.
+- [ ] Nếu thiếu tọa độ, tuyến đường, giờ hoạt động hoặc nguồn lịch sử thì nêu rõ giới hạn; không bịa khoảng cách, thời gian, vị trí, câu chuyện hay khả năng tiếp cận.
+- [ ] Kiểm thử tuyến nhiều tỉnh/thành và nhiều ngày, bao gồm tuyến đi qua nhưng không dừng tại POI; kiểm tra không bỏ sót ngày/điểm, không gợi ý vòng xa vô lý, không trùng lặp và hoạt động tốt trên PC/mobile.
+
+**Trạng thái:** REQUIREMENT ACCEPTED / SOURCE DISCOVERY STARTED / SOURCE INGESTION, ROUTE INTELLIGENCE AND NARRATION NOT YET IMPLEMENTED OR VERIFIED.
+
