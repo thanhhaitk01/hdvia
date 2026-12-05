@@ -392,3 +392,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Giới hạn còn lại: đây chưa phải end-to-end HTTP/session test. Chưa chứng minh các route protected trả 401/403 đúng theo mọi trạng thái, session_version cũ bị vô hiệu sau đổi role/trạng thái, hoặc OAuth Google/Facebook/Zalo hoạt động với credentials/callback Production.
 - Championship QA run `47524120873`: **SUCCESS** trên PR head. 2.1 Self QA run `47524120913` vẫn **IN PROGRESS** tại thời điểm ghi; các bước cuối stress matrix, answer contract và summary chưa có kết luận.
 - Cập nhật trạng thái mốc 9: **DB ROLE RESOLUTION TESTED / ROUTE-SESSION INTEGRATION PENDING**. Mốc privacy: **credential verifier excluded + CI PASS / full retention mapping and deletion workflow pending**.
+
+
+### Championship — sửa vòng đời câu hỏi theo tuần — 05/12/2026
+
+- Rà soát trực tiếp `championship.py` xác nhận lỗi: bộ chọn câu hỏi loại mọi câu đã từng xuất hiện trong `championship_question_usage`, không phân biệt tuần. Với ngân hàng chỉ có 200 câu theo cơ cấu 60/60/50/30, sau một kỳ sử dụng pool có thể cạn và các tuần sau bị chặn dù ngân hàng vẫn đủ 200 câu VERIFIED.
+- Đã thay đổi logic chọn câu: chỉ loại câu đã được sử dụng trong **tuần hiện tại**; câu từ tuần trước được phép quay lại. Khi ghi ledger, dùng `ON CONFLICT(question_id) DO UPDATE` để cập nhật tuần sử dụng thay vì insert trùng khóa chính.
+- Đã thêm test xác nhận câu dùng tuần trước được phép quay lại tuần mới và bị loại sau khi đã đánh dấu trong tuần hiện tại.
+- Commit logic: `431f406aea5a5cffb26f91c3b019bd1050d51c3a`; commit test: `9c6793af2d2371f6accb94260b0b65d0c3f58b99`.
+- CI trên head `9c6793a...`: Championship QA run `47524245836`, Data Regression run `47524245831`, 2.1 Self QA run `47524245786` đều **IN PROGRESS** tại thời điểm ghi. Chưa được đánh dấu PASS.
+- Phạm vi sửa chỉ xử lý vòng đời sử dụng câu hỏi. Vẫn cần kiểm tra dữ liệu thực tế có đủ 200 câu VERIFIED theo từng nhóm, chống tranh chấp chọn câu khi nhiều người bắt đầu thi đồng thời, quy tắc tie-break, public leaderboard/consent, lịch sử tuần/tháng/quý và cấu hình mốc `launch_at`. Lịch khai mạc riêng ngày 08/12/2026 (Thứ Ba) chưa được xác nhận đã triển khai; lịch Chủ nhật 20:00–21:00 vẫn là lịch định kỳ độc lập.
