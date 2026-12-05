@@ -169,5 +169,10 @@ jobs:
             echo 'No knowledge/media changes.'
           else
             git commit -m 'chore(hdvia): continuous knowledge and media sync'
+            # Another approved PR or workflow may have updated main while
+            # this bounded learning cycle was running. Rebase the generated
+            # data commit onto the latest main before pushing; never force-push.
+            git fetch origin main
+            git rebase origin/main
             git push
           fi
