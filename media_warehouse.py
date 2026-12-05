@@ -32,7 +32,7 @@ def clean_license(value: Any) -> str:
 
 def license_reuse_allowed(value: Any) -> bool:
     """Allow explicit public-domain or Creative Commons BY/BY-SA licenses only."""
-    text = re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    text = re.sub(r"\s+", " ", str(value or "")).strip().lower()
     if not text:
         return False
     compact = re.sub(r"[^a-z0-9]+", "", text)
