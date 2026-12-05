@@ -1247,7 +1247,7 @@ def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
-    smart_max=max(0, min(int(os.getenv("HDVIA_SMART_KNOWLEDGE_MAX_PLACES", "4")), 8))
+    smart_max=max(0, min(int(os.getenv("HDVIA_SMART_KNOWLEDGE_MAX_PLACES", "2")), 8))
     smart=SmartKnowledgeAcquirer() if smart_enabled and smart_max else None
     smart_used=0
     for place in places or []:
@@ -1272,7 +1272,7 @@ def _destination_context_for_places(places):
         deep_research=os.getenv("HDVIA_JOURNEY_DEEP_RESEARCH", "1").strip().lower() in {"1","true","yes","on"}
         if deep_research and smart and smart_used < smart_max:
             try:
-                live=smart.acquire(name, depth="deep", question=name)
+                live=smart.acquire(name, depth="bounded", question=name)
                 prof=live.get("profile") if live.get("ok") else None
                 if prof:
                     wiki=prof.get("wikipedia") or {}
@@ -1481,7 +1481,8 @@ def _ai_query_analyze(query):
                 result, conversation_engine.answer(q, journey=result)
             )
             result["intent"] = "WEATHER"
-            result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+            if not result.get("destination_context") and places:
+                result["destination_context"] = _destination_context_for_places(places)
         return _attach_cns(result), error
 
     if mutation_like and remembered_journey:
@@ -1496,7 +1497,7 @@ def _ai_query_analyze(query):
                 if result is not None:
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
                     result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
-                    result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+                    # _safe_journey_analyze already resolved destination context.
                 return _attach_cns(result), error
         except Exception:
             pass
@@ -1508,7 +1509,7 @@ def _ai_query_analyze(query):
             result = _merge_conversation_result(
                 result, conversation_engine.answer(q, journey=result)
             )
-            result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+            # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
 
     # A place-less follow-up can still be answered against the remembered journey.
@@ -1519,7 +1520,8 @@ def _ai_query_analyze(query):
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
         result["title"] = remembered_journey.get("title") or "Hành Trình AI"
-        result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+        if not result.get("destination_context"):
+            result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
 
@@ -1538,7 +1540,7 @@ def _ai_query_analyze(query):
         journey_context = _merge_conversation_result(journey_context, result)
         journey_context["title"] = journey_context.get("title") or places[0]["name"]
         journey_context["query"] = q
-        journey_context["destination_context"] = _destination_context_for_places(journey_context.get("places") or places)
+        # _safe_journey_analyze already resolved destination context; do not repeat live research.
         journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
         _queue_knowledge_update(journey_context)
         return _attach_cns(journey_context), None
