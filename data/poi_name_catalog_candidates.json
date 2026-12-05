@@ -11,9 +11,9 @@
   },
   "counts": {
     "unique_names": 182,
+    "administrative_tourism_hub_records": 104,
+    "attraction_or_highlight_records": 60,
     "destination_records": 18,
-    "attraction_or_highlight": 86,
-    "administrative_tourism_hub": 105,
     "rejected_non_place_labels": 27
   },
   "external_100_site_observations": "NOT_YET_COLLECTED",
