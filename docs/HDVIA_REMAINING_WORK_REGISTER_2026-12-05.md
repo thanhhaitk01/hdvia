@@ -477,3 +477,17 @@ Quyết định của chủ dự án: mở rộng thêm **10.000 câu hỏi dự
 - [ ] Chỉ công bố số lượng câu đã duyệt; không báo “đã có 10.000 câu đạt chuẩn” khi mới chỉ sinh candidate.
 
 **Trạng thái:** QUY MÔ 10.000 CANDIDATE ĐÃ ĐƯỢC CHỦ DỰ ÁN YÊU CẦU; PIPELINE TẠO/DUYỆT CHƯA ĐƯỢC TRIỂN KHAI HOẶC KIỂM CHỨNG. Không thay đổi Production. Trước khi tạo dữ liệu cần hoàn thiện pipeline có provenance, deduplication, QA, human approval, batch/retry và cost guardrails.
+
+## 9. Quy chuẩn ưu tiên Việt hóa toàn bộ HDVIA
+
+Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông tin hiển thị cho người dùng**.
+
+- [ ] Việt hóa tên chức năng, mô-đun, nhóm câu hỏi, trạng thái, nút bấm, thông báo, hướng dẫn, biểu mẫu, trang quản trị, báo cáo, cảnh báo và nội dung trợ giúp.
+- [ ] Dùng từ tiếng Việt dễ hiểu, nhất quán; tránh để nguyên thuật ngữ tiếng Anh nếu có cách diễn đạt tiếng Việt rõ ràng.
+- [ ] Với mã kỹ thuật, tên biến, khóa dữ liệu, API, tên bảng và giá trị giao tiếp nội bộ: giữ nguyên khi cần bảo đảm tương thích; không dịch làm hỏng hợp đồng kỹ thuật.
+- [ ] Nếu thuật ngữ chuyên ngành bắt buộc cần giữ, ưu tiên giải thích bằng tiếng Việt ở lần xuất hiện đầu tiên và trong phần trợ giúp.
+- [ ] Tiếng Việt là ngôn ngữ mặc định trên PC, điện thoại, trang công khai và trang quản trị; rà soát cả thông báo lỗi và trạng thái đang tải/rỗng.
+- [ ] Kiểm tra dấu tiếng Việt, cách viết, thuật ngữ thống nhất và độ dễ hiểu; không để sót nhãn tiếng Anh trong luồng người dùng.
+- [ ] Không tự ý thay đổi cấu trúc/chức năng hoặc mã kỹ thuật chỉ để Việt hóa; thực hiện theo từng nhóm giao diện và chạy kiểm thử hồi quy.
+
+**Trạng thái:** ĐÃ GHI NHẬN QUY ƯỚC SẢN PHẨM; CHƯA KIỂM TOÁN/VIỆT HÓA TOÀN BỘ GIAO DIỆN.
