@@ -47,6 +47,22 @@ def _mapping(value: Any) -> Dict[str, Any]:
     return {}
 
 
+def _provider_rows(value: Any, container_key: str, row_keys: tuple[str, ...]) -> List[Dict[str, Any]]:
+    """Extract all mapping rows from provider envelopes, including list wrappers."""
+    pending = [value]
+    rows: List[Dict[str, Any]] = []
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, list):
+            pending[0:0] = item
+        elif isinstance(item, dict):
+            if container_key in item:
+                pending.append(item.get(container_key))
+            elif any(key in item for key in row_keys):
+                rows.append(item)
+    return rows
+
+
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value[:limit]
@@ -177,8 +193,7 @@ class SmartKnowledgeAcquirer:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
         entity=_mapping(self.entity_resolver.resolve(name))
         geo=_mapping(self.adapter.geocode(name)) if include_live else {"ok":False}
-        geo_data=_mapping(geo.get("data"))
-        geo_rows=geo_data.get("results") or []
+        geo_rows=_provider_rows(geo.get("data"), "results", ("latitude", "longitude"))
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
         requested=[]
@@ -224,11 +239,7 @@ class SmartKnowledgeAcquirer:
                 if count>=3: break
 
         osm=_mapping(self.adapter.osm_search(name,8)) if include_live else {"ok":False}
-        osm_data=_mapping(osm.get("data"))
-        osm_rows=osm_data.get("results") or []
-        if not isinstance(osm_rows, list):
-            osm_rows=[]
-        osm_rows=[row for row in osm_rows if isinstance(row, dict)]
+        osm_rows=_provider_rows(osm.get("data"), "results", ("lat", "lon", "display_name", "type"))
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]
