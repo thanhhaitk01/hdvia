@@ -225,3 +225,12 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - OAuth: `oauth.py` chỉ đăng ký provider khi có đủ cặp client ID/secret; chưa có bằng chứng môi trường Vercel/domain thực tế đang cấu hình đúng. Trạng thái Google/Facebook vẫn **NOT VERIFIED**, không được tuyên bố đã hoạt động.
 - UI: base template đang nạp nhiều lớp CSS toàn cục chồng nhau; chưa có browser visual regression. Không xóa/consolidate CSS khi chưa có ảnh chụp PC/mobile và kiểm tra cascade, vì có nguy cơ phá giao diện đã duyệt.
 - QA 2.1 run `47520378718` tại lần poll tiếp tục vẫn IN_PROGRESS ở stress matrix; answer contract và release summary còn pending.
+
+
+### Sửa sai lệch phân quyền AI Connect — 05/12/2026
+
+- Đã sửa `ai_connect_guard` trong `app.py` để lấy quyền từ `effective_role(u)`, thống nhất với `permission_required`. Không còn dùng trực tiếp `u["role"]` làm nguồn phân quyền cho endpoint AI Connect.
+- Đã thêm test `test_ai_connect_uses_verified_effective_role_not_raw_user_role` vào `tests/test_identity_authorization_hardening_2_4_1.py`; test cô lập đúng block decorator và xác nhận vai trò đã xác minh là nguồn quyền.
+- Commit code: `99c7c24102e73f215b68d1f1b03e212a7c6ad3be`; commit test: `4f8c68a9674e85244acf1495d051eb6bd87d7f8b`.
+- Lưu ý: permission map hiện tại có `ai.assistant.use` ở cả USER và GUIDE; vì vậy thay đổi này là chuẩn hóa policy và ngăn sai lệch khi permission map thay đổi, không khẳng định đã tạo ra khác biệt truy cập cho mọi tài khoản ngay lúc này.
+- Trạng thái: **CODE FIXED / TEST ADDED / CI NOT YET VERIFIED**. Chờ workflow chạy trên head mới; nếu fail phải đọc log, không nới test. Cần tiếp tục kiểm thử route với hồ sơ GUIDE/PARTNER PENDING, REJECTED, VERIFIED và trạng thái tài khoản SUSPENDED.
