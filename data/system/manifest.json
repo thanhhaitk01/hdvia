@@ -1,35 +1,35 @@
 {
-  "schema_version": "1.0.0",
-  "updated_at": "2026-12-05T04:20:40Z",
+  "schema_version": "1.1.0",
+  "updated_at": "2026-12-05T08:45:28Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 801829,
+      "bytes": 2417515,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 168242,
-      "record_count": 113
+      "bytes": 170053,
+      "record_count": 115
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 22331,
+      "bytes": 22798,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
       "exists": true,
-      "bytes": 563,
-      "record_count": 1
+      "bytes": 6203,
+      "record_count": 13
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 1282,
+      "bytes": 10684,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 47355,
+      "bytes": 108156,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -64,7 +64,7 @@
     },
     "data/system/self_qa_report.json": {
       "exists": true,
-      "bytes": 9189,
+      "bytes": 2040,
       "record_count": 0
     },
     "data/system/workflow_state/continuous-knowledge-media.json": {
@@ -84,7 +84,7 @@
     },
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
-      "bytes": 50,
+      "bytes": 2746,
       "record_count": 0
     },
     "data/tourist_profiles.json": {
@@ -99,28 +99,53 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 384864,
+      "bytes": 390213,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 467019,
+      "bytes": 745340,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
       "exists": true,
-      "bytes": 59509,
+      "bytes": 59508,
       "record_count": 146
+    },
+    "data/warehouse/downstream_propagation_receipts.jsonl": {
+      "exists": true,
+      "bytes": 6956,
+      "record_count": 20
     },
     "data/warehouse/khamphadisan_seed_2026.json": {
       "exists": true,
       "bytes": 9747,
       "record_count": 10
     },
+    "data/warehouse/knowledge_events.jsonl": {
+      "exists": true,
+      "bytes": 106982,
+      "record_count": 20
+    },
+    "data/warehouse/knowledge_sync_state.json": {
+      "exists": true,
+      "bytes": 70,
+      "record_count": 0
+    },
     "data/warehouse/media_index.json": {
       "exists": true,
-      "bytes": 13423,
-      "record_count": 13
+      "bytes": 14333,
+      "record_count": 14
+    },
+    "data/warehouse/research_completion_ledger.jsonl": {
+      "exists": true,
+      "bytes": 37599,
+      "record_count": 67
+    },
+    "data/warehouse/research_memory.jsonl": {
+      "exists": true,
+      "bytes": 25955,
+      "record_count": 69
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -144,8 +169,13 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 6925,
-      "record_count": 2
+      "bytes": 85333,
+      "record_count": 18
+    },
+    "data/warehouse/validated_knowledge.jsonl": {
+      "exists": true,
+      "bytes": 102374,
+      "record_count": 10
     }
   }
 }

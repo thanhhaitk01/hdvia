@@ -1,102 +1,23 @@
 {
-  "version": "2.4.5",
-  "checked_at": "2026-12-05T08:04:33Z",
-  "passed": false,
+  "version": "2.4.7",
+  "checked_at": "2026-12-05T08:45:28Z",
+  "passed": true,
+  "verified_knowledge_records": 10,
+  "research_memory_records": 69,
   "checks": [
     {
       "path": "data/warehouse/validated_knowledge.jsonl",
       "exists": true,
       "records": 10,
       "invalid_json": 0,
-      "failed_records": 10,
-      "errors": [
-        {
-          "line": 1,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 2,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 3,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 4,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 5,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 6,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 7,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 8,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 9,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        },
-        {
-          "line": 10,
-          "passed": false,
-          "missing": [
-            "source"
-          ],
-          "confidence": 0.74
-        }
-      ],
-      "passed": false
+      "failed_records": 0,
+      "errors": [],
+      "passed": true
     },
     {
       "path": "data/warehouse/research_memory.jsonl",
       "exists": true,
-      "records": 59,
+      "records": 69,
       "invalid_json": 0,
       "failed_records": 0,
       "errors": [],
@@ -129,7 +50,7 @@
       "id_field": "memory_id",
       "duplicates": 0,
       "repeated_records": 0,
-      "checked": 59,
+      "checked": 69,
       "passed": true
     },
     {
@@ -137,7 +58,7 @@
       "id_field": "record_id",
       "duplicates": 0,
       "repeated_records": 4,
-      "checked": 57,
+      "checked": 67,
       "passed": true
     },
     {
@@ -155,8 +76,8 @@
       "passed": true
     }
   ],
-  "failure_count": 1,
+  "failure_count": 0,
   "warning_count": 0,
   "warnings": [],
-  "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy"
+  "policy": "RELEASE_BLOCKED_ON_DATA_INTEGRITY_FAILURE; VERIFIED records require comparable source-backed provenance"
 }

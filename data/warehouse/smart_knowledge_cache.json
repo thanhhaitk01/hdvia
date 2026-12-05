@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T08:03:02Z",
+  "updated_at": "2026-12-05T08:43:03Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -2082,30 +2082,687 @@
       ],
       "acquired_at": "2026-12-05T08:03:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "hà tĩnh": {
+      "name": "Hà Tĩnh",
+      "canonical_name": "Hà Tĩnh",
+      "entity_resolution": {
+        "input": "Hà Tĩnh",
+        "normalized": "ha tinh",
+        "canonical_name": "Hà Tĩnh",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q33351",
+          "label": "Hà Tĩnh",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Hà Tĩnh"
+          }
+        },
+        "queries": [
+          {
+            "query": "Hà Tĩnh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 18.34282,
+        "lon": 105.90569
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238971210,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1898458,
+            "lat": "18.3504832",
+            "lon": "105.7623047",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5489756001676518,
+            "addresstype": "state",
+            "name": "Tỉnh Hà Tĩnh",
+            "display_name": "Tỉnh Hà Tĩnh, Việt Nam",
+            "address": {
+              "state": "Tỉnh Hà Tĩnh",
+              "ISO3166-2-lvl4": "VN-23",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "17.9096017",
+              "18.7670000",
+              "105.1034678",
+              "106.7537007"
+            ]
+          },
+          {
+            "place_id": 427706337,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 14172975430,
+            "lat": "18.3428502",
+            "lon": "105.8977790",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.4514027827507835,
+            "addresstype": "city",
+            "name": "Hà Tĩnh",
+            "display_name": "Hà Tĩnh, Tỉnh Hà Tĩnh, 45100, Việt Nam",
+            "address": {
+              "city": "Hà Tĩnh",
+              "state": "Tỉnh Hà Tĩnh",
+              "ISO3166-2-lvl4": "VN-23",
+              "postcode": "45100",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "18.1828502",
+              "18.5028502",
+              "105.7377790",
+              "106.0577790"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Hà Tĩnh",
+        "image_url": "https://api.openverse.org/v1/images/4da3f840-daad-407b-a481-bca3232c3403/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Hà Tĩnh Province scenery",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=38619801",
+        "entity_id": "Q33351",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Hà Tĩnh Province scenery"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 8,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:36:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:36:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:36:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:36:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "quảng trị": {
+      "name": "Quảng Trị",
+      "canonical_name": "Quảng Trị",
+      "entity_resolution": {
+        "input": "Quảng Trị",
+        "normalized": "quang tri",
+        "canonical_name": "Quảng Trị",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10810511",
+          "label": "Quảng Trị",
+          "description": "commune in Đạ Huoai district, Lâm Đồng province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Quảng Trị"
+          }
+        },
+        "queries": [
+          {
+            "query": "Quảng Trị",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 16.75083,
+        "lon": 107.18278
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 239080369,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1895630,
+            "lat": "17.2166964",
+            "lon": "106.9548246",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5483582575345501,
+            "addresstype": "state",
+            "name": "Tỉnh Quảng Trị",
+            "display_name": "Tỉnh Quảng Trị, Việt Nam",
+            "address": {
+              "state": "Tỉnh Quảng Trị",
+              "ISO3166-2-lvl4": "VN-25",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "16.3021941",
+              "18.1315832",
+              "105.6076748",
+              "107.6919676"
+            ]
+          },
+          {
+            "place_id": 238743092,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19410226,
+            "lat": "16.7538519",
+            "lon": "107.1859470",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.43196118896284763,
+            "addresstype": "town",
+            "name": "Phường Quảng Trị",
+            "display_name": "Phường Quảng Trị, Tỉnh Quảng Trị, Việt Nam",
+            "address": {
+              "town": "Phường Quảng Trị",
+              "state": "Tỉnh Quảng Trị",
+              "ISO3166-2-lvl4": "VN-25",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "16.6279525",
+              "16.7599498",
+              "107.0671628",
+              "107.2039401"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Quảng Trị",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Passing_thru_Quang_Tri_%2812060183574%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 95.0,
+        "title": "File:Passing thru Quang Tri (12060183574).jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Passing_thru_Quang_Tri_(12060183574).jpg",
+        "entity_id": "Q10810511",
+        "evidence": {
+          "distance_km": 1.473,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_3km"
+          ],
+          "title": "File:Passing thru Quang Tri (12060183574).jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 7,
+        "provenance": {
+          "source": "commons_geosearch",
+          "license": "CC BY-SA 2.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "commons_geosearch"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:38:05Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:38:05Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:38:05Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:38:05Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "quảng ngãi": {
+      "name": "Quảng Ngãi",
+      "canonical_name": "Quảng Ngãi",
+      "entity_resolution": {
+        "input": "Quảng Ngãi",
+        "normalized": "quang ngai",
+        "canonical_name": "Quảng Ngãi",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10810430",
+          "label": "Quảng Ngãi",
+          "description": "commune in Đạ Huoai district, Lâm Đồng province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Quảng Ngãi"
+          }
+        },
+        "queries": [
+          {
+            "query": "Quảng Ngãi",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 15.12047,
+        "lon": 108.79232
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 255557859,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1890793,
+            "lat": "14.9953739",
+            "lon": "108.6917290",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5454663392665692,
+            "addresstype": "state",
+            "name": "Tỉnh Quảng Ngãi",
+            "display_name": "Tỉnh Quảng Ngãi, Việt Nam",
+            "address": {
+              "state": "Tỉnh Quảng Ngãi",
+              "ISO3166-2-lvl4": "VN-29",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "13.9216786",
+              "15.7972884",
+              "107.3353814",
+              "109.4632349"
+            ]
+          },
+          {
+            "place_id": 421789021,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369486914,
+            "lat": "15.1232329",
+            "lon": "108.8038270",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.4534965645646641,
+            "addresstype": "city",
+            "name": "Quảng Ngãi",
+            "display_name": "Quảng Ngãi, Tỉnh Quảng Ngãi, Việt Nam",
+            "address": {
+              "city": "Quảng Ngãi",
+              "state": "Tỉnh Quảng Ngãi",
+              "ISO3166-2-lvl4": "VN-29",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9632329",
+              "15.2832329",
+              "108.6438270",
+              "108.9638270"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Quảng Ngãi",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Qu%E1%BA%A3ng_Ng%C3%A3i_fisherman_boat_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 92.0,
+        "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Quảng_Ngãi_fisherman_boat_(Unsplash).jpg",
+        "entity_id": "Q10810430",
+        "evidence": {
+          "distance_km": 1.302,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_3km"
+          ],
+          "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
+        "provenance": {
+          "source": "commons_search",
+          "license": "CC0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "commons_search"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:40:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:40:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:40:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:40:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "gia lai": {
+      "name": "Gia Lai",
+      "canonical_name": "Gia Lai",
+      "entity_resolution": {
+        "input": "Gia Lai",
+        "normalized": "gia lai",
+        "canonical_name": "Gia Lai",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q10761343",
+          "label": "Gia Lai–Kon Tum",
+          "description": "former province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Gia Lai–Kon Tum"
+          }
+        },
+        "queries": [
+          {
+            "query": "Gia Lai",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 260928603,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1884018,
+            "lat": "14.0201373",
+            "lon": "108.6354524",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5357702626684144,
+            "addresstype": "state",
+            "name": "Tỉnh Gia Lai",
+            "display_name": "Tỉnh Gia Lai, Việt Nam",
+            "address": {
+              "state": "Tỉnh Gia Lai",
+              "ISO3166-2-lvl4": "VN-30",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.9961664",
+              "14.7032024",
+              "107.4508216",
+              "109.5849213"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Gia Lai",
+        "image_url": "https://api.openverse.org/v1/images/3a7120ee-dc28-434e-9d34-7bed0a8dbe5f/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Gia Lai Kon Tum",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=95004357",
+        "entity_id": "Q10761343",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Gia Lai Kon Tum"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 14,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:43:03Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:43:03Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T08:43:03Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:43:03Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
-    "requested": 12,
-    "ok": 12,
+    "requested": 4,
+    "ok": 4,
     "errors": 0,
-    "cursor": 25,
-    "next_cursor": 37,
+    "cursor": 37,
+    "next_cursor": 41,
     "targets": [
-      "Lai Châu",
-      "Sơn La",
-      "Lào Cai",
-      "Thái Nguyên",
-      "Lạng Sơn",
-      "Quảng Ninh",
-      "Bắc Ninh",
-      "Phú Thọ",
-      "Hải Phòng",
-      "Hưng Yên",
-      "Thanh Hóa",
-      "Nghệ An"
+      "Hà Tĩnh",
+      "Quảng Trị",
+      "Quảng Ngãi",
+      "Gia Lai"
     ],
     "error_details": [],
-    "partial_profiles": 10
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55

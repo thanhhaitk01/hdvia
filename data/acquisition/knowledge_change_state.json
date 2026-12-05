@@ -267,7 +267,7 @@
         "acquired_at": "2026-12-05T01:33:06Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -566,9 +566,9 @@
         "acquired_at": "2026-12-05T08:02:35Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "80baf72bcab2e1f9013e7b55",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Quảng Ninh": {
@@ -788,9 +788,9 @@
         "acquired_at": "2026-12-05T08:02:37Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "257ecda98ac1b1ea6e75f75a",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Bắc Ninh": {
@@ -1024,9 +1024,9 @@
         "acquired_at": "2026-12-05T08:02:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "d204b20d45d4e2366762b581",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Phú Thọ": {
@@ -1219,9 +1219,9 @@
         "acquired_at": "2026-12-05T08:02:41Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "f637dffae6495c15ca2db439",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hải Phòng": {
@@ -1356,9 +1356,9 @@
         "acquired_at": "2026-12-05T08:02:43Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "afd40fe5e1671929edae17e5",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hưng Yên": {
@@ -1493,9 +1493,9 @@
         "acquired_at": "2026-12-05T08:02:45Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "b7275cb64176911ed02de5e4",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Thanh Hóa": {
@@ -1627,9 +1627,9 @@
         "acquired_at": "2026-12-05T08:02:59Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "bedfc71c0b790243c8eb8e8d",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Nghệ An": {
@@ -1720,16 +1720,16 @@
         "acquired_at": "2026-12-05T08:03:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": true,
-      "previous_fingerprint": "d49cf02215a681db41e21a59",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hà Tĩnh": {
       "key": "smart:Hà Tĩnh",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "e653c1fe3d8f018334180410",
+      "fingerprint": "ff6da54ebe64dc58eb7e74f7",
       "value": {
         "name": "Hà Tĩnh",
         "canonical_name": "Hà Tĩnh",
@@ -1737,9 +1737,18 @@
           "input": "Hà Tĩnh",
           "normalized": "ha tinh",
           "canonical_name": "Hà Tĩnh",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q33351",
+            "label": "Hà Tĩnh",
+            "description": "province of Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Hà Tĩnh"
+            }
+          },
           "queries": [
             {
               "query": "Hà Tĩnh",
@@ -1759,7 +1768,64 @@
         "related_entities": [],
         "web_sources": [],
         "osm": {
-          "results": []
+          "results": [
+            {
+              "place_id": 238971210,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1898458,
+              "lat": "18.3504832",
+              "lon": "105.7623047",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5489756001676518,
+              "addresstype": "state",
+              "name": "Tỉnh Hà Tĩnh",
+              "display_name": "Tỉnh Hà Tĩnh, Việt Nam",
+              "address": {
+                "state": "Tỉnh Hà Tĩnh",
+                "ISO3166-2-lvl4": "VN-23",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "17.9096017",
+                "18.7670000",
+                "105.1034678",
+                "106.7537007"
+              ]
+            },
+            {
+              "place_id": 427706337,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 14172975430,
+              "lat": "18.3428502",
+              "lon": "105.8977790",
+              "category": "place",
+              "type": "city",
+              "place_rank": 16,
+              "importance": 0.4514027827507835,
+              "addresstype": "city",
+              "name": "Hà Tĩnh",
+              "display_name": "Hà Tĩnh, Tỉnh Hà Tĩnh, 45100, Việt Nam",
+              "address": {
+                "city": "Hà Tĩnh",
+                "state": "Tỉnh Hà Tĩnh",
+                "ISO3166-2-lvl4": "VN-23",
+                "postcode": "45100",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "18.1828502",
+                "18.5028502",
+                "105.7377790",
+                "106.0577790"
+              ]
+            }
+          ]
         },
         "representative_image": {
           "ok": true,
@@ -1769,8 +1835,8 @@
           "score": 89.0,
           "title": "Hà Tĩnh Province scenery",
           "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Hà_Tĩnh_Province_scenery",
-          "entity_id": null,
+          "source_url": "https://commons.wikimedia.org/w/index.php?curid=38619801",
+          "entity_id": "Q33351",
           "evidence": {
             "distance_km": null,
             "reasons": [
@@ -1782,30 +1848,52 @@
             ],
             "title": "Hà Tĩnh Province scenery"
           },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 8,
           "provenance": {
             "source": "openverse",
             "license": "by-sa",
             "retrieved_at": null
           }
         },
-        "source_count": 1,
+        "source_count": 3,
         "sources": [
+          "Wikidata",
+          "OpenStreetMap",
           "openverse"
         ],
-        "confidence": "LOW",
+        "confidence": "MEDIUM",
         "source_assessments": [
           {
-            "score": 0.625,
-            "status": "LOW",
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:36:02Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:36:02Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
             "source_score": 0.5,
             "freshness_score": 1.0,
-            "corroboration_count": 1,
-            "assessed_at": "2026-11-29T10:36:12Z"
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:36:02Z"
           }
         ],
-        "status": "CANDIDATE",
+        "status": "REFERENCE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -1813,19 +1901,19 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T10:36:12Z",
+        "acquired_at": "2026-12-05T08:36:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-29T10:36:19Z",
-      "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "observed_at": "2026-12-05T08:43:03Z",
+      "changed": true,
+      "previous_fingerprint": "e653c1fe3d8f018334180410",
+      "status": "CHANGED"
     },
     "smart:Quảng Trị": {
       "key": "smart:Quảng Trị",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "e9606443accc0d9a3eda7e3f",
+      "fingerprint": "9ae36b64e5e46031710a8a92",
       "value": {
         "name": "Quảng Trị",
         "canonical_name": "Quảng Trị",
@@ -1833,9 +1921,18 @@
           "input": "Quảng Trị",
           "normalized": "quang tri",
           "canonical_name": "Quảng Trị",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q10810511",
+            "label": "Quảng Trị",
+            "description": "commune in Đạ Huoai district, Lâm Đồng province, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Quảng Trị"
+            }
+          },
           "queries": [
             {
               "query": "Quảng Trị",
@@ -1855,14 +1952,133 @@
         "related_entities": [],
         "web_sources": [],
         "osm": {
-          "results": []
+          "results": [
+            {
+              "place_id": 239080369,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1895630,
+              "lat": "17.2166964",
+              "lon": "106.9548246",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5483582575345501,
+              "addresstype": "state",
+              "name": "Tỉnh Quảng Trị",
+              "display_name": "Tỉnh Quảng Trị, Việt Nam",
+              "address": {
+                "state": "Tỉnh Quảng Trị",
+                "ISO3166-2-lvl4": "VN-25",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "16.3021941",
+                "18.1315832",
+                "105.6076748",
+                "107.6919676"
+              ]
+            },
+            {
+              "place_id": 238743092,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 19410226,
+              "lat": "16.7538519",
+              "lon": "107.1859470",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 12,
+              "importance": 0.43196118896284763,
+              "addresstype": "town",
+              "name": "Phường Quảng Trị",
+              "display_name": "Phường Quảng Trị, Tỉnh Quảng Trị, Việt Nam",
+              "address": {
+                "town": "Phường Quảng Trị",
+                "state": "Tỉnh Quảng Trị",
+                "ISO3166-2-lvl4": "VN-25",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "16.6279525",
+                "16.7599498",
+                "107.0671628",
+                "107.2039401"
+              ]
+            }
+          ]
         },
-        "representative_image": null,
-        "source_count": 0,
-        "sources": [],
-        "confidence": "LOW",
-        "source_assessments": [],
-        "status": "CANDIDATE",
+        "representative_image": {
+          "ok": true,
+          "name": "Quảng Trị",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Passing_thru_Quang_Tri_%2812060183574%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "confidence": "HIGH",
+          "score": 95.0,
+          "title": "File:Passing thru Quang Tri (12060183574).jpg",
+          "source": "commons_geosearch",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Passing_thru_Quang_Tri_(12060183574).jpg",
+          "entity_id": "Q10810511",
+          "evidence": {
+            "distance_km": 1.473,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "commons_geosearch",
+              "source_trust_commons_geosearch",
+              "license_metadata_present",
+              "geo_le_3km"
+            ],
+            "title": "File:Passing thru Quang Tri (12060183574).jpg"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 7,
+          "provenance": {
+            "source": "commons_geosearch",
+            "license": "CC BY-SA 2.0",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "commons_geosearch"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:38:05Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:38:05Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:38:05Z"
+          }
+        ],
+        "status": "REFERENCE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -1870,19 +2086,19 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T10:36:14Z",
+        "acquired_at": "2026-12-05T08:38:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-29T10:36:19Z",
-      "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "observed_at": "2026-12-05T08:43:03Z",
+      "changed": true,
+      "previous_fingerprint": "e9606443accc0d9a3eda7e3f",
+      "status": "CHANGED"
     },
     "smart:Quảng Ngãi": {
       "key": "smart:Quảng Ngãi",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "6bbba3bd91e634db2eb050d7",
+      "fingerprint": "ed30d2c5d5bc0ba7e98a021b",
       "value": {
         "name": "Quảng Ngãi",
         "canonical_name": "Quảng Ngãi",
@@ -1890,9 +2106,18 @@
           "input": "Quảng Ngãi",
           "normalized": "quang ngai",
           "canonical_name": "Quảng Ngãi",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q10810430",
+            "label": "Quảng Ngãi",
+            "description": "commune in Đạ Huoai district, Lâm Đồng province, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Quảng Ngãi"
+            }
+          },
           "queries": [
             {
               "query": "Quảng Ngãi",
@@ -1912,14 +2137,132 @@
         "related_entities": [],
         "web_sources": [],
         "osm": {
-          "results": []
+          "results": [
+            {
+              "place_id": 255557859,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1890793,
+              "lat": "14.9953739",
+              "lon": "108.6917290",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5454663392665692,
+              "addresstype": "state",
+              "name": "Tỉnh Quảng Ngãi",
+              "display_name": "Tỉnh Quảng Ngãi, Việt Nam",
+              "address": {
+                "state": "Tỉnh Quảng Ngãi",
+                "ISO3166-2-lvl4": "VN-29",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "13.9216786",
+                "15.7972884",
+                "107.3353814",
+                "109.4632349"
+              ]
+            },
+            {
+              "place_id": 421789021,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 369486914,
+              "lat": "15.1232329",
+              "lon": "108.8038270",
+              "category": "place",
+              "type": "city",
+              "place_rank": 16,
+              "importance": 0.4534965645646641,
+              "addresstype": "city",
+              "name": "Quảng Ngãi",
+              "display_name": "Quảng Ngãi, Tỉnh Quảng Ngãi, Việt Nam",
+              "address": {
+                "city": "Quảng Ngãi",
+                "state": "Tỉnh Quảng Ngãi",
+                "ISO3166-2-lvl4": "VN-29",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "14.9632329",
+                "15.2832329",
+                "108.6438270",
+                "108.9638270"
+              ]
+            }
+          ]
         },
-        "representative_image": null,
-        "source_count": 0,
-        "sources": [],
-        "confidence": "LOW",
-        "source_assessments": [],
-        "status": "CANDIDATE",
+        "representative_image": {
+          "ok": true,
+          "name": "Quảng Ngãi",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Qu%E1%BA%A3ng_Ng%C3%A3i_fisherman_boat_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "confidence": "HIGH",
+          "score": 92.0,
+          "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg",
+          "source": "commons_search",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Quảng_Ngãi_fisherman_boat_(Unsplash).jpg",
+          "entity_id": "Q10810430",
+          "evidence": {
+            "distance_km": 1.302,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_commons_search",
+              "license_metadata_present",
+              "geo_le_3km"
+            ],
+            "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 3,
+          "provenance": {
+            "source": "commons_search",
+            "license": "CC0",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "commons_search"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:40:02Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:40:02Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:40:02Z"
+          }
+        ],
+        "status": "REFERENCE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -1927,19 +2270,19 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T10:36:16Z",
+        "acquired_at": "2026-12-05T08:40:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-29T10:36:19Z",
-      "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "observed_at": "2026-12-05T08:43:03Z",
+      "changed": true,
+      "previous_fingerprint": "6bbba3bd91e634db2eb050d7",
+      "status": "CHANGED"
     },
     "smart:Gia Lai": {
       "key": "smart:Gia Lai",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "a87d2801eef96053d7f20dc1",
+      "fingerprint": "32c3cdc02dfd22c2e778f944",
       "value": {
         "name": "Gia Lai",
         "canonical_name": "Gia Lai",
@@ -1947,9 +2290,18 @@
           "input": "Gia Lai",
           "normalized": "gia lai",
           "canonical_name": "Gia Lai",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "provider_search",
+          "wikidata": {
+            "id": "Q10761343",
+            "label": "Gia Lai–Kon Tum",
+            "description": "former province of Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Gia Lai–Kon Tum"
+            }
+          },
           "queries": [
             {
               "query": "Gia Lai",
@@ -1966,53 +2318,103 @@
         "related_entities": [],
         "web_sources": [],
         "osm": {
-          "results": []
+          "results": [
+            {
+              "place_id": 260928603,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1884018,
+              "lat": "14.0201373",
+              "lon": "108.6354524",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5357702626684144,
+              "addresstype": "state",
+              "name": "Tỉnh Gia Lai",
+              "display_name": "Tỉnh Gia Lai, Việt Nam",
+              "address": {
+                "state": "Tỉnh Gia Lai",
+                "ISO3166-2-lvl4": "VN-30",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "12.9961664",
+                "14.7032024",
+                "107.4508216",
+                "109.5849213"
+              ]
+            }
+          ]
         },
         "representative_image": {
           "ok": true,
           "name": "Gia Lai",
-          "image_url": "https://api.openverse.org/v1/images/50765f71-6b57-45a1-b834-643f5c784db5/thumb/",
+          "image_url": "https://api.openverse.org/v1/images/3a7120ee-dc28-434e-9d34-7bed0a8dbe5f/thumb/",
           "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Gia Lai Familly par HudrY",
+          "score": 99.0,
+          "title": "Gia Lai Kon Tum",
           "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Gia_Lai_Familly_par_HudrY",
-          "entity_id": null,
+          "source_url": "https://commons.wikimedia.org/w/index.php?curid=95004357",
+          "entity_id": "Q10761343",
           "evidence": {
             "distance_km": null,
             "reasons": [
-              "strong_alias_title_match",
+              "exact_alias_title",
               "title_token_match",
               "metadata_token_match",
               "source_trust_openverse",
               "license_metadata_present"
             ],
-            "title": "Gia Lai Familly par HudrY"
+            "title": "Gia Lai Kon Tum"
           },
-          "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-          "candidates_considered": 5,
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 14,
           "provenance": {
             "source": "openverse",
             "license": "by-sa",
             "retrieved_at": null
           }
         },
-        "source_count": 1,
+        "source_count": 3,
         "sources": [
+          "Wikidata",
+          "OpenStreetMap",
           "openverse"
         ],
-        "confidence": "LOW",
+        "confidence": "MEDIUM",
         "source_assessments": [
           {
-            "score": 0.625,
-            "status": "LOW",
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:43:03Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:43:03Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
             "source_score": 0.5,
             "freshness_score": 1.0,
-            "corroboration_count": 1,
-            "assessed_at": "2026-11-29T10:36:19Z"
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-05T08:43:03Z"
           }
         ],
-        "status": "CANDIDATE",
+        "status": "REFERENCE",
         "research_depth": "BOUNDED",
         "domains_researched": [
           "history",
@@ -2020,13 +2422,13 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T10:36:19Z",
+        "acquired_at": "2026-12-05T08:43:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-29T10:36:19Z",
-      "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "observed_at": "2026-12-05T08:43:03Z",
+      "changed": true,
+      "previous_fingerprint": "a87d2801eef96053d7f20dc1",
+      "status": "CHANGED"
     },
     "smart:Đồng Nai": {
       "key": "smart:Đồng Nai",
@@ -2119,7 +2521,7 @@
         "acquired_at": "2026-12-01T16:29:54Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": false,
       "previous_fingerprint": "09b2a699c52989cb63e64c85",
       "status": "UNCHANGED"
@@ -2314,10 +2716,10 @@
         "acquired_at": "2026-12-05T08:02:26Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "2e5374305b1df880e074778a",
+      "status": "UNCHANGED"
     },
     "smart:Sơn La": {
       "key": "smart:Sơn La",
@@ -2479,10 +2881,10 @@
         "acquired_at": "2026-12-05T08:02:28Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "11bf528f2b9998e1f82d7a91",
+      "status": "UNCHANGED"
     },
     "smart:Lào Cai": {
       "key": "smart:Lào Cai",
@@ -2675,10 +3077,10 @@
         "acquired_at": "2026-12-05T08:02:30Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "e9223a0c0d2ffabb96937241",
+      "status": "UNCHANGED"
     },
     "smart:Thái Nguyên": {
       "key": "smart:Thái Nguyên",
@@ -2868,11 +3270,11 @@
         "acquired_at": "2026-12-05T08:02:33Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-05T08:03:02Z",
+      "observed_at": "2026-12-05T08:43:03Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "bc39b06e3fee77020baa4d96",
+      "status": "UNCHANGED"
     }
   },
-  "updated_at": "2026-12-05T08:03:02Z"
+  "updated_at": "2026-12-05T08:43:03Z"
 }
