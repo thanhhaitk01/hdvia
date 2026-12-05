@@ -190,3 +190,14 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Về `research_completion_ledger.jsonl`: đã đọc `research_completion_ledger.py` và test `test_ledger_replay_ignores_observation_timestamp_but_checks_state`. Các dòng lặp cùng `record_id` và cùng `state_fingerprint`, chỉ khác `observed_at`, được thiết kế để audit nhận diện là replay hợp lệ; test yêu cầu `repeated_records=1` vẫn PASS. Audit đồng thời phải FAIL nếu cùng completion/record ID nhưng state fingerprint xung đột. Vì vậy 4 repeated records hiện tại không phải bằng chứng lỗi dữ liệu; không xóa chúng.
 - QA 2.1 run `47520378718` vẫn đang ở bước stress 10.000 câu hỏi tại lần kiểm tra này; các bước trước đã PASS, answer contract và summary chưa chạy. Cần kiểm tra lại sau.
 - Kết luận cho mốc 3: **NOT DONE / GAP CONFIRMED**. Công việc tiếp theo là rà soát nguồn tọa độ và routing, chọn cách tích hợp bản đồ miễn phí phù hợp với CSP/layout hiện tại, viết test contract cho marker/tuyến/no-coordinate và responsive, rồi mới triển khai một thay đổi tích hợp.
+
+
+### Rà soát mốc 3 — Tái sử dụng định tuyến và tọa độ — bổ sung 05/12/2026
+
+- Xác nhận `public_apis.route(coords, profile="driving")` đã có, dùng OSRM public demo server. Chú thích trong mã yêu cầu cache và giới hạn tần suất cho traffic production; không được gọi dồn dập theo từng render.
+- `_safe_journey_analyze` đã chuẩn hóa `result.places`, tạo `destination_context`, và có nhánh bổ sung lat/lon từ Deep World Research. `_destination_context_for_places` có thể đưa `coordinates` vào thẻ địa điểm khi nghiên cứu thành công.
+- `/api/v1/journey/analyze` đã trả JSON kết quả hành trình; đây là nguồn dữ liệu để giao diện bản đồ dùng lại, không cần thêm endpoint hay API trả phí trước khi chứng minh thiếu.
+- Khoảng cách/thời gian cấp ngày hiện có thể có trong `result.days[].distance_km` và `estimated_drive_minutes`; chưa xác minh mọi tuyến đều có số liệu hoặc nguồn/cách tính nhất quán. Không được hiển thị số ước tính như số đo thực tế.
+- Thiết kế xử lý bản đồ đề xuất: (1) dựng danh sách điểm theo đúng thứ tự itinerary; (2) chỉ nhận tọa độ có lat/lon hợp lệ và gắn nguồn; (3) gọi OSRM một lần cho chuỗi tọa độ đủ điều kiện, có cache/rate-limit/timeout; (4) nếu lỗi hoặc thiếu điểm thì hiển thị các marker hợp lệ và thông báo rõ phần tuyến chưa xác định; (5) không nối đường thẳng giả hoặc tự geocode mơ hồ; (6) map tiles dùng OpenStreetMap với attribution hiển thị đúng, kiểm tra chính sách tile/traffic trước public launch.
+- Chưa sửa giao diện trong bước này vì cần kiểm tra CSP, bố cục PC/mobile, nguồn tọa độ, quyền dùng tile và hợp đồng dữ liệu trước khi thêm thư viện/bản đồ. Không thêm package backend; cần quyết định thư viện frontend tối thiểu hoặc giải pháp bản đồ nhẹ sau kiểm tra CSP.
+- QA run `47520378718`: tại lần poll mới nhất vẫn ở bước stress 10.000 câu hỏi; các bước 1–9 PASS, answer contract và summary còn chờ. Không được báo run PASS cho tới khi job kết thúc.
