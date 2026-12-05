@@ -109,4 +109,12 @@ def connect(default_sqlite_path):
     url=database_url()
     if url:
         return PersistentConnection(url)
+    # Vercel instances are ephemeral. Falling back to /tmp SQLite would make
+    # accounts and warehouse writes appear successful while disappearing on
+    # cold starts/redeploys. Fail closed instead of silently losing user data.
+    if os.environ.get('VERCEL'):
+        raise RuntimeError(
+            "Persistent PostgreSQL is required on Vercel; configure NEON_DATABASE_URL "
+            "or another supported database URL before serving requests."
+        )
     return PersistentConnection(default_sqlite_path, backend='sqlite')
