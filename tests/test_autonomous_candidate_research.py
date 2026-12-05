@@ -105,3 +105,43 @@ def test_candidate_claim_is_held_until_identity_and_curator_approval():
     assert result["evidence"]["status"] == "VERIFIED"
     assert result["promotion"]["reason"] == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
     assert promoter.called is False
+
+def test_memory_brain_batches_task_persistence(tmp_path):
+    import json
+    from memory_brain import MemoryBrain
+    memory = MemoryBrain(tmp_path)
+    rows = memory.remember_tasks([
+        {"task_id": "batch:1", "entity": "A", "question": "Q1"},
+        {"task_id": "batch:2", "entity": "B", "question": "Q2"},
+    ])
+    assert len(rows) == 2
+    saved = json.loads((tmp_path / "data" / "warehouse" / "autonomous_learning_memory.json").read_text())
+    assert set(saved["tasks"]) >= {"batch:1", "batch:2"}
+
+
+def test_completion_ledger_index_tracks_open_to_done(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    ledger = ResearchCompletionLedger(tmp_path)
+    task = {"entity_id": "poi:1", "entity": "Chùa A", "question": "Lịch sử?", "domain": "HISTORY"}
+    ledger.mark(task, {"decision": "RESEARCH_AGAIN"}, {"status": "CANDIDATE"})
+    assert ledger.is_completed(task) is False
+    ledger.mark(task, {"decision": "DONE"}, {"status": "VERIFIED", "independent_sources": 2})
+    assert ledger.is_completed(task) is True
+    repeated = ledger.mark(task, {"decision": "DONE"}, {"status": "VERIFIED", "independent_sources": 2})
+    assert repeated.get("idempotent") is True
+
+
+def test_autonomous_research_memory_index_is_idempotent(tmp_path):
+    import json
+    from autonomous_learning_memory import AutonomousLearningMemory
+    memory = AutonomousLearningMemory(tmp_path)
+    task = {"entity_id": "poi:1", "candidate_id": "poi:1", "entity": "Chùa A",
+            "question": "Lịch sử?", "domain": "HISTORY"}
+    first = memory.remember(task, {"decision": "RESEARCH_AGAIN"}, {"status": "CANDIDATE"})
+    second = memory.remember(task, {"decision": "DONE"}, {"status": "VERIFIED"})
+    repeat = memory.remember(task, {"decision": "DONE"}, {"status": "VERIFIED"})
+    assert first["memory_id"] != second["memory_id"]
+    assert repeat.get("idempotent") is True
+    rows = (tmp_path / "data" / "warehouse" / "research_memory.jsonl").read_text().splitlines()
+    assert len(rows) == 2
+    assert json.loads(rows[0])["candidate_id"] == "poi:1"
