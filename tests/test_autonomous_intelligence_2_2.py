@@ -269,6 +269,7 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
 
 
 def test_completion_ledger_does_not_reappend_a_historical_state(tmp_path):
+    import json
     from research_completion_ledger import ResearchCompletionLedger
     ledger = ResearchCompletionLedger(tmp_path)
     task = {"entity": "Hue", "question": "Q", "domain": "HISTORY"}
