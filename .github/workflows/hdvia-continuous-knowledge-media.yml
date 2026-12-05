@@ -4,6 +4,7 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
   push:
     branches: ["main"]
     paths:
+      - "coordinate_acquisition.py"
       - "autonomous_learning_loop.py"
       - "question_brain.py"
       - "research_brain.py"
@@ -91,7 +92,8 @@ jobs:
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
           HDVIA_OPEN_API_TIMEOUT: '8'
-          HDVIA_COORDINATE_MAX_TARGETS: '500'
+          HDVIA_COORDINATE_MAX_TARGETS: '60'
+          HDVIA_NOMINATIM_MIN_INTERVAL_SECONDS: '1.0'
         run: python coordinate_acquisition.py
 
       - name: Discover and collect external open data
