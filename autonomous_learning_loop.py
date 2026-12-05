@@ -204,7 +204,7 @@ def main():
         result.pop(key,None)
     path=BASE/"data"/"acquisition"/"autonomous_learning_loop.json"
     path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf8")
+    path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned","poi_candidates_loaded") if k in result},ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
