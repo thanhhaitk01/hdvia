@@ -257,6 +257,54 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         self.assertEqual(history["editor_id"], 99)
         self.assertEqual((audit["decision"], audit["reviewer_id"]), ("EDIT", 99))
 
+    def test_candidate_edit_invalidates_previous_qa_and_blocks_approval(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu đã có QA đạt", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+            "qa": {"status": "PASS"},
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        candidate = conn.execute(
+            "SELECT id FROM championship_question_candidates WHERE question=?",
+            ("Câu đã có QA đạt",),
+        ).fetchone()
+        conn.close()
+        self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/edit",
+            data={
+                "csrf_token": "csrf-test", "reason": "Thay đổi nội dung",
+                "topic": "Địa lý", "difficulty": "FOUNDATION",
+                "question": "Câu đã chỉnh sửa", "option_0": "A", "option_1": "B",
+                "option_2": "C", "option_3": "D", "correct_index": "1",
+                "explanation": "Giải thích mới",
+                "source_url": "https://example.org/source",
+            },
+        )
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "APPROVE"},
+        )
+        self.assertEqual(response.status_code, 409)
+        conn = self.db()
+        edited = conn.execute(
+            "SELECT qa_json FROM championship_question_candidates WHERE id=?",
+            (candidate["id"],),
+        ).fetchone()
+        official = conn.execute(
+            "SELECT COUNT(*) AS n FROM championship_questions WHERE question=?",
+            ("Câu đã chỉnh sửa",),
+        ).fetchone()["n"]
+        conn.close()
+        self.assertIn("PENDING_RECHECK", edited["qa_json"])
+        self.assertEqual(official, 0)
+
     def test_critical_candidate_warning_blocks_approval(self):
         self.user = {"id": 99, "role": "ADMIN"}
         payload = [{
