@@ -1,0 +1,101 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from validate_admin_reference import build_candidate, validate_payloads
+
+
+class AdministrativeReferenceValidatorTests(unittest.TestCase):
+    def setUp(self):
+        self.provinces = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [{"ma_tinh": "01", "so_don_vi_cap_xa": 2}],
+        }
+        self.communes = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [
+                {"ma_xa": "00001", "ma_tinh": "01"},
+                {"ma_xa": "00002", "ma_tinh": "01"},
+            ],
+        }
+        self.mapping = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [
+                {"ma_xa_cu": "00010", "ma_xa_moi": "00001", "pham_vi": "toàn bộ"},
+                {"ma_xa_cu": "00010", "ma_xa_moi": "00002", "pham_vi": "một phần"},
+            ],
+        }
+        self.expected = {"provinces": 1, "communes": 2, "legacy_mapping": 2}
+
+    def test_valid_snapshot_and_one_to_many_mapping_pass(self):
+        report = validate_payloads(
+            self.provinces, self.communes, self.mapping, expected=self.expected
+        )
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["counts"]["communes"], 2)
+        self.assertEqual(report["counts"]["mapping_rows_with_partial_or_remainder_scope"], 1)
+
+    def test_duplicate_commune_code_and_wrong_province_total_fail(self):
+        self.communes["dong"].append({"ma_xa": "00002", "ma_tinh": "01"})
+        report = validate_payloads(
+            self.provinces, self.communes, self.mapping, expected=self.expected
+        )
+        self.assertFalse(report["ok"])
+        self.assertIn("commune_codes_missing_or_duplicate", report["errors"])
+        self.assertTrue(any(x.startswith("province_total_mismatch") for x in report["errors"]))
+
+    def test_mapping_to_unknown_new_commune_fails(self):
+        self.mapping["dong"][0]["ma_xa_moi"] = "99999"
+        report = validate_payloads(
+            self.provinces, self.communes, self.mapping, expected=self.expected
+        )
+        self.assertFalse(report["ok"])
+        self.assertIn("mapping_targets_missing:1", report["errors"])
+
+    def test_current_province_name_and_type_drift_is_reported(self):
+        provinces = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [
+                {"ma_tinh": "22", "ten_day_du": "Thành phố Quảng Ninh", "loai": "Thành phố", "so_don_vi_cap_xa": 2}
+            ],
+        }
+        core = [
+            {"code": "22", "name": "Tỉnh Quảng Ninh", "type": "tỉnh"}
+        ]
+        communes = {
+            **self.communes,
+            "dong": [
+                {"ma_xa": "00001", "ma_tinh": "22"},
+                {"ma_xa": "00002", "ma_tinh": "22"},
+            ],
+        }
+        report = validate_payloads(
+            provinces, communes, self.mapping,
+            expected={"provinces": 1, "communes": 2, "legacy_mapping": 2},
+            core_provinces=core,
+        )
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["counts"]["core_province_drift"], 1)
+        self.assertIn("core_province_drift:1", report["warnings"])
+        self.assertEqual(report["core_province_drift_records"][0]["code"], "22")
+
+    def test_candidate_never_claims_verified(self):
+        report = validate_payloads(
+            self.provinces, self.communes, self.mapping, expected=self.expected
+        )
+        candidate = build_candidate(
+            self.provinces, self.communes, self.mapping, report
+        )
+        self.assertEqual(candidate["metadata"]["dataset_status"], "CANDIDATE_UNVERIFIED")
+        self.assertTrue(candidate["metadata"]["official_validation_required"])
+
+
+if __name__ == "__main__":
+    unittest.main()

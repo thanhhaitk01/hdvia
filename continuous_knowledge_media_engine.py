@@ -54,6 +54,54 @@ def slug(value: str) -> str:
     s = "".join(ch for ch in s if not unicodedata.combining(ch)).replace("đ", "d")
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:90] or "record"
 
+def _entity_key(value: Any) -> str:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(value or "").casefold().strip())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).replace("đ", "d")
+    return " ".join("".join(ch if ch.isalnum() else " " for ch in text).split())
+
+
+def resolve_core_linkage(place: Any, core: Dict[str, list[dict]]) -> tuple[str | None, str | None]:
+    """Resolve only to existing, unambiguous canonical IDs; never synthesize FK values."""
+    key = _entity_key(place)
+    if not key:
+        return None, None
+
+    def unique_index(rows: list[dict], id_field: str, fields: tuple[str, ...]) -> dict[str, str]:
+        candidates: dict[str, set[str]] = {}
+        for row in rows:
+            rid = row.get(id_field)
+            if not rid:
+                continue
+            values = []
+            for field in fields:
+                value = row.get(field)
+                if isinstance(value, list):
+                    values.extend(value)
+                elif value:
+                    values.append(value)
+            for value in values:
+                normalized = _entity_key(value)
+                if normalized:
+                    candidates.setdefault(normalized, set()).add(str(rid))
+        return {name: next(iter(ids)) for name, ids in candidates.items() if len(ids) == 1}
+
+    destination_index = unique_index(
+        core.get("destinations", []), "destination_id", ("name", "slug", "aliases")
+    )
+    destination_id = destination_index.get(key)
+    if destination_id:
+        destination = next((row for row in core.get("destinations", [])
+                           if str(row.get("destination_id")) == destination_id), {})
+        return destination_id, (str(destination.get("admin_id")) if destination.get("admin_id") else None)
+
+    admin_index = unique_index(
+        core.get("administrative", []), "admin_id",
+        ("name", "slug", "aliases", "formed_from")
+    )
+    admin_id = admin_index.get(key)
+    return None, admin_id
+
 
 def _source_score(source_id: str) -> float:
     # Mirrors the source policy registry without importing network-facing code.
@@ -171,11 +219,14 @@ def run_once() -> Dict[str, Any]:
     legacy["media"], media_changed = merge_by_id(legacy["media"], [media_to_legacy(x) for x in media], "media_id")
 
     # Mirror active reference knowledge into the linked 8-domain core.
+    # Foreign keys must resolve to an existing canonical destination/admin ID.
+    # Unknown or ambiguous places remain unlinked instead of receiving fabricated IDs.
     core_items = []
     for item in selected:
+        destination_id, admin_id = resolve_core_linkage(item.get("place"), core)
         core_items.append({
-            "knowledge_id": item["knowledge_id"], "destination_id": "dst:" + slug(item.get("place")),
-            "admin_id": "", "title": item["title"], "place": item.get("place"),
+            "knowledge_id": item["knowledge_id"], "destination_id": destination_id,
+            "admin_id": admin_id, "title": item["title"], "place": item.get("place"),
             "topic": item.get("topic"), "content": item["content"], "source": item.get("source"),
             "confidence": item.get("confidence"), "evidence_status": item.get("evidence_status"),
             "status": "ACTIVE", "updated_at": item.get("updated_at") or now(),

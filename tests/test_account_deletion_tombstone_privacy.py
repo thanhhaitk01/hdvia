@@ -1,0 +1,87 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import app as hdvia_app
+
+
+class AccountDeletionTombstoneTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "account-deletion.sqlite3"
+
+        def connect():
+            conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row
+            return conn
+
+        self.connect = connect
+        conn = connect()
+        conn.executescript("""
+            CREATE TABLE users(
+                id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL,
+                email TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL,
+                status TEXT NOT NULL, created_at TEXT NOT NULL, session_version INTEGER NOT NULL
+            );
+            CREATE TABLE user_identity_profiles(
+                user_id INTEGER PRIMARY KEY, account_type TEXT, verification_status TEXT,
+                verified_at TEXT, verified_by INTEGER, note TEXT
+            );
+            CREATE TABLE user_profile_metadata(
+                user_id INTEGER PRIMARY KEY, area TEXT, languages TEXT, specialties TEXT,
+                experience_years TEXT, markets TEXT, profile_completion INTEGER, updated_at TEXT
+            );
+            CREATE TABLE social_accounts(
+                id INTEGER PRIMARY KEY, user_id INTEGER, provider TEXT, provider_user_id TEXT,
+                provider_email TEXT, created_at TEXT, last_login_at TEXT
+            );
+            CREATE TABLE account_tombstones(
+                id INTEGER PRIMARY KEY, user_id INTEGER, original_name TEXT, original_phone TEXT,
+                original_email TEXT, original_role TEXT, original_status TEXT,
+                original_profile_json TEXT, social_identities_json TEXT, deletion_type TEXT,
+                permanent_ban INTEGER, deleted_at TEXT, deleted_by INTEGER
+            );
+            CREATE TABLE account_events(
+                id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, detail TEXT, created_at TEXT
+            );
+        """)
+        conn.execute(
+            "INSERT INTO users VALUES(1,?,?,?,?,?,?,?,?)",
+            ("Nguyen Van A", "0900000000", "a@example.test", "sensitive-password-verifier",
+             "GUIDE", "ACTIVE", "2026-01-01T00:00:00Z", 3),
+        )
+        conn.execute(
+            "INSERT INTO user_identity_profiles VALUES(1,'GUIDE','VERIFIED','2026-01-01',9,'verified')"
+        )
+        conn.execute(
+            "INSERT INTO social_accounts VALUES(1,1,'google','provider-subject','a@example.test','2026-01-01','2026-01-02')"
+        )
+        conn.commit()
+        conn.close()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_deleted_account_tombstone_does_not_retain_password_hash(self):
+        with patch.object(hdvia_app, "db", self.connect):
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=1))
+
+        conn = self.connect()
+        row = conn.execute("SELECT original_profile_json FROM account_tombstones WHERE user_id=1").fetchone()
+        live = conn.execute("SELECT password_hash,status,phone FROM users WHERE id=1").fetchone()
+        conn.close()
+
+        tombstone = json.loads(row["original_profile_json"])
+        self.assertNotIn("password_hash", tombstone["user"])
+        self.assertEqual(tombstone["user"]["role"], "GUIDE")
+        self.assertEqual(tombstone["profile"]["user_identity_profiles"]["verification_status"], "VERIFIED")
+        self.assertEqual(live["password_hash"], "")
+        self.assertEqual(live["status"], "DELETED")
+        self.assertEqual(live["phone"], "")
+
+
+if __name__ == "__main__":
+    unittest.main()

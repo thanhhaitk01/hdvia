@@ -25,3 +25,69 @@ def test_34_provinces_seeded():
     rows=seed()['administrative']
     assert len(rows)==34
     assert len({r['code'] for r in rows})==34
+
+
+def test_integrity_checks_admin_link_even_when_destination_link_exists():
+    from data_core import graph_integrity_report
+    records = {kind: [] for kind in COLLECTIONS}
+    records["administrative"] = [
+        {"admin_id": "adm:01", "code": "01", "name": "Hà Nội"}
+    ]
+    records["destinations"] = [
+        {"destination_id": "dst:one", "admin_id": "adm:01"}
+    ]
+    records["knowledge"] = [
+        {
+            "knowledge_id": "kn:one",
+            "destination_id": "dst:one",
+            "admin_id": "adm:missing"
+        }
+    ]
+    report = graph_integrity_report(records)
+    assert any(
+        issue["kind"] == "knowledge"
+        and issue["type"] == "BROKEN_REFERENCE"
+        and issue["field"] == "admin_id"
+        and issue["value"] == "adm:missing"
+        for issue in report["issues"]
+    )
+
+
+def test_generated_knowledge_ids_use_full_natural_key():
+    from data_core import validate
+    first = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Đà Nẵng",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    second = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Huế",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    repeated = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Đà Nẵng",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    assert first["knowledge_id"] != second["knowledge_id"]
+    assert first["knowledge_id"] == repeated["knowledge_id"]
+
+
+def test_generated_experience_ids_use_place_and_season():
+    from data_core import validate
+    base = {
+        "title": "Điều phối đoàn",
+        "content": "Nội dung kinh nghiệm đủ dài cho kiểm thử.",
+        "source": "fixture",
+    }
+    first = validate("experiences", {**base, "place": "Đà Nẵng", "season": "Mùa hè"})
+    second = validate("experiences", {**base, "place": "Huế", "season": "Mùa hè"})
+    third = validate("experiences", {**base, "place": "Đà Nẵng", "season": "Mùa mưa"})
+    assert len({first["experience_id"], second["experience_id"], third["experience_id"]}) == 3

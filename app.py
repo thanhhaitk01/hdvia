@@ -22,6 +22,7 @@ from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_r
 from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
+from data_core_link_repair import should_skip_legacy_auto_knowledge, reconcile_auto_knowledge_links
 from copilot import CopilotEngine
 from agent import HDVIAAgent, ToolRegistry
 from external_connect import ExternalConnectManager, DEFAULT_EXTERNAL_CONNECTORS
@@ -251,20 +252,71 @@ def init_db():
     if admin_id and isinstance(auto_seed_data, dict):
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
+        _core_knowledge_rows = auto_core.get("knowledge", []) if isinstance(auto_core.get("knowledge", []), list) else []
+        _core_knowledge_ids = {str(x.get("knowledge_id")) for x in _core_knowledge_rows if x.get("knowledge_id")}
         for _kind in COLLECTIONS:
             _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
             _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
             for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
+                # Prefer the linked core representation for generated IDs mirrored
+                # in both stores; never insert the unlinked legacy copy first.
+                if should_skip_legacy_auto_knowledge(_kind, _rid, _core_knowledge_ids):
+                    continue
                 if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                    _existing.add(_rid)
+
+        _core_destination_ids = {
+            str(json.loads(r[0]).get("destination_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='destinations'").fetchall()
+            if json.loads(r[0]).get("destination_id")
+        }
+        _core_admin_ids = {
+            str(json.loads(r[0]).get("admin_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='administrative'").fetchall()
+            if json.loads(r[0]).get("admin_id")
+        }
+        _core_destination_ids.update(
+            str(x.get("destination_id")) for x in auto_core.get("destinations", [])
+            if isinstance(x, dict) and x.get("destination_id")
+        )
+        _core_admin_ids.update(
+            str(x.get("admin_id")) for x in auto_core.get("administrative", [])
+            if isinstance(x, dict) and x.get("admin_id")
+        )
         for _kind in CORE_COLLECTIONS:
             _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
+            _existing_rows = c.execute("SELECT id,payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()
+            _existing_payloads = {}
+            for _row in _existing_rows:
+                _current = json.loads(_row["payload_json"])
+                _current_id = str(_current.get(_id_field) or "")
+                if _current_id:
+                    _existing_payloads[_current_id] = (_row["id"], _current)
+            _existing = set(_existing_payloads)
             for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                if not _rid:
+                    continue
+                if _rid in _existing:
+                    # Repair only stale/missing foreign keys on generated knowledge.
+                    # Existing content and valid canonical links remain untouched.
+                    if _kind == "knowledge" and _rid.startswith("kn:auto:"):
+                        _db_id, _current = _existing_payloads[_rid]
+                        _reconciled = reconcile_auto_knowledge_links(
+                            _current, _payload, _core_destination_ids, _core_admin_ids
+                        )
+                        if _reconciled != _current:
+                            c.execute(
+                                "UPDATE warehouse_records SET payload_json=?,updated_at=? WHERE id=?",
+                                (json.dumps(_reconciled, ensure_ascii=False), now(), _db_id)
+                            )
+                            _existing_payloads[_rid] = (_db_id, _reconciled)
+                    continue
+                c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                _existing.add(_rid)
+                _existing_payloads[_rid] = (-1, _payload)
         c.commit()
 
     # Additive identity/permission defaults. Existing users and content are preserved.
@@ -320,6 +372,13 @@ def effective_role(u):
     try:
         c=db(); p=c.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); c.close()
         if not p or p["verification_status"] != "VERIFIED":
+            return "USER"
+        # The verified business identity must match the privileged system role.
+        # A VERIFIED partner profile must never inherit GUIDE permissions, or vice versa.
+        account_type=str(p["account_type"] or "").upper()
+        if role == "GUIDE" and account_type != "GUIDE":
+            return "USER"
+        if role == "PARTNER" and account_type not in {"TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}:
             return "USER"
         return role
     except Exception:
@@ -405,7 +464,10 @@ def ai_connect_guard(f):
     def w(*a,**kw):
         u=current_user()
         if not u: return jsonify({"ok":False,"error":"Cần đăng nhập để dùng AI Connect."}),401
-        p=PERMISSIONS.get(u["role"],set())
+        # Match every other protected route: verification state in the identity
+        # profile is authoritative, not the raw role snapshot on the user row.
+        role=effective_role(u)
+        p=PERMISSIONS.get(role,set())
         if "*" not in p and "ai.assistant.use" not in p: return jsonify({"ok":False,"error":"Bạn chưa có quyền dùng AI Connect."}),403
         key=f"{u['id']}:{request.remote_addr or 'unknown'}"
         now_ts=time.time(); bucket=AI_CONNECT_RATE.get(key,[]); bucket=[x for x in bucket if now_ts-x<60]
@@ -573,7 +635,12 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
         r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
         if r: profiles[table]=dict(r)
     socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
-    tomb={"profile":profiles,"user":dict(u),"deleted_at":now()}
+    # Never copy credential verifiers into the long-lived deletion tombstone.
+    # The live user row is already cleared below; retaining password_hash here
+    # would preserve a reusable authentication verifier after account deletion.
+    user_snapshot=dict(u)
+    user_snapshot.pop("password_hash",None)
+    tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
     c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.
@@ -2285,9 +2352,12 @@ def admin_user_update(user_id):
             return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
     c=db()
     if role in ("GUIDE","PARTNER"):
-        verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('GUIDE','TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
+        if role == "GUIDE":
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(user_id,)).fetchone()
+        else:
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
         if not verified or verified["verification_status"] != "VERIFIED":
-            c.close(); return "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác.",403
+            c.close(); return "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED; không thể cấp quyền.",403
     c.execute("UPDATE users SET role=?,status=?,session_version=session_version+1 WHERE id=?",(role,status,user_id)); c.commit(); c.close()
     log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
@@ -2363,7 +2433,7 @@ def data_acquisition_status():
 @app.post("/api/v1/data-acquisition/fetch")
 @login_required
 def data_acquisition_fetch():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được chạy ingestion."}),403
     body=request.get_json(silent=True) or {}
     url=(body.get("url") or "").strip()
@@ -2383,7 +2453,7 @@ def data_acquisition_fetch():
 @app.get("/api/v1/data-acquisition/google-search")
 @login_required
 def data_acquisition_google_search():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được dùng connector."}),403
     q=(request.args.get("q") or "").strip()
     if not q:return jsonify({"ok":False,"error":"Thiếu q."}),400
@@ -2514,7 +2584,8 @@ def admin_user_delete(user_id):
 
 @app.get("/api/v1/auth/persistence")
 def auth_persistence_status():
-    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": "postgres" if database_url() else "sqlite", "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
+    backend = "postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite")
+    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": backend, "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
@@ -2563,11 +2634,26 @@ _runtime_initialized = False
 @app.before_request
 def _ensure_runtime_ready():
     global _runtime_initialized
+    # Keep the persistence diagnostic reachable even when Vercel has not yet
+    # been connected to PostgreSQL; it must report "unavailable", not initialize
+    # an ephemeral database or fail before the diagnostic route can respond.
+    if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
+        return
     if _runtime_initialized:
         return
     with _runtime_init_lock:
         if not _runtime_initialized:
-            init_db()
+            try:
+                init_db()
+            except RuntimeError as exc:
+                if "Persistent PostgreSQL is required on Vercel" in str(exc):
+                    return jsonify({
+                        "ok": False,
+                        "persistent": False,
+                        "backend": "unavailable",
+                        "message": "Kho dữ liệu bền vững chưa được cấu hình."
+                    }), 503
+                raise
             _runtime_initialized = True
 
 engine=JourneyIntelligenceEngine()
@@ -2587,4 +2673,6 @@ agent_tools=ToolRegistry()
 agent_tools.register("journey.summary", lambda journey=None: {"title": (journey or {}).get("title",""), "days": len((journey or {}).get("days",[])), "risk_count": len((journey or {}).get("risks",[]))})
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
 agent_engine=HDVIAAgent(agent_tools)
+from championship import register_championship
+register_championship(app, db, current_user, csrf_token, require_csrf)
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")
