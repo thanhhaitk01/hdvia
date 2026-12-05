@@ -74,6 +74,18 @@
       <p class="championship-note" id="start-error" role="status"></p>
     {% endif %}
   </section>
+  {% if mode == 'landing' and leaders %}
+  <section class="championship-panel">
+    <span class="championship-kicker">KẾT QUẢ TẠM THỜI</span>
+    <h2>Bảng xếp hạng tuần này</h2>
+    <div class="championship-leaderboard">
+      {% for row in leaders %}
+      <div class="championship-leader-row"><b>#{{ loop.index }}</b><span>{{ row['name'] }}</span><strong>{{ row['score'] }}/200</strong></div>
+      {% endfor %}
+    </div>
+    <p class="championship-note">Bảng xếp hạng trong giờ thi là tạm thời và được máy chủ chốt lại khi kết thúc lúc 21:00.</p>
+  </section>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}
@@ -147,7 +159,7 @@
     });
     const d = await r.json();
     document.querySelector('.exam-panel').innerHTML = '<h1>Đã kết thúc bài thi</h1><p>Kết quả: ' +
-      (d.score ?? 'Đang được máy chủ xác nhận') + ' / 200 câu đúng.</p><p>HDVIA đã ghi nhận bài thi của bạn.</p>';
+      (d.score ?? 'Đang được máy chủ xác nhận') + ' / 200 câu đúng · Hạng tạm thời: ' + (d.rank ?? 'đang cập nhật') + '.</p><p>HDVIA đã ghi nhận bài thi của bạn.</p>';
   };
   const load = async () => {
     const r = await fetch('/championship/api/attempt');
