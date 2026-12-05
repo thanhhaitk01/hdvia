@@ -908,9 +908,18 @@ class ConversationIntelligenceEngine:
                     detail = _knowledge_fact_for_domain(item, primary)
                     if not detail:
                         continue
-                    lines.append(f"• {item.get('title') or item.get('destination') or 'Thông tin đã kiểm chứng'}: {detail}")
+                    domain_label = {
+                        "HISTORY": "Lịch sử",
+                        "CULTURE": "Văn hóa",
+                        "FOOD": "Ẩm thực và đặc sản",
+                        "ARCHITECTURE": "Kiến trúc",
+                        "TOURISM": "Trải nghiệm và tham quan",
+                        "DESTINATION": "Tổng quan điểm đến",
+                    }.get(primary, "Thông tin theo chủ đề")
+                    lines.append(f"• {domain_label} – {item.get('title') or item.get('destination') or 'Thông tin đã kiểm chứng'}: {detail}")
                     if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
-                        lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
+                        label = "Trải nghiệm và tham quan tiêu biểu" if primary == "TOURISM" else "Điểm nổi bật"
+                        lines.append("  " + label + ": " + ", ".join(catalog["highlights"][:5]) + ".")
                 used_verified.append(item)
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
