@@ -15,7 +15,8 @@ VERSION = "2.4.2.3"
 DOMAINS = {
     "GEOGRAPHY": ["{place} nằm chính xác ở đâu và thuộc đơn vị hành chính nào?", "Các địa danh/POI quan trọng lân cận {place} là gì?"],
     "HISTORY": ["Lịch sử hình thành và các mốc quan trọng của {place} là gì?", "Những nhân vật hoặc sự kiện lịch sử nào gắn với {place}?"],
-    "CULTURE": ["Giá trị văn hóa, phong tục hoặc tín ngưỡng đặc trưng tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?"],
+    "CULTURE": ["Giá trị văn hóa, phong tục và nghề truyền thống tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?"],
+    "RELIGION_BELIEF": ["Những tôn giáo hoặc tín ngưỡng nào có tư liệu đáng tin cậy gắn với {place}?", "Lịch sử cơ sở thờ tự, nhân vật được tôn kính, nghi lễ và ngày lễ liên quan đến {place} được các nguồn độc lập ghi nhận ra sao?"],
     "ARCHITECTURE": ["Đặc điểm kiến trúc hoặc cảnh quan nổi bật của {place} là gì?", "Những chi tiết kiến trúc nào dễ bị hiểu sai hoặc cần giải thích thêm tại {place}?"],
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với {place} là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng tại {place} như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với {place}?", "Tại {place}, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
@@ -57,7 +58,7 @@ class QuestionBrain:
         chosen = list(domains) if domains else list(DOMAINS)
         existing = {_norm(x) for x in existing_questions}
         out=[]
-        entity_context = {key: entity[key] for key in ("lat", "lon", "latitude", "longitude", "province", "entity_type", "description") if entity.get(key) is not None}
+        entity_context = {key: entity[key] for key in ("lat", "lon", "latitude", "longitude", "province", "entity_type", "description", "candidate_id", "identity_resolution_status", "candidate_status", "source_catalog_category", "primary_place_type_id") if entity.get(key) is not None}
         depth=KnowledgeDepthEngine()
         depth_rows=depth.questions(entity, existing=list(existing), limit=max(1,int(limit)))
         depth_seen=set()
