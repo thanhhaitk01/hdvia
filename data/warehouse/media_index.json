@@ -57,7 +57,7 @@
         "title": "Hoi An ancient town"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:19Z",
+      "retrieved_at": "2026-12-05T08:02:02Z",
       "status": "VERIFIED"
     },
     {
@@ -115,7 +115,7 @@
         "title": "Ba Na Hills"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:22Z",
+      "retrieved_at": "2026-12-05T08:02:06Z",
       "status": "VERIFIED"
     },
     {
@@ -144,7 +144,7 @@
         "title": "Day 3: Sơn Trà banyan tree"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:24Z",
+      "retrieved_at": "2026-12-05T08:02:07Z",
       "status": "VERIFIED"
     },
     {
@@ -173,7 +173,7 @@
         "title": "Huế"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:37Z",
+      "retrieved_at": "2026-12-05T08:02:09Z",
       "status": "VERIFIED"
     },
     {
@@ -202,7 +202,7 @@
         "title": "Hạ Long bay, 5/2014"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:40Z",
+      "retrieved_at": "2026-12-05T08:02:22Z",
       "status": "VERIFIED"
     },
     {
@@ -231,7 +231,7 @@
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:41Z",
+      "retrieved_at": "2026-12-05T08:02:23Z",
       "status": "VERIFIED"
     },
     {
@@ -260,7 +260,7 @@
         "title": "1 thoáng Hà Nội"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:39Z",
+      "retrieved_at": "2026-12-05T08:02:22Z",
       "status": "VERIFIED"
     },
     {
@@ -290,7 +290,7 @@
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
       },
       "verified": true,
-      "retrieved_at": "2026-12-05T01:32:17Z",
+      "retrieved_at": "2026-12-05T08:02:01Z",
       "status": "VERIFIED"
     },
     {
@@ -380,8 +380,37 @@
       "verified": true,
       "retrieved_at": "2026-12-04T10:03:07Z",
       "status": "VERIFIED"
+    },
+    {
+      "media_id": "media-1b1a2335976f902227a1",
+      "entity_id": "Q391406",
+      "entity_name": "Mỹ Sơn",
+      "media_type": "image",
+      "url": "https://api.openverse.org/v1/images/3cb574eb-59ff-4fc6-9ecb-feabb4ac90f1/thumb/",
+      "source": "openverse",
+      "source_url": "https://commons.wikimedia.org/wiki/Mỹ_Sơn_Sanctuary",
+      "title": "Mỹ Sơn Sanctuary",
+      "description": "",
+      "license": "by-nc",
+      "artist": "",
+      "score": 99.0,
+      "confidence": "HIGH",
+      "evidence": {
+        "distance_km": null,
+        "reasons": [
+          "exact_alias_title",
+          "title_token_match",
+          "metadata_token_match",
+          "source_trust_openverse",
+          "license_metadata_present"
+        ],
+        "title": "Mỹ Sơn Sanctuary"
+      },
+      "verified": true,
+      "retrieved_at": "2026-12-05T08:02:05Z",
+      "status": "VERIFIED"
     }
   ],
-  "updated_at": "2026-12-05T01:32:41Z",
+  "updated_at": "2026-12-05T08:02:23Z",
   "policy": "metadata-first; persist binary only when source rights permit"
 }

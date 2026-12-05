@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T01:33:13Z",
+  "updated_at": "2026-12-05T08:03:02Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -174,75 +174,1938 @@
       ],
       "acquired_at": "2026-12-05T01:33:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "lai châu": {
+      "name": "Lai Châu",
+      "canonical_name": "Lai Châu",
+      "entity_resolution": {
+        "input": "Lai Châu",
+        "normalized": "lai chau",
+        "canonical_name": "Lai Châu",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Lai Châu",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 22.39644,
+        "lon": 103.45824
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 240673259,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1903322,
+            "lat": "22.2921668",
+            "lon": "103.1798662",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5131303692570487,
+            "addresstype": "state",
+            "name": "Tỉnh Lai Châu",
+            "display_name": "Tỉnh Lai Châu, Việt Nam",
+            "address": {
+              "state": "Tỉnh Lai Châu",
+              "ISO3166-2-lvl4": "VN-01",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.6860789",
+              "22.8139290",
+              "102.3205796",
+              "103.9858350"
+            ]
+          },
+          {
+            "place_id": 240636029,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369487061,
+            "lat": "22.3862104",
+            "lon": "103.4702436",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.41761525391502413,
+            "addresstype": "city",
+            "name": "Lai Châu",
+            "display_name": "Lai Châu, Phường Tân Phong, Tỉnh Lai Châu, Việt Nam",
+            "address": {
+              "city": "Lai Châu",
+              "county": "Phường Tân Phong",
+              "state": "Tỉnh Lai Châu",
+              "ISO3166-2-lvl4": "VN-01",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.2262104",
+              "22.5462104",
+              "103.3102436",
+              "103.6302436"
+            ]
+          },
+          {
+            "place_id": 222287570,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 5654336,
+            "lat": "37.1773133",
+            "lon": "119.9370943",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.4941169814366454,
+            "addresstype": "city",
+            "name": "莱州市",
+            "display_name": "莱州市, 烟台市, 山东省, 261400, 中国",
+            "address": {
+              "city": "莱州市",
+              "state": "山东省",
+              "ISO3166-2-lvl4": "CN-SD",
+              "postcode": "261400",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "36.9876241",
+              "37.6900695",
+              "119.5339962",
+              "120.3099477"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Lai Châu",
+        "image_url": "https://api.openverse.org/v1/images/144d3858-e0ad-4adb-90a5-11b695d19779/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Children With Bamboo Fishing Poles, Lai Châu Vietnam",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Children_With_Bamboo_Fishing_Poles,_Lai_Châu_Vietnam",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Children With Bamboo Fishing Poles, Lai Châu Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-nd",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:26Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:26Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:26Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "sơn la": {
+      "name": "Sơn La",
+      "canonical_name": "Sơn La",
+      "entity_resolution": {
+        "input": "Sơn La",
+        "normalized": "son la",
+        "canonical_name": "Sơn La",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Sơn La",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 21.3256,
+        "lon": 103.91882
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238989325,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1903291,
+            "lat": "21.2276769",
+            "lon": "104.1575944",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5246027281722907,
+            "addresstype": "state",
+            "name": "Tỉnh Sơn La",
+            "display_name": "Tỉnh Sơn La, Việt Nam",
+            "address": {
+              "state": "Tỉnh Sơn La",
+              "ISO3166-2-lvl4": "VN-05",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.5730041",
+              "22.0307043",
+              "103.2122557",
+              "105.0253074"
+            ]
+          },
+          {
+            "place_id": 425509506,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369487088,
+            "lat": "21.3269601",
+            "lon": "103.9143842",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.42336934103650703,
+            "addresstype": "city",
+            "name": "Sơn La",
+            "display_name": "Sơn La, Tỉnh Sơn La, Việt Nam",
+            "address": {
+              "city": "Sơn La",
+              "state": "Tỉnh Sơn La",
+              "ISO3166-2-lvl4": "VN-05",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.1669601",
+              "21.4869601",
+              "103.7543842",
+              "104.0743842"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Sơn La",
+        "image_url": "https://api.openverse.org/v1/images/2172e1be-f96e-4da2-83ee-fac25e4be804/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Child Under Umbrella on Bike, Sơn La Vietnam",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Child_Under_Umbrella_on_Bike,_Sơn_La_Vietnam",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Child Under Umbrella on Bike, Sơn La Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-nd",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:28Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:28Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:28Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "lào cai": {
+      "name": "Lào Cai",
+      "canonical_name": "Lào Cai",
+      "entity_resolution": {
+        "input": "Lào Cai",
+        "normalized": "lao cai",
+        "canonical_name": "Lào Cai",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Lào Cai",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 22.48556,
+        "lon": 103.97066
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 237767093,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1903400,
+            "lat": "22.3069302",
+            "lon": "104.1829592",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5346608538555659,
+            "addresstype": "state",
+            "name": "Tỉnh Lào Cai",
+            "display_name": "Tỉnh Lào Cai, Việt Nam",
+            "address": {
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.3259198",
+              "22.8449153",
+              "103.5294336",
+              "105.1003814"
+            ]
+          },
+          {
+            "place_id": 426444530,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 14109301789,
+            "lat": "22.5003943",
+            "lon": "103.9655897",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.4504652744324435,
+            "addresstype": "city",
+            "name": "Lào Cai",
+            "display_name": "Lào Cai, Tỉnh Lào Cai, 31100, Việt Nam",
+            "address": {
+              "city": "Lào Cai",
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "postcode": "31100",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.3403943",
+              "22.6603943",
+              "103.8055897",
+              "104.1255897"
+            ]
+          },
+          {
+            "place_id": 234994673,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19428203,
+            "lat": "22.4877525",
+            "lon": "103.9787232",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2574973608523206,
+            "addresstype": "suburb",
+            "name": "Phường Lào Cai",
+            "display_name": "Phường Lào Cai, Lào Cai, Tỉnh Lào Cai, 31109, Việt Nam",
+            "address": {
+              "suburb": "Phường Lào Cai",
+              "city": "Lào Cai",
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "postcode": "31109",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.4525278",
+              "22.5599609",
+              "103.9196670",
+              "104.0817680"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Lào Cai",
+        "image_url": "https://api.openverse.org/v1/images/4ee3ace4-f212-4a7d-adee-3afd6dd4d68a/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Baguette_&_Chocolat,_Sa_Pa,_Lào_Cai_Province,_Vietnam",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-nd",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:30Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:30Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:30Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "thái nguyên": {
+      "name": "Thái Nguyên",
+      "canonical_name": "Thái Nguyên",
+      "entity_resolution": {
+        "input": "Thái Nguyên",
+        "normalized": "thai nguyen",
+        "canonical_name": "Thái Nguyên",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Thái Nguyên",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 21.59422,
+        "lon": 105.84817
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238179964,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1902967,
+            "lat": "21.9610968",
+            "lon": "105.8440789",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5325960499410499,
+            "addresstype": "state",
+            "name": "Tỉnh Thái Nguyên",
+            "display_name": "Tỉnh Thái Nguyên, Việt Nam",
+            "address": {
+              "state": "Tỉnh Thái Nguyên",
+              "ISO3166-2-lvl4": "VN-69",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.3264833",
+              "22.7413755",
+              "105.4311192",
+              "106.2469976"
+            ]
+          },
+          {
+            "place_id": 428839899,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 14109428753,
+            "lat": "21.5954257",
+            "lon": "105.8387735",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.5325960499410499,
+            "addresstype": "city",
+            "name": "Thái Nguyên",
+            "display_name": "Thái Nguyên, Tỉnh Thái Nguyên, Việt Nam",
+            "address": {
+              "city": "Thái Nguyên",
+              "state": "Tỉnh Thái Nguyên",
+              "ISO3166-2-lvl4": "VN-69",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.4354257",
+              "21.7554257",
+              "105.6787735",
+              "105.9987735"
+            ]
+          },
+          {
+            "place_id": 221029176,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 3296588,
+            "lat": "37.8699921",
+            "lon": "112.5437075",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 10,
+            "importance": 0.6054367505359807,
+            "addresstype": "city",
+            "name": "太原市",
+            "display_name": "太原市, 山西省, 中国",
+            "address": {
+              "city": "太原市",
+              "state": "山西省",
+              "ISO3166-2-lvl4": "CN-SX",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "37.4414184",
+              "38.4205204",
+              "111.5089168",
+              "113.1512828"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Thái Nguyên",
+        "image_url": "https://api.openverse.org/v1/images/6cc400ae-5c98-4fdd-87ad-a3739cacf846/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Một góc phường Đồng Quang, thành phố Thái Nguyên",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Một_góc_phường_Đồng_Quang,_thành_phố_Thái_Nguyên",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Một góc phường Đồng Quang, thành phố Thái Nguyên"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:33Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:33Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:33Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "lạng sơn": {
+      "name": "Lạng Sơn",
+      "canonical_name": "Lạng Sơn",
+      "entity_resolution": {
+        "input": "Lạng Sơn",
+        "normalized": "lang son",
+        "canonical_name": "Lạng Sơn",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Lạng Sơn",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 21.85264,
+        "lon": 106.76101
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 235201027,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 5522596,
+            "lat": "21.8487579",
+            "lon": "106.6140692",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5333803770897225,
+            "addresstype": "state",
+            "name": "Tỉnh Lạng Sơn",
+            "display_name": "Tỉnh Lạng Sơn, Việt Nam",
+            "address": {
+              "state": "Tỉnh Lạng Sơn",
+              "ISO3166-2-lvl4": "VN-09",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.3251504",
+              "22.4614571",
+              "106.0953797",
+              "107.3640954"
+            ]
+          },
+          {
+            "place_id": 431478975,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 4055201266,
+            "lat": "21.8510536",
+            "lon": "106.7621812",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.46205620667076136,
+            "addresstype": "city",
+            "name": "Lạng Sơn",
+            "display_name": "Lạng Sơn, Phường Đông Kinh, Tỉnh Lạng Sơn, 25106, Việt Nam",
+            "address": {
+              "city": "Lạng Sơn",
+              "state": "Tỉnh Lạng Sơn",
+              "ISO3166-2-lvl4": "VN-09",
+              "postcode": "25106",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.6910536",
+              "22.0110536",
+              "106.6021812",
+              "106.9221812"
+            ]
+          }
+        ]
+      },
+      "representative_image": null,
+      "source_count": 1,
+      "sources": [
+        "OpenStreetMap"
+      ],
+      "confidence": "LOW",
+      "source_assessments": [
+        {
+          "score": 0.788,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 1,
+          "assessed_at": "2026-12-05T08:02:35Z"
+        }
+      ],
+      "status": "CANDIDATE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:35Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "quảng ninh": {
+      "name": "Quảng Ninh",
+      "canonical_name": "Quảng Ninh",
+      "entity_resolution": {
+        "input": "Quảng Ninh",
+        "normalized": "quang ninh",
+        "canonical_name": "Quảng Ninh",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Quảng Ninh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 17.40438,
+        "lon": 106.64072
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238056533,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1902947,
+            "lat": "20.9562629",
+            "lon": "107.0763212",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.544221295270769,
+            "addresstype": "city",
+            "name": "Thành phố Quảng Ninh",
+            "display_name": "Thành phố Quảng Ninh, Việt Nam",
+            "address": {
+              "city": "Thành phố Quảng Ninh",
+              "ISO3166-2-lvl4": "VN-13",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.4645656",
+              "21.6635306",
+              "106.4391540",
+              "108.2086111"
+            ]
+          },
+          {
+            "place_id": 237336169,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19249375,
+            "lat": "17.4022722",
+            "lon": "106.6403246",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24004271686884868,
+            "addresstype": "suburb",
+            "name": "Xã Quảng Ninh",
+            "display_name": "Xã Quảng Ninh, Tỉnh Quảng Trị, Việt Nam",
+            "address": {
+              "suburb": "Xã Quảng Ninh",
+              "state": "Tỉnh Quảng Trị",
+              "ISO3166-2-lvl4": "VN-25",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "17.3449674",
+              "17.4360715",
+              "106.5265918",
+              "106.7002743"
+            ]
+          },
+          {
+            "place_id": 237635889,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19521107,
+            "lat": "19.7006104",
+            "lon": "105.8085989",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24003750133516438,
+            "addresstype": "town",
+            "name": "Xã Quảng Ninh",
+            "display_name": "Xã Quảng Ninh, Tỉnh Thanh Hóa, Việt Nam",
+            "address": {
+              "town": "Xã Quảng Ninh",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.6851553",
+              "19.7160654",
+              "105.7650851",
+              "105.8521126"
+            ]
+          },
+          {
+            "place_id": 239008466,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 3205799,
+            "lat": "23.6348923",
+            "lon": "112.4317972",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.4649305141887719,
+            "addresstype": "city",
+            "name": "广宁县",
+            "display_name": "广宁县, 肇庆市, 广东省, 526300, 中国",
+            "address": {
+              "city": "广宁县",
+              "state": "广东省",
+              "ISO3166-2-lvl4": "CN-GD",
+              "postcode": "526300",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "23.3643340",
+              "23.9809289",
+              "112.0577523",
+              "112.7379028"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Quảng Ninh",
+        "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Quảng Ninh VN - Hạ Long Bay 10",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Quảng_Ninh_VN_-_Hạ_Long_Bay_10",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Quảng Ninh VN - Hạ Long Bay 10"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-nd",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:37Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:37Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:37Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "bắc ninh": {
+      "name": "Bắc Ninh",
+      "canonical_name": "Bắc Ninh",
+      "entity_resolution": {
+        "input": "Bắc Ninh",
+        "normalized": "bac ninh",
+        "canonical_name": "Bắc Ninh",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Bắc Ninh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 21.18608,
+        "lon": 106.07631
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 236404731,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 4736612109,
+            "lat": "21.1784838",
+            "lon": "106.0562047",
+            "category": "railway",
+            "type": "station",
+            "place_rank": 30,
+            "importance": 0.26922332516764147,
+            "addresstype": "railway",
+            "name": "Bắc Ninh",
+            "display_name": "Bắc Ninh, Phố Thành Bắc, Khu tâp thể Trường Sĩ quan Chính trị, Ninh Xá 2, Phường Kinh Bắc, Kinh Bắc, Thành phố Bắc Ninh, Việt Nam",
+            "address": {
+              "railway": "Bắc Ninh",
+              "road": "Phố Thành Bắc",
+              "neighbourhood": "Khu tâp thể Trường Sĩ quan Chính trị",
+              "quarter": "Ninh Xá 2",
+              "suburb": "Phường Kinh Bắc",
+              "city": "Kinh Bắc",
+              "state": "Thành phố Bắc Ninh",
+              "ISO3166-2-lvl4": "VN-56",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.1734838",
+              "21.1834838",
+              "106.0512047",
+              "106.0612047"
+            ]
+          },
+          {
+            "place_id": 428659528,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 519185508,
+            "lat": "20.4283836",
+            "lon": "106.1774014",
+            "category": "highway",
+            "type": "residential",
+            "place_rank": 26,
+            "importance": 0.05338755397878992,
+            "addresstype": "residential",
+            "name": "Bắc Ninh",
+            "display_name": "Bắc Ninh, Nam Định, Phường Nam Định, Tỉnh Ninh Bình, 42000, Việt Nam",
+            "address": {
+              "road": "Bắc Ninh",
+              "suburb": "Nam Định",
+              "city": "Phường Nam Định",
+              "state": "Tỉnh Ninh Bình",
+              "ISO3166-2-lvl4": "VN-18",
+              "postcode": "42000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.4271948",
+              "20.4285748",
+              "106.1749218",
+              "106.1801709"
+            ]
+          },
+          {
+            "place_id": 240326128,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13665477187,
+            "lat": "20.9867419",
+            "lon": "106.0338748",
+            "category": "information",
+            "type": "guidepost",
+            "place_rank": 30,
+            "importance": 2.9588006408743685e-05,
+            "addresstype": "information",
+            "name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
+            "display_name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385, Đường tỉnh 385, Cát Bé, Đại Đồng, 17607, Việt Nam",
+            "address": {
+              "information": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
+              "road": "Đường tỉnh 385",
+              "hamlet": "Cát Bé",
+              "town": "Đại Đồng",
+              "postcode": "17607",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.9866919",
+              "20.9867919",
+              "106.0338248",
+              "106.0339248"
+            ]
+          },
+          {
+            "place_id": 237069309,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13665256178,
+            "lat": "20.9868216",
+            "lon": "106.0352294",
+            "category": "information",
+            "type": "guidepost",
+            "place_rank": 30,
+            "importance": 2.9588006408743685e-05,
+            "addresstype": "information",
+            "name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
+            "display_name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh, Đường tỉnh 385, Thôn Nghĩa Lộ, Dốc Nghĩa, Nghĩa Lộ, Đại Đồng, 17607, Việt Nam",
+            "address": {
+              "information": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
+              "road": "Đường tỉnh 385",
+              "residential": "Thôn Nghĩa Lộ",
+              "quarter": "Dốc Nghĩa",
+              "hamlet": "Nghĩa Lộ",
+              "town": "Đại Đồng",
+              "postcode": "17607",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.9867716",
+              "20.9868716",
+              "106.0351794",
+              "106.0352794"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Bắc Ninh",
+        "image_url": "https://api.openverse.org/v1/images/231fb51a-2387-4cdc-b1e4-47255c5a498a/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam.",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Column_engraved_with_dragons_from_Dam_Pagoda,_<a_href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province'_class='extiw'_title='w:Bắc_Ninh_Province'>Bắc_Ninh_Province</a>,_Vietnam.",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam."
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:39Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:39Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:39Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "phú thọ": {
+      "name": "Phú Thọ",
+      "canonical_name": "Phú Thọ",
+      "entity_resolution": {
+        "input": "Phú Thọ",
+        "normalized": "phu tho",
+        "canonical_name": "Phú Thọ",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Phú Thọ",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 21.39963,
+        "lon": 105.22221
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238629445,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1902930,
+            "lat": "21.3007538",
+            "lon": "105.1349604",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5465172217807523,
+            "addresstype": "state",
+            "name": "Tỉnh Phú Thọ",
+            "display_name": "Tỉnh Phú Thọ, Việt Nam",
+            "address": {
+              "state": "Tỉnh Phú Thọ",
+              "ISO3166-2-lvl4": "VN-68",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.3053594",
+              "21.7196447",
+              "104.8142890",
+              "105.8571482"
+            ]
+          },
+          {
+            "place_id": 259895755,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19260761,
+            "lat": "10.7658696",
+            "lon": "106.6546226",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.34081317763107843,
+            "addresstype": "suburb",
+            "name": "Phường Phú Thọ",
+            "display_name": "Phường Phú Thọ, Thành phố Hồ Chí Minh, 72625, Việt Nam",
+            "address": {
+              "suburb": "Phường Phú Thọ",
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "postcode": "72625",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.7589044",
+              "10.7784506",
+              "106.6464789",
+              "106.6600234"
+            ]
+          },
+          {
+            "place_id": 238231774,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19543039,
+            "lat": "21.4027707",
+            "lon": "105.2143679",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2400462615396353,
+            "addresstype": "suburb",
+            "name": "Phường Phú Thọ",
+            "display_name": "Phường Phú Thọ, Phú Thọ, Tỉnh Phú Thọ, Việt Nam",
+            "address": {
+              "suburb": "Phường Phú Thọ",
+              "city": "Phú Thọ",
+              "state": "Tỉnh Phú Thọ",
+              "ISO3166-2-lvl4": "VN-68",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.3989206",
+              "21.4657978",
+              "105.1947200",
+              "105.2525022"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Phú Thọ",
+        "image_url": "https://api.openverse.org/v1/images/85964a09-9f5b-48ab-9278-831a91136930/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Cổng đền Hùng (Phú Thọ)",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Cổng_đền_Hùng_(Phú_Thọ)",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Cổng đền Hùng (Phú Thọ)"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:41Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:41Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:41Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "hải phòng": {
+      "name": "Hải Phòng",
+      "canonical_name": "Hải Phòng",
+      "entity_resolution": {
+        "input": "Hải Phòng",
+        "normalized": "hai phong",
+        "canonical_name": "Hải Phòng",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Hải Phòng",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 20.86481,
+        "lon": 106.68345
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238581148,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1902682,
+            "lat": "20.8830967",
+            "lon": "106.6790381",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.584724064815276,
+            "addresstype": "city",
+            "name": "Thành phố Hải Phòng",
+            "display_name": "Thành phố Hải Phòng, Việt Nam",
+            "address": {
+              "city": "Thành phố Hải Phòng",
+              "ISO3166-2-lvl4": "VN-HP",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.9177567",
+              "21.2369932",
+              "106.1242265",
+              "107.9518577"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Hải Phòng",
+        "image_url": "https://api.openverse.org/v1/images/eba82c3c-0553-436b-8522-c914cd7ec1ba/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Bánh đa cua Hải Phòng (27.2 (1)",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Bánh_đa_cua_Hải_Phòng_(27.2_(1)",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Bánh đa cua Hải Phòng (27.2 (1)"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:43Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:43Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:43Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "hưng yên": {
+      "name": "Hưng Yên",
+      "canonical_name": "Hưng Yên",
+      "entity_resolution": {
+        "input": "Hưng Yên",
+        "normalized": "hung yen",
+        "canonical_name": "Hưng Yên",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Hưng Yên",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 20.64637,
+        "lon": 106.05112
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238888720,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1901032,
+            "lat": "20.6065846",
+            "lon": "106.2843471",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5447349491520861,
+            "addresstype": "locality",
+            "name": "Tỉnh Hưng Yên",
+            "display_name": "Tỉnh Hưng Yên, Việt Nam",
+            "address": {
+              "locality": "Tỉnh Hưng Yên",
+              "ISO3166-2-lvl4": "VN-66",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.0771551",
+              "21.0069902",
+              "105.8953248",
+              "107.1192846"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Hưng Yên",
+        "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Khu_Công_Nghiệp_Phố_Nói_A-_Hưng_Yên",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 4,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:45Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:45Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:45Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "thanh hóa": {
+      "name": "Thanh Hóa",
+      "canonical_name": "Thanh Hóa",
+      "entity_resolution": {
+        "input": "Thanh Hóa",
+        "normalized": "thanh hoa",
+        "canonical_name": "Thanh Hóa",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Thanh Hóa",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 239346447,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1898590,
+            "lat": "19.9781573",
+            "lon": "105.4816107",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5724407498033287,
+            "addresstype": "state",
+            "name": "Tỉnh Thanh Hóa",
+            "display_name": "Tỉnh Thanh Hóa, Việt Nam",
+            "address": {
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.1874673",
+              "20.6699877",
+              "104.3759531",
+              "106.2690770"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Thanh Hóa",
+        "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/wiki/Chợ_Đò_Lèn,_Hà_Trung,_Thanh_Hóa",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:59Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T08:02:59Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:02:59Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "nghệ an": {
+      "name": "Nghệ An",
+      "canonical_name": "Nghệ An",
+      "entity_resolution": {
+        "input": "Nghệ An",
+        "normalized": "nghe an",
+        "canonical_name": "Nghệ An",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Nghệ An",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 240091890,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1898509,
+            "lat": "19.1976001",
+            "lon": "105.0606760",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5700950786735858,
+            "addresstype": "state",
+            "name": "Tỉnh Nghệ An",
+            "display_name": "Tỉnh Nghệ An, Việt Nam",
+            "address": {
+              "state": "Tỉnh Nghệ An",
+              "ISO3166-2-lvl4": "VN-22",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "18.5521172",
+              "20.0023505",
+              "103.8745552",
+              "106.2645068"
+            ]
+          }
+        ]
+      },
+      "representative_image": null,
+      "source_count": 1,
+      "sources": [
+        "OpenStreetMap"
+      ],
+      "confidence": "LOW",
+      "source_assessments": [
+        {
+          "score": 0.788,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 1,
+          "assessed_at": "2026-12-05T08:03:02Z"
+        }
+      ],
+      "status": "CANDIDATE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T08:03:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 12,
-    "ok": 1,
-    "errors": 11,
-    "cursor": 13,
-    "next_cursor": 25,
+    "ok": 12,
+    "errors": 0,
+    "cursor": 25,
+    "next_cursor": 37,
     "targets": [
-      "Phú Quốc",
-      "Mỹ Sơn",
-      "Bản Giốc",
-      "Pác Bó",
-      "Đồng Văn",
-      "Chợ nổi Cái Răng",
-      "Tháp Bà Ponagar",
-      "Cố đô Hoa Lư",
-      "Cát Bà",
-      "Cao Bằng",
-      "Tuyên Quang",
-      "Điện Biên"
+      "Lai Châu",
+      "Sơn La",
+      "Lào Cai",
+      "Thái Nguyên",
+      "Lạng Sơn",
+      "Quảng Ninh",
+      "Bắc Ninh",
+      "Phú Thọ",
+      "Hải Phòng",
+      "Hưng Yên",
+      "Thanh Hóa",
+      "Nghệ An"
     ],
-    "error_details": [
-      {
-        "target": "Phú Quốc",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Mỹ Sơn",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Bản Giốc",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Pác Bó",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Đồng Văn",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Chợ nổi Cái Răng",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Cố đô Hoa Lư",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Cát Bà",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Cao Bằng",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Tuyên Quang",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Điện Biên",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      }
-    ],
-    "partial_profiles": 0
+    "error_details": [],
+    "partial_profiles": 10
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55

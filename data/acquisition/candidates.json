@@ -1808,7 +1808,39 @@
       "content": "Trường đua Phú Thọ là một trường đua ngựa đã ngừng hoạt động tại Quận 11, Thành phố Hồ Chí Minh. Được người Pháp tại Nam Kỳ xây dựng tại khu vực Sài Gòn-Chợ Lớn vào năm 1932, đây là trường đua ngựa lớn nhất từng tồn tại ở Việt Nam, và cũng là trường đua duy nhất tại nước ta trong một thời gian dài, trước khi đóng cửa vào năm 2011. \nNgoài đua ngựa, nơi đây cũng diễn ra các cuộc đua mô tô.",
       "confidence": "UNASSESSED",
       "content_digest": "ea2c96a3cdd733c09be9805310e2be85f9e78edccd7c92216367645776904c3d"
+    },
+    {
+      "candidate_id": "acq:14547350346cd53ab197",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_%C4%91%C6%A1n_v%E1%BB%8B_h%C3%A0nh_ch%C3%ADnh_thu%E1%BB%99c_t%E1%BB%89nh_Lai_Ch%C3%A2u",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-05T08:01:04Z",
+      "target": "Lai Châu",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Danh sách đơn vị hành chính thuộc tỉnh Lai Châu",
+      "content": "Lai Châu là một tỉnh thuộc vùng Trung du và miền núi phía Bắc của Việt Nam có 38 đơn vị hành chính cấp xã, gồm 2 phường và 36 xã.",
+      "confidence": "UNASSESSED",
+      "content_digest": "14547350346cd53ab197abcd3b88965f2bb9e4fb202c7c40f28b0df02d988507"
+    },
+    {
+      "candidate_id": "acq:8c510ea943a632df7f47",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Ph%C3%BA_Th%E1%BB%8D_(th%E1%BB%8B_x%C3%A3)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-05T08:01:14Z",
+      "target": "Phú Thọ",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Phú Thọ (thị xã)",
+      "content": "Phú Thọ trước đây là một thị xã cũ thuộc tỉnh Phú Thọ, Việt Nam. Thị xã Phú Thọ hiện nay tương ứng với khu vực đô thị Phú Thọ, là một đô thị loại II trực thuộc tỉnh Phú Thọ.",
+      "confidence": "UNASSESSED",
+      "content_digest": "8c510ea943a632df7f47eb16e4973d6640cb882cfd73b355dd09aad03521660b"
     }
   ],
-  "updated_at": "2026-12-05T01:32:15Z"
+  "updated_at": "2026-12-05T08:01:59Z"
 }
