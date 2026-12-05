@@ -1,20 +1,20 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-04T22:29:41Z",
+  "updated_at": "2026-12-05T01:33:20Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 796593,
+      "bytes": 801829,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 167056,
-      "record_count": 112
+      "bytes": 168242,
+      "record_count": 113
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 22136,
+      "bytes": 22331,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -29,7 +29,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 47816,
+      "bytes": 47355,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -99,12 +99,12 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 382044,
+      "bytes": 384864,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 444106,
+      "bytes": 467019,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
@@ -144,7 +144,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 7447,
+      "bytes": 6925,
       "record_count": 2
     }
   }

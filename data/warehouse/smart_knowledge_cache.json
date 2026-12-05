@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-04T18:58:15Z",
+  "updated_at": "2026-12-05T01:33:13Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -95,18 +95,9 @@
         "input": "Tháp Bà Ponagar",
         "normalized": "thap ba ponagar",
         "canonical_name": "Tháp Bà Ponagar",
-        "confidence": "HIGH",
-        "resolved_by": "provider_search",
-        "wikidata": {
-          "id": "Q600269",
-          "label": "Po Nagar",
-          "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
-          "match": {
-            "type": "alias",
-            "language": "en",
-            "text": "Tháp Bà Ponagar"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Tháp Bà Ponagar",
@@ -134,7 +125,7 @@
         "title": "Tháp bà Ponagar",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
-        "entity_id": "Q600269",
+        "entity_id": null,
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -146,39 +137,34 @@
           ],
           "title": "Tháp bà Ponagar"
         },
-        "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-        "candidates_considered": 8,
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 1,
       "sources": [
-        "Wikidata",
         "openverse"
       ],
-      "confidence": "MEDIUM",
+      "confidence": "LOW",
       "source_assessments": [
         {
-          "score": 0.87,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-02T21:55:06Z"
-        },
-        {
-          "score": 0.675,
-          "status": "MEDIUM",
+          "score": 0.625,
+          "status": "LOW",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-02T21:55:06Z"
+          "corroboration_count": 1,
+          "assessed_at": "2026-12-05T01:33:06Z"
         }
       ],
-      "status": "REFERENCE",
+      "status": "CANDIDATE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -186,77 +172,73 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-02T21:55:06Z",
+      "acquired_at": "2026-12-05T01:33:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 12,
-    "ok": 0,
-    "errors": 12,
-    "cursor": 1,
-    "next_cursor": 13,
+    "ok": 1,
+    "errors": 11,
+    "cursor": 13,
+    "next_cursor": 25,
     "targets": [
-      "Hạ Long",
-      "Ninh Bình",
-      "Sa Pa",
-      "Phong Nha – Kẻ Bàng",
-      "Quảng Bình",
-      "Huế",
-      "Đà Nẵng",
-      "Hội An",
-      "Nha Trang",
-      "Đà Lạt",
-      "TP. Hồ Chí Minh",
-      "Cần Thơ"
+      "Phú Quốc",
+      "Mỹ Sơn",
+      "Bản Giốc",
+      "Pác Bó",
+      "Đồng Văn",
+      "Chợ nổi Cái Răng",
+      "Tháp Bà Ponagar",
+      "Cố đô Hoa Lư",
+      "Cát Bà",
+      "Cao Bằng",
+      "Tuyên Quang",
+      "Điện Biên"
     ],
     "error_details": [
       {
-        "target": "Hạ Long",
+        "target": "Phú Quốc",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Ninh Bình",
+        "target": "Mỹ Sơn",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Sa Pa",
+        "target": "Bản Giốc",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Phong Nha – Kẻ Bàng",
+        "target": "Pác Bó",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Quảng Bình",
+        "target": "Đồng Văn",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Huế",
+        "target": "Chợ nổi Cái Răng",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Đà Nẵng",
+        "target": "Cố đô Hoa Lư",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Hội An",
+        "target": "Cát Bà",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Nha Trang",
+        "target": "Cao Bằng",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "Đà Lạt",
+        "target": "Tuyên Quang",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       },
       {
-        "target": "TP. Hồ Chí Minh",
-        "error": "AttributeError: 'list' object has no attribute 'get'"
-      },
-      {
-        "target": "Cần Thơ",
+        "target": "Điện Biên",
         "error": "AttributeError: 'list' object has no attribute 'get'"
       }
     ],

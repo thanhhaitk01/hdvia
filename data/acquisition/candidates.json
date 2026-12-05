@@ -1792,7 +1792,23 @@
       "content": "Huế trước đây là một thành phố thuộc tỉnh và là tỉnh lỵ tỉnh Thừa Thiên Huế cũ, Việt Nam trước khi thành lập thành phố Huế trực thuộc trung ương như ngày nay. Địa giới hành chính thành phố Huế trước khi giải thể tương ứng với hai quận Phú Xuân và Thuận Hóa. Nay là toàn bộ các phường Hương An, Phú Xuân, Kim Long, An Cựu, Dương Nỗ, Thuận Hóa, Thủy Xuân, Vỹ Dạ và một phần các phường Mỹ Thượng, Thuận An, Hóa Châu.\nHuế từng là kinh đô (cố đô Huế) của Việt Nam dưới triều Tây Sơn (1788–1801) và triều Nguyễn (1802–1945). Thành phố có năm danh hiệu UNESCO ở Việt Nam: Quần thể di tích Cố đô Huế (1993), Nhã nhạc cung đình Huế (2003), Mộc bản triều Nguyễn (2009), Châu bản triều Nguyễn (2014) và Hệ thống thơ văn trên kiến trúc cung đình Huế (2016). Ngoài ra, Huế còn là một trong những địa phương có di sản hát bài chòi đã được công nhận là di sản văn hóa phi vật thể của nhân loại.",
       "confidence": "UNASSESSED",
       "content_digest": "0ab191cf0f3e88446dbf24de0b5e31c320dc763cebdf4c2635fd8ad0b6ea0956"
+    },
+    {
+      "candidate_id": "acq:ea2c96a3cdd733c09be9",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Tr%C6%B0%E1%BB%9Dng_%C4%91ua_Ph%C3%BA_Th%E1%BB%8D",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-05T01:31:30Z",
+      "target": "Phú Thọ",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Trường đua Phú Thọ",
+      "content": "Trường đua Phú Thọ là một trường đua ngựa đã ngừng hoạt động tại Quận 11, Thành phố Hồ Chí Minh. Được người Pháp tại Nam Kỳ xây dựng tại khu vực Sài Gòn-Chợ Lớn vào năm 1932, đây là trường đua ngựa lớn nhất từng tồn tại ở Việt Nam, và cũng là trường đua duy nhất tại nước ta trong một thời gian dài, trước khi đóng cửa vào năm 2011. \nNgoài đua ngựa, nơi đây cũng diễn ra các cuộc đua mô tô.",
+      "confidence": "UNASSESSED",
+      "content_digest": "ea2c96a3cdd733c09be9805310e2be85f9e78edccd7c92216367645776904c3d"
     }
   ],
-  "updated_at": "2026-12-04T18:57:13Z"
+  "updated_at": "2026-12-05T01:32:15Z"
 }
