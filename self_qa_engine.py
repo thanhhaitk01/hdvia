@@ -181,7 +181,7 @@ def run() -> dict[str, Any]:
         "policy": "RELEASE_BLOCKED_ON_DATA_INTEGRITY_FAILURE; only evidence-verified records may be promoted",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
 
 
