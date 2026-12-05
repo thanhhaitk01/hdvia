@@ -199,7 +199,7 @@ def main():
     research["task_preview"]=[{k:t.get(k) for k in ("task_id","candidate_id","entity_id","entity","domain","question","status")} for t in all_tasks[:preview_limit]]
     research["tasks_truncated"]=len(all_tasks)>preview_limit
     execution=result.get("execution") or {}
-    execution_fields=("ok","executed_tasks","skipped_completed_tasks","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","loop_state","internet_acquisition")
+    execution_fields=("ok","executed_tasks","skipped_completed_tasks","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
     result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
     for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):
         result.pop(key,None)
