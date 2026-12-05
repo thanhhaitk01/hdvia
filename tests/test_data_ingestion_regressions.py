@@ -14,7 +14,7 @@ from coverage_registry import resolve_known_place
 from question_brain import QuestionBrain
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
-from scripts.refresh_data_manifest import build_manifest
+from scripts.refresh_data_manifest import build_manifest\nimport source_research_engine as source_research_module
 
 
 class ConversationRoutingRegressionTests(unittest.TestCase):
@@ -165,6 +165,35 @@ class MultiEntitySelfQATests(unittest.TestCase):
         self.assertEqual(report["questions_evaluated"], 3)
         self.assertEqual(report["passed"], 3)
         self.assertEqual(len(report["entity_reports"]), 2)
+
+class SourceResearchCoordinateTests(unittest.TestCase):
+    def test_catalog_coordinates_are_used_before_live_weather_fetch(self):
+        engine = source_research_module.SourceResearchEngine()
+        engine.connector_manager.can_collect = lambda _source: True
+        seen = {}
+        def fake_weather(lat, lon, days):
+            seen.update({"lat": lat, "lon": lon, "days": days})
+            return {"ok": True, "provider": "open_meteo", "data": {"daily": {"time": ["2026-12-05"]}}}
+        with patch.object(source_research_module, "source_keys_for", return_value=["open_meteo"]), \
+             patch.object(source_research_module, "weather", side_effect=fake_weather):
+            result = engine.collect(
+                {"entity": "Đà Nẵng", "question": "Thời tiết hiện tại thế nào?", "domain": "WEATHER"},
+                limit=1,
+            )
+        self.assertEqual(result["coordinate_resolution"], "DESTINATION_CATALOG")
+        self.assertAlmostEqual(seen["lat"], 16.0544)
+        self.assertAlmostEqual(seen["lon"], 108.2022)
+        self.assertEqual(result["observation_count"], 1)
+
+    def test_external_geocoding_is_fallback_for_uncatalogued_entity(self):
+        with patch.object(source_research_module, "_catalog_coordinates", return_value=None), \
+             patch.object(source_research_module, "geocode", return_value={
+                 "ok": True,
+                 "data": {"results": [{"latitude": 10.123, "longitude": 106.456}]},
+             }):
+            result = source_research_module._resolve_coordinates("Địa danh thử nghiệm", {})
+        self.assertEqual(result, (10.123, 106.456, "OPEN_METEO_GEOCODING"))
+
 
 class ProviderPayloadNormalizationTests(unittest.TestCase):
     def test_mapping_unwraps_nested_list(self):
