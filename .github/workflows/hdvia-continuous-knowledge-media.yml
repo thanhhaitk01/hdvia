@@ -10,8 +10,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: hdvia-continuous-learning-${{ github.ref }}
-  cancel-in-progress: true
+  group: hdvia-data-sync
+  cancel-in-progress: false
 
 jobs:
   continuous-learning:
@@ -22,25 +22,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Skip stale scheduled learning runs
-        if: ${{ github.event_name == 'schedule' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          newer_scheduled_runs=$(gh run list \
-            --workflow "$GITHUB_WORKFLOW" \
-            --status queued \
-            --limit 50 \
-            --json databaseId,event \
-            --jq '.[] | select(.event == "schedule") | .databaseId' | \
-            awk -v current="$GITHUB_RUN_ID" '$1 > current { print $1; exit }')
-          if [ -n "$newer_scheduled_runs" ]; then
-            echo "STALE_SCHEDULED_RUN: newer scheduled run $newer_scheduled_runs is already queued; cancelling this stale run."
-            gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
-            exit 0
-          fi
-          echo "ACTIVE_SCHEDULED_RUN: no newer scheduled run is queued; continuing."
 
       - name: Validate Python syntax before autonomous learning
         run: |
