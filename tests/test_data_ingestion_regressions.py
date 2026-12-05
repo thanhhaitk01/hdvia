@@ -10,6 +10,8 @@ from pathlib import Path
 import self_qa_engine
 from conversation_engine import ConversationIntelligenceEngine, _clean_user_answer, INTENTS, _has_term, _norm
 from self_qa_loop import evaluate_case, _domain_aliases, SelfQALoop
+from coverage_registry import resolve_known_place
+from question_brain import QuestionBrain
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
 from scripts.refresh_data_manifest import build_manifest
@@ -53,6 +55,52 @@ class ConversationRoutingRegressionTests(unittest.TestCase):
     def test_event_and_service_domain_aliases(self):
         self.assertIn("FESTIVAL", _domain_aliases("EVENT"))
         self.assertIn("ACCOMMODATION", _domain_aliases("SERVICE"))
+
+
+class PlaceContextRegressionTests(unittest.TestCase):
+    def test_hoi_an_resolves_to_current_admin_parent(self):
+        places = resolve_known_place("Hội An")
+        place = next(item for item in places if item.get("name") == "Hội An")
+        self.assertEqual(place["admin_unit"], "Thành phố Đà Nẵng")
+        self.assertEqual(place["admin_type"], "thành phố")
+        self.assertEqual(place["admin_region"], "Miền Trung")
+
+    def test_generated_questions_always_include_their_place(self):
+        questions = QuestionBrain().generate(
+            {"name": "Đà Nẵng", "entity_id": "test-danang"},
+            limit=80,
+        )
+        self.assertTrue(questions)
+        missing_context = [
+            row["question"] for row in questions
+            if "đà nẵng" not in row["question"].lower()
+        ]
+        self.assertEqual(missing_context, [])
+
+    def test_geography_answer_uses_current_admin_parent_and_pois(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {
+            "HDVIA_AUTO_ENTITY_RESOLVE": "0",
+            "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0",
+        }):
+            result = engine.answer("Địa điểm Hội An nằm chính xác ở đâu và thuộc đơn vị hành chính nào?")
+            poi_result = engine.answer("Các địa danh/POI quan trọng lân cận Hội An là gì?")
+        answer = result["answer"].lower()
+        self.assertIn("thành phố đà nẵng", answer)
+        self.assertIn("đơn vị hành chính", answer)
+        self.assertTrue(poi_result["answer"].strip())
+        self.assertIn("poi", poi_result["answer"].lower())
+
+    def test_safety_and_service_gaps_never_return_empty_answers(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {
+            "HDVIA_AUTO_ENTITY_RESOLVE": "0",
+            "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0",
+        }):
+            safety = engine.answer("Tại Đà Nẵng, có hạn chế, quy định hoặc thay đổi vận hành nào cần kiểm tra trước chuyến đi?")
+            service = engine.answer("Gần Đà Nẵng, có nhà hàng, lưu trú, mua sắm hoặc dịch vụ hỗ trợ đáng tin cậy nào?")
+        self.assertTrue(safety["answer"].strip())
+        self.assertTrue(service["answer"].strip())
 
 
 class DomainScopedKnowledgeTests(unittest.TestCase):
