@@ -41,7 +41,9 @@ def _entry(title: Any, text: Any, source: Any, status: Any, metadata: Dict[str, 
 
 
 def _place_key(value: Any) -> str:
-    return " ".join(re.findall(r"[\\wÀ-ỹĐđ]+", str(value or "").casefold(), flags=re.UNICODE))
+    # Exact identity after whitespace/case normalization; punctuation or accent
+    # stripping is intentionally avoided to prevent cross-place evidence leaks.
+    return _clean(value, 240).casefold()
 
 
 def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:

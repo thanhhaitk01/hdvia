@@ -1319,7 +1319,7 @@ def _destination_context_for_places(places):
                     card["knowledge_domains"]=prof.get("domains_researched",[])
                     card["knowledge_blocks"]=(list(card.get("knowledge_blocks") or []) + list(prof.get("knowledge_blocks") or []))[:80]
                     card["related_entities"]=prof.get("related_entities",[])[:40]
-                    card["web_sources"]=prof.get("web_sources",[])[:40]
+                    card["web_sources"]=(list(card.get("web_sources") or []) + list(prof.get("web_sources") or []))[:80]
                     card["knowledge_acquired_at"]=prof.get("acquired_at")
                     card["entity_resolution"]=prof.get("entity_resolution")
                     card["coordinates"]=prof.get("coordinates")
