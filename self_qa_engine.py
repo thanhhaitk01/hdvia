@@ -227,10 +227,14 @@ def run() -> dict[str, Any]:
     ]
     failures = [check for check in checks if check.get("passed") is False]
     warnings = [check for check in checks if check.get("passed") is None]
+    verified_check = next((x for x in checks if x.get("path", "").endswith("validated_knowledge.jsonl")), {})
+    memory_check = next((x for x in checks if x.get("path", "").endswith("research_memory.jsonl")), {})
     report = {
-        "version": "2.4.6",
+        "version": "2.4.7",
         "checked_at": now(),
         "passed": not failures,
+        "verified_knowledge_records": verified_check.get("records", 0),
+        "research_memory_records": memory_check.get("records", 0),
         "checks": checks,
         "failure_count": len(failures),
         "warning_count": len(warnings),
