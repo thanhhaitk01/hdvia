@@ -669,3 +669,18 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Firecrawl connector không thể thực hiện lượt scrape mới do hạn mức tín dụng của connector đã hết; không thử lại bằng cách đổi tham số. Nguồn nhà nước vẫn truy xuất được qua công cụ tìm kiếm/mở trang, nhưng không dùng kết quả OCR chưa kiểm định để nạp dữ liệu.
 - Việc tiếp theo có thể làm an toàn: (1) tạo quy trình trích xuất có kiểm đếm và kiểm tra chéo từ PDF/34 nghị quyết, chỉ xuất dữ liệu candidate; (2) kiểm thử parser bằng tổng phụ từng tỉnh, mã 5 chữ số duy nhất và đối chiếu toàn bộ tên; (3) thiết kế read-only DB audit chạy bằng kết nối đã cấu hình phía môi trường, không in secret; (4) chỉ sau đó mới làm migration dry-run trên bản sao, backup và thử rollback.
 - **Trạng thái Đợt 1: IN PROGRESS / NOT ACCEPTED.** Không merge PR #55, không migration, không thay đổi Production, không chuyển sang Đợt 2.
+
+
+
+### Phát hiện nguồn đối chiếu lịch sử cấp xã chính thức — 05/12/2026
+
+- Đã tìm thấy hệ thống tra cứu của Cục Thống kê tại `https://danhmuchanhchinh.nso.gov.vn/`:
+  - `Lich_Su_Moi.aspx`: Lịch sử đơn vị hành chính; trang hiển thị danh sách theo ngày và chức năng xuất Excel.
+  - `Doi_Chieu_Moi.aspx`: Đối chiếu đơn vị hành chính; trang hiển thị **Page 1 of 5 (3321 items)** và các cột cấp xã gồm mã/tên xã, nghị quyết, ngày hiệu lực, tên/mã xã đối chiếu, tỉnh đối chiếu và ghi chú.
+- Kiểm tra trực tiếp phần dữ liệu hiển thị xác nhận ghi chú có thể mô tả quan hệ hợp nhất, đổi tên và nhập một phần địa giới; đây là nguồn phù hợp để đối chiếu lịch sử hơn việc suy đoán từ tên xã.
+- Đây mới là **xác định được nguồn và cấu trúc dữ liệu**, chưa phải đã tải/thu thập đủ 3.321 dòng. Các trang có phân trang và nút xuất Excel tương tác; trong lượt này chưa lấy được tệp Excel hoàn chỉnh qua giao diện tra cứu.
+- Hướng xử lý: ưu tiên dữ liệu xuất trực tiếp từ Cục Thống kê; kiểm tra số dòng, mã xã duy nhất, tổng theo tỉnh và các ghi chú; sau đó mới đối chiếu với 34 nghị quyết. Giữ riêng quan hệ “toàn bộ đơn vị cũ” và “một phần địa giới” để tránh biến ghi chú diện tích thành quan hệ ánh xạ một-một.
+- Không dùng OCR chưa kiểm chứng làm seed; không ghi dữ liệu vào DB; không thay đổi Production.
+- CI sau sửa kiểm toán hai khóa ngoại độc lập: Data Regression run `47532863971` **SUCCESS**; Championship QA run `47532863988` **SUCCESS**. HDVIA 2.1 Self QA run `47532863990` còn chạy stress matrix, chưa kết luận tổng thể.
+- Commit code sửa kiểm toán và test: `35de4c2c248b1a33883fc59066fadf9b651c1194`, `294be8e99417617e956800770be2d14074879d38`.
+- PR #55 vẫn Draft, chưa merge. Đợt 1 tiếp tục **IN PROGRESS / NOT ACCEPTED**.
