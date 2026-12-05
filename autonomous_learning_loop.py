@@ -48,7 +48,16 @@ def _coordinate_index():
 
 def _attach_index_coordinates(entity, index):
     """Attach coordinates only on a unique canonical-name match."""
+    lat_present = entity.get("lat") is not None
+    lon_present = entity.get("lon") is not None
     if _valid_coordinates(entity.get("lat"), entity.get("lon")):
+        return entity
+    if lat_present or lon_present:
+        # A partial or invalid embedded pair must not be silently replaced by
+        # a different place's coordinates. Let the downstream resolver handle it.
+        entity["coordinate_resolution_required"] = True
+        entity.pop("lat", None)
+        entity.pop("lon", None)
         return entity
     matches = index.get(_normalise_place_name(entity.get("name")), [])
     unique = {(float(r["lat"]), float(r["lon"])): r for r in matches}
