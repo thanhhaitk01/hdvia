@@ -1,5 +1,8 @@
 import base64
 import json
+import unittest
+from unittest.mock import patch
+
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 import github_actions_oidc as oidc
@@ -26,34 +29,38 @@ def _claims():
             "repository":oidc.REPOSITORY,"ref":oidc.REF,"workflow_ref":oidc.WORKFLOW_REF}
 
 
-def test_accepts_only_signed_weather_watch_workflow(monkeypatch):
-    private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
-    token,jwks=_token(private,_claims())
-    monkeypatch.setattr(oidc,"_jwks",lambda:jwks)
-    assert oidc.verify_weather_watch_oidc(token,now=1000)
+class GitHubActionsOIDCTest(unittest.TestCase):
+    def setUp(self):
+        self.private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
+
+    def test_accepts_only_signed_weather_watch_workflow(self):
+        token,jwks=_token(self.private,_claims())
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertTrue(oidc.verify_weather_watch_oidc(token,now=1000))
+
+    def test_rejects_wrong_repository(self):
+        claims=_claims(); claims["repository"]="attacker/other"
+        token,jwks=_token(self.private,claims)
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertFalse(oidc.verify_weather_watch_oidc(token,now=1000))
+
+    def test_rejects_wrong_workflow_and_audience(self):
+        for change in ({"workflow_ref":"attacker.yml"},{"aud":"wrong-audience"}):
+            claims={**_claims(),**change}
+            token,jwks=_token(self.private,claims)
+            with patch.object(oidc,"_jwks",return_value=jwks):
+                self.assertFalse(oidc.verify_weather_watch_oidc(token,now=1000))
+
+    def test_rejects_expired_or_tampered_token(self):
+        claims=_claims(); claims["exp"]=900
+        token,jwks=_token(self.private,claims)
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertFalse(oidc.verify_weather_watch_oidc(token,now=1000))
+            self.assertFalse(oidc.verify_weather_watch_oidc(token[:-2]+"aa",now=1000))
+
+    def test_rejects_non_jwt_input(self):
+        self.assertFalse(oidc.verify_weather_watch_oidc("not-a-jwt",now=1000))
 
 
-def test_rejects_wrong_repository(monkeypatch):
-    private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
-    claims=_claims(); claims["repository"]="attacker/other"
-    token,jwks=_token(private,claims)
-    monkeypatch.setattr(oidc,"_jwks",lambda:jwks)
-    assert not oidc.verify_weather_watch_oidc(token,now=1000)
-
-
-def test_rejects_wrong_workflow_and_audience(monkeypatch):
-    private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
-    for change in ({"workflow_ref":"attacker.yml"},{"aud":"wrong-audience"}):
-        claims={**_claims(),**change}
-        token,jwks=_token(private,claims)
-        monkeypatch.setattr(oidc,"_jwks",lambda jwks=jwks:jwks)
-        assert not oidc.verify_weather_watch_oidc(token,now=1000)
-
-
-def test_rejects_expired_or_tampered_token(monkeypatch):
-    private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
-    claims=_claims(); claims["exp"]=900
-    token,jwks=_token(private,claims)
-    monkeypatch.setattr(oidc,"_jwks",lambda:jwks)
-    assert not oidc.verify_weather_watch_oidc(token,now=1000)
-    assert not oidc.verify_weather_watch_oidc(token[:-2]+"aa",now=1000)
+if __name__ == "__main__":
+    unittest.main()
