@@ -16,6 +16,7 @@ on:
       - "verification_policy_engine.py"
       - "entity_capability_engine.py"
       - "internet_acquisition_pipeline.py"
+      - "research_evidence_ledger.py"
       - "intelligence_orchestrator.py"
       - "memory_brain.py"
       - "autonomous_learning_memory.py"
