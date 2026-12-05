@@ -821,3 +821,60 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
   3. Chưa có migration dry-run trên snapshot DB thật, backup/restore và rollback được kiểm chứng.
 - Các việc đã đạt: legacy/core key audit; seed integrity và lineage audit; dangling-link repair; deterministic ID collision fix; alias collision handling; persistent DB fail-closed policy; validator tham chiếu 3.321 đơn vị; phát hiện 3 tỉnh thay đổi loại hình; temporal model design; CI Data Regression/Championship xanh.
 - Không tự hạ tiêu chí để đóng đợt. Không nhập DB, không merge PR #55, không deploy Production.
+
+## 10. Bổ sung phạm vi Đợt 1 — Kho tri thức cấp xã, lịch sử Việt Nam và tự cập nhật
+
+Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới đây vào Đợt 1. Đây là yêu cầu bổ sung vào sổ công việc, **không đồng nghĩa dữ liệu đã được thu thập, nạp hoặc nghiệm thu**. Phải tận dụng Data Core, warehouse, pipeline và hạ tầng hiện có; không tạo kho dữ liệu độc lập hoặc mua dịch vụ mới nếu chưa có đánh giá chi phí và phê duyệt.
+
+### 10.1. Kho dữ liệu du lịch theo xã/phường/đặc khu
+
+- [ ] Mỗi đơn vị hành chính có hồ sơ chuẩn: mã định danh, tên hiện hành, tỉnh/thành, hiệu lực thời gian, tên/địa giới lịch sử và liên kết các đơn vị tiền thân/kế thừa.
+- [ ] Thiết kế quan hệ tỉnh/thành → xã/phường/đặc khu → thôn/làng (nếu có nguồn phù hợp) → địa điểm/POI; địa điểm có ID bền vững, không phụ thuộc tên hoặc địa giới xã.
+- [ ] Chuẩn hóa danh mục POI theo nhóm: điểm du lịch/danh lam; đình, đền, chùa, miếu và cơ sở tín ngưỡng; di tích lịch sử, bảo tàng, địa chỉ đỏ; điểm check-in và trải nghiệm; làng nghề, lễ hội, ẩm thực; nhà hàng/quán ăn; khách sạn/homestay và dịch vụ du lịch; giao thông/điểm đón trả khách.
+- [ ] Với địa bàn biên giới/chủ quyền: chỉ lưu thông tin và vị trí được phép công khai, có nguồn thẩm quyền; không suy đoán tọa độ hoặc đưa dữ liệu nhạy cảm vào kho công khai.
+- [ ] Hồ sơ mỗi địa điểm gồm tên chuẩn/alias, loại hình, địa chỉ, xã hiện tại và địa danh cũ, tọa độ kèm nguồn, mô tả, trạng thái hoạt động nếu xác minh được, ảnh/tư liệu có quyền sử dụng, nguồn, thời điểm thu thập/cập nhật, mức tin cậy và trạng thái xác minh.
+- [ ] Phân biệt dữ liệu chính thức, dữ liệu tham khảo và dữ liệu do cộng đồng/đối tác cung cấp; không biến dữ liệu chưa xác minh thành VERIFIED/PUBLISHED.
+- [ ] Xây quy trình import theo lô, kiểm tra mã địa bàn, tọa độ, trùng lặp, quan hệ địa giới, nguồn và lineage; có báo cáo số bản ghi mới/cập nhật/trùng/lỗi/chưa xác minh.
+- [ ] Kiểm thử mẫu đa dạng địa bàn và tuyến thực tế; đo độ phủ và nêu rõ xã/nhóm POI còn thiếu. Không tuyên bố đã phủ đủ 3.321 địa bàn nếu chưa có báo cáo kiểm chứng từng bản ghi.
+
+### 10.2. Kho tri thức lịch sử – văn hóa – địa lý Việt Nam đến năm 2026
+
+- [ ] Tạo mô hình tri thức theo thời kỳ, sự kiện, nhân vật, địa danh, triều đại/thiết chế, di tích, di sản và nguồn tư liệu.
+- [ ] Bao quát các giai đoạn phù hợp với bằng chứng tư liệu: tiền sử/sơ sử; Văn Lang–Âu Lạc; thời kỳ Bắc thuộc và đấu tranh giành quyền tự chủ; các nhà nước/triều đại độc lập; thời cận đại và Pháp thuộc; giai đoạn 1945–1975; giai đoạn 1975–1986; thời kỳ Đổi mới và hội nhập đến 2026.
+- [ ] Mỗi mệnh đề/sự kiện cần nguồn, tác giả/cơ quan phát hành, thời điểm, phạm vi áp dụng, trích đoạn căn cứ (khi được phép), trạng thái xác minh và ghi chú nếu còn tranh luận.
+- [ ] Phân biệt sự kiện được giới sử học xác lập, cách diễn giải/nhận định, giả thuyết và vấn đề còn tranh luận; không tự bịa niên đại, nhân vật, nguyên nhân hoặc lời dẫn.
+- [ ] Liên kết tri thức lịch sử với xã/phường, địa danh cũ/mới, POI, bảo tàng và tuyến thuyết minh; giữ quan hệ thời gian để tránh gán một sự kiện vào sai địa giới hiện tại.
+- [ ] Tạo bộ câu hỏi kiểm thử lịch sử và thuyết minh: câu trả lời phải truy xuất được căn cứ; khi nguồn không đủ hoặc có mâu thuẫn, AI phải nêu giới hạn thay vì khẳng định chắc chắn.
+
+### 10.3. Cơ chế tự phát hiện thiếu hụt, tự tìm kiếm và cập nhật có kiểm soát
+
+- [ ] Tận dụng pipeline acquisition/learning và Data Core hiện có; không tạo thêm hệ thống crawler hoặc kho tri thức song song nếu chưa chứng minh được thiếu hụt kiến trúc.
+- [ ] AI định kỳ phát hiện hồ sơ địa bàn/POI thiếu trường, thiếu nguồn, thiếu ảnh hợp lệ, thiếu thuyết minh, thiếu liên kết tuyến hoặc dữ liệu đã quá hạn.
+- [ ] Thu thập nội dung mới vào vùng CANDIDATE/REVIEW; lưu URL/định danh nguồn, thời gian thu thập, phiên bản, trích đoạn căn cứ, checksum và quan hệ với bản ghi hiện có.
+- [ ] Đối chiếu nhiều nguồn khi cần; phát hiện trùng, thay đổi, mâu thuẫn và nội dung lỗi thời; không ghi đè bản ghi đã xác minh khi chưa có quy trình xét duyệt.
+- [ ] Chỉ dữ liệu đạt chính sách kiểm chứng mới được người/quy trình có thẩm quyền chuyển sang PUBLISHED/ACTIVE; AI không tự cấp VERIFIED hoặc tự phê duyệt dữ liệu nhạy cảm.
+- [ ] Lưu lịch sử phiên bản, người/quy trình phê duyệt, lý do thay đổi, thời điểm hiệu lực và khả năng khôi phục; hỗ trợ thu hồi khi nguồn bị đính chính.
+- [ ] Có giới hạn tần suất, timeout, retry, cache, quota, ngân sách và công tắc dừng; không chạy vòng lặp thu thập liên tục gây phát sinh chi phí.
+- [ ] Tách freshness theo loại dữ liệu: thời tiết/sự kiện/giờ hoạt động/giá cần hạn sử dụng ngắn; di tích/lịch sử/địa giới cập nhật theo nguồn chính thức và thay đổi có căn cứ, không áp dụng một chu kỳ chung.
+- [ ] Kiểm thử end-to-end từ phát hiện thiếu → tìm nguồn → candidate → QA → phê duyệt → publish → truy xuất trong Hành Trình AI; xác nhận dữ liệu mới không phá dữ liệu cũ.
+
+### 10.4. Kiến trúc lưu trữ và kiểm soát chi phí
+
+- [ ] GitHub chỉ lưu mã nguồn, schema/migration, cấu hình mẫu, tài liệu, test và dữ liệu seed nhỏ không nhạy cảm; không commit dump cơ sở dữ liệu, ảnh/video hoặc tập dữ liệu vận hành lớn.
+- [ ] Dữ liệu cấu trúc vận hành lưu trong PostgreSQL/Neon hiện có sau khi xác minh kết nối, dung lượng, giới hạn, backup/restore và chi phí; không mặc định rằng biến môi trường tồn tại đồng nghĩa DB đã sẵn sàng.
+- [ ] Ảnh, video và tệp tư liệu lớn lưu ở object storage phù hợp; PostgreSQL chỉ lưu metadata, quyền sử dụng, nguồn và tham chiếu. Chưa mua/thêm dịch vụ cho tới khi đo nhu cầu và so sánh chi phí.
+- [ ] Vector/embedding chỉ tạo cho nhóm dữ liệu có nhu cầu tìm kiếm ngữ nghĩa đã chứng minh; đánh giá khả năng tận dụng PostgreSQL hiện tại trước khi thêm dịch vụ.
+- [ ] Có thống kê dung lượng, tốc độ tăng trưởng, truy vấn chậm, chi phí theo tác vụ, quota/cảnh báo và phương án sao lưu/phục hồi.
+- [ ] Không đầu tư máy chủ riêng trong Đợt 1; chỉ lập tiêu chí đánh giá khi tải, chi phí hoặc yêu cầu kiểm soát dữ liệu chứng minh cần thiết.
+
+### 10.5. Điều kiện nghiệm thu bổ sung của Đợt 1
+
+- [ ] Schema và quan hệ địa giới/POI/lịch sử được rà soát cùng Data Core hiện tại; không tạo dữ liệu trùng hoặc làm mất các miền dữ liệu đang dùng.
+- [ ] Có bộ dữ liệu mẫu đại diện, nguồn truy xuất được, báo cáo chất lượng và kiểm thử import/re-import/idempotency; có thể chạy thử mà không ghi vào Production.
+- [ ] Có pipeline candidate → kiểm chứng → phê duyệt → publish với audit/version/rollback; chứng minh AI không thể tự nâng dữ liệu chưa xác minh thành dữ liệu chính thức.
+- [ ] Có kiểm thử truy xuất dữ liệu theo xã và sử dụng trong hành trình/thuyết minh; có tình huống thiếu nguồn, mâu thuẫn, địa giới cũ/mới và dữ liệu hết hạn.
+- [ ] Có đánh giá dung lượng/chi phí trên hạ tầng hiện tại và phương án lưu media; không yêu cầu GitHub chứa toàn bộ kho dữ liệu.
+- [ ] Báo cáo rõ phần nào đã triển khai, phần nào mới có schema/pilot, độ phủ thực tế và phần mở rộng sau ra mắt. **Không đặt điều kiện phải nhập xong toàn bộ POI của 3.321 xã hoặc toàn bộ tư liệu lịch sử Việt Nam trước khi được phép kết thúc Đợt 1**; điều kiện bắt buộc là nền tảng, quy trình kiểm soát, dữ liệu mẫu đủ đại diện và các luồng tích hợp đạt kiểm thử. Mở rộng độ phủ toàn quốc tiếp tục theo kế hoạch sau khi nền tảng được nghiệm thu.
+
+**Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 REGISTER / IMPLEMENTATION AND ACCEPTANCE NOT YET VERIFIED. Việc bổ sung phạm vi không làm thay đổi các release gates cũ và không tự động cho phép merge PR #55 hoặc deploy Production.
+
