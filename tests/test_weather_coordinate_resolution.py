@@ -65,3 +65,22 @@ def test_weather_research_keeps_explicit_coordinates_without_geocoding(monkeypat
     assert result["ok"] is True
     assert result["data"]["lat"] == 16.4637
     assert geocode_called == []
+
+
+def test_question_and_research_planning_preserve_entity_coordinates():
+    from question_brain import QuestionBrain
+    from research_brain import ResearchBrain
+
+    entity = {
+        "entity_id": "dn-1", "name": "Đà Nẵng", "lat": 16.0544,
+        "lon": 108.2022, "province": "Đà Nẵng", "entity_type": "CITY",
+    }
+    questions = QuestionBrain().generate(entity, domains=["WEATHER"], limit=5)
+    weather_question = next(row for row in questions if row["domain"] == "WEATHER")
+    assert weather_question["lat"] == 16.0544
+    assert weather_question["lon"] == 108.2022
+
+    tasks = ResearchBrain().plan([weather_question])
+    assert tasks[0]["lat"] == 16.0544
+    assert tasks[0]["lon"] == 108.2022
+    assert tasks[0]["entity_id"] == "dn-1"
