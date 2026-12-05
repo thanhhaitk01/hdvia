@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "status": "CANDIDATE_NAME_INDEX_NOT_PUBLISHED",
+  "status": "CANDIDATE_NAME_INDEX_FILTERED_NOT_PUBLISHED",
   "generated_from_branch": "release/hdvia-public-launch-2026-12-07",
-  "purpose": "Deduplicated, classified name-only index of HDVIA's existing curated destination labels. Not a verified POI registry.",
+  "purpose": "Filtered name-only candidate index; generic descriptive labels are excluded from names and retained separately as rejected non-place labels. Not a verified POI registry.",
   "normalization": "Unicode NFKD, case-fold, remove Vietnamese diacritics, đ->d, punctuation/spacing normalization; exact normalized key only.",
   "categories": {
     "destination": "Destination/city/region-level entry from the curated destination catalog.",
@@ -10,13 +10,14 @@
     "administrative_tourism_hub": "Tourism hub/locality label from the 2025 administrative catalog; not automatically a POI."
   },
   "counts": {
-    "unique_names": 209,
+    "unique_names": 182,
     "destination_records": 18,
     "attraction_or_highlight": 86,
-    "administrative_tourism_hub": 105
+    "administrative_tourism_hub": 105,
+    "rejected_non_place_labels": 27
   },
   "external_100_site_observations": "NOT_YET_COLLECTED",
-  "publication_policy": "Do not merge distinct entities solely by name. Do not promote candidate labels into canonical POI entities without independent evidence and locality/type resolution.",
+  "publication_policy": "Do not merge distinct entities solely by name. Do not promote candidate labels into canonical POI entities without independent evidence and locality/type resolution. Generic descriptive labels are excluded from the place-name candidate list.",
   "names": [
     {
       "name": "ATK Định Hóa",
@@ -357,14 +358,6 @@
     {
       "name": "Lam Kinh",
       "normalized_name": "lam kinh",
-      "category": "administrative_tourism_hub",
-      "origins": [
-        "province_catalog_2025.json"
-      ]
-    },
-    {
-      "name": "Lăng tẩm",
-      "normalized_name": "lang tam",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -859,14 +852,6 @@
       ]
     },
     {
-      "name": "Ẩm thực buổi sáng",
-      "normalized_name": "am thuc buoi sang",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Ẩm thực miền Tây",
       "normalized_name": "am thuc mien tay",
       "category": "attraction_or_highlight",
@@ -1030,24 +1015,8 @@
       ]
     },
     {
-      "name": "Cộng đồng vùng cao",
-      "normalized_name": "cong dong vung cao",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Dinh Độc Lập",
       "normalized_name": "dinh oc lap",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Du thuyền và hoạt động trên vịnh",
-      "normalized_name": "du thuyen va hoat dong tren vinh",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1128,14 +1097,6 @@
       ]
     },
     {
-      "name": "Đời sống sông nước",
-      "normalized_name": "oi song song nuoc",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Fansipan",
       "normalized_name": "fansipan",
       "category": "attraction_or_highlight",
@@ -1146,14 +1107,6 @@
     {
       "name": "Ga Đà Lạt",
       "normalized_name": "ga a lat",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Giao thương trên sông",
-      "normalized_name": "giao thuong tren song",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1216,72 +1169,8 @@
       ]
     },
     {
-      "name": "Không gian núi đá",
-      "normalized_name": "khong gian nui da",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Không gian núi rừng",
-      "normalized_name": "khong gian nui rung",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Không gian thung lũng",
-      "normalized_name": "khong gian thung lung",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Không gian tín ngưỡng",
-      "normalized_name": "khong gian tin nguong",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Không gian vùng biên",
-      "normalized_name": "khong gian vung bien",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Khu di tích lịch sử",
-      "normalized_name": "khu di tich lich su",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Kiến trúc Chăm Pa",
-      "normalized_name": "kien truc cham pa",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Kinh đô Hoa Lư",
       "normalized_name": "kinh do hoa lu",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Làng chài",
-      "normalized_name": "lang chai",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1320,36 +1209,12 @@
       ]
     },
     {
-      "name": "Lịch sử vùng Quảng Nam",
-      "normalized_name": "lich su vung quang nam",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Nghệ thuật kiến trúc Chăm Pa",
-      "normalized_name": "nghe thuat kien truc cham pa",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Ngũ Hành Sơn",
       "normalized_name": "ngu hanh son",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights",
         "province_catalog_2025.json"
-      ]
-    },
-    {
-      "name": "Nhà cổ và vườn cây",
-      "normalized_name": "nha co va vuon cay",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
       ]
     },
     {
@@ -1388,40 +1253,8 @@
       ]
     },
     {
-      "name": "Phố cổ và hồ Hoàn Kiếm",
-      "normalized_name": "pho co va ho hoan kiem",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Quần thể đền tháp",
-      "normalized_name": "quan the den thap",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Ruộng bậc thang",
-      "normalized_name": "ruong bac thang",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Suối Lê-nin",
       "normalized_name": "suoi le nin",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Suối và hệ sinh thái karst",
-      "normalized_name": "suoi va he sinh thai karst",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1453,40 +1286,8 @@
       ]
     },
     {
-      "name": "Tháp chính",
-      "normalized_name": "thap chinh",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
       "name": "Thung lũng Tình Yêu",
       "normalized_name": "thung lung tinh yeu",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Thuyền bán hàng",
-      "normalized_name": "thuyen ban hang",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Trải nghiệm biển đảo",
-      "normalized_name": "trai nghiem bien dao",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Trải nghiệm thiên nhiên",
-      "normalized_name": "trai nghiem thien nhien",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1528,22 +1329,6 @@
     {
       "name": "Vịnh Nha Trang",
       "normalized_name": "vinh nha trang",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Vườn hoa và nông trại",
-      "normalized_name": "vuon hoa va nong trai",
-      "category": "attraction_or_highlight",
-      "origins": [
-        "destination_catalog.py:highlights"
-      ]
-    },
-    {
-      "name": "Vườn quốc gia",
-      "normalized_name": "vuon quoc gia",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1710,6 +1495,143 @@
       "origins": [
         "destination_catalog.py"
       ]
+    }
+  ],
+  "rejected_non_place_labels": [
+    {
+      "name": "Lăng tẩm",
+      "normalized_name": "lang tam",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Ẩm thực buổi sáng",
+      "normalized_name": "am thuc buoi sang",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Cộng đồng vùng cao",
+      "normalized_name": "cong dong vung cao",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Du thuyền và hoạt động trên vịnh",
+      "normalized_name": "du thuyen va hoat dong tren vinh",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Đời sống sông nước",
+      "normalized_name": "oi song song nuoc",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Giao thương trên sông",
+      "normalized_name": "giao thuong tren song",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Không gian núi đá",
+      "normalized_name": "khong gian nui da",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Không gian núi rừng",
+      "normalized_name": "khong gian nui rung",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Không gian thung lũng",
+      "normalized_name": "khong gian thung lung",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Không gian tín ngưỡng",
+      "normalized_name": "khong gian tin nguong",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Không gian vùng biên",
+      "normalized_name": "khong gian vung bien",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Khu di tích lịch sử",
+      "normalized_name": "khu di tich lich su",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Kiến trúc Chăm Pa",
+      "normalized_name": "kien truc cham pa",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Làng chài",
+      "normalized_name": "lang chai",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Lịch sử vùng Quảng Nam",
+      "normalized_name": "lich su vung quang nam",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Nghệ thuật kiến trúc Chăm Pa",
+      "normalized_name": "nghe thuat kien truc cham pa",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Nhà cổ và vườn cây",
+      "normalized_name": "nha co va vuon cay",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Phố cổ và hồ Hoàn Kiếm",
+      "normalized_name": "pho co va ho hoan kiem",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Quần thể đền tháp",
+      "normalized_name": "quan the den thap",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Ruộng bậc thang",
+      "normalized_name": "ruong bac thang",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Suối và hệ sinh thái karst",
+      "normalized_name": "suoi va he sinh thai karst",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Tháp chính",
+      "normalized_name": "thap chinh",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Thuyền bán hàng",
+      "normalized_name": "thuyen ban hang",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Trải nghiệm biển đảo",
+      "normalized_name": "trai nghiem bien dao",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Trải nghiệm thiên nhiên",
+      "normalized_name": "trai nghiem thien nhien",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Vườn hoa và nông trại",
+      "normalized_name": "vuon hoa va nong trai",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
+    },
+    {
+      "name": "Vườn quốc gia",
+      "normalized_name": "vuon quoc gia",
+      "reason": "Mô tả chung/loại hình/trải nghiệm; không phải tên riêng của một địa điểm"
     }
   ]
 }
