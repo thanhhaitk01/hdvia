@@ -382,3 +382,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã bổ sung `tests/test_identity_authorization_db_integration.py` dùng SQLite file cô lập và gọi trực tiếp `effective_role()` qua kết nối DB thật. Ma trận gồm GUIDE VERIFIED/PENDING/REJECTED/SUSPENDED, PARTNER các loại HOTEL/TRANSPORT, account_type sai, thiếu identity, DB lỗi (fail-closed), và ADMIN/SUPER_ADMIN. Commit test: `eb049ce8d70c9f37c575de941db05c424e3a4ffb`.
 - **CI của test phân quyền mới chưa được xác nhận** tại thời điểm ghi sổ. Chỉ đánh dấu PASS sau khi log của workflow chạy trên commit chứa test mới xác nhận số test và kết quả.
 - Mốc 8–9 vẫn chưa DONE: kiểm thử hiện tập trung vào resolver phân quyền với DB; chưa thay thế kiểm thử đầy đủ request/session, route protection, session_version invalidation và xác minh OAuth provider trên cấu hình thực tế.
+
+
+### Kết quả DB integration test phân quyền — 05/12/2026
+
+- Data Regression run `47524120881` trên PR head `6b6e7aa99b6a2b33ff44055470a1e35e74d8c518`: **SUCCESS**.
+- Log xác nhận `Ran 137 tests ... OK`; 7 kiểm thử mới trong `test_identity_authorization_db_integration.py` đều PASS, gồm GUIDE VERIFIED, PENDING/REJECTED/SUSPENDED, PARTNER HOTEL/TRANSPORT, role/account_type mismatch, thiếu identity, lỗi DB fail-closed và ADMIN/SUPER_ADMIN.
+- Tombstone test cũng PASS trong cùng run. Như vậy credential-retention fix và bộ kiểm thử DB cho resolver phân quyền đã có bằng chứng CI trên PR head.
+- Giới hạn còn lại: đây chưa phải end-to-end HTTP/session test. Chưa chứng minh các route protected trả 401/403 đúng theo mọi trạng thái, session_version cũ bị vô hiệu sau đổi role/trạng thái, hoặc OAuth Google/Facebook/Zalo hoạt động với credentials/callback Production.
+- Championship QA run `47524120873`: **SUCCESS** trên PR head. 2.1 Self QA run `47524120913` vẫn **IN PROGRESS** tại thời điểm ghi; các bước cuối stress matrix, answer contract và summary chưa có kết luận.
+- Cập nhật trạng thái mốc 9: **DB ROLE RESOLUTION TESTED / ROUTE-SESSION INTEGRATION PENDING**. Mốc privacy: **credential verifier excluded + CI PASS / full retention mapping and deletion workflow pending**.
