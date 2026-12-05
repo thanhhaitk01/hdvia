@@ -95,9 +95,8 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
                     continue
                 if -90 <= lat <= 90 and -180 <= lon <= 180:
                     matches.append((lat, lon))
-        unique = set(matches)
-        if len(unique) == 1:
-            lat, lon = next(iter(unique))
+        if len(matches) == 1:
+            lat, lon = matches[0]
             return lat, lon, "OPEN_METEO_GEOCODING"
     except Exception:
         pass
