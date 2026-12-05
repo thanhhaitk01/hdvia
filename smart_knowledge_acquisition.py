@@ -48,9 +48,11 @@ def _mapping(value: Any) -> Dict[str, Any]:
 
 
 def _provider_rows(value: Any, container_key: str, row_keys: tuple[str, ...]) -> List[Dict[str, Any]]:
-    """Extract all mapping rows from provider envelopes, including list wrappers."""
+    """Extract rows from nested lists and known provider response envelopes."""
     pending = [value]
     rows: List[Dict[str, Any]] = []
+    seen = set()
+    wrapper_keys = ("data", "result", "response", "payload")
     while pending:
         item = pending.pop(0)
         if isinstance(item, list):
@@ -59,7 +61,17 @@ def _provider_rows(value: Any, container_key: str, row_keys: tuple[str, ...]) ->
             if container_key in item:
                 pending.append(item.get(container_key))
             elif any(key in item for key in row_keys):
-                rows.append(item)
+                fingerprint = tuple((key, repr(item.get(key))) for key in row_keys if key in item)
+                if fingerprint not in seen:
+                    seen.add(fingerprint)
+                    rows.append(item)
+            else:
+                # Some adapters/providers add another named envelope around
+                # the actual payload. Traverse only known wrapper keys rather
+                # than arbitrary metadata dictionaries.
+                for key in wrapper_keys:
+                    if key in item:
+                        pending.append(item.get(key))
     return rows
 
 
