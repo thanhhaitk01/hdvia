@@ -32,4 +32,16 @@ class MemoryBrain:
         record={"claim_id":key,"entity_id":entity_id,"question":question,"answer":answer,"source":source,"confidence":max(0,min(1,float(confidence))),"status":status,"updated_at":now()}
         history.append(record); self.data["updated_at"]=now(); self._save(); return record
     def remember_task(self, task:Dict[str,Any]):
-        tid=str(task.get("task_id") or task.get("question_id") or hashlib.sha256(str(task).encode()).hexdigest()[:20]); self.data.setdefault("tasks",{})[tid]={**task,"updated_at":now()}; self.data["updated_at"]=now(); self._save(); return self.data["tasks"][tid]
+        return self.remember_tasks([task])[0]
+
+    def remember_tasks(self, tasks:Iterable[Dict[str,Any]]):
+        rows=[]
+        stamp=now()
+        for task in tasks:
+            tid=str(task.get("task_id") or task.get("question_id") or hashlib.sha256(str(task).encode()).hexdigest()[:20])
+            self.data.setdefault("tasks",{})[tid]={**task,"updated_at":stamp}
+            rows.append(self.data["tasks"][tid])
+        if rows:
+            self.data["updated_at"]=stamp
+            self._save()
+        return rows
