@@ -9,6 +9,7 @@ from pathlib import Path
 import self_qa_engine
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
+from scripts.refresh_data_manifest import build_manifest
 
 
 class ProviderPayloadNormalizationTests(unittest.TestCase):
@@ -22,6 +23,30 @@ class ProviderPayloadNormalizationTests(unittest.TestCase):
         rows = _provider_rows(payload, "results", ("latitude", "longitude"))
         self.assertEqual(rows, [{"latitude": 16.05, "longitude": 108.2}])
 
+
+class ManifestRegressionTests(unittest.TestCase):
+    def test_manifest_includes_jsonl_records_and_skips_invalid_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "data" / "warehouse"
+            data.mkdir(parents=True)
+            (data / "research_memory.jsonl").write_text(
+                '{"memory_id":"a"}\\nnot-json\\n{"memory_id":"b"}\\n',
+                encoding="utf-8",
+            )
+            (data / "seed.json").write_text('{"records":[1,2,3]}', encoding="utf-8")
+            manifest = build_manifest(root)
+            stores = manifest["stores"]
+            self.assertEqual(stores["data/warehouse/research_memory.jsonl"]["record_count"], 2)
+            self.assertEqual(stores["data/warehouse/seed.json"]["record_count"], 3)
+            self.assertEqual(manifest["schema_version"], "1.1.0")
+
+    def test_missing_runtime_jsonl_is_warning_not_silent_pass(self):
+        with tempfile.TemporaryDirectory(dir=self_qa_engine.ROOT / "data") as tmp:
+            missing = Path(tmp) / "missing.jsonl"
+            result = self_qa_engine.audit_jsonl(missing)
+            self.assertIsNone(result["passed"])
+            self.assertEqual(result["warning"], "store_not_materialized_in_repository")
 
 class CompletionLedgerConcurrencyTests(unittest.TestCase):
     def test_concurrent_identical_marks_append_once(self):
