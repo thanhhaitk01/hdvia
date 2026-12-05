@@ -1,7 +1,7 @@
 """Evidence-first destination dossiers. Missing facts are never inferred."""
 from __future__ import annotations
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, Iterable, List
 import re
 
 VERSION = "1.0.0"
@@ -61,7 +61,9 @@ def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) ->
             continue
         seen.add(identity)
         topic = _clean(item.get("topic"), 100).lower()
-        if "guide" in topic or "itinerary" in topic:
+        if "itinerary" in topic or "tourism" in topic or "attraction" in topic or "heritage" in topic:
+            domain = "attractions"
+        elif "guide" in topic or "operation" in topic or "safety" in topic or "transport" in topic:
             domain = "guide_operations"
         elif "culture" in topic or "community" in topic:
             domain = "culture"
@@ -71,8 +73,6 @@ def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) ->
             domain = "festivals"
         elif "nature" in topic or "environment" in topic:
             domain = "nature"
-        elif "heritage" in topic or "tourism" in topic or "attraction" in topic:
-            domain = "attractions"
         else:
             domain = topic or "overview"
         out.append({

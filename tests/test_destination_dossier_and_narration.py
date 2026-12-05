@@ -63,7 +63,7 @@ def test_reference_warehouse_records_join_only_to_exact_place_and_keep_provenanc
     ]
     da_nang = reference_blocks_for_place("Đà Nẵng", records)
     assert len(da_nang) == 1
-    assert da_nang[0]["domain"] == "guide_operations"
+    assert da_nang[0]["domain"] == "attractions"
     assert da_nang[0]["knowledge_id"] == "k1"
     assert da_nang[0]["status"] == "REFERENCE"
     assert reference_blocks_for_place("Hội An", records) == []
