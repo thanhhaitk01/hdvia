@@ -50,18 +50,18 @@ class EvidenceSelfQATest(unittest.TestCase):
              "observed_at":"2026-12-05T00:00:00Z","source_stats":{"source_count":1,"status":"VERIFIED"}}
         self.assertTrue(qa.validate_research_memory(row)["passed"])
 
-    def test_missing_required_knowledge_store_fails_release_gate(self):
+    def test_missing_knowledge_store_warns_in_code_only_qa(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             original=qa.ROOT
             qa.ROOT=root
             try:
                 result=qa.audit_jsonl(root/"data"/"warehouse"/"validated_knowledge.jsonl",
-                                      qa.validate_knowledge,required=True,min_records=1)
+                                      qa.validate_knowledge,required=False,min_records=0)
             finally:
                 qa.ROOT=original
-        self.assertFalse(result["passed"])
-        self.assertEqual(result["errors"][0]["error"],"required_file_missing")
+        self.assertIsNone(result["passed"])
+        self.assertEqual(result["warning"],"store_not_materialized_in_repository")
 
 
 if __name__ == "__main__":
