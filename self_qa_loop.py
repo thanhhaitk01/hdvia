@@ -364,7 +364,7 @@ class SelfQALoop:
         if save_report:
             REPORT_DIR.mkdir(parents=True, exist_ok=True)
             REPORT_PATH.write_text(
-                json.dumps(aggregate, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
         return aggregate
