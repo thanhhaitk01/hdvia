@@ -282,3 +282,90 @@ class SelfQALoop:
                 encoding="utf-8",
             )
         return report
+
+    def run_many(self, entities: Iterable[Dict[str, Any]], *, limit: int = 300,
+                 domains: Iterable[str] | None = None,
+                 save_report: bool = True) -> Dict[str, Any]:
+        """Evaluate one bounded question budget across several real destinations."""
+        entity_list = [
+            dict(entity) for entity in entities
+            if isinstance(entity, dict) and str(entity.get("name") or "").strip()
+        ]
+        if not entity_list:
+            raise ValueError("run_many requires at least one named entity")
+
+        total_limit = max(1, int(limit))
+        base, remainder = divmod(total_limit, len(entity_list))
+        reports = []
+        for index, entity in enumerate(entity_list):
+            quota = base + (1 if index < remainder else 0)
+            if quota <= 0:
+                continue
+            reports.append(self.run(
+                entity,
+                limit=quota,
+                domains=domains,
+                save_report=False,
+            ))
+
+        total = sum(int(report.get("questions_evaluated", 0)) for report in reports)
+        passed = sum(int(report.get("passed", 0)) for report in reports)
+        failed = sum(int(report.get("failed", 0)) for report in reports)
+        failure_types = Counter()
+        domain_distribution = Counter()
+        gap_summary = Counter()
+        failures = []
+        next_questions = []
+        for report in reports:
+            failure_types.update(report.get("failure_types", {}))
+            domain_distribution.update(report.get("domain_distribution", {}))
+            gap_summary.update(report.get("gap_summary", {}))
+            entity_name = str((report.get("entity") or {}).get("name") or "")
+            failures.extend({**row, "entity_name": entity_name} for row in report.get("failures", []))
+            next_questions.extend(report.get("next_questions", []))
+
+        quality_score = (
+            sum(float(report.get("quality_score", 0)) * int(report.get("questions_evaluated", 0))
+                for report in reports) / total
+            if total else 0.0
+        )
+        aggregate = {
+            "version": f"{self.VERSION}-multi-entity",
+            "generated_at": now(),
+            "entities": [str(entity.get("name")) for entity in entity_list],
+            "question_budget": total_limit,
+            "questions_generated": sum(int(report.get("questions_generated", 0)) for report in reports),
+            "questions_evaluated": total,
+            "passed": passed,
+            "failed": failed,
+            "pass_rate": round(passed / total, 4) if total else 0.0,
+            "quality_score": round(quality_score, 4),
+            "domain_distribution": dict(domain_distribution),
+            "failure_types": dict(failure_types),
+            "entity_reports": [
+                {
+                    "entity": (report.get("entity") or {}).get("name"),
+                    "questions_generated": report.get("questions_generated", 0),
+                    "questions_evaluated": report.get("questions_evaluated", 0),
+                    "passed": report.get("passed", 0),
+                    "failed": report.get("failed", 0),
+                    "pass_rate": report.get("pass_rate", 0.0),
+                    "quality_score": report.get("quality_score", 0.0),
+                    "failure_types": report.get("failure_types", {}),
+                }
+                for report in reports
+            ],
+            "failures": failures[:100],
+            "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
+            "gap_summary": dict(gap_summary),
+            "next_questions": next_questions[:50],
+            "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
+        }
+        if save_report:
+            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            REPORT_PATH.write_text(
+                json.dumps(aggregate, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+        return aggregate
+
