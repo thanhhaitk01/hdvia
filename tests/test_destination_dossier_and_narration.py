@@ -72,10 +72,19 @@ def test_reference_blocks_are_rendered_in_dossier_with_source_status():
          "source": "https://example.org", "confidence": 0.86, "status": "REFERENCE"}
     ])
     dossier = build_destination_dossier({"name": "Đà Nẵng", "knowledge_blocks": blocks})
-    row = dossier["sections"]["guide_operations"][0]
+    row = dossier["sections"]["attractions"][0]
     assert row["status"] == "REFERENCE"
     assert row["confidence"] == 0.86
     assert row["source"] == "https://example.org"
+    guide_blocks = reference_blocks_for_place("Đà Nẵng", [
+        {"knowledge_id": "g1", "place": "Đà Nẵng", "topic": "guide_operations",
+         "title": "An toàn vận hành", "content": "Tư liệu vận hành dành cho HDV.",
+         "source": "https://example.org/guide", "confidence": 0.9, "status": "REFERENCE"}
+    ])
+    guide_dossier = build_destination_dossier({"name": "Đà Nẵng", "knowledge_blocks": guide_blocks})
+    guide_row = guide_dossier["sections"]["guide_operations"][0]
+    assert guide_row["knowledge_id"] == "g1"
+    assert guide_row["source"] == "https://example.org/guide"
 
 def test_historical_predecessor_lookup_returns_candidate_not_verified():
     from admin_reorg_crosswalk import find_admin_history
