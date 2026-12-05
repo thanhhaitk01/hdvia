@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "HDVIA_AUTONOMOUS_RESEARCH_POLICY_V1",
+  "purpose": "Machine-readable operating contract for autonomous place-knowledge research",
+  "candidate_input": "data/warehouse/poi_name_candidates_v1.json",
+  "candidate_name_field": "canonical_name_candidate",
+  "candidate_id_field": "candidate_id",
+  "excluded_candidate_status_prefixes": [
+    "HOLD_"
+  ],
+  "excluded_identity_status_prefixes": [
+    "HOLD_"
+  ],
+  "research_domains": [
+    "GEOGRAPHY",
+    "HISTORY",
+    "CULTURE",
+    "FESTIVAL",
+    "FOOD",
+    "RELIGION_BELIEF"
+  ],
+  "provenance_required": [
+    "candidate_id",
+    "entity_id",
+    "domain",
+    "source",
+    "source_url",
+    "accessed_at"
+  ],
+  "independent_source_policy": {
+    "minimum_families": 2,
+    "domains": [
+      "GEOGRAPHY",
+      "HISTORY",
+      "CULTURE",
+      "FESTIVAL",
+      "FOOD",
+      "RELIGION_BELIEF"
+    ],
+    "mirrored_or_syndicated_sources_count_as_one": true
+  },
+  "runtime": {
+    "question_limit_per_entity": 20,
+    "max_tasks_per_cycle": 10000,
+    "execute_tasks_per_cycle": 24,
+    "source_limit_per_task": 5
+  },
+  "publication_gate": {
+    "candidate_requires_identity_status": [
+      "SAME_ENTITY_CONFIRMED",
+      "DISTINCT_ENTITY_CONFIRMED"
+    ],
+    "curator_approval_required": true,
+    "unresolved_candidate_status": "CANDIDATE_REVIEW",
+    "auto_create_canonical_poi": false
+  },
+  "names_only_policy": {
+    "source_observation_store_accepts_only": [
+      "name",
+      "source_id",
+      "source_url",
+      "observation_id"
+    ],
+    "page_descriptions_and_body_text_prohibited": true
+  }
+}
