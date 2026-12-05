@@ -34,28 +34,23 @@ def test_poi_candidates_enter_research_queue_without_name_dedup(tmp_path, monkey
     assert "poi:a" in by_id and "poi:b" in by_id
     assert by_id["poi:a"]["entity_type"] == "RELIGIOUS_SITE"
     assert by_id["poi:a"]["research_domains"] == [
-        "GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"
+        "GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD"
     ]
     assert "poi:hold" not in by_id
 
 
-def test_question_brain_generates_religion_belief_questions_for_candidate():
+def test_question_brain_keeps_belief_topics_inside_culture_domain():
     entity = {
         "entity_id": "poi:temple-1",
         "candidate_id": "poi:temple-1",
         "name": "Chùa Minh An",
         "entity_type": "RELIGIOUS_SITE",
     }
-    rows = QuestionBrain().generate(entity, domains=["RELIGION_BELIEF"])
+    rows = QuestionBrain().generate(entity, domains=["CULTURE"])
     assert rows
-    assert all(row["domain"] == "RELIGION_BELIEF" for row in rows)
+    assert all(row["domain"] == "CULTURE" for row in rows)
+    assert any("tín ngưỡng" in row["question"].lower() for row in rows)
     assert all(row["candidate_id"] == "poi:temple-1" for row in rows)
-
-
-def test_religion_belief_requires_two_independent_families():
-    policy = VerificationPolicyEngine()
-    assert policy.decide("RELIGION_BELIEF", .95, 1, 0)["decision"] == "CANDIDATE"
-    assert policy.decide("RELIGION_BELIEF", .90, 2, 0)["decision"] == "VERIFIED"
 
 
 def test_wikipedia_and_wikivoyage_are_not_independent_families():
@@ -66,11 +61,6 @@ def test_wikipedia_and_wikivoyage_are_not_independent_families():
         {"source": "wikidata"},
     ])
     assert result["independent_source_families"] == 1
-
-
-def test_religion_domain_has_existing_readonly_connectors():
-    sources = set(source_keys_for("RELIGION_BELIEF"))
-    assert {"wikipedia", "wikidata", "wikivoyage", "openstreetmap"} <= sources
 
 
 def test_candidate_claim_is_held_until_identity_and_curator_approval():
@@ -99,7 +89,7 @@ def test_candidate_claim_is_held_until_identity_and_curator_approval():
     result = run_pipeline(
         {"task_id": "t1", "entity": "Chùa Minh An", "entity_id": "poi:1",
          "candidate_id": "poi:1", "identity_resolution_status": "UNRESOLVED",
-         "domain": "RELIGION_BELIEF", "question": "Lịch sử là gì?"},
+         "domain": "CULTURE", "question": "Lịch sử là gì?"},
         Collector(), Validation(), Evidence(), promoter
     )
     assert result["evidence"]["status"] == "VERIFIED"
