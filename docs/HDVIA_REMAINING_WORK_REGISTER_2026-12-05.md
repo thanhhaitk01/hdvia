@@ -684,3 +684,21 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - CI sau sửa kiểm toán hai khóa ngoại độc lập: Data Regression run `47532863971` **SUCCESS**; Championship QA run `47532863988` **SUCCESS**. HDVIA 2.1 Self QA run `47532863990` còn chạy stress matrix, chưa kết luận tổng thể.
 - Commit code sửa kiểm toán và test: `35de4c2c248b1a33883fc59066fadf9b651c1194`, `294be8e99417617e956800770be2d14074879d38`.
 - PR #55 vẫn Draft, chưa merge. Đợt 1 tiếp tục **IN PROGRESS / NOT ACCEPTED**.
+
+
+
+### Rà soát sâu Legacy/Core và khóa định danh — 05/12/2026
+
+- Đối chiếu trực tiếp hai seed hiện hành cho thấy không thể hợp nhất theo thứ tự hoặc theo tên gần giống:
+  - Legacy destinations: 3; Core destinations: 3; chỉ có khóa slug trùng rõ ràng là `hoi-an`.
+  - Legacy `son-tra` và `dai-noi-hue` không tương đương 1:1 với Core `da-nang` và `hue`; đây là khác biệt cấp độ địa danh (điểm tham quan so với đô thị/tỉnh-thành), không tự động chuyển đổi.
+  - Legacy knowledge 3 bản ghi không trùng khóa tự nhiên title/place với Core knowledge 3 bản ghi.
+  - Legacy experiences 3 bản ghi không trùng khóa tự nhiên title/place với Core experiences 2 bản ghi.
+  - Legacy guide_scripts có 3 bản ghi và Core không có miền tương ứng; media hiện 0 bản ghi. Giữ nguyên miền legacy cho đến khi có quy tắc chuyển đổi được duyệt.
+- Phát hiện rủi ro định danh khi tạo bản ghi mới: Core trước đây sinh ID knowledge/experience từ title đơn lẻ. Hai bản ghi cùng tiêu đề nhưng khác địa điểm/mùa có thể nhận cùng ID, khiến bootstrap dựa trên ID bỏ qua bản ghi đến sau.
+- Đã sửa `data_core.validate()` để sinh ID xác định từ natural key đầy đủ theo từng miền (ví dụ knowledge: title/place/topic; experiences: title/place/season; weather_risk: destination/admin/location/time/type). ID hành chính vẫn giữ theo mã chính thức để tương thích tham chiếu `adm:<code>`; ID do caller cung cấp vẫn được giữ nguyên.
+- Đã thêm regression tests cho knowledge cùng tiêu đề khác địa điểm và experiences cùng tiêu đề khác địa điểm/mùa; đồng thời giữ test khóa admin và dual-FK.
+- Commits: `437f1864746caf5a0902232ec71c35db07498cf9` (composite IDs), `98d564c3f1338d172d55f5227ffbb373f9bfda8d` (tests), `739ae7a3d067acc9e53680021be0358a0582d408` (sửa import để nhánh sinh ID hành chính an toàn).
+- CI cho head `739ae7a3d067acc9e53680021be0358a0582d408`: Data Regression run `47533197174`, Championship QA run `47533202264`, HDVIA 2.1 Self QA run `47533202271` đều đã được tạo và đang chạy; chưa kết luận PASS.
+- Nguồn địa giới chính thức bổ sung: hệ thống Cục Thống kê `https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx` hiển thị 5 trang / 3.321 mục với cột mã/tên xã, nghị quyết, ngày hiệu lực, xã đối chiếu, tỉnh đối chiếu và ghi chú. Trang lịch sử riêng có chức năng xuất Excel. Đây là đầu mối ưu tiên để lấy dữ liệu đầy đủ; chưa tải được tệp Excel trong lượt này, vì vậy chưa có dữ liệu candidate để import.
+- **Kết luận:** các sửa đổi mới chỉ ở nhánh kiểm thử và chờ CI. Phase 1 vẫn IN PROGRESS; chưa có 3.321 dòng đã trích xuất/kiểm đếm, chưa có read-only audit DB persistent, chưa có migration dry-run/backup/rollback. Không merge, không triển khai Production.
