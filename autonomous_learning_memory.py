@@ -37,6 +37,9 @@ class AutonomousLearningMemory:
             str(task.get("question") or ""),
             str(task.get("domain") or "GENERAL"),
             str(evaluation.get("decision") or ""),
+            str(task.get("candidate_id") or ""),
+            str(task.get("identity_resolution_status") or ""),
+            str(bool(task.get("curator_approved_for_publication"))),
         ])
         return "rm:"+hashlib.sha256(identity.encode()).hexdigest()[:24]
 
