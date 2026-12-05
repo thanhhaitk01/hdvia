@@ -1,0 +1,701 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "official_source_batch_003",
+  "purpose": "Name-only source observations from the National Tourism Database and a public Vietnam tourism map. Repeated names are preserved as separate observations; this file is not a canonical POI registry.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true
+  },
+  "source_summary": [
+    {
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "scope": "visible records from pages 1, 2, 3 and 71"
+    },
+    {
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "scope": "visible first-page records"
+    },
+    {
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "scope": "homepage newly-added list"
+    }
+  ],
+  "observation_count": 83,
+  "unique_names_added": 81,
+  "observations": [
+    {
+      "observation_id": "obs003-001",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 1,
+      "name": "Thung lũng hoa hồng Điện Biên Phủ"
+    },
+    {
+      "observation_id": "obs003-002",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 2,
+      "name": "Nghĩa trang Liệt sĩ Trận Him Lam"
+    },
+    {
+      "observation_id": "obs003-003",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 3,
+      "name": "Hồ Noong U"
+    },
+    {
+      "observation_id": "obs003-004",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 4,
+      "name": "Hang động Thẳm Khến"
+    },
+    {
+      "observation_id": "obs003-005",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 5,
+      "name": "Hang động Khó Chua La"
+    },
+    {
+      "observation_id": "obs003-006",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 6,
+      "name": "Quần thể hang động Huổi Cang, Huổi Đáp"
+    },
+    {
+      "observation_id": "obs003-007",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 7,
+      "name": "Hang động Tìa Chớ"
+    },
+    {
+      "observation_id": "obs003-008",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 8,
+      "name": "Hang động Hắt Chuông"
+    },
+    {
+      "observation_id": "obs003-009",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 9,
+      "name": "Hang động Chua Ta"
+    },
+    {
+      "observation_id": "obs003-010",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 10,
+      "name": "Bản du lịch cộng đồng Nà Sự"
+    },
+    {
+      "observation_id": "obs003-011",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 11,
+      "name": "Khu du lịch sinh thái Đào Viên Sơn"
+    },
+    {
+      "observation_id": "obs003-012",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 12,
+      "name": "Bản du lịch cộng đồng Tù Lu - Tìa Ló"
+    },
+    {
+      "observation_id": "obs003-013",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 13,
+      "name": "Bản văn hóa du lịch Phiêng Lơi"
+    },
+    {
+      "observation_id": "obs003-014",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 14,
+      "name": "Bảo tàng văn hóa Sa Huỳnh"
+    },
+    {
+      "observation_id": "obs003-015",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 1,
+      "source_item_order": 15,
+      "name": "Nhà cổ Phùng Hưng"
+    },
+    {
+      "observation_id": "obs003-016",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 1,
+      "name": "Hội Quán Phước Kiến"
+    },
+    {
+      "observation_id": "obs003-017",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 2,
+      "name": "Đồi Vọng Cảnh"
+    },
+    {
+      "observation_id": "obs003-018",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 3,
+      "name": "Làng Hương Thủy Xuân"
+    },
+    {
+      "observation_id": "obs003-019",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 4,
+      "name": "Rừng ngập mặn Rú Chá"
+    },
+    {
+      "observation_id": "obs003-020",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 5,
+      "name": "Động Tiên Sơn"
+    },
+    {
+      "observation_id": "obs003-021",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 6,
+      "name": "Thái miếu nhà Hậu Lê"
+    },
+    {
+      "observation_id": "obs003-022",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 7,
+      "name": "Khu bảo tồn thiên nhiên Pù Luông"
+    },
+    {
+      "observation_id": "obs003-023",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 8,
+      "name": "Thác Tầm Lu"
+    },
+    {
+      "observation_id": "obs003-024",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 9,
+      "name": "Thác A Dơi"
+    },
+    {
+      "observation_id": "obs003-025",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 10,
+      "name": "Thác Gió"
+    },
+    {
+      "observation_id": "obs003-026",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 11,
+      "name": "Thác Sơ Roách và thác Hơ Kook"
+    },
+    {
+      "observation_id": "obs003-027",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 12,
+      "name": "Núi Thiên Ấn"
+    },
+    {
+      "observation_id": "obs003-028",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 13,
+      "name": "Thác Trắng"
+    },
+    {
+      "observation_id": "obs003-029",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 14,
+      "name": "Thác Mưa"
+    },
+    {
+      "observation_id": "obs003-030",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 2,
+      "source_item_order": 15,
+      "name": "Đền Hồng Sơn"
+    },
+    {
+      "observation_id": "obs003-031",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 1,
+      "name": "Điểm du lịch cộng đồng Bản Nưa"
+    },
+    {
+      "observation_id": "obs003-032",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 2,
+      "name": "Suối Tiên Mũi Né"
+    },
+    {
+      "observation_id": "obs003-033",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 3,
+      "name": "Khu du lịch Thác Bảo Đại"
+    },
+    {
+      "observation_id": "obs003-034",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 4,
+      "name": "Đồi chè Cầu Đất"
+    },
+    {
+      "observation_id": "obs003-035",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 5,
+      "name": "Thác Chapơr"
+    },
+    {
+      "observation_id": "obs003-036",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 6,
+      "name": "Mũi Đá Vách"
+    },
+    {
+      "observation_id": "obs003-037",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 7,
+      "name": "Hòn Chồng"
+    },
+    {
+      "observation_id": "obs003-038",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 8,
+      "name": "Khu di tích Tổng Bí thư Trần Phú"
+    },
+    {
+      "observation_id": "obs003-039",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 9,
+      "name": "Bãi biển Hoành Sơn"
+    },
+    {
+      "observation_id": "obs003-040",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 10,
+      "name": "Bãi biển Thiên Cầm"
+    },
+    {
+      "observation_id": "obs003-041",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 11,
+      "name": "Thác Phú Cường"
+    },
+    {
+      "observation_id": "obs003-042",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 12,
+      "name": "Thác Lệ Kim"
+    },
+    {
+      "observation_id": "obs003-043",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 13,
+      "name": "Thác Chín Tầng"
+    },
+    {
+      "observation_id": "obs003-044",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 14,
+      "name": "Thác Bàu Cạn"
+    },
+    {
+      "observation_id": "obs003-045",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 3,
+      "source_item_order": 15,
+      "name": "Núi Hàm Rồng"
+    },
+    {
+      "observation_id": "obs003-046",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 1,
+      "name": "Khu du lịch Tam Đảo"
+    },
+    {
+      "observation_id": "obs003-047",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 2,
+      "name": "Thiền viện Trúc Lâm Tây Thiên"
+    },
+    {
+      "observation_id": "obs003-048",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 3,
+      "name": "Tháp Bình Sơn"
+    },
+    {
+      "observation_id": "obs003-049",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 4,
+      "name": "Khu du lịch và sân golf Tam Đảo"
+    },
+    {
+      "observation_id": "obs003-050",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 5,
+      "name": "Chùa Hà Tiên"
+    },
+    {
+      "observation_id": "obs003-051",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 6,
+      "name": "Thành phố Vũng Tàu"
+    },
+    {
+      "observation_id": "obs003-052",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 7,
+      "name": "Bãi Dứa"
+    },
+    {
+      "observation_id": "obs003-053",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 8,
+      "name": "Công viên Hồ Tây"
+    },
+    {
+      "observation_id": "obs003-054",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 9,
+      "name": "Thích ca Phật Đài"
+    },
+    {
+      "observation_id": "obs003-055",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 10,
+      "name": "Suối Tiên"
+    },
+    {
+      "observation_id": "obs003-056",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 11,
+      "name": "Ruộng bậc thang Mù Cang Chải"
+    },
+    {
+      "observation_id": "obs003-057",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 12,
+      "name": "Hồ Thác Bà"
+    },
+    {
+      "observation_id": "obs003-058",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 13,
+      "name": "Bãi tắm Long Hải"
+    },
+    {
+      "observation_id": "obs003-059",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 14,
+      "name": "Rừng tràm Trà Sư"
+    },
+    {
+      "observation_id": "obs003-060",
+      "source_id": "national_tourism_database_destinations",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "page_number": 71,
+      "source_item_order": 15,
+      "name": "Cụm di tích núi Sam"
+    },
+    {
+      "observation_id": "obs003-061",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 1,
+      "name": "Khu du lịch sinh thái Phượng Hoàng"
+    },
+    {
+      "observation_id": "obs003-062",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 2,
+      "name": "Khu Du lịch Cô Tô"
+    },
+    {
+      "observation_id": "obs003-063",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 3,
+      "name": "Biển Hải Hòa"
+    },
+    {
+      "observation_id": "obs003-064",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 4,
+      "name": "Khu du lịch cấp tỉnh Động Từ Thức xã Nga Thiện, huyện Nga Sơn, tỉnh Thanh Hóa"
+    },
+    {
+      "observation_id": "obs003-065",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 5,
+      "name": "Khu Bảo tồn thiên nhiên Pù Luông"
+    },
+    {
+      "observation_id": "obs003-066",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 6,
+      "name": "Di tích lịch sử Lam Kinh"
+    },
+    {
+      "observation_id": "obs003-067",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 7,
+      "name": "Vườn quốc gia Bến En"
+    },
+    {
+      "observation_id": "obs003-068",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 8,
+      "name": "Biển Sầm Sơn"
+    },
+    {
+      "observation_id": "obs003-069",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 9,
+      "name": "Di tích lịch sử văn hóa Hàm Rồng"
+    },
+    {
+      "observation_id": "obs003-070",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 10,
+      "name": "Biển Hải Tiến"
+    },
+    {
+      "observation_id": "obs003-071",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 11,
+      "name": "Khu Bảo tồn thiên nhiên Xuân Liên"
+    },
+    {
+      "observation_id": "obs003-072",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 12,
+      "name": "Khu du lịch Hồ Yên Trung"
+    },
+    {
+      "observation_id": "obs003-073",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 13,
+      "name": "Khu Du lịch Quan Lạn Minh Châu"
+    },
+    {
+      "observation_id": "obs003-074",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 14,
+      "name": "Khu du lịch Cái Chiên"
+    },
+    {
+      "observation_id": "obs003-075",
+      "source_id": "national_tourism_database_tourism_areas",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "page_number": 1,
+      "source_item_order": 15,
+      "name": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái"
+    },
+    {
+      "observation_id": "obs003-076",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 1,
+      "name": "Cầu Nguyễn Văn Trỗi"
+    },
+    {
+      "observation_id": "obs003-077",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 2,
+      "name": "Di tích Nhà tù Phú Lợi"
+    },
+    {
+      "observation_id": "obs003-078",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 3,
+      "name": "Tháp Po Rome"
+    },
+    {
+      "observation_id": "obs003-079",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 4,
+      "name": "Hổ Quyền"
+    },
+    {
+      "observation_id": "obs003-080",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 5,
+      "name": "Bảo tàng Quang Trung và Điện thờ Tây Sơn"
+    },
+    {
+      "observation_id": "obs003-081",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 6,
+      "name": "Công viên Gia Định"
+    },
+    {
+      "observation_id": "obs003-082",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 7,
+      "name": "Đình Bình Hòa"
+    },
+    {
+      "observation_id": "obs003-083",
+      "source_id": "vietnam_tourism_map_newly_added",
+      "source_url": "https://bandodulich.vn/",
+      "page_number": 1,
+      "source_item_order": 8,
+      "name": "Miếu Hội quán Lệ Châu"
+    }
+  ]
+}
