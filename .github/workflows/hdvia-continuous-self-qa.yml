@@ -36,8 +36,12 @@ jobs:
           print("SELF_QA_REPORT", report)
           assert report["questions_evaluated"] > 0
           PY
+      - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
+        run: python self_qa_engine.py
       - name: Lưu báo cáo
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-self-qa-report
-          path: data/self_qa/latest_report.json
+          path: |
+            data/self_qa/latest_report.json
+            data/system/self_qa_report.json
