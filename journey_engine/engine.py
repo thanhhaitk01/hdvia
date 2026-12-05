@@ -825,6 +825,22 @@ class JourneyIntelligenceEngine:
                           "routing_source":"osrm-live" if live_route else "hdvia-haversine-estimate",
                           "routing_confidence":"LIVE" if live_route else "ESTIMATE",
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
+                          "route_geometry": (
+                              live_route.get("geometry")
+                              if isinstance(live_route, dict)
+                              and isinstance(live_route.get("geometry"), dict)
+                              and live_route.get("geometry", {}).get("type") == "LineString"
+                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
+                              else None
+                          ),
+                          "route_geometry_status": (
+                              "LIVE_OSRM_GEOJSON"
+                              if isinstance(live_route, dict)
+                              and isinstance(live_route.get("geometry"), dict)
+                              and live_route.get("geometry", {}).get("type") == "LineString"
+                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
+                              else ("GEOMETRY_UNAVAILABLE" if live_route else "ESTIMATE_ONLY")
+                          ),
                           "estimated_drive_minutes":drive_minutes,
                           "recommended_buffer_minutes":buffer_minutes,
                           "time_windows":d.get("time_windows",[]),

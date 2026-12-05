@@ -143,6 +143,48 @@ def test_mixed_known_and_new_segment_is_not_dropped(monkeypatch):
     assert result["days"][0]["distance_km"] is not None
 
 
+
+def test_live_osrm_geometry_is_preserved_for_downstream_corridor_analysis(monkeypatch):
+    geometry = {
+        "type": "LineString",
+        "coordinates": [[108.2022, 16.0544], [108.25, 16.1], [108.338, 15.8801]],
+    }
+
+    def fake_route(_coords):
+        return {
+            "ok": True,
+            "provider": "qa-osrm",
+            "freshness": {"state": "LIVE"},
+            "data": {"routes": [{"distance": 42000, "duration": 3600, "geometry": geometry}]},
+        }
+
+    monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    result = e.analyze("QA route geometry", "Ngày 1: Đà Nẵng → Hội An")
+
+    day_route = result["route"][0]
+    assert day_route["route_geometry"] == geometry
+    assert day_route["route_geometry_status"] == "LIVE_OSRM_GEOJSON"
+
+
+def test_route_geometry_is_not_fabricated_when_provider_omits_it(monkeypatch):
+    def fake_route(_coords):
+        return {
+            "ok": True,
+            "provider": "qa-osrm",
+            "freshness": {"state": "LIVE"},
+            "data": {"routes": [{"distance": 42000, "duration": 3600}]},
+        }
+
+    monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    result = e.analyze("QA missing route geometry", "Ngày 1: Đà Nẵng → Hội An")
+
+    day_route = result["route"][0]
+    assert day_route["route_geometry"] is None
+    assert day_route["route_geometry_status"] == "GEOMETRY_UNAVAILABLE"
+
+
 def test_weather_fallback_still_guarantees_seven_slots():
     e = JourneyIntelligenceEngine(weather_provider=lambda _p: [])
     result = e.analyze("QA weather fallback", "Ngày 1: Đà Nẵng → Hội An")

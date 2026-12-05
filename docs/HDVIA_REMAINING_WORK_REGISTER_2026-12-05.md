@@ -1051,3 +1051,11 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - Đã hoàn tất truy nguyên và xác nhận các điểm nghẽn nêu trên bằng mã nguồn/manifest.
 - **Chưa sửa code, chưa nạp polygon cấp xã, chưa tuyên bố đã xác định được xã đi qua, chưa hoàn tất thuyết minh chuyên sâu.**
 - Bước kế tiếp: xác định provider/format polygon có license phù hợp và đường dẫn dữ liệu có thể kiểm chứng; sau đó triển khai route geometry + bộ phân loại địa giới + hợp đồng thuyết minh theo một thay đổi tích hợp, kèm regression. Không merge/Production.
+
+
+### 8.5 Bước triển khai kỹ thuật đầu tiên — hình học tuyến đường
+
+- Tài liệu OSRM chính thức xác nhận hỗ trợ geometry=geojson và overview=full trong chính Route API; không cần thêm request routing thứ hai. Tham chiếu: https://project-osrm.org/docs/v26.6.1/http.html.
+- Thay đổi kỹ thuật: adapter yêu cầu geometry GeoJSON trong request OSRM hiện có; Journey Engine giữ geometry khi provider trả về LineString hợp lệ; nếu thiếu geometry thì đánh dấu GEOMETRY_UNAVAILABLE, nếu chỉ có ước tính thì ESTIMATE_ONLY.
+- Bổ sung regression cho geometry hợp lệ và trường hợp provider thiếu geometry. Chưa kết luận xã/phường đi qua vì chưa có polygon địa giới hợp lệ.
+- Không thay đổi khoảng cách/thời gian, không thêm API tính phí, không đổi UI và không triển khai Production.
