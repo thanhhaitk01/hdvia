@@ -617,3 +617,14 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Không có quyền đọc secret môi trường Vercel trong phiên làm việc; chưa xác nhận được biến PostgreSQL đã cấu hình và chưa chạy read-only audit trực tiếp trên DB persistent. Chưa có dry-run, backup/rollback trên bản sao dữ liệu thật.
 
 **Trạng thái:** Đợt 1 tiếp tục **IN PROGRESS**, chưa nghiệm thu. Không migration, không merge PR #55, không Production, không xóa schema legacy. Tiêu chí còn lại: CI trên head mới; xác minh PostgreSQL thực tế; kiểm toán read-only DB thật; nạp/kiểm chứng 3.321 đơn vị cấp xã; ánh xạ lịch sử xã cũ → xã mới theo nghị quyết; đối chiếu legacy/Core có bằng chứng; migration dry-run + backup + rollback.
+
+
+### Cập nhật CI tiếp theo — commit fa7b2b7 — 05/12/2026
+
+- Head đang được rà soát: `fa7b2b737eb223332c6af4d047bc00379cb8ea35`.
+- Data Regression push run `47529222687`: **SUCCESS**; focused regression tests và warehouse self-audit đều PASS.
+- Data Regression PR run `47529227114`: **SUCCESS**; focused regression tests và warehouse self-audit đều PASS.
+- Championship QA push run `47529222626`: **SUCCESS**; regression tests và release contract PASS.
+- Championship QA PR run `47529227094`: **SUCCESS**; regression tests và release contract PASS.
+- HDVIA 2.1 Self QA PR run `47529227038`: **IN_PROGRESS** tại lần cập nhật; release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đã PASS; bounded tourism question stress matrix, answer contract và QA release summary chưa có kết quả.
+- **Kết luận:** CI Data Regression và Championship đã xanh trên head nêu trên; Self QA tổng thể vẫn chờ. Đợt 1 vẫn **IN PROGRESS** do chưa có danh mục 3.321 xã/phường/đặc khu và ánh xạ lịch sử có nguồn chính thức, chưa xác minh DB persistent thực tế/read-only audit, chưa có dry-run/backup/rollback và đối chiếu đầy đủ legacy/Core. Không merge PR #55, không migration và không thay đổi Production.
