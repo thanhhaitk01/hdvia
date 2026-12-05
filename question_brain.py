@@ -20,7 +20,7 @@ DOMAINS = {
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với {place} là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng tại {place} như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với {place}?", "Tại {place}, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
     "TOURISM": ["Du khách nên tham quan {place} vào thời điểm nào?", "Trải nghiệm nổi bật và cách tham quan hiệu quả tại {place} là gì?"],
-    "ROUTE": ["Từ các điểm du lịch phổ biến đến {place} mất bao xa và bao lâu?", "Tại {place}, có tuyến thay thế hoặc phương án di chuyển nào phù hợp khi thời tiết xấu?"],
+    "ROUTE": ["Từ trung tâm {place} đến {target} mất bao xa và bao lâu?", "Nếu tuyến từ {place} đến {target} bị ùn tắc hoặc thời tiết xấu, có phương án di chuyển thay thế nào?"],
     "WEATHER": ["Thời tiết hiện tại và dự báo sắp tới ảnh hưởng thế nào đến {place}?", "Rủi ro mưa, bão, gió, nắng nóng hoặc điều kiện bất lợi nào cần lưu ý tại {place}?"],
     "SAFETY": ["Những cảnh báo an toàn nào du khách và HDV cần biết khi đến {place}?", "Tại {place}, có hạn chế, quy định hoặc thay đổi vận hành nào cần kiểm tra trước chuyến đi?"],
     "SERVICE": ["Những dịch vụ thiết yếu quanh {place} là gì và còn hoạt động không?", "Gần {place}, có nhà hàng, lưu trú, mua sắm hoặc dịch vụ hỗ trợ đáng tin cậy nào?"],
@@ -35,12 +35,25 @@ def qid(entity_id: str, domain: str, question: str) -> str:
 
 def _norm(s: str) -> str: return re.sub(r"\s+", " ", str(s or "").strip().lower())
 
+ROUTE_TARGETS = {
+    "Đà Nẵng": "Hội An",
+    "Hội An": "Huế",
+    "Huế": "Đà Nẵng",
+    "Hà Nội": "Hạ Long",
+    "Hạ Long": "Hà Nội",
+    "Đà Lạt": "Thành phố Hồ Chí Minh",
+    "Thành phố Hồ Chí Minh": "Đà Lạt",
+    "Quảng Ngãi": "Đà Nẵng",
+}
+
+
 class QuestionBrain:
     VERSION = VERSION
     def generate(self, entity: Dict[str, Any], *, existing_questions: Iterable[str] = (), domains: Iterable[str] | None = None, limit: int = 80) -> List[Dict[str, Any]]:
         name = str(entity.get("name") or "").strip()
         if not name: return []
         entity_id = str(entity.get("entity_id") or hashlib.sha256(_norm(name).encode()).hexdigest()[:20])
+        route_target = ROUTE_TARGETS.get(name, name)
         chosen = list(domains) if domains else list(DOMAINS)
         existing = {_norm(x) for x in existing_questions}
         out=[]
@@ -57,7 +70,7 @@ class QuestionBrain:
             out.append({**row, "question": depth_question, "question_id": qid(entity_id, row.get("domain","GENERAL"), depth_question), "freshness_need": 0.8 if row.get("domain") in {"CURRENT","EVENT"} else .45, "generated_at": now()})
         for domain in chosen:
             for template in DOMAINS.get(str(domain).upper(), []):
-                question = template.replace("{place}", name).replace("Địa điểm này", name).replace("địa điểm này", name)
+                question = template.replace("{place}", name).replace("{target}", route_target).replace("Địa điểm này", name).replace("địa điểm này", name)
                 if name and _norm(name) not in _norm(question):
                     question = f"{name}: {question}"
                 if _norm(question) in existing: continue
