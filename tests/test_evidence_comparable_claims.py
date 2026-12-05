@@ -28,7 +28,7 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
             {"claim_key":"x","source":"source_a","source_family":"family_a",
              "claim_value":"same answer","value":"same answer","confidence":0.8},
             {"claim_key":"x","source":"source_b","source_family":"family_b",
-             "claim_value":"same answer","confidence":0.8},
+             "claim_value":"same answer","value":"same answer","confidence":0.8},
         ]
         result = self.engine.assess(observations, "GENERAL")
         self.assertEqual(result["source_families"], 2)
