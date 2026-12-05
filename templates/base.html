@@ -48,7 +48,7 @@
   {% if user %}<a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập</span></a>{% endif %}
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <details class="mobile-menu"><summary aria-label="Mở menu">☰</summary><div class="mobile-menu-panel">
-    <a href="/">⌂ Trang chủ</a><a href="/destinations">◈ Khám phá</a><a href="/journey">▣ Hành trình</a><a href="/kinh-nghiem">▤ Kiến thức</a><a href="/cong-dong">♢ Đối tác</a><a href="/profile">♙ Tài khoản</a>
+    <a href="/">⌂ Trang chủ</a><a href="/destinations">◈ Khám phá</a><a href="/journey">▣ Hành trình</a><a href="/kinh-nghiem">▤ Kiến thức</a>{% if championship_visible %}<a href="/championship/">🏆 Đấu trường</a>{% endif %}<a href="/cong-dong">♢ Đối tác</a><a href="/profile">♙ Tài khoản</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
     {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
   </div></details>
