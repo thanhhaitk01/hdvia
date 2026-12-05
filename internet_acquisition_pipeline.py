@@ -64,6 +64,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     )
     if not evidence.get("selected"):
         promotion = {"promoted": False, "reason": "NO_EVIDENCE"}
+    elif evidence.get("status") != "VERIFIED":
+        promotion = {"promoted": False, "reason": "NOT_VERIFIED"}
     elif candidate_hold:
         promotion = {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}
     else:
