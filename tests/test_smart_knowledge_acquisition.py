@@ -82,3 +82,18 @@ def test_continuous_learning_schedule_does_not_cancel_active_data_sync():
     assert "group: hdvia-data-sync" in workflow
     assert "cancel-in-progress: false" in workflow
     assert "gh run cancel" not in workflow
+
+
+def test_research_memory_self_qa_uses_memory_record_contract(tmp_path):
+    import json
+    from self_qa_engine import audit_research_memory
+    path=tmp_path/"research_memory.jsonl"
+    path.write_text(json.dumps({
+        "memory_id":"rm:test", "question":"Cần nghiên cứu điều gì?",
+        "domain":"HISTORY", "decision":"RESEARCH_AGAIN",
+        "observed_at":"2026-12-05T00:00:00Z",
+        "source_stats":{"source_count":0,"status":"UNVERIFIED"}
+    }, ensure_ascii=False)+"\\n", encoding="utf-8")
+    result=audit_research_memory(path)
+    assert result["passed"] is True
+    assert result["records"] == 1
