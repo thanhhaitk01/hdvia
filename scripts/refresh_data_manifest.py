@@ -60,7 +60,7 @@ def main() -> None:
     OUT = ROOT / OUT_NAME
     OUT.parent.mkdir(parents=True, exist_ok=True)
     manifest = build_manifest(ROOT)
-    OUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf8")
+    OUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(json.dumps({"ok": True, "stores": len(manifest["stores"])}))
 
 
