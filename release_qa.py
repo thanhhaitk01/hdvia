@@ -21,6 +21,12 @@ def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
 
+    journey_template = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
+    if "function renderStructuredResult(result)" not in journey_template:
+        fail("Hành Trình AI chat does not render structured results")
+    if any(token in journey_template for token in ("showBrief", "showPlanB", "showWeather")):
+        fail("Hành Trình AI still hides useful sections based on query keywords")
+
     runtime_files = [
         ROOT / "VERSION",
         ROOT / "app.py",
