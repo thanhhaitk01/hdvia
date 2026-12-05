@@ -80,6 +80,11 @@ def load(p, default):
     except Exception:
         return default
 
+def research_policy():
+    path = BASE / "data" / "acquisition" / "autonomous_research_policy_v1.json"
+    policy = load(path, {})
+    return policy if isinstance(policy, dict) else {}
+
 def discover_entities():
     candidates=[]
     roots=[BASE/"data"/"warehouse",BASE/"data"/"acquisition"]
@@ -116,7 +121,7 @@ def discover_entities():
             "identity_resolution_status": identity_status,
             "source_catalog_category": row.get("source_catalog_category"),
             "primary_place_type_id": place_type or None,
-            "research_domains": ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"],
+            "research_domains": research_policy().get("research_domains", ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"]),
             "publication_status": row.get("publication_status", "NOT_PUBLISHED"),
         })
     for p in files:
@@ -168,13 +173,19 @@ def discover_entities():
     return result
 
 def main():
+    policy=research_policy()
+    runtime=policy.get("runtime", {}) if isinstance(policy.get("runtime"), dict) else {}
     entities=discover_entities()
     orch=IntelligenceOrchestrator(BASE)
-    result=orch.build_cycle(entities,limit_per_entity=20,max_tasks=10000)
+    result=orch.build_cycle(
+        entities,
+        limit_per_entity=int(runtime.get("question_limit_per_entity", 20)),
+        max_tasks=int(runtime.get("max_tasks_per_cycle", 10000)),
+    )
     result["execution"]=orch.execute_research_cycle(
         result,
-        max_tasks=int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP","12")),
-        source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT","5"))
+        max_tasks=int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))),
+        source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT",str(runtime.get("source_limit_per_task",5))))
     )
     result["entities_scanned"]=len(entities)
     result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
