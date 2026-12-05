@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T11:20:03Z",
+  "updated_at": "2026-12-05T16:43:37Z",
   "legacy": {
     "destinations": [],
     "knowledge": [
@@ -19,7 +19,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cf9d55f09318179163c41a36f8555f0e",
@@ -36,7 +36,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4f850d2d645b799463980c9e6136cecc",
@@ -53,7 +53,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2c4921a93bd327fc5536507fe7dc4b79",
@@ -70,7 +70,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:06Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:77a1061db7b1904daeaa84537d480392",
@@ -87,7 +87,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:06Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e0530e6bfc2e6ee5cc3ac459c4def1bc",
@@ -104,7 +104,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:07Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4b83c57cb394f41c804374e4b2c8c37f",
@@ -121,7 +121,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:246f6b6160dd459c2fcc776765b40014",
@@ -138,7 +138,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:375927b5fe95eb9f4f1e545ab4e18698",
@@ -155,7 +155,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a5cb388389d7ecad0c6830a62b80cedc",
@@ -172,7 +172,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:12Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:509682f1ed4f5b0574aefdddffff214c",
@@ -189,7 +189,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:1ed33cc9fa35e56c55737c4d9ac24ef5",
@@ -206,7 +206,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2b0e2f49161d077136ff2cb738a30022",
@@ -223,7 +223,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d6406e06d9482ea3604478e8e69baa49",
@@ -240,7 +240,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:97b5e0435e46de71e442a139e5c3cde6",
@@ -257,7 +257,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:44122699bf0830a337ace2b9fa37d82d",
@@ -274,7 +274,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3899c158d43fcaf4ebfcf697b527b3ea",
@@ -291,7 +291,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f097ff10380db0158d9f06eddaeeade3",
@@ -308,7 +308,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3a0a86db34ed5299c41c9d6b3ef1f105",
@@ -325,7 +325,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f9c393e09c88ac90839471156fa0f0bf",
@@ -342,7 +342,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:20Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c65da6c0d78a150aa4c41ea55e287472",
@@ -359,7 +359,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:20Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:18551561cf35d5234730c186d91bb16b",
@@ -376,7 +376,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:23Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:5095536671eec9707cdb41e37dabac86",
@@ -393,7 +393,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:23Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:93b2bf7fe079624bfb46143b4f5706c2",
@@ -410,7 +410,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:24Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f7ba92b64c34469b0402bbc22691ce02",
@@ -427,7 +427,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:24Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ec13575db3ac79dea419fd2f588761c9",
@@ -444,7 +444,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:26Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:15bd38777b0a049a152e3e397b25242c",
@@ -461,7 +461,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:27Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:57ba124f617c6921f5cb1f302fbe44e6",
@@ -478,7 +478,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:27Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4453f636d2152eb9ab4f3462ed87366c",
@@ -495,7 +495,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:30Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a8607e9f99c146c85c500de636965973",
@@ -512,7 +512,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:31Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:905ad78d65c32b18b7172bfa8255cab1",
@@ -529,7 +529,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:31Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c01deaf38c99292d7454d9332bc03432",
@@ -546,7 +546,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:33Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f61dc05937ef5a2107bc06b473efbd1f",
@@ -563,7 +563,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:33Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4adc8e40f93088735a6a1a16a06c9de8",
@@ -580,7 +580,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f8fe108fc58251ac16e890d7b3a04d11",
@@ -597,7 +597,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2ba648c1a93d7d916fa8c99256685315",
@@ -614,7 +614,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f810b2c9f1555d2f307b431b435ccb54",
@@ -631,7 +631,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:36Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6e8315df8c11680be5c3b454a08466cd",
@@ -648,7 +648,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a7f0b3bceeb6b9d2218e8dca96534eac",
@@ -665,7 +665,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:24965130f4b6fd9967d0161a2c3d063f",
@@ -682,7 +682,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:520f01fe15782f7e03e2e89593a2d20f",
@@ -699,7 +699,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f485c36df3c208c6b798e139653f8b4c",
@@ -716,7 +716,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cf957797f3febf7a0d8d346410a49ba2",
@@ -733,7 +733,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c235ea31cefeacb4618416361d90983a",
@@ -750,7 +750,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:042f25aa4a51874278f7099c0557221d",
@@ -767,7 +767,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:65cd7ac8c1328c400813cd7ad4669e2a",
@@ -784,7 +784,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:0ea6d929a72a671dcb577c24247c0605",
@@ -801,7 +801,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:5f4b880ec26c3ced1e0365b95414e13d",
@@ -818,7 +818,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e83b48c55897ca4c4fe09f04b795785a",
@@ -835,7 +835,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:924da7e3e3693a88853cb5f87654e0be",
@@ -852,7 +852,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3f496a88198fa692946dd6e98e00d3cd",
@@ -869,7 +869,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d6d8d2606e1f995124401dddbefa7303",
@@ -886,7 +886,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f90abd5426a2f96ba0e7896ad7d006eb",
@@ -903,7 +903,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:47Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:44c3828a651f941d65051bbc57e4edb6",
@@ -920,7 +920,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:47Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:66d7e4487a0bd4eedfd6d41e33736661",
@@ -937,7 +937,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3587bf0b7a6fccae6572f23fc80fc592",
@@ -954,7 +954,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d589b65170f4091504342b078c21547c",
@@ -971,7 +971,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:b7077130b09ec3fbc06fb11dc11e2497",
@@ -988,7 +988,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:50Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:7dedb0b6ee35ff7afff316d6be6cc465",
@@ -1005,7 +1005,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:50Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3f8f440ab049710f7fa34e84dac8254c",
@@ -1022,7 +1022,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:51Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:0c2f6fda97af775b7d0d685bd4fd0436",
@@ -1039,7 +1039,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:51Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:69a0192469c9b8313046cd57290d16db",
@@ -1056,7 +1056,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c85a87e35ce4077cb91a4e44e76530d3",
@@ -1073,7 +1073,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3ebeb0b643bd1ea49ce6323ea9b4c904",
@@ -1090,7 +1090,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d5eb9452340d9a514b27172ef2c91e60",
@@ -1107,7 +1107,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:af1da6351ea29f4bb2d0aa9637950088",
@@ -1124,7 +1124,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ef39475c8cdee4fe283ab79f52a2c0aa",
@@ -1141,7 +1141,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:69bacf52f1822b425e136700a2d5160a",
@@ -1158,7 +1158,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a684b42c7585e7b09967e0564a6c57b1",
@@ -1175,7 +1175,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:193046d1fca1af3adf30d5c90f51bbc3",
@@ -1192,7 +1192,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:969174908e13b5ca7a8c60678fa516eb",
@@ -1209,7 +1209,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:57Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f736ec25571d7dd3a2bd7ef13da820cc",
@@ -1226,7 +1226,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3d4f5bf3bace5b662e180fbd975c841b",
@@ -1243,7 +1243,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6149ca95da984cbc970c5c1dd3b72c31",
@@ -1260,7 +1260,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:833f626ff863358996fea56f71ba8cab",
@@ -1277,7 +1277,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:469d3ee33d73610a41506ffde85a26cc",
@@ -1294,7 +1294,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:140ee0cf3ceda90a3d9d86b325ee700e",
@@ -1311,7 +1311,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:38a9e351615f4372d2d4709ea0fe2f3e",
@@ -1328,7 +1328,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:03Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:611af534964a709f415a682a9b2cd929",
@@ -1345,7 +1345,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:05Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:9e1518c024881e4cf96f1fa4ca2f71dc",
@@ -1362,7 +1362,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:05Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:228f12ac8f41e1245db6bcf9ce5aae3a",
@@ -1379,7 +1379,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:07Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:bb76bd52bcf13ac9059e9e4afc003ffa",
@@ -1396,7 +1396,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:07Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ce0da140ebf4b62be4fc25ba9532639f",
@@ -1413,7 +1413,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:08Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cebf7c07ad77453cf218ddec4f89efb3",
@@ -1430,7 +1430,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:08Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:18757b1f629dfc182bf5b532be2c65d1",
@@ -1447,7 +1447,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:10Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e3a07819c1442fbba2dff5cb019d30c3",
@@ -1464,7 +1464,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:10Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2fb54bf01ad59048bb247aa848265e5b",
@@ -1481,7 +1481,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:12Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3a925f17e3efad7c2917cadc2cf312bc",
@@ -1498,7 +1498,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:12Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:7d8a4a12e3f964ab14d3d4b11f1decd9",
@@ -1515,7 +1515,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:13Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6a01a5b6fa75be7d602a6e34de0103e4",
@@ -1532,7 +1532,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:13Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:52efef3da6f07253253f06049536f91d",
@@ -1549,7 +1549,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:52:05Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:38604488276be1e17d042849c3844988",
@@ -1566,7 +1566,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T11:08:37Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f0a6c37e916e9d435e1f1117f8fd6e2b",
@@ -1583,7 +1583,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T01:21:40Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:37c2588034d33c60d34e7cb3fbcca77e",
@@ -1600,7 +1600,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:01Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:756ec043b6de352570d7d0e266af627b",
@@ -1617,7 +1617,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:05Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a48581894f333e9b8e29b84d9b386367",
@@ -1634,7 +1634,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:19Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a9f1091c1f78d57a41aef5fbc8f697a2",
@@ -1651,7 +1651,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:19Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:dbc8562b13a90708642783df61b59dab",
@@ -1668,7 +1668,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:26Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:da00a4054295013c4b170295787015df",
@@ -1685,7 +1685,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:54Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6585433911d4f72c45291865e332541e",
@@ -1702,7 +1702,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:12Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:26ca7462f380a1f9d97a27628563d97f",
@@ -1719,7 +1719,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:16Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:83e702d687cae57187775ba98f784489",
@@ -1736,7 +1736,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:56Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
@@ -1753,7 +1753,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T10:02:36Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:dff8bf9ed254386edf46e04277e1f7b4",
@@ -1770,7 +1770,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:11Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a479542789d1a55d4b8139c49d1560d6",
@@ -1787,7 +1787,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:21Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f9245c3e21c1bbdac501ef8c85b4aafd",
@@ -1804,7 +1804,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:38Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:1d437a2b3639d0827837e0971734ea85",
@@ -1821,7 +1821,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T01:31:30Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:80e9243d083a918e82f85982f57595f1",
@@ -1838,7 +1838,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T08:01:04Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3c631b5ec0cfed02fa5f718b561e177b",
@@ -1855,7 +1855,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T08:01:14Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cafa59ce1a51364b22cfca33d63a0cd6",
@@ -1872,7 +1872,211 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T09:16:40Z",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c796a6fb4037bb9b95a2090373d9d624",
+        "title": "Điện Biên",
+        "place": "Điện Biên",
+        "topic": "external_knowledge",
+        "content": "Điện Biên là một tỉnh miền núi nằm ở cực tây thuộc vùng Tây Bắc Bộ, miền Bắc Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Điện Biên có diện tích: 9.540 km², xếp thứ 14; dân số: 667.417 người, xếp thứ 32; GRDP 2024: 31.663.387 triệu VNĐ, xếp thứ 32; thu ngân sách 2024: 1.574.989 triệu VNĐ, xếp thứ 34; thu nhập bình quân: 28,20 triệu VNĐ/năm, xếp thứ 34.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90i%E1%BB%87n_Bi%C3%AAn",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:29:58Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:26bad4fa1df4f4143beaef111f170428",
+        "title": "Sơn La",
+        "place": "Sơn La",
+        "topic": "external_knowledge",
+        "content": "Sơn La là một tỉnh miền núi thuộc vùng Tây Bắc Bộ, miền Bắc Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Sơn La có diện tích: 14.109 km², xếp thứ 6; dân số: 1.404.587 người, xếp thứ 30; GRDP 2024: 76.626.373 triệu VNĐ, xếp thứ 30; thu ngân sách 2024: 4.138.845 triệu VNĐ, xếp thứ 31; thu nhập bình quân: 32,50 triệu VNĐ/năm, xếp thứ 31.",
+        "source": "https://vi.wikipedia.org/wiki/S%C6%A1n_La",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:01Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:aae01726e3c0224c190ad61342cb6388",
+        "title": "Thái Nguyên (thành phố)",
+        "place": "Thái Nguyên",
+        "topic": "external_knowledge",
+        "content": "Thái Nguyên là thành phố tỉnh lỵ cũ thuộc tỉnh Thái Nguyên, Việt Nam. Thành phố Thái Nguyên nằm bên bờ sông Cầu và là một trong những thành phố lớn miền Bắc Việt Nam.\nThành phố Thái Nguyên là trung tâm của vùng trung du và miền núi phía Bắc. Thành phố Thái Nguyên được thành lập vào năm 1962 và là một thành phố công nghiệp, thành phố luyện kim lớn nhất cả nước. Thành phố Thái Nguyên từng là thủ phủ của Khu tự trị Việt Bắc trong suốt thời kỳ tồn tại của khu tự trị này (1956 - 1965). Ngoài ra, thành phố Thái Nguyên được cả nước biết đến là một trung tâm đào tạo nguồn nhân lực rất lớn.\nTheo số liệu tổng điều tra dân số năm 2019, thành phố Thái Nguyên đứng thứ 7 trong tổng số 19 đô thị loại I trực thuộc tỉnh về quy mô dân số.",
+        "source": "https://vi.wikipedia.org/wiki/Th%C3%A1i_Nguy%C3%AAn_(th%C3%A0nh_ph%E1%BB%91)",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:05Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:6a1841a0545e074a7923f24a44d95c9b",
+        "title": "Hưng Yên",
+        "place": "Hưng Yên",
+        "topic": "external_knowledge",
+        "content": "Hưng Yên là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, miền Bắc Việt Nam.",
+        "source": "https://vi.wikipedia.org/wiki/H%C6%B0ng_Y%C3%AAn",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:22Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:7117818588a97e3aead37158e935dcab",
+        "title": "Ninh Bình",
+        "place": "Ninh Bình",
+        "topic": "external_knowledge",
+        "content": "Ninh Bình là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, miền Bắc Việt Nam, nằm ở cửa ngõ phía nam của thủ đô Hà Nội. Đây là mảnh đất giàu tiềm năng phát triển với lịch sử văn hóa lâu đời, hạ tầng giao thông kết nối liên vùng thuận lợi.\nVùng đất Ninh Bình từng là kinh đô Hoa Lư của Việt Nam trong giai đoạn 968–1010, và là nơi phát tích của bốn triều đại liên tiếp: Đinh, Lê, Lý, Trần với kỷ nguyên độc lập và thịnh trị lâu dài nhất trong lịch sử phong kiến Việt Nam. Đây là địa bàn có vị trí quan trọng về quân sự, giao thông và văn hóa ở khu vực Bắc Bộ.\nNinh Bình sở hữu Quần thể di sản thế giới Tràng An cùng nhiều giá trị văn hóa phi vật thể và danh hiệu quốc tế khác như Khu dự trữ sinh quyển châu thổ sông Hồng, Mo Mường, tín ngưỡng thờ Mẫu, ca trù và nghệ thuật chèo. Với lợi thế về vị trí địa lý, điều kiện tự nhiên và giá trị lịch sử – văn hóa, Ninh Bình là một trong những trung tâm du lịch và kinh tế của vùng Đồng bằng sông Hồng. Tỉnh đặt mục tiêu đến năm 2028 trở thành thành phố trực thuộc trung ương.",
+        "source": "https://vi.wikipedia.org/wiki/Ninh_B%C3%ACnh",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:25Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:837a662b67a44a000d59220979f41804",
+        "title": "Gia Lai",
+        "place": "Gia Lai",
+        "topic": "external_knowledge",
+        "content": "Gia Lai là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, miền Trung, Việt Nam và là địa phương có diện tích lớn thứ hai cả nước. Trung tâm hành chính của tỉnh là phường Quy Nhơn.\nGia Lai cũng là một địa bàn chiến lược về quốc phòng, là nơi đóng trụ sở Bộ Tư lệnh Quân đoàn 34 và Bộ Tư lệnh Binh đoàn 15.",
+        "source": "https://vi.wikipedia.org/wiki/Gia_Lai",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:37Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c1e11507c0a49e3552c0f49769c48b01",
+        "title": "Khánh Hòa",
+        "place": "Khánh Hòa",
+        "topic": "external_knowledge",
+        "content": "Khánh Hòa là một tỉnh ven biển nằm ở cực đông thuộc vùng Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam.",
+        "source": "https://vi.wikipedia.org/wiki/Kh%C3%A1nh_H%C3%B2a",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:39Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
+        "title": "Đắk Lắk",
+        "place": "Đắk Lắk",
+        "topic": "external_knowledge",
+        "content": "Đắk Lắk là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam và là tỉnh có diện tích tự nhiên lớn thứ ba cả nước.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%AFk_L%E1%BA%AFk",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:41Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
+        "title": "Lâm Đồng",
+        "place": "Lâm Đồng",
+        "topic": "external_knowledge",
+        "content": "Lâm Đồng là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam và là tỉnh có diện tích lớn nhất cả nước.",
+        "source": "https://vi.wikipedia.org/wiki/L%C3%A2m_%C4%90%E1%BB%93ng",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:43Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
+        "title": "Đồng Tháp",
+        "place": "Đồng Tháp",
+        "topic": "external_knowledge",
+        "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Tỉnh được thành lập trên cơ sở hợp nhất tỉnh Kiến Phong, Sa Đéc vào ngày 24 tháng 2 năm 1976 và sau đó hợp nhất với tỉnh Tiền Giang vào ngày 12 tháng 6 năm 2025. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_Th%C3%A1p",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:51Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
+        "title": "Vĩnh Long",
+        "place": "Vĩnh Long",
+        "topic": "external_knowledge",
+        "content": "Vĩnh Long là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam, Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Vĩnh Long có diện tích: 6.296 km², xếp thứ 25; dân số: 4.257.581 người, xếp thứ 9; GRDP 2024: 254.479.941 triệu VNĐ, xếp thứ 17; thu ngân sách 2024: 21.789.629 triệu VNĐ, xếp thứ 20; thu nhập bình quân: 50,75 triệu VNĐ/năm, xếp thứ 22.",
+        "source": "https://vi.wikipedia.org/wiki/V%C4%A9nh_Long",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:53Z",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:ebb87c754b63889216add8a07a9ff26f",
+        "title": "An Giang",
+        "place": "An Giang",
+        "topic": "external_knowledge",
+        "content": "An Giang là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Tỉnh nằm ở cuối đường bờ biển và biên giới trên đất liền, có đường bờ biển dài khoảng 200 km và đường biên giới trên bộ với Vương quốc Campuchia dài hơn 148 km với không gian địa lý đa dạng, trải dài từ vùng biên giới, đầu nguồn sông Mê Kông đến vùng ven biển và các đảo thuộc vịnh Thái Lan. Với diện tích là 9.893,92 km², quy mô dân số 5.062.768 người, An Giang là tỉnh có diện tích lớn nhất vùng Đồng bằng sông Cửu Long và là tỉnh có dân số đứng thứ 3 trong 34 đơn vị hành chính cấp tỉnh của Việt Nam. An Giang có thế mạnh về nông nghiệp, thủy sản, thương mại biên giới, kinh tế biển và du lịch. Về mặt hành chính, tỉnh An Giang được chia thành 102 đơn vị hành chính cấp xã, gồm 14 phường, 85 xã và 3 đặc khu. Trung tâm hành chính – chính trị của tỉnh được đặt tại phường Rạch Giá.\nQuy hoạch định hướng phát triển theo mô hình đô thị đa trung tâm kết hợp phát triển đô thị theo định hướng giao thông công cộng (TOD); mở rộng không gian đô thị về phía Tây để phát triển các khu lấn biển, đảo nhân tạo và về phía Đông Bắc gắn với trục Rạch Giá – Long Xuyên. Rạch Giá là đô thị trung tâm của tỉnh, trung tâm hành chính – chính trị, kinh tế, văn hóa, khoa học – công nghệ, y tế, thương mại và dịch vụ tổng hợp, trong khi đó Long Xuyên là trung tâm thương mại, văn hóa, y tế, giáo dục – đào tạo, đô thị đại học, trung tâm đào tạo nguồn nhân lực; đầu mối nông nghiệp, công nghiệp chế biến, dịch vụ và logistics nông nghiệp.",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-05T16:30:54Z",
+        "updated_at": "2026-12-05T16:43:37Z"
       }
     ],
     "guide_scripts": [],
@@ -2221,7 +2425,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cf9d55f09318179163c41a36f8555f0e",
@@ -2235,7 +2439,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4f850d2d645b799463980c9e6136cecc",
@@ -2249,7 +2453,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2c4921a93bd327fc5536507fe7dc4b79",
@@ -2263,7 +2467,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:77a1061db7b1904daeaa84537d480392",
@@ -2277,7 +2481,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e0530e6bfc2e6ee5cc3ac459c4def1bc",
@@ -2291,7 +2495,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4b83c57cb394f41c804374e4b2c8c37f",
@@ -2305,7 +2509,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:246f6b6160dd459c2fcc776765b40014",
@@ -2319,7 +2523,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:375927b5fe95eb9f4f1e545ab4e18698",
@@ -2333,7 +2537,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a5cb388389d7ecad0c6830a62b80cedc",
@@ -2347,7 +2551,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:509682f1ed4f5b0574aefdddffff214c",
@@ -2361,7 +2565,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:1ed33cc9fa35e56c55737c4d9ac24ef5",
@@ -2375,7 +2579,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2b0e2f49161d077136ff2cb738a30022",
@@ -2389,7 +2593,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d6406e06d9482ea3604478e8e69baa49",
@@ -2403,7 +2607,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:97b5e0435e46de71e442a139e5c3cde6",
@@ -2417,7 +2621,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:44122699bf0830a337ace2b9fa37d82d",
@@ -2431,7 +2635,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3899c158d43fcaf4ebfcf697b527b3ea",
@@ -2445,7 +2649,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f097ff10380db0158d9f06eddaeeade3",
@@ -2459,7 +2663,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3a0a86db34ed5299c41c9d6b3ef1f105",
@@ -2473,7 +2677,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f9c393e09c88ac90839471156fa0f0bf",
@@ -2487,7 +2691,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c65da6c0d78a150aa4c41ea55e287472",
@@ -2501,7 +2705,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:18551561cf35d5234730c186d91bb16b",
@@ -2515,7 +2719,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:5095536671eec9707cdb41e37dabac86",
@@ -2529,7 +2733,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:93b2bf7fe079624bfb46143b4f5706c2",
@@ -2543,7 +2747,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f7ba92b64c34469b0402bbc22691ce02",
@@ -2557,7 +2761,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ec13575db3ac79dea419fd2f588761c9",
@@ -2571,7 +2775,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:15bd38777b0a049a152e3e397b25242c",
@@ -2585,7 +2789,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:57ba124f617c6921f5cb1f302fbe44e6",
@@ -2599,7 +2803,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4453f636d2152eb9ab4f3462ed87366c",
@@ -2613,7 +2817,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a8607e9f99c146c85c500de636965973",
@@ -2627,7 +2831,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:905ad78d65c32b18b7172bfa8255cab1",
@@ -2641,7 +2845,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c01deaf38c99292d7454d9332bc03432",
@@ -2655,7 +2859,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f61dc05937ef5a2107bc06b473efbd1f",
@@ -2669,7 +2873,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:4adc8e40f93088735a6a1a16a06c9de8",
@@ -2683,7 +2887,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f8fe108fc58251ac16e890d7b3a04d11",
@@ -2697,7 +2901,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2ba648c1a93d7d916fa8c99256685315",
@@ -2711,7 +2915,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f810b2c9f1555d2f307b431b435ccb54",
@@ -2725,7 +2929,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6e8315df8c11680be5c3b454a08466cd",
@@ -2739,7 +2943,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a7f0b3bceeb6b9d2218e8dca96534eac",
@@ -2753,7 +2957,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:24965130f4b6fd9967d0161a2c3d063f",
@@ -2767,7 +2971,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:520f01fe15782f7e03e2e89593a2d20f",
@@ -2781,7 +2985,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f485c36df3c208c6b798e139653f8b4c",
@@ -2795,7 +2999,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cf957797f3febf7a0d8d346410a49ba2",
@@ -2809,7 +3013,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c235ea31cefeacb4618416361d90983a",
@@ -2823,7 +3027,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:042f25aa4a51874278f7099c0557221d",
@@ -2837,7 +3041,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:65cd7ac8c1328c400813cd7ad4669e2a",
@@ -2851,7 +3055,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:0ea6d929a72a671dcb577c24247c0605",
@@ -2865,7 +3069,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:5f4b880ec26c3ced1e0365b95414e13d",
@@ -2879,7 +3083,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e83b48c55897ca4c4fe09f04b795785a",
@@ -2893,7 +3097,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:924da7e3e3693a88853cb5f87654e0be",
@@ -2907,7 +3111,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3f496a88198fa692946dd6e98e00d3cd",
@@ -2921,7 +3125,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d6d8d2606e1f995124401dddbefa7303",
@@ -2935,7 +3139,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f90abd5426a2f96ba0e7896ad7d006eb",
@@ -2949,7 +3153,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:44c3828a651f941d65051bbc57e4edb6",
@@ -2963,7 +3167,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:66d7e4487a0bd4eedfd6d41e33736661",
@@ -2977,7 +3181,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3587bf0b7a6fccae6572f23fc80fc592",
@@ -2991,7 +3195,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d589b65170f4091504342b078c21547c",
@@ -3005,7 +3209,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:b7077130b09ec3fbc06fb11dc11e2497",
@@ -3019,7 +3223,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:7dedb0b6ee35ff7afff316d6be6cc465",
@@ -3033,7 +3237,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3f8f440ab049710f7fa34e84dac8254c",
@@ -3047,7 +3251,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:0c2f6fda97af775b7d0d685bd4fd0436",
@@ -3061,7 +3265,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:69a0192469c9b8313046cd57290d16db",
@@ -3075,7 +3279,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:c85a87e35ce4077cb91a4e44e76530d3",
@@ -3089,7 +3293,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3ebeb0b643bd1ea49ce6323ea9b4c904",
@@ -3103,7 +3307,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:d5eb9452340d9a514b27172ef2c91e60",
@@ -3117,7 +3321,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:af1da6351ea29f4bb2d0aa9637950088",
@@ -3131,7 +3335,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ef39475c8cdee4fe283ab79f52a2c0aa",
@@ -3145,7 +3349,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:69bacf52f1822b425e136700a2d5160a",
@@ -3159,7 +3363,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a684b42c7585e7b09967e0564a6c57b1",
@@ -3173,7 +3377,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:193046d1fca1af3adf30d5c90f51bbc3",
@@ -3187,7 +3391,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:969174908e13b5ca7a8c60678fa516eb",
@@ -3201,7 +3405,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f736ec25571d7dd3a2bd7ef13da820cc",
@@ -3215,7 +3419,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3d4f5bf3bace5b662e180fbd975c841b",
@@ -3229,7 +3433,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6149ca95da984cbc970c5c1dd3b72c31",
@@ -3243,7 +3447,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:833f626ff863358996fea56f71ba8cab",
@@ -3257,7 +3461,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:469d3ee33d73610a41506ffde85a26cc",
@@ -3271,7 +3475,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:140ee0cf3ceda90a3d9d86b325ee700e",
@@ -3285,7 +3489,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:38a9e351615f4372d2d4709ea0fe2f3e",
@@ -3299,7 +3503,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:611af534964a709f415a682a9b2cd929",
@@ -3313,7 +3517,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:9e1518c024881e4cf96f1fa4ca2f71dc",
@@ -3327,7 +3531,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:228f12ac8f41e1245db6bcf9ce5aae3a",
@@ -3341,7 +3545,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:bb76bd52bcf13ac9059e9e4afc003ffa",
@@ -3355,7 +3559,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ce0da140ebf4b62be4fc25ba9532639f",
@@ -3369,7 +3573,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cebf7c07ad77453cf218ddec4f89efb3",
@@ -3383,7 +3587,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:18757b1f629dfc182bf5b532be2c65d1",
@@ -3397,7 +3601,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:e3a07819c1442fbba2dff5cb019d30c3",
@@ -3411,7 +3615,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:2fb54bf01ad59048bb247aa848265e5b",
@@ -3425,7 +3629,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3a925f17e3efad7c2917cadc2cf312bc",
@@ -3439,7 +3643,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:7d8a4a12e3f964ab14d3d4b11f1decd9",
@@ -3453,7 +3657,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6a01a5b6fa75be7d602a6e34de0103e4",
@@ -3467,7 +3671,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:52efef3da6f07253253f06049536f91d",
@@ -3481,7 +3685,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:38604488276be1e17d042849c3844988",
@@ -3495,7 +3699,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f0a6c37e916e9d435e1f1117f8fd6e2b",
@@ -3509,7 +3713,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:37c2588034d33c60d34e7cb3fbcca77e",
@@ -3523,7 +3727,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:756ec043b6de352570d7d0e266af627b",
@@ -3537,7 +3741,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a48581894f333e9b8e29b84d9b386367",
@@ -3551,7 +3755,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a9f1091c1f78d57a41aef5fbc8f697a2",
@@ -3565,7 +3769,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:dbc8562b13a90708642783df61b59dab",
@@ -3579,7 +3783,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:da00a4054295013c4b170295787015df",
@@ -3593,7 +3797,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:6585433911d4f72c45291865e332541e",
@@ -3607,7 +3811,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:26ca7462f380a1f9d97a27628563d97f",
@@ -3621,7 +3825,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:83e702d687cae57187775ba98f784489",
@@ -3635,7 +3839,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
@@ -3649,7 +3853,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:dff8bf9ed254386edf46e04277e1f7b4",
@@ -3663,7 +3867,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:a479542789d1a55d4b8139c49d1560d6",
@@ -3677,7 +3881,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:f9245c3e21c1bbdac501ef8c85b4aafd",
@@ -3691,7 +3895,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:1d437a2b3639d0827837e0971734ea85",
@@ -3705,7 +3909,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:80e9243d083a918e82f85982f57595f1",
@@ -3719,7 +3923,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:3c631b5ec0cfed02fa5f718b561e177b",
@@ -3733,7 +3937,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
       },
       {
         "knowledge_id": "kn:auto:cafa59ce1a51364b22cfca33d63a0cd6",
@@ -3747,7 +3951,175 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-05T11:20:03Z"
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c796a6fb4037bb9b95a2090373d9d624",
+        "destination_id": "dst:dien-bien",
+        "admin_id": "",
+        "title": "Điện Biên",
+        "place": "Điện Biên",
+        "topic": "external_knowledge",
+        "content": "Điện Biên là một tỉnh miền núi nằm ở cực tây thuộc vùng Tây Bắc Bộ, miền Bắc Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Điện Biên có diện tích: 9.540 km², xếp thứ 14; dân số: 667.417 người, xếp thứ 32; GRDP 2024: 31.663.387 triệu VNĐ, xếp thứ 32; thu ngân sách 2024: 1.574.989 triệu VNĐ, xếp thứ 34; thu nhập bình quân: 28,20 triệu VNĐ/năm, xếp thứ 34.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90i%E1%BB%87n_Bi%C3%AAn",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:26bad4fa1df4f4143beaef111f170428",
+        "destination_id": "dst:son-la",
+        "admin_id": "",
+        "title": "Sơn La",
+        "place": "Sơn La",
+        "topic": "external_knowledge",
+        "content": "Sơn La là một tỉnh miền núi thuộc vùng Tây Bắc Bộ, miền Bắc Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Sơn La có diện tích: 14.109 km², xếp thứ 6; dân số: 1.404.587 người, xếp thứ 30; GRDP 2024: 76.626.373 triệu VNĐ, xếp thứ 30; thu ngân sách 2024: 4.138.845 triệu VNĐ, xếp thứ 31; thu nhập bình quân: 32,50 triệu VNĐ/năm, xếp thứ 31.",
+        "source": "https://vi.wikipedia.org/wiki/S%C6%A1n_La",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:aae01726e3c0224c190ad61342cb6388",
+        "destination_id": "dst:thai-nguyen",
+        "admin_id": "",
+        "title": "Thái Nguyên (thành phố)",
+        "place": "Thái Nguyên",
+        "topic": "external_knowledge",
+        "content": "Thái Nguyên là thành phố tỉnh lỵ cũ thuộc tỉnh Thái Nguyên, Việt Nam. Thành phố Thái Nguyên nằm bên bờ sông Cầu và là một trong những thành phố lớn miền Bắc Việt Nam.\nThành phố Thái Nguyên là trung tâm của vùng trung du và miền núi phía Bắc. Thành phố Thái Nguyên được thành lập vào năm 1962 và là một thành phố công nghiệp, thành phố luyện kim lớn nhất cả nước. Thành phố Thái Nguyên từng là thủ phủ của Khu tự trị Việt Bắc trong suốt thời kỳ tồn tại của khu tự trị này (1956 - 1965). Ngoài ra, thành phố Thái Nguyên được cả nước biết đến là một trung tâm đào tạo nguồn nhân lực rất lớn.\nTheo số liệu tổng điều tra dân số năm 2019, thành phố Thái Nguyên đứng thứ 7 trong tổng số 19 đô thị loại I trực thuộc tỉnh về quy mô dân số.",
+        "source": "https://vi.wikipedia.org/wiki/Th%C3%A1i_Nguy%C3%AAn_(th%C3%A0nh_ph%E1%BB%91)",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:6a1841a0545e074a7923f24a44d95c9b",
+        "destination_id": "dst:hung-yen",
+        "admin_id": "",
+        "title": "Hưng Yên",
+        "place": "Hưng Yên",
+        "topic": "external_knowledge",
+        "content": "Hưng Yên là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, miền Bắc Việt Nam.",
+        "source": "https://vi.wikipedia.org/wiki/H%C6%B0ng_Y%C3%AAn",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:7117818588a97e3aead37158e935dcab",
+        "destination_id": "dst:ninh-binh",
+        "admin_id": "",
+        "title": "Ninh Bình",
+        "place": "Ninh Bình",
+        "topic": "external_knowledge",
+        "content": "Ninh Bình là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, miền Bắc Việt Nam, nằm ở cửa ngõ phía nam của thủ đô Hà Nội. Đây là mảnh đất giàu tiềm năng phát triển với lịch sử văn hóa lâu đời, hạ tầng giao thông kết nối liên vùng thuận lợi.\nVùng đất Ninh Bình từng là kinh đô Hoa Lư của Việt Nam trong giai đoạn 968–1010, và là nơi phát tích của bốn triều đại liên tiếp: Đinh, Lê, Lý, Trần với kỷ nguyên độc lập và thịnh trị lâu dài nhất trong lịch sử phong kiến Việt Nam. Đây là địa bàn có vị trí quan trọng về quân sự, giao thông và văn hóa ở khu vực Bắc Bộ.\nNinh Bình sở hữu Quần thể di sản thế giới Tràng An cùng nhiều giá trị văn hóa phi vật thể và danh hiệu quốc tế khác như Khu dự trữ sinh quyển châu thổ sông Hồng, Mo Mường, tín ngưỡng thờ Mẫu, ca trù và nghệ thuật chèo. Với lợi thế về vị trí địa lý, điều kiện tự nhiên và giá trị lịch sử – văn hóa, Ninh Bình là một trong những trung tâm du lịch và kinh tế của vùng Đồng bằng sông Hồng. Tỉnh đặt mục tiêu đến năm 2028 trở thành thành phố trực thuộc trung ương.",
+        "source": "https://vi.wikipedia.org/wiki/Ninh_B%C3%ACnh",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:837a662b67a44a000d59220979f41804",
+        "destination_id": "dst:gia-lai",
+        "admin_id": "",
+        "title": "Gia Lai",
+        "place": "Gia Lai",
+        "topic": "external_knowledge",
+        "content": "Gia Lai là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, miền Trung, Việt Nam và là địa phương có diện tích lớn thứ hai cả nước. Trung tâm hành chính của tỉnh là phường Quy Nhơn.\nGia Lai cũng là một địa bàn chiến lược về quốc phòng, là nơi đóng trụ sở Bộ Tư lệnh Quân đoàn 34 và Bộ Tư lệnh Binh đoàn 15.",
+        "source": "https://vi.wikipedia.org/wiki/Gia_Lai",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c1e11507c0a49e3552c0f49769c48b01",
+        "destination_id": "dst:khanh-hoa",
+        "admin_id": "",
+        "title": "Khánh Hòa",
+        "place": "Khánh Hòa",
+        "topic": "external_knowledge",
+        "content": "Khánh Hòa là một tỉnh ven biển nằm ở cực đông thuộc vùng Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam.",
+        "source": "https://vi.wikipedia.org/wiki/Kh%C3%A1nh_H%C3%B2a",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
+        "destination_id": "dst:dak-lak",
+        "admin_id": "",
+        "title": "Đắk Lắk",
+        "place": "Đắk Lắk",
+        "topic": "external_knowledge",
+        "content": "Đắk Lắk là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam và là tỉnh có diện tích tự nhiên lớn thứ ba cả nước.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%AFk_L%E1%BA%AFk",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
+        "destination_id": "dst:lam-dong",
+        "admin_id": "",
+        "title": "Lâm Đồng",
+        "place": "Lâm Đồng",
+        "topic": "external_knowledge",
+        "content": "Lâm Đồng là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, Việt Nam và là tỉnh có diện tích lớn nhất cả nước.",
+        "source": "https://vi.wikipedia.org/wiki/L%C3%A2m_%C4%90%E1%BB%93ng",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
+        "destination_id": "dst:dong-thap",
+        "admin_id": "",
+        "title": "Đồng Tháp",
+        "place": "Đồng Tháp",
+        "topic": "external_knowledge",
+        "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Tỉnh được thành lập trên cơ sở hợp nhất tỉnh Kiến Phong, Sa Đéc vào ngày 24 tháng 2 năm 1976 và sau đó hợp nhất với tỉnh Tiền Giang vào ngày 12 tháng 6 năm 2025. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_Th%C3%A1p",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
+        "destination_id": "dst:vinh-long",
+        "admin_id": "",
+        "title": "Vĩnh Long",
+        "place": "Vĩnh Long",
+        "topic": "external_knowledge",
+        "content": "Vĩnh Long là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam, Việt Nam.\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, Vĩnh Long có diện tích: 6.296 km², xếp thứ 25; dân số: 4.257.581 người, xếp thứ 9; GRDP 2024: 254.479.941 triệu VNĐ, xếp thứ 17; thu ngân sách 2024: 21.789.629 triệu VNĐ, xếp thứ 20; thu nhập bình quân: 50,75 triệu VNĐ/năm, xếp thứ 22.",
+        "source": "https://vi.wikipedia.org/wiki/V%C4%A9nh_Long",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
+      },
+      {
+        "knowledge_id": "kn:auto:ebb87c754b63889216add8a07a9ff26f",
+        "destination_id": "dst:an-giang",
+        "admin_id": "",
+        "title": "An Giang",
+        "place": "An Giang",
+        "topic": "external_knowledge",
+        "content": "An Giang là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Tỉnh nằm ở cuối đường bờ biển và biên giới trên đất liền, có đường bờ biển dài khoảng 200 km và đường biên giới trên bộ với Vương quốc Campuchia dài hơn 148 km với không gian địa lý đa dạng, trải dài từ vùng biên giới, đầu nguồn sông Mê Kông đến vùng ven biển và các đảo thuộc vịnh Thái Lan. Với diện tích là 9.893,92 km², quy mô dân số 5.062.768 người, An Giang là tỉnh có diện tích lớn nhất vùng Đồng bằng sông Cửu Long và là tỉnh có dân số đứng thứ 3 trong 34 đơn vị hành chính cấp tỉnh của Việt Nam. An Giang có thế mạnh về nông nghiệp, thủy sản, thương mại biên giới, kinh tế biển và du lịch. Về mặt hành chính, tỉnh An Giang được chia thành 102 đơn vị hành chính cấp xã, gồm 14 phường, 85 xã và 3 đặc khu. Trung tâm hành chính – chính trị của tỉnh được đặt tại phường Rạch Giá.\nQuy hoạch định hướng phát triển theo mô hình đô thị đa trung tâm kết hợp phát triển đô thị theo định hướng giao thông công cộng (TOD); mở rộng không gian đô thị về phía Tây để phát triển các khu lấn biển, đảo nhân tạo và về phía Đông Bắc gắn với trục Rạch Giá – Long Xuyên. Rạch Giá là đô thị trung tâm của tỉnh, trung tâm hành chính – chính trị, kinh tế, văn hóa, khoa học – công nghệ, y tế, thương mại và dịch vụ tổng hợp, trong khi đó Long Xuyên là trung tâm thương mại, văn hóa, y tế, giáo dục – đào tạo, đô thị đại học, trung tâm đào tạo nguồn nhân lực; đầu mối nông nghiệp, công nghiệp chế biến, dịch vụ và logistics nông nghiệp.",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-05T16:43:37Z"
       }
     ],
     "experiences": [],
@@ -4851,6 +5223,126 @@
         "source": "https://vi.wikipedia.org/wiki/M%C5%A9i_C%C3%A0_Mau",
         "source_type": "wikimedia_vi",
         "collected_at": "2026-12-05T09:16:40Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:c796a6fb4037bb9b95a2090373d9d624",
+        "record_ref": "knowledge:kn:auto:c796a6fb4037bb9b95a2090373d9d624",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90i%E1%BB%87n_Bi%C3%AAn",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:29:58Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:26bad4fa1df4f4143beaef111f170428",
+        "record_ref": "knowledge:kn:auto:26bad4fa1df4f4143beaef111f170428",
+        "source": "https://vi.wikipedia.org/wiki/S%C6%A1n_La",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:01Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:aae01726e3c0224c190ad61342cb6388",
+        "record_ref": "knowledge:kn:auto:aae01726e3c0224c190ad61342cb6388",
+        "source": "https://vi.wikipedia.org/wiki/Th%C3%A1i_Nguy%C3%AAn_(th%C3%A0nh_ph%E1%BB%91)",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:05Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:6a1841a0545e074a7923f24a44d95c9b",
+        "record_ref": "knowledge:kn:auto:6a1841a0545e074a7923f24a44d95c9b",
+        "source": "https://vi.wikipedia.org/wiki/H%C6%B0ng_Y%C3%AAn",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:22Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:7117818588a97e3aead37158e935dcab",
+        "record_ref": "knowledge:kn:auto:7117818588a97e3aead37158e935dcab",
+        "source": "https://vi.wikipedia.org/wiki/Ninh_B%C3%ACnh",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:25Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:837a662b67a44a000d59220979f41804",
+        "record_ref": "knowledge:kn:auto:837a662b67a44a000d59220979f41804",
+        "source": "https://vi.wikipedia.org/wiki/Gia_Lai",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:37Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:c1e11507c0a49e3552c0f49769c48b01",
+        "record_ref": "knowledge:kn:auto:c1e11507c0a49e3552c0f49769c48b01",
+        "source": "https://vi.wikipedia.org/wiki/Kh%C3%A1nh_H%C3%B2a",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:39Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
+        "record_ref": "knowledge:kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%AFk_L%E1%BA%AFk",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:41Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
+        "record_ref": "knowledge:kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
+        "source": "https://vi.wikipedia.org/wiki/L%C3%A2m_%C4%90%E1%BB%93ng",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:43Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
+        "record_ref": "knowledge:kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
+        "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_Th%C3%A1p",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:51Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
+        "record_ref": "knowledge:kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
+        "source": "https://vi.wikipedia.org/wiki/V%C4%A9nh_Long",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:53Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:ebb87c754b63889216add8a07a9ff26f",
+        "record_ref": "knowledge:kn:auto:ebb87c754b63889216add8a07a9ff26f",
+        "source": "https://vi.wikipedia.org/wiki/An_Giang",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-05T16:30:54Z",
         "confidence": 0.92,
         "license": "CC BY-SA / Wikimedia project terms",
         "status": "ACTIVE"
