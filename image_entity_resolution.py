@@ -471,7 +471,7 @@ class VerifiedImageResolver:
             "ok": True, "name": original, "image_url": best.get("url"),
             "confidence": confidence, "score": round(score, 1),
             "title": best.get("title"), "source": best.get("_source"),
-            "source_url": "https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_"),
+            "source_url": best.get("source_url") or ("https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_")),
             "entity_id": entity_id, "evidence": evidence,
             "visual_verification": best.get("_visual") or {"status": "NOT_RUN"},
             "sovereignty_context": sovereignty_context,
