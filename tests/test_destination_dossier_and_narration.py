@@ -38,3 +38,13 @@ def test_narration_fails_closed_without_provider():
     result = generate_guide_narration(None, build_destination_dossier(sample_card()))
     assert result["ok"] is False
     assert result["status"] == "NOT_CONFIGURED"
+
+ 
+def test_current_administrative_registry_resolves_da_nang_and_quang_nam_alias():
+    da_nang = build_destination_dossier({"name": "Đà Nẵng"})
+    quang_nam_alias = build_destination_dossier({"name": "Quảng Nam"})
+    assert da_nang["administrative_effective_date"] == "2025-07-01"
+    assert "Quảng Nam" in da_nang["administrative_formed_from"]
+    assert "Thành phố Đà Nẵng" in da_nang["sections"]["administration"][0]["text"]
+    assert quang_nam_alias["administrative_effective_date"] == "2025-07-01"
+    assert "Thành phố Đà Nẵng" in quang_nam_alias["sections"]["administration"][0]["text"]

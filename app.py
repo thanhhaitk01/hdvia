@@ -1548,8 +1548,11 @@ def _ai_query_analyze(query):
             journey_context["guide_narration"] = _script
             if _script.get("ok") and _script.get("text"):
                 journey_context["answer"] = _script["text"]
-            elif _script.get("status") == "NOT_CONFIGURED":
-                journey_context["answer"] = (journey_context.get("answer") or "") + "\n\nHDVIA chưa thể tạo bài thuyết minh tự động vì nhà cung cấp AI chưa được cấu hình."
+            else:
+                _fallback_dossier = render_destination_dossier(_dossiers[0], max_chars=4200)
+                journey_context["answer"] = ((journey_context.get("answer") or "").strip() + "\n\n" + _fallback_dossier).strip()
+                if _script.get("status") == "NOT_CONFIGURED":
+                    journey_context["answer"] += "\n\nHDVIA chưa thể tạo bài thuyết minh tự động vì nhà cung cấp AI chưa được cấu hình."
         elif _dossiers:
             dossier_text = "\n\n".join(render_destination_dossier(x, max_chars=4200) for x in _dossiers[:3])
             journey_context["destination_dossier_text"] = dossier_text

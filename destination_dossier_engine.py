@@ -35,6 +35,29 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
     sections: Dict[str, List[Dict[str, Any]]] = {key: [] for key, _, _ in SPECS}
     if c.get("overview"):
         sections["overview"].append(_entry(name, c["overview"], "HDVIA Destination Catalog", c.get("knowledge_status", "CURATED")))
+    # Resolve current province/city identity using the national 2025 registry.
+    try:
+        from province_data import resolve_province, load_provinces
+        admin = resolve_province(name)
+        if admin:
+            registry = load_provinces()
+            effective = str(registry.get("effective_date") or "2025-07-01")
+            source = str(registry.get("source") or "Danh mục hành chính HDVIA")
+            formed = ", ".join(admin.get("formed_from") or [])
+            hubs = ", ".join(admin.get("tourism_hubs") or [])
+            admin_text = f"{admin.get('name')} ({admin.get('type') or 'đơn vị hành chính'}), thuộc {admin.get('region') or 'Việt Nam'}. "
+            if formed:
+                admin_text += f"Được hình thành từ các đơn vị trước đây: {formed}. "
+            if hubs:
+                admin_text += f"Các địa bàn du lịch được danh mục nhận diện: {hubs}. "
+            admin_text += f"Thông tin hành chính áp dụng từ {effective}; nguồn danh mục: {source}."
+            sections["administration"].append(_entry("Đơn vị hành chính hiện hành và phạm vi sau sắp xếp", admin_text, source, "REFERENCE"))
+            c["administrative_effective_date"] = effective
+            c["administrative_source"] = source
+            c["administrative_formed_from"] = admin.get("formed_from") or []
+            c["administrative_tourism_hubs"] = admin.get("tourism_hubs") or []
+    except Exception:
+        pass
     if c.get("region"):
         sections["administration"].append(_entry("Vùng địa lý", c["region"], "HDVIA Destination Catalog", "CURATED"))
     for key, field, title in (("history", "history", "Thông tin lịch sử hiện có"),
