@@ -12,6 +12,7 @@ from journey_engine import JourneyIntelligenceEngine
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
+from media_warehouse import license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
@@ -1218,6 +1219,8 @@ def _trusted_representative_media(destination):
     media=media_for_slug(destination.get("slug", ""))
     if not media.get("image_url"):
         return {}
+    if not license_reuse_allowed(media.get("license")):
+        return {**media, "image_url": None, "status": "LICENSE_REJECTED", "verification_required": True}
     resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
     verified=resolver.verify_known_image(
         media["image_url"], destination.get("name", ""),
@@ -1227,7 +1230,7 @@ def _trusted_representative_media(destination):
     # resolver's failure-status string. This prevents a configured-but-failing
     # vision provider from silently falling back to unverified media, while still
     # allowing legacy curated media when pixel verification is genuinely disabled.
-    if verified.get("ok"):
+    if verified.get("ok") and pixel_verification_passes(verified):
         return {**media, "status": "PIXEL_VERIFIED", "visual_verification": verified.get("visual_verification"),
                 "sovereignty_context": verified.get("sovereignty_context", ""), "verification_required": False}
     vision_enabled=bool(getattr(OPEN_API_ADAPTER, "live_image_vision", False))
