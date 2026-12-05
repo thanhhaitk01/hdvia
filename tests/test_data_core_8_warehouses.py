@@ -51,3 +51,43 @@ def test_integrity_checks_admin_link_even_when_destination_link_exists():
         and issue["value"] == "adm:missing"
         for issue in report["issues"]
     )
+
+
+def test_generated_knowledge_ids_use_full_natural_key():
+    from data_core import validate
+    first = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Đà Nẵng",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    second = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Huế",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    repeated = validate("knowledge", {
+        "title": "Lịch sử địa phương",
+        "place": "Đà Nẵng",
+        "topic": "Lịch sử",
+        "content": "Nội dung kiểm thử đủ dài.",
+        "source": "fixture",
+    })
+    assert first["knowledge_id"] != second["knowledge_id"]
+    assert first["knowledge_id"] == repeated["knowledge_id"]
+
+
+def test_generated_experience_ids_use_place_and_season():
+    from data_core import validate
+    base = {
+        "title": "Điều phối đoàn",
+        "content": "Nội dung kinh nghiệm đủ dài cho kiểm thử.",
+        "source": "fixture",
+    }
+    first = validate("experiences", {**base, "place": "Đà Nẵng", "season": "Mùa hè"})
+    second = validate("experiences", {**base, "place": "Huế", "season": "Mùa hè"})
+    third = validate("experiences", {**base, "place": "Đà Nẵng", "season": "Mùa mưa"})
+    assert len({first["experience_id"], second["experience_id"], third["experience_id"]}) == 3
