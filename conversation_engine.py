@@ -863,35 +863,36 @@ class ConversationIntelligenceEngine:
         # Additional tourism domains: keep the answer scoped and never substitute generic destination prose.
         if primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and places and not lines:
             labels={
-                "ACCOMMODATION":"lưu trú", "PRICE":"giá/chi phí", "OPENING_HOURS":"giờ mở cửa", "ACCESSIBILITY":"khả năng tiếp cận",
-                "ENTRY":"nhập cảnh/giấy tờ", "SERVICE":"dịch vụ", "TOURISM_MANAGEMENT":"quy định du lịch", "CURRENT_EVENTS":"sự kiện"
+                "ACCOMMODATION":"dịch vụ lưu trú", "PRICE":"giá và chi phí", "OPENING_HOURS":"giờ mở cửa",
+                "ACCESSIBILITY":"khả năng tiếp cận", "ENTRY":"giấy tờ và điều kiện nhập cảnh",
+                "SERVICE":"dịch vụ du lịch", "TOURISM_MANAGEMENT":"quy định và điều kiện vận hành",
+                "CURRENT_EVENTS":"sự kiện sắp tới"
             }
-            lines.append(f"Đã xác định nhu cầu về {labels[primary]} cho {', '.join(p['name'] for p in places)}.")
-            lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để đưa ra thông tin chi tiết. Hệ thống không tự suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện.")
+            lines.append(f"Hiện HDVIA chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {', '.join(p['name'] for p in places)}.")
+            lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")
         elif primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and not lines:
-            lines.append("HDVIA đã nhận diện đúng lĩnh vực yêu cầu nhưng chưa xác định được địa điểm cụ thể. Hãy nêu tên điểm/tỉnh/thành để hệ thống gọi đúng kho dữ liệu.")
+            lines.append("Bạn vui lòng nêu tên điểm đến hoặc tỉnh/thành để HDVIA kiểm tra đúng dữ liệu về dịch vụ, quy định và tình trạng hoạt động.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Routing Boundary")
 
         # Additional tourism domains: use only curated fields or explicitly expose a knowledge boundary.
-        if primary == "ADMIN" and places:
-            p=places[0]
-            lines.append(f"{p['name']} được HDVIA nhận diện thuộc {p.get('province', p.get('region',''))} và vùng {p.get('region','')}.")
-            lines.append("Thông tin hành chính có thể thay đổi; với nội dung thuyết minh, nên ưu tiên dữ liệu chính thức mới nhất.")
-            confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Coverage Registry")
-        elif primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
-            # Defer the boundary message until after verified retrieval. A verified
-            # promoted claim must replace, not sit beside, a stale "not enough data" notice.
+        if primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
+            labels = {
+                "ECONOMY": "kinh tế địa phương",
+                "PEOPLE": "nhân vật và cộng đồng",
+                "TRANSPORT": "giao thông và vận tải",
+                "FESTIVAL": "lễ hội và sự kiện",
+                "SUSTAINABILITY": "du lịch bền vững",
+            }
             pending_domain_boundary = [
-                f"Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời đầy đủ câu hỏi về {primary.lower()} của {places[0]['name']}.",
-                "Không nên suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội khi chưa có dữ liệu phù hợp.",
+                f"Hiện chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {places[0]['name']}.",
+                "HDVIA không suy đoán lịch tổ chức, số liệu hoặc thông tin xã hội khi chưa có nguồn phù hợp.",
             ]
-        elif primary in ("PEOPLE","RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
+        elif primary in ("RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
             d=places[0]["catalog"]
-            detail=(d.get("culture","") if primary in ("PEOPLE","RELIGION") else d.get("overview","") if primary=="NATURE" else d.get("food",""))
+            detail=_knowledge_fact_for_domain({"catalog": d, "summary": d.get("overview", "")}, primary)
             if detail:
-                lines.append(f"{d['name']}: {detail}")
-                lines.append("Lưu ý: các thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần được kiểm tra theo dữ liệu mới nhất.")
+                lines.append(f"Thông tin theo chủ đề tại {d['name']}: {detail}")
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
         hits=search_knowledge(q, limit=12, intent=primary)
