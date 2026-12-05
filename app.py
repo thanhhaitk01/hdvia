@@ -36,6 +36,7 @@ from entity_resolution import EntityResolver, deduplicate_places
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
+from tour_reference_store import ensure_schema as ensure_tour_reference_schema, persist_name_observations, list_name_observations
 from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
@@ -340,6 +341,8 @@ def init_db():
 
     # Backward-compatible migration for databases created by earlier 1.90.x releases.
     c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
+    # Additive, idempotent name-only tour-reference observation store.
+    ensure_tour_reference_schema(c)
     c.commit(); c.close()
 
 def notify(user_id, category, title, message, link="/profile"):
@@ -2462,6 +2465,55 @@ def data_acquisition_google_search():
         return jsonify({"ok":True,"query":q,"results":google_cse_search(q,num=num)})
     except (ValueError,RuntimeError) as exc:
         return jsonify({"ok":False,"error":str(exc)}),400
+
+@app.post("/api/v1/tour-reference/observations")
+@login_required
+def tour_reference_observations_ingest():
+    """Accept place-name strings only; this endpoint never fetches source pages."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được nạp dữ liệu."}), 403
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"ok": False, "error": "Dữ liệu đầu vào không hợp lệ."}), 400
+    source_company_id = body.get("source_company_id")
+    source_url = body.get("source_url")
+    place_names = body.get("place_names")
+    if not isinstance(place_names, list):
+        return jsonify({"ok": False, "error": "place_names phải là danh sách tên địa điểm."}), 400
+    try:
+        c = db()
+        result = persist_name_observations(
+            c,
+            source_company_id=source_company_id,
+            source_url=source_url,
+            place_names=place_names,
+            observed_at=body.get("observed_at"),
+        )
+        c.close()
+    except (TypeError, ValueError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Tour-reference name-only persistence failed")
+        return jsonify({"ok": False, "error": "Không thể lưu quan sát tên địa điểm."}), 500
+    log(current_user()["id"], "TOUR_REFERENCE_NAMES_INGESTED", "TOUR_REFERENCE", None,
+        f"received={result['received']}; inserted={result['inserted']}; duplicates={result['duplicates']}")
+    return jsonify({"ok": True, "status": "CANDIDATE_OBSERVATION", **result}), 201
+
+
+@app.get("/api/v1/tour-reference/observations")
+@login_required
+def tour_reference_observations_list():
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem dữ liệu này."}), 403
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 500))
+        c = db()
+        rows = list_name_observations(c, limit=limit)
+        c.close()
+        return jsonify({"ok": True, "count": len(rows), "records": rows})
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+
 
 @app.get("/api/v1/data-warehouse/<kind>")
 def data_warehouse_api(kind):
