@@ -321,6 +321,13 @@ def effective_role(u):
         c=db(); p=c.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); c.close()
         if not p or p["verification_status"] != "VERIFIED":
             return "USER"
+        # The verified business identity must match the privileged system role.
+        # A VERIFIED partner profile must never inherit GUIDE permissions, or vice versa.
+        account_type=str(p["account_type"] or "").upper()
+        if role == "GUIDE" and account_type != "GUIDE":
+            return "USER"
+        if role == "PARTNER" and account_type not in {"TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}:
+            return "USER"
         return role
     except Exception:
         # Never trust a privileged non-admin role when its verification state
@@ -2288,9 +2295,12 @@ def admin_user_update(user_id):
             return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
     c=db()
     if role in ("GUIDE","PARTNER"):
-        verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('GUIDE','TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
+        if role == "GUIDE":
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(user_id,)).fetchone()
+        else:
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
         if not verified or verified["verification_status"] != "VERIFIED":
-            c.close(); return "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác.",403
+            c.close(); return "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED; không thể cấp quyền.",403
     c.execute("UPDATE users SET role=?,status=?,session_version=session_version+1 WHERE id=?",(role,status,user_id)); c.commit(); c.close()
     log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
@@ -2366,7 +2376,7 @@ def data_acquisition_status():
 @app.post("/api/v1/data-acquisition/fetch")
 @login_required
 def data_acquisition_fetch():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được chạy ingestion."}),403
     body=request.get_json(silent=True) or {}
     url=(body.get("url") or "").strip()
