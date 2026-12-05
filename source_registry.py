@@ -43,7 +43,6 @@ DOMAIN_MAP = {
     "GEOGRAPHY": {"geography","coordinates","entity","poi"},
     "HISTORY": {"history","knowledge","heritage"},
     "CULTURE": {"culture","knowledge","heritage"},
-    "RELIGION_BELIEF": {"history","culture","heritage","entity","poi","tourism"},
     "ARCHITECTURE": {"architecture","heritage","knowledge"},
     "FOOD": {"food","tourism","editorial"},
     "FESTIVAL": {"culture","tourism","official_event","knowledge"},
