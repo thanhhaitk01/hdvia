@@ -697,6 +697,12 @@ class ConversationIntelligenceEngine:
                     if cand:
                         lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
+        elif primary == "ROUTE" and not lines:
+            if len(places) < 2:
+                lines.append("Để tính khoảng cách, thời gian di chuyển và tuyến thay thế, vui lòng cho biết điểm xuất phát và điểm đến cụ thể.")
+            else:
+                lines.append(f"Đã xác định hai đầu tuyến {places[0]['name']} và {places[1]['name']}, nhưng hiện chưa lấy đủ tọa độ để tính khoảng cách và thời gian di chuyển đáng tin cậy.")
+            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Route Input Boundary")
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
