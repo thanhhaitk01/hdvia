@@ -65,3 +65,10 @@ Never copy tour descriptions, day-by-day itinerary text, prices, images, maps, r
 ## Operating sequence
 
 Pilot on a small representative set of domains first; validate extraction precision and legal/access boundaries; then expand in controlled batches to 100 domains. Reuse existing HDVIA acquisition, evidence, lineage, and promotion services rather than creating a second knowledge pipeline.
+
+
+## Implementation boundary — Phase 1 pilot foundation
+
+The first code boundary is tour_reference_discovery.py. It accepts only already-extracted place-name mentions plus minimal page provenance; it does not fetch pages, perform named-entity recognition, or write knowledge records. It emits bounded CANDIDATE_OBSERVATION rows with UNVERIFIED status. It rejects oversized context, limits one page to 200 mentions, ignores unknown payload fields, and deduplicates repeated normalized names only within the same itinerary URL. The same place name on a different itinerary remains a separate observation.
+
+This is a safe observation-record foundation, not a completed crawler, 100-domain registry, POI canonical registry, or independent research pipeline. The next integration must connect a policy-compliant page extractor to this boundary and persist observations through the existing lineage/governance architecture without sending tour text to candidate_from_web().

@@ -1074,3 +1074,17 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - Thay đổi kỹ thuật: adapter yêu cầu geometry GeoJSON trong request OSRM hiện có; Journey Engine giữ geometry khi provider trả về LineString hợp lệ; nếu thiếu geometry thì đánh dấu GEOMETRY_UNAVAILABLE, nếu chỉ có ước tính thì ESTIMATE_ONLY.
 - Bổ sung regression cho geometry hợp lệ và trường hợp provider thiếu geometry. Chưa kết luận xã/phường đi qua vì chưa có polygon địa giới hợp lệ.
 - Không thay đổi khoảng cách/thời gian, không thêm API tính phí, không đổi UI và không triển khai Production.
+
+### 10.10.1. Nền tảng ghi nhận quan sát tour — bước code đầu tiên
+
+- [x] Tạo ranh giới riêng tour_reference_discovery.py; không dùng candidate_from_web() cho lịch trình tour vì hàm đó lưu nội dung trang vào candidate tri thức.
+- [x] Chỉ nhận tên địa điểm đã được trích xuất, URL lịch trình, tiêu đề, fingerprint và ngữ cảnh ngắn; không nhận/lưu toàn văn trang.
+- [x] Giới hạn 200 lượt nhắc/trang, ngữ cảnh tối đa 180 ký tự; từ chối ngữ cảnh quá dài.
+- [x] Khử lặp tên đã chuẩn hóa trong cùng URL; giữ nguyên quan sát cùng tên ở URL khác.
+- [x] Mặc định trạng thái CANDIDATE_OBSERVATION / UNVERIFIED; không tạo POI VERIFIED và không xuất bản tri thức.
+- [x] Bổ sung regression cho rò rỉ trường toàn văn/giá/ảnh/bản đồ, trùng tên, URL không hợp lệ và giới hạn batch.
+- [ ] Nối extractor tuân thủ chính sách website vào ranh giới trên; kiểm thử độ chính xác trích xuất trên pilot.
+- [ ] Thiết kế lưu bền vững observation + lineage trong kho hiện có; chưa tạo kho dữ liệu song song.
+- [ ] Lập danh mục 100 domain đã rà soát và triển khai theo lô sau khi pilot đạt ngưỡng chất lượng.
+
+Trạng thái: FOUNDATION CODE ADDED / CI NOT YET VERIFIED ON THIS COMMIT / CRAWLER AND PERSISTENCE NOT IMPLEMENTED.
