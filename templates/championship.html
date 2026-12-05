@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}HDVIA Championship{% endblock %}
+{% block body_class %}championship-body{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='championship.css') }}">
+<div class="championship-wrap">
+  {% if mode == 'admin' %}
+  <section class="championship-panel">
+    <span class="championship-kicker">QUẢN TRỊ · NGÂN HÀNG CÂU HỎI</span>
+    <h1>Quản lý câu hỏi HDVIA Championship</h1>
+    <p>Chỉ nhập câu hỏi đã được người có trách nhiệm kiểm chứng. Mỗi câu phải có 4 lựa chọn, đáp án, giải thích và nguồn HTTPS.</p>
+    <div class="championship-counts">
+      {% for key, need in [('FOUNDATION',60),('SPECIALIST',60),('SCENARIO',50),('EXPERT',30)] %}
+      <div><b>{{ key }}</b><strong>{{ counts[key] }} / {{ need }}</strong></div>
+      {% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('championship.import_questions') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label for="questions_json">Danh sách câu hỏi dạng JSON</label>
+      <textarea id="questions_json" name="questions_json" rows="16" required placeholder='[{"topic":"Lịch sử","difficulty":"FOUNDATION","question":"...","options":["A","B","C","D"],"correct_index":0,"explanation":"...","source_url":"https://...","verified":true}]'></textarea>
+      <button class="championship-primary" type="submit">Nhập câu hỏi đã kiểm chứng</button>
+    </form>
+  </section>
+  {% elif mode == 'exam' %}
+  <section class="championship-panel exam-panel">
+    <div class="championship-exam-head">
+      <div><span class="championship-kicker">PHÒNG THI CHÍNH THỨC</span><h1>HDVIA Championship</h1></div>
+      <div class="championship-timer" id="exam-timer">--:--</div>
+    </div>
+    <div class="championship-progress"><span id="exam-progress"></span></div>
+    <div class="championship-meta"><span id="exam-count">Đang tải đề thi…</span><span>200 câu hỏi · Kết thúc 21:00</span></div>
+    <article class="championship-question">
+      <div class="championship-question-meta" id="question-meta"></div>
+      <h2 id="question-text">Đang tải câu hỏi…</h2>
+      <div id="question-options" class="championship-options"></div>
+    </article>
+    <div class="championship-controls">
+      <button type="button" class="championship-secondary" id="prev-question">Câu trước</button>
+      <button type="button" class="championship-primary" id="next-question">Câu tiếp theo</button>
+    </div>
+    <div class="championship-submit-row">
+      <span id="save-state" aria-live="polite">Câu trả lời được lưu tự động</span>
+      <button type="button" class="championship-submit" id="submit-exam">Nộp bài</button>
+    </div>
+  </section>
+  {% else %}
+  <section class="championship-hero">
+    <span class="championship-kicker">ĐẤU TRƯỜNG TRI THỨC HƯỚNG DẪN VIÊN</span>
+    <h1>HDVIA <em>Championship</em></h1>
+    <p>Hiểu sâu kiến thức · Nhanh nhạy phản xạ · Bản lĩnh người dẫn đường</p>
+    <div class="championship-stats">
+      <div><strong>200</strong><span>Câu hỏi</span></div>
+      <div><strong>60 phút</strong><span>Tối đa</span></div>
+      <div><strong>20:00–21:00</strong><span>Chủ nhật</span></div>
+      <div><strong>200.000đ</strong><span>Giải nhất</span></div>
+    </div>
+  </section>
+  <section class="championship-panel">
+    {% if not eligible %}
+      <h2>Giải đấu dành cho HDV đã xác minh</h2>
+      <p>Giai đoạn mở cộng đồng đã kết thúc. Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
+      <a class="championship-primary link-button" href="/guide/apply">Xác minh hồ sơ HDV</a>
+    {% elif attempt and attempt['status'] == 'IN_PROGRESS' %}
+      <h2>Bạn có bài thi đang diễn ra</h2>
+      <p>Bài thi đã bắt đầu. Hệ thống giữ nguyên đề và câu trả lời; thời gian vẫn kết thúc cố định lúc 21:00.</p>
+      <a class="championship-primary link-button" href="{{ url_for('championship.exam') }}">Tiếp tục bài thi</a>
+    {% elif attempt %}
+      <h2>Bạn đã hoàn thành lượt thi tuần này</h2>
+      <p>Điểm: {{ attempt['score'] }}/200 · Số câu đúng: {{ attempt['correct_count'] }}. Mỗi tài khoản chỉ có một lượt thi mỗi tuần.</p>
+    {% else %}
+      <h2>Phòng thi đang mở</h2>
+      <p>Bạn có thể bắt đầu bất kỳ lúc nào trước 21:00. Vào muộn đồng nghĩa với thời gian làm bài ngắn hơn; hệ thống không gia hạn riêng.</p>
+      <button type="button" class="championship-primary" id="start-exam">Bắt đầu thi</button>
+      <p class="championship-note" id="start-error" role="status"></p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if mode == 'landing' %}
+<script>
+(() => {
+  const button = document.getElementById('start-exam');
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const response = await fetch('/championship/api/attempt', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRF-Token': {{ csrf|tojson }}},
+      body: '{}'
+    });
+    const data = await response.json();
+    if (data.ok) location.href = '/championship/exam';
+    else {
+      document.getElementById('start-error').textContent = data.error || 'Không thể bắt đầu cuộc thi.';
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+{% elif mode == 'exam' %}
+<script>
+(() => {
+  const csrf = {{ csrf|tojson }};
+  let questions = [], answers = {}, index = 0, deadline = null, busy = false;
+  const $ = id => document.getElementById(id);
+  const save = async (qid, selected) => {
+    $('save-state').textContent = 'Đang lưu…';
+    const r = await fetch('/championship/api/answer', {
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+      body:JSON.stringify({question_id:qid,selected})
+    });
+    const d = await r.json();
+    $('save-state').textContent = d.ok ? 'Đã lưu câu trả lời' : (d.error || 'Chưa lưu được');
+    return d.ok;
+  };
+  const render = () => {
+    const q = questions[index];
+    if (!q) return;
+    $('exam-count').textContent = 'Câu ' + (index+1) + ' / ' + questions.length;
+    $('exam-progress').style.width = (((index+1)/questions.length)*100) + '%';
+    $('question-meta').textContent = q.topic + ' · ' + q.difficulty;
+    $('question-text').textContent = q.question;
+    $('question-options').replaceChildren();
+    q.options.forEach((option, n) => {
+      const label = document.createElement('label');
+      label.className = 'championship-option' + (answers[q.id] === n ? ' selected' : '');
+      const input = document.createElement('input');
+      input.type = 'radio'; input.name = 'answer'; input.checked = answers[q.id] === n;
+      input.addEventListener('change', async () => {
+        answers[q.id] = n;
+        render();
+        await save(q.id, n);
+      });
+      const text = document.createElement('span');
+      text.textContent = String.fromCharCode(65+n) + '. ' + option;
+      label.append(input,text); $('question-options').append(label);
+    });
+    $('prev-question').disabled = index === 0;
+    $('next-question').textContent = index === questions.length-1 ? 'Đã đến câu cuối' : 'Câu tiếp theo';
+  };
+  const finish = async () => {
+    if (busy) return; busy = true;
+    const r = await fetch('/championship/api/submit', {
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf}, body:'{}'
+    });
+    const d = await r.json();
+    document.querySelector('.exam-panel').innerHTML = '<h1>Đã kết thúc bài thi</h1><p>Kết quả: ' +
+      (d.score ?? 'Đang được máy chủ xác nhận') + ' / 200 câu đúng.</p><p>HDVIA đã ghi nhận bài thi của bạn.</p>';
+  };
+  const load = async () => {
+    const r = await fetch('/championship/api/attempt');
+    const d = await r.json();
+    if (!d.ok) { $('question-text').textContent = d.error || 'Không thể tải bài thi.'; return; }
+    questions = d.questions; answers = d.answers || {}; deadline = new Date(d.deadline_at);
+    render();
+    const tick = () => {
+      const seconds = Math.max(0, Math.floor((deadline - new Date())/1000));
+      $('exam-timer').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0');
+      if (seconds <= 0) finish();
+    };
+    tick(); setInterval(tick,1000);
+  };
+  $('prev-question').addEventListener('click',()=>{if(index>0){index--;render();}});
+  $('next-question').addEventListener('click',()=>{if(index<questions.length-1){index++;render();}});
+  $('submit-exam').addEventListener('click',()=>{if(confirm('Bạn chắc chắn muốn nộp bài?'))finish();});
+  load();
+})();
+</script>
+{% endif %}
+{% endblock %}
