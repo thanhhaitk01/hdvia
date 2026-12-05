@@ -310,3 +310,17 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã xác nhận route duyệt HDV cập nhật role GUIDE và identity account_type GUIDE/VERIFIED cùng transaction; từ chối/yêu cầu bổ sung hạ role USER, tăng session_version. Cần rà soát tương tự toàn bộ luồng duyệt đối tác và thao tác admin sửa role.
 - **Hướng sửa đề xuất, chưa triển khai:** xác định allowlist account_type hợp lệ cho GUIDE và PARTNER; effective_role chỉ trả quyền tương ứng khi cả role, account_type, verification_status và user status nhất quán. Chuẩn hóa tất cả route/API kiểm tra quyền qua decorator/helper chung; thêm integration tests cho mismatch, PENDING/REJECTED/SUSPENDED, account_type null/không hợp lệ, DB lỗi và session revocation. Không sửa riêng một endpoint.
 - **Không thay đổi code trong lượt này** vì cần rà soát hết các route quản trị/đối tác và test matrix trước khi sửa đồng bộ.
+
+
+### Sửa đồng bộ sai lệch quyền theo nhóm nghiệp vụ — 05/12/2026
+
+- Đã triển khai trên nhánh release:
+  - `effective_role()` chỉ giữ quyền GUIDE khi identity profile là `GUIDE/VERIFIED`.
+  - Chỉ giữ quyền PARTNER khi identity profile thuộc một trong các nhóm `TOUR_OPERATOR, TRANSPORT, HOTEL, RESTAURANT, SHOPPING` và trạng thái VERIFIED.
+  - Trang quản trị đổi role GUIDE/PARTNER nay yêu cầu đúng nhóm nghiệp vụ đã VERIFIED, không chỉ kiểm tra một tập account_type chung.
+  - Hai API data acquisition fetch/search dùng `effective_role(current_user())` thay vì raw role để thống nhất nguồn phân quyền.
+- Commit code: `166fe0b4f06fd81560b660e9e19a911a33195988`.
+- Commit test: `2659241299ab179b472c150ac71645e9ca2af24b`; bổ sung source-contract tests cho role/account_type mismatch, cấp quyền quản trị và hai API acquisition.
+- **Giới hạn bằng chứng:** test mới là source-contract tests, chưa thay thế integration tests bằng DB/request thật cho toàn bộ ma trận GUIDE/PARTNER, pending/rejected/suspended, DB failure và session revocation. Chưa có kết quả CI trên commit test mới; connector chưa trả workflow run cho commit này tại lần kiểm tra.
+- Không sửa Production, không merge PR. Trạng thái mốc 9: **CODE FIX + TEST ADDED / CI & INTEGRATION NOT VERIFIED**.
+- QA 2.1 run `47521802119` vẫn IN_PROGRESS tại lần poll gần nhất: stress matrix 10.000 câu hỏi đang chạy; answer contract và release summary pending. Không tính là PASS.
