@@ -6,6 +6,9 @@ name: HDVIA Weather Watch 24/7
 concurrency:
   group: hdvia-remote-refresh
   cancel-in-progress: false
+permissions:
+  contents: write
+
 jobs:
   weather-watch:
     runs-on: ubuntu-latest
