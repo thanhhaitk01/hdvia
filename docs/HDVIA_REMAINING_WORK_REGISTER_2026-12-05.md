@@ -743,3 +743,19 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
   4. Chưa tạo candidate runtime seed, chưa chạy migration dry-run, chưa backup/restore, chưa nhập DB.
 - Workflow Data Regression được kích hoạt bởi thay đổi trong `tests/**`; cần đọc log của run mới trước khi kết luận test PASS. 2.1 Self QA run `47533202271` tại lần kiểm tra gần nhất vẫn IN_PROGRESS ở bounded stress matrix; answer contract và release summary pending.
 - Trạng thái Đợt 1: **REFERENCE SNAPSHOT INTERNALLY VALIDATED / OFFICIAL NSO RECONCILIATION NOT VERIFIED / NO DB IMPORT / NO PRODUCTION CHANGE**. PR #55 vẫn Draft, chưa merge.
+
+
+### Chạy validator dữ liệu tham chiếu trong CI và hiệu chỉnh số liệu kiểm toán — 05/12/2026
+
+- Đã bổ sung workflow Data Regression:
+  - Theo dõi thay đổi trong `scripts/**`.
+  - Chạy trực tiếp `python scripts/validate_admin_reference.py` trước warehouse self-audit, không chỉ chạy unit test giả lập.
+- CI trên commit code/workflow `000587c3e1fca776478eeea5cccee70c02a47d21`:
+  - Data Regression run `47534201010`: **SUCCESS**. Log xác nhận validator tải snapshot upstream và chạy thực tế, sau đó warehouse self-audit PASS.
+  - Championship QA run `47534200809`: **SUCCESS**.
+  - Validator output: 34 tỉnh/mã duy nhất; 3.321 xã/mã duy nhất; 10.618 dòng mapping; 10.031 mã xã cũ không rỗng; 32 dòng không có mã cũ; 1.020 dòng có mô tả một phần/phần còn lại; 132 ghi chú phạm vi ngoài ba nhãn chuẩn; 0 mapping đích thiếu; 0 dòng mapping trùng hoàn toàn. Nguồn có hiệu lực đến 20/09/2026, giấy phép CC BY 4.0.
+- Đã sửa số liệu trong tài liệu intake: lần đếm thủ công trước ghi 10.032 mã cũ/22 ghi chú; kết quả chạy validator trực tiếp là 10.031 mã cũ/132 ghi chú không theo nhãn chuẩn. Tài liệu đã được cập nhật theo kết quả CI, không giữ số liệu ước tính cũ.
+- 2.1 Self QA run `47533920152` tại lần poll gần nhất vẫn **IN_PROGRESS** ở bounded stress matrix; answer contract và release summary chưa hoàn thành. Các bước release contract, compile, smoke, 100 itinerary và weather/risk/route/Plan B đã PASS.
+- Đã kiểm tra lại PR #55: vẫn Draft, chưa merge.
+- Thử thực hiện thao tác xuất Excel trên website NSO bằng trình duyệt tự động nhưng không thể khởi chạy do ví TinyFish báo số dư không đủ; không phát sinh phiên trình duyệt hay tải file. Không yêu cầu người dùng nạp thêm tiền. Web NSO vẫn xác nhận trang Đối chiếu có 3.321 mục và có nút Excel; trang Lịch sử công bố dữ liệu đến 05/12/2026. Vì chưa có file Excel chính thức nên đối chiếu từng dòng với NSO vẫn **NOT VERIFIED**.
+- Trạng thái Đợt 1: **LOCAL/CANDIDATE REFERENCE VALIDATION PASS / CI PASS / OFFICIAL NSO EXPORT GAP / PERSISTENT DB READ-ONLY AUDIT GAP / MIGRATION DRY-RUN GAP**. Chưa nhập DB, chưa merge, chưa deploy Production.
