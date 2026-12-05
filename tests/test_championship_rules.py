@@ -263,6 +263,61 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         self.assertEqual(history["editor_id"], 99)
         self.assertEqual((audit["decision"], audit["reviewer_id"]), ("EDIT", 99))
 
+    def test_import_ignores_client_supplied_qa_pass_and_requires_server_recheck(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu không được tin QA từ payload", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://example.org/source",
+            "source_excerpt": "Trích đoạn căn cứ",
+            "qa": {
+                "schema_version": 1, "status": "PASS",
+                "scope": "STRUCTURAL_ONLY", "blocking": False,
+                "critical_warnings": [], "candidate_version": 1,
+                "checked_by": 99, "checked_at": "2026-12-05T12:00:00+07:00",
+            },
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        row = conn.execute(
+            "SELECT id,qa_json FROM championship_question_candidates WHERE question=?",
+            ("Câu không được tin QA từ payload",),
+        ).fetchone()
+        conn.close()
+        qa = json.loads(row["qa_json"])
+        self.assertEqual(qa["status"], "PENDING_RECHECK")
+        self.assertTrue(qa["blocking"])
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{row['id']}/review",
+            data={"csrf_token": "csrf-test", "decision": "APPROVE"},
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_import_rejects_malformed_https_source_url(self):
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = [{
+            "topic": "Địa lý", "difficulty": "FOUNDATION",
+            "question": "Câu nguồn sai định dạng", "options": ["A", "B", "C", "D"],
+            "correct_index": 1, "explanation": "Giải thích",
+            "source_url": "https://",
+            "source_excerpt": "Trích đoạn căn cứ",
+        }]
+        self.client.post(
+            "/championship/admin/questions/import",
+            data={"csrf_token": "csrf-test", "questions_json": json.dumps(payload)},
+        )
+        conn = self.db()
+        count = conn.execute(
+            "SELECT COUNT(*) AS n FROM championship_question_candidates WHERE question=?",
+            ("Câu nguồn sai định dạng",),
+        ).fetchone()["n"]
+        conn.close()
+        self.assertEqual(count, 0)
+
     def test_structural_qa_requires_source_traceability_and_binds_candidate_version(self):
         self.user = {"id": 99, "role": "ADMIN"}
         payload = [{
