@@ -36,6 +36,7 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     data={str(k):v for k,v in payload.items() if str(k) not in {"csrf_token","kind"}}
     # Backward-compatible IDs: old callers may omit IDs; the linked core assigns
     # deterministic IDs from the natural key before validation.
+    import re
     id_field=ID_FIELDS[kind]
     if not data.get(id_field):
         # Stable IDs must represent the full natural key. Using title alone for
@@ -56,7 +57,7 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
             # Keep official administrative IDs compatible with child references.
             natural = str(natural_parts[0] if natural_parts else "record")
         else:
-            import hashlib, re
+            import hashlib
             material = json.dumps(natural_parts, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
             readable = "-".join(str(x) for x in natural_parts)
             slug = re.sub(r"[^a-z0-9]+", "-", readable.lower()).strip("-") or "record"
