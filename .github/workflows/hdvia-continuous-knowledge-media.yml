@@ -127,6 +127,8 @@ jobs:
         run: python autonomous_learning_loop.py
 
       - name: Run HDVIA 2.0 self-QA on learned records
+        env:
+          HDVIA_REQUIRE_LEARNED_STORE: "1"
         run: python self_qa_engine.py
 
       - name: Refresh 2.0 data manifest
@@ -169,10 +171,5 @@ jobs:
             echo 'No knowledge/media changes.'
           else
             git commit -m 'chore(hdvia): continuous knowledge and media sync'
-            # Another approved PR or workflow may have updated main while
-            # this bounded learning cycle was running. Rebase the generated
-            # data commit onto the latest main before pushing; never force-push.
-            git fetch origin main
-            git rebase origin/main
             git push
           fi
