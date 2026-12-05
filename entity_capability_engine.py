@@ -24,6 +24,7 @@ PROFILES: Dict[str, Dict[str, Any]] = {
         "applicable": ["IDENTITY","BIOGRAPHY","RELATIONS","MEDIA"],
         "live": [], "not_applicable": ["WEATHER","FORECAST_7D","ROUTE","TRAVEL_TIME"],
     },
+    "RELIGIOUS_SITE": {"applicable":["IDENTITY","ADDRESS","COORDINATES","RELIGION_BELIEF","HISTORY","CULTURE","FESTIVAL","MEDIA","ROUTE","TRAVEL_TIME","CURRENT_STATUS"],"live":["WEATHER","FORECAST_7D","CURRENT_STATUS","ROUTE","TRAVEL_TIME"],"not_applicable":[]},
     "HISTORICAL_SITE": {
         "applicable": ["IDENTITY","ADDRESS","COORDINATES","HISTORY","CONSTRUCTION","RESTORATION","MANAGEMENT","MEDIA","ROUTE","TRAVEL_TIME","CURRENT_STATUS"],
         "live": ["WEATHER","FORECAST_7D","CURRENT_STATUS","ROUTE","TRAVEL_TIME"], "not_applicable": [],
@@ -55,6 +56,7 @@ KEYWORDS = {
     "TOURISM_COMPLEX": ["khu du lịch","khu nghỉ dưỡng","quần thể du lịch","sun world","hills"],
     "FOOD": ["mỳ quảng","mì quảng","cao lầu","phở","bún","bánh","cơm"],
     "HISTORICAL_PERSON": ["nguyen du","nguyễn du","danh nhân","nhà thơ","nhân vật lịch sử","nhân vật"],
+    "RELIGIOUS_SITE": ["chùa","thiền viện","đền","miếu","đình","nhà thờ","thánh thất","thánh địa","am","điện thờ","phủ thờ","từ đường"],
     "HISTORICAL_SITE": ["đền thờ","den tho","di tích","di tich","lăng","lang","khu di tích","nha tho","nhà thờ","từ đường","tu duong","tháp","tháp bà","chùa","miếu","đình","cung","thành cổ","bảo tàng","tháp cổ"],
     "RESTAURANT": ["nhà hàng","nha hang","restaurant","quán ăn","quan an","quán"],
     "HOTEL": ["khách sạn","khach san","hotel","resort"],
@@ -68,7 +70,7 @@ class EntityCapabilityEngine:
         typ = (entity_type or "").upper().strip()
         if typ not in PROFILES:
             # Place/site markers take precedence over person names embedded in the place name.
-            ordered = ["ADMINISTRATIVE_AREA","CABLE_CAR","TOURISM_COMPLEX","RESERVOIR","MOUNTAIN_PEAK","FOOD","HISTORICAL_SITE","RESTAURANT","HOTEL","EVENT","HISTORICAL_PERSON"]
+            ordered = ["ADMINISTRATIVE_AREA","CABLE_CAR","TOURISM_COMPLEX","RESERVOIR","MOUNTAIN_PEAK","FOOD","RELIGIOUS_SITE","HISTORICAL_SITE","RESTAURANT","HOTEL","EVENT","HISTORICAL_PERSON"]
             for candidate in ordered:
                 if any(w in raw for w in KEYWORDS[candidate]):
                     typ = candidate; break
@@ -80,7 +82,7 @@ class EntityCapabilityEngine:
     def plan(self, entity: str, question: str, entity_type: str | None = None, *, description: str = "") -> Dict[str, Any]:
         c=self.classify(entity,entity_type,description=description); q=question.lower(); profile=c["data_capabilities"]
         requested=[]
-        mapping={"thời tiết":"WEATHER","weather":"WEATHER","7 ngày":"FORECAST_7D","dự báo":"FORECAST_7D","tọa độ":"COORDINATES","tọa do":"COORDINATES","địa chỉ":"ADDRESS","khoảng cách":"ROUTE","di chuyển":"TRAVEL_TIME","thời gian đi":"TRAVEL_TIME","ở đâu":"ADDRESS","ở đâu":"ADDRESS","nằm ở đâu":"ADDRESS","hình ảnh":"MEDIA","ảnh":"MEDIA","quản lý":"MANAGEMENT","sửa chữa":"RESTORATION","xây dựng":"CONSTRUCTION","lịch sử":"HISTORY","hôm nay":"CURRENT_STATUS","đang mở":"CURRENT_STATUS"}
+        mapping={"thời tiết":"WEATHER","weather":"WEATHER","7 ngày":"FORECAST_7D","dự báo":"FORECAST_7D","tọa độ":"COORDINATES","tọa do":"COORDINATES","địa chỉ":"ADDRESS","khoảng cách":"ROUTE","di chuyển":"TRAVEL_TIME","thời gian đi":"TRAVEL_TIME","ở đâu":"ADDRESS","ở đâu":"ADDRESS","nằm ở đâu":"ADDRESS","hình ảnh":"MEDIA","ảnh":"MEDIA","quản lý":"MANAGEMENT","sửa chữa":"RESTORATION","xây dựng":"CONSTRUCTION","lịch sử":"HISTORY","tôn giáo":"RELIGION_BELIEF","tín ngưỡng":"RELIGION_BELIEF","thờ tự":"RELIGION_BELIEF","nghi lễ":"RELIGION_BELIEF","hôm nay":"CURRENT_STATUS","đang mở":"CURRENT_STATUS"}
         for k,v in mapping.items():
             if k in q and v not in requested: requested.append(v)
         if not requested: requested=[x for x in profile["applicable"][:6]]
