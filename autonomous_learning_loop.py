@@ -2,8 +2,63 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+import re
+import unicodedata
 from intelligence_orchestrator import IntelligenceOrchestrator
 BASE=Path(__file__).resolve().parent
+
+
+def _normalise_place_name(value):
+    """Normalise formatting only; retain Vietnamese diacritics to avoid false matches."""
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+    value = value.replace("–", "-").replace("—", "-")
+    value = re.sub(r"\s+", " ", value)
+    value = re.sub(r"\s*-\s*", "-", value)
+    return value
+
+
+def _valid_coordinates(lat, lon):
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return False
+    return -90 <= lat <= 90 and -180 <= lon <= 180
+
+
+def _coordinate_index():
+    data = load(BASE / "data" / "warehouse" / "coordinate_index.json", {})
+    records = data.get("records", {}) if isinstance(data, dict) else {}
+    if not isinstance(records, dict):
+        return {}
+    index = {}
+    for key, record in records.items():
+        if not isinstance(record, dict):
+            continue
+        lat, lon = record.get("lat"), record.get("lon")
+        if not _valid_coordinates(lat, lon):
+            continue
+        # Only canonical key/name/source_query; provider labels can be misleading.
+        for name in {key, record.get("name"), record.get("source_query")}:
+            normalised = _normalise_place_name(name)
+            if normalised:
+                index.setdefault(normalised, []).append(record)
+    return index
+
+
+def _attach_index_coordinates(entity, index):
+    """Attach coordinates only on a unique canonical-name match."""
+    if _valid_coordinates(entity.get("lat"), entity.get("lon")):
+        return entity
+    matches = index.get(_normalise_place_name(entity.get("name")), [])
+    unique = {(float(r["lat"]), float(r["lon"])): r for r in matches}
+    if len(unique) != 1:
+        return entity
+    record = next(iter(unique.values()))
+    entity["lat"], entity["lon"] = next(iter(unique))
+    entity["coordinate_source"] = record.get("source", "coordinate_index")
+    entity["coordinate_confidence"] = record.get("confidence")
+    entity["coordinate_updated_at"] = record.get("updated_at")
+    return entity
 
 def load(p, default):
     try:
@@ -19,6 +74,7 @@ def discover_entities():
     for root in roots:
         if root.exists():
             files.extend([p for p in root.rglob("*.json") if p.name in preferred or "entity" in p.name.lower() or "seed" in p.name.lower()])
+    coordinate_index = _coordinate_index()
     for p in files:
         d=load(p,{})
         rows=[]
@@ -32,15 +88,16 @@ def discover_entities():
             if not isinstance(r,dict): continue
             name=r.get("name") or r.get("place") or r.get("target") or r.get("entity")
             if not name: continue
-            candidates.append({
+            entity = {
                 "entity_id":r.get("entity_id") or r.get("id"),
                 "name":str(name).strip(),
                 "province":r.get("province",""),
-                "lat":r.get("lat") or r.get("latitude"),
-                "lon":r.get("lon") or r.get("lng") or r.get("longitude"),
+                "lat":r.get("lat") if r.get("lat") is not None else r.get("latitude"),
+                "lon":r.get("lon") if r.get("lon") is not None else (r.get("lng") if r.get("lng") is not None else r.get("longitude")),
                 "entity_type":r.get("entity_type") or r.get("type"),
                 "description":r.get("description") or r.get("summary") or "",
-            })
+            }
+            candidates.append(_attach_index_coordinates(entity, coordinate_index))
     seen=set(); result=[]
     for e in candidates:
         key=e["name"].casefold()
