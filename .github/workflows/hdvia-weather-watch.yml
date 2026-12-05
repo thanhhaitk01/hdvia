@@ -1,5 +1,12 @@
 name: HDVIA Weather Watch 24/7
 "on":
+  push:
+    branches: ["main"]
+    paths:
+      - "app.py"
+      - "github_actions_oidc.py"
+      - "workflow_remote_refresh.py"
+      - ".github/workflows/hdvia-weather-watch.yml"
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
