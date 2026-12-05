@@ -27,6 +27,7 @@ def main() -> None:
         ROOT / "championship.py",
         ROOT / "templates" / "championship.html",
         ROOT / "static" / "championship.css",
+        ROOT / "tests" / "test_championship_rules.py",
     ]
     required_new_modules = [
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
