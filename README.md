@@ -39,3 +39,14 @@ pytest -q
 ```
 
 Bản GitHub-ready chỉ được đóng gói sau khi kiểm tra release contract, runtime version, artifact và test suite đạt yêu cầu.
+
+
+## HDVIA Championship (2.4.3.0)
+
+- Phòng thi chỉ hiển thị vào Chủ nhật, 20:00–21:00 theo giờ Việt Nam.
+- Người dùng đã đăng nhập có thể bắt đầu bất kỳ lúc nào trong khung giờ; thời hạn kết thúc cố định 21:00.
+- Mỗi tài khoản có một lượt thi mỗi tuần; đề gồm 200 câu theo bốn mức độ.
+- Khi đã bắt đầu, các trang và API HDVIA khác bị khóa cho tài khoản đó đến khi phiên thi kết thúc; dữ liệu trả lời được lưu phía máy chủ.
+- Sáu tháng đầu mở cho tài khoản người dùng; sau giai đoạn này, dự thi chính thức yêu cầu hồ sơ HDV được xác minh.
+- Ngân hàng đề chỉ sử dụng câu hỏi được quản trị viên đánh dấu VERIFIED và có nguồn HTTPS; cần nạp đủ số lượng theo từng mức độ trước khi mở thi.
+- Đây là tính năng mới, được tích hợp theo hướng bổ sung và không thay thế các module HDVIA hiện hữu.

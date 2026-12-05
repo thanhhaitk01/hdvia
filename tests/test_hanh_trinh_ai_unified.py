@@ -36,3 +36,18 @@ def test_hanh_trinh_ai_is_single_input_module():
 def test_hanh_trinh_ai_supports_both_intents_in_same_input():
     assert unified_search('Hà Nội')['intent']=='PLACE'
     assert unified_search('Đà Nẵng → Hội An → Huế 4 ngày')['intent']=='ITINERARY'
+
+
+def test_realtime_chat_renders_structured_journey_sections():
+    html=(ROOT/'templates/journey.html').read_text(encoding='utf8')
+    assert 'function renderStructuredResult(result)' in html
+    assert 'journey-briefing-section' in html
+    assert 'journey-risk-list' in html
+    assert 'journey-backup-list' in html
+    assert 'Nguồn tham chiếu và căn cứ' in html
+
+def test_journey_sections_are_not_hidden_by_query_keyword_filter():
+    html=(ROOT/'templates/journey.html').read_text(encoding='utf8')
+    assert 'showBrief' not in html
+    assert 'showPlanB' not in html
+    assert 'showWeather' not in html

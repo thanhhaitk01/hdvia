@@ -1,4 +1,4 @@
-"""HDVIA 2.4.2.3 release contract checks.
+"""HDVIA 2.4.3.0 release contract checks.
 
 Fast, deterministic checks for the release bundle. Network calls are intentionally
 not made here; provider connectivity is covered by the existing smoke test.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "2.4.2.3"
+EXPECTED = "2.4.3.0"
 
 
 def fail(msg: str) -> None:
@@ -21,11 +21,19 @@ def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
 
+    journey_template = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
+    if "function renderStructuredResult(result)" not in journey_template:
+        fail("Hành Trình AI chat does not render structured results")
+    if any(token in journey_template for token in ("showBrief", "showPlanB", "showWeather")):
+        fail("Hành Trình AI still hides useful sections based on query keywords")
+
     runtime_files = [
         ROOT / "VERSION",
         ROOT / "app.py",
     ]
     required_new_modules = [
+        ROOT / "championship.py", ROOT / "templates" / "championship.html",
+        ROOT / "static" / "championship.css", ROOT / "tests" / "test_championship_rules.py",
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
         ROOT / "travel_ontology.py", ROOT / "travel_story_graph.py", ROOT / "hdv_experience_brief.py",
         ROOT / "guide_decision_engine.py", ROOT / "source_freshness.py", ROOT / "hdv_experience_memory.py", ROOT / "guide_route_decision.py", ROOT / "source_conflict_resolution.py", ROOT / "hdvia2_intelligence.py", ROOT / "entity_registry.py", ROOT / "knowledge_graph_engine.py", ROOT / "source_trust_engine.py", ROOT / "source_independence_engine.py", ROOT / "verification_policy_engine.py", ROOT / "knowledge_event_bus.py", ROOT / "autonomous_learning_memory.py", ROOT / "universal_connector_manager.py", ROOT / "autonomous_self_evaluator.py", ROOT / "conflict_resolution_engine.py", ROOT / "knowledge_memory_engine.py", ROOT / "media_intelligence_engine.py", ROOT / "entity_capability_engine.py", ROOT / "data_applicability_engine.py", ROOT / "source_expansion_engine.py", ROOT / "journey_reasoning_engine.py", ROOT / "self_qa_engine.py", ROOT / "knowledge_coverage_engine.py",
