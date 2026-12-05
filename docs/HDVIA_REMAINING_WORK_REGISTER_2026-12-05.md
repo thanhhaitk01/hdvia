@@ -1106,7 +1106,7 @@ Trạng thái: NAME-ONLY RECORD BUILDER IMPLEMENTED / TRANSIENT PAGE READER, PER
 
 Phát hiện khi đối chiếu lại kế hoạch 14 mốc và 5 đợt: phần tự học đã phát sinh một miền nghiên cứu độc lập `RELIGION_BELIEF` và một workflow riêng `hdvia-autonomous-place-research.yml`. Đây là sai lệch về phạm vi/tổ chức, không phải thay đổi mục tiêu sản phẩm. Đã đưa về đúng hợp đồng ban đầu:
 
-- Chỉ giữ 5 nhóm nghiên cứu đã chốt trong pipeline hiện tại: `GEOGRAPHY`, `HISTORY`, `CULTURE`, `FESTIVAL`, `FOOD`; nội dung tôn giáo/tín ngưỡng là chủ đề con trong `CULTURE`/lịch sử/lễ hội, không phải miền thứ bảy.
+- Chỉ giữ 5 miền nội dung đã chốt trong pipeline hiện tại; provenance/xuất xứ là lớp bắt buộc xuyên suốt (tổng cộng 6 nhóm nghiệp vụ): `GEOGRAPHY`, `HISTORY`, `CULTURE`, `FESTIVAL`, `FOOD`; nội dung tôn giáo/tín ngưỡng là chủ đề con trong `CULTURE`/lịch sử/lễ hội, không phải miền thứ bảy.
 - Loại chính sách xác minh và ánh xạ nguồn riêng cho `RELIGION_BELIEF`; giữ loại thực thể `RELIGIOUS_SITE` và các trường năng lực liên quan khi cần mô tả một địa điểm thờ tự.
 - Xóa workflow nghiên cứu riêng; chuyển trigger nhánh release vào workflow học tập/đa phương tiện hiện có để tránh hai bộ lập lịch và hai pipeline chạy trùng.
 - Hạ giới hạn hàng đợi từ 10.000 xuống 300 tác vụ mỗi chu kỳ; giới hạn thực thi hiện hữu 24 tác vụ/chu kỳ vẫn giữ nguyên.
@@ -1115,3 +1115,26 @@ Phát hiện khi đối chiếu lại kế hoạch 14 mốc và 5 đợt: phần
 Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b079758bb095b1b642`. Các commit thành phần trước đó: `1052c08a`, `cd53e68a`, `eb259fe0`, `f71272f5`, `aeb1a645`, `5489c7b6`, `dce34eaf`, `256e9970`, `dbfc1b43`, `417575b9`.
 
 **Trạng thái nghiệm thu:** hiệu chỉnh mã và cấu hình đã được đẩy lên nhánh release; CI Data Regression đang chờ/chạy trên head mới. Chưa đánh dấu DONE cho kiểm thử end-to-end nghiên cứu, độ phủ dữ liệu, migration, backup/restore/rollback hoặc toàn bộ Đợt 1. PR #55 vẫn Draft; không merge, không Production. Tiếp tục Đợt 1 theo đúng thứ tự và tiêu chí nghiệm thu ban đầu.
+
+
+### Bổ sung bằng chứng rà soát Đợt 1 — 06/12/2026
+
+**Kiểm thử và Preview**
+- Data Regression: `187 tests` — PASS (`Ran 187 tests in 3.682s; OK`) trên cây mã tại commit `8500d00e`.
+- Preview ban đầu trả HTTP 500 trên mọi endpoint vì nhánh release chưa có khóa phiên riêng. Đã tạo `HDVIA_SECRET_KEY` dạng sensitive, chỉ target Preview và chỉ branch `release/hdvia-public-launch-2026-12-07`; không thay đổi biến Production. Redeploy `dpl_FphGC7JUDpub7UJfiaMDsg8vjKii` ở trạng thái READY.
+- Kiểm tra thật sau redeploy: `/health` HTTP 200; `/api/v1/auth/persistence` HTTP 200 báo backend PostgreSQL/persistent; `/api/hdvia/intelligence/health` HTTP 200, đọc được 159 bản ghi health và các brain/layer ở trạng thái READY. Đây là bằng chứng kết nối/đọc thực tế, chưa phải kiểm thử ghi/backup/restore/rollback.
+
+**Kiểm kê dữ liệu PostgreSQL qua API đọc công khai**
+- Legacy collections: destinations 6; knowledge 145; guide_scripts 3; experiences 5; media 17.
+- Liên kết Data Core trong phạm vi ba điểm thử Đà Nẵng – Hội An – Huế (hợp nhất ID, không cộng trùng): administrative 2; destinations 3; knowledge 3; experiences 2; weather_risk 2; journeys 0; market 2; lineage 14.
+- Đây chỉ là kiểm kê phạm vi ba điểm thử, không phải tổng số toàn kho. Không được suy ra toàn bộ kho có đúng các số này.
+- `seed_v2.json` hiện có 34 administrative records cấp tỉnh và không có 3.321 bản ghi cấp xã/phường/đặc khu. Schema administrative cũng chưa có trường quan hệ cha-con/định danh cấp và quan hệ kế thừa cũ-mới đầy đủ. Đây là nguyên nhân nền tảng khiến kho chưa thể đáp ứng bao phủ địa giới lịch sử đến cấp xã.
+
+**Nguồn đối chiếu chính thức và chất lượng mapping**
+- NSO có trang “Đối chiếu đơn vị hành chính” hiển thị 3.321 mục và bảng tên/mã xã hiện tại, đơn vị đối chiếu, nghị quyết, ngày hiệu lực, ghi chú: https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx
+- NSO có danh mục/mã số cấp xã theo Quyết định 19/2025/QĐ-TTg: https://www.nso.gov.vn/wp-content/uploads/2025/07/19_2025_qd-ttg_30062025-signed-6-143-da-nen.pdf
+- Quốc hội xác nhận 3.321 đơn vị cấp xã sau sắp xếp, gồm 2.621 xã, 687 phường, 13 đặc khu: https://quochoi.vn/tintuc/Pages/tin-hoat-dong-cua-quoc-hoi.aspx?ItemID=98407
+- Snapshot không chính thức đang dùng cho QA có 10.618 dòng mapping; 32 dòng thiếu mã xã cũ và 132 dòng có mô tả phạm vi không thuộc ba nhãn chuẩn. 132 dòng gồm mô tả phần còn lại sau sáp nhập, ghi chú thời điểm và ghi chú quản lý; 32 dòng có cả đối tượng khác cấp hoặc bản ghi chưa đủ định danh. Đây là các dòng cần phân loại/đối chiếu với NSO và nghị quyết gốc, không được tự động xem là lỗi dữ liệu đã xác định hoặc tự động nhập vào Production.
+- Chưa tải/đối chiếu xong toàn bộ bảng Excel chính thức cũ-mới. Chưa có xác nhận đầy đủ cho 3.321 mã xã và lịch sử hình thành.
+
+**Kết luận Đợt 1 tại thời điểm này:** Preview chạy được và PostgreSQL có thể đọc thật; regression 187 tests đạt. Tuy nhiên kho Data Core cấp xã, quan hệ lịch sử, đối chiếu toàn bộ legacy–8 Core, ghi/đọc kiểm thử an toàn, backup/restore/rollback và QA xuyên suốt 14 mốc vẫn chưa nghiệm thu. Đợt 1 tiếp tục IN_PROGRESS; PR #55 vẫn Draft, không merge và không Production.
