@@ -64,7 +64,8 @@ def audit_research_memory(path: Path) -> dict[str, Any]:
     if not path.exists():
         result["passed"] = True
         return result
-    required = ("memory_id", "question", "entity", "domain", "decision", "source_stats")
+    # entity was introduced after schema 2.4.0; keep it optional for legacy rows.
+    required = ("memory_id", "question", "domain", "decision", "source_stats")
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
