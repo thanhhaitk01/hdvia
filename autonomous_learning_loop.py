@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import unicodedata
 from intelligence_orchestrator import IntelligenceOrchestrator
+from entity_capability_engine import EntityCapabilityEngine
 BASE=Path(__file__).resolve().parent
 
 
@@ -104,6 +105,17 @@ def discover_entities():
                 entity.pop("lat", None)
             if entity.get("lon") is None:
                 entity.pop("lon", None)
+            inferred_type = EntityCapabilityEngine().classify(
+                entity["name"], entity.get("entity_type"),
+                description=entity.get("description", ""),
+            ).get("entity_type", "UNKNOWN")
+            if inferred_type != "UNKNOWN":
+                entity["entity_type"] = inferred_type
+            elif _valid_coordinates(entity.get("lat"), entity.get("lon")):
+                # A uniquely geocoded, coordinate-backed entity is a place,
+                # not an unknown object. More specific keyword classification
+                # above always takes precedence.
+                entity["entity_type"] = "PLACE"
             candidates.append(entity)
     seen=set(); result=[]
     for e in candidates:
