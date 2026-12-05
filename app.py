@@ -49,6 +49,8 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
+from github_actions_oidc import verify_weather_watch_oidc
+from github_actions_oidc import verify_weather_watch_oidc
 
 BASE=os.path.dirname(__file__)
 HDVIA_RELEASE_VERSION="2.4.2.3"
@@ -1708,11 +1710,14 @@ def weather_api():
 
 @app.post("/api/v1/weather-watch/refresh")
 def weather_watch_refresh():
+    # Prefer short-lived GitHub Actions OIDC identity; retain the legacy
+    # bearer-token path only for an explicitly configured operator integration.
     token=os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip()
     auth=request.headers.get("Authorization", "")
     cron_ok=bool(token and auth == "Bearer " + token)
-    u=current_user() if not cron_ok else None
-    if not cron_ok and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
+    oidc_ok=bool(auth.startswith("Bearer ") and verify_weather_watch_oidc(auth[7:]))
+    u=current_user() if not (cron_ok or oidc_ok) else None
+    if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
         return jsonify({"ok":False,"error":"Không có quyền refresh weather watch."}),403
     body=request.get_json(silent=True) or {}
     limit=max(1,min(50,int(body.get("limit",25))))
