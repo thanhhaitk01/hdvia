@@ -14,6 +14,11 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
       - "knowledge_promotion_engine.py"
       - "continuous_learning_worker.py"
       - "self_qa_engine.py"
+      - "media_acquisition.py"
+      - "media_warehouse.py"
+      - "image_entity_resolution.py"
+      - "media_defaults.py"
+      - "app.py"
       - ".github/workflows/hdvia-continuous-knowledge-media.yml"
   schedule:
     - cron: '*/5 * * * *'
