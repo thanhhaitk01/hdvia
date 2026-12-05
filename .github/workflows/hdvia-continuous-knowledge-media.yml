@@ -114,7 +114,7 @@ jobs:
 
       - name: Refresh bounded destination knowledge references
         env:
-          HDVIA_SMART_SYNC_BATCH: '12'
+          HDVIA_SMART_SYNC_BATCH: '4'
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python scripts_smart_knowledge_sync.py
 
