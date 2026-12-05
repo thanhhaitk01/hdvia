@@ -300,3 +300,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - **Điểm cần kiểm thử bổ sung:** GUIDE/PARTNER PENDING, REJECTED, SUSPENDED; user status SUSPENDED; mất kết nối DB; session version đổi; ngắt provider cuối cùng; account deletion và kiểm kê retention/tombstone. Test hiện có chủ yếu là source-level assertions, chưa thay thế integration tests với DB và request thực tế.
 - Chưa sửa production code trong lượt rà soát này; không thay đổi Production. Trạng thái mốc 8–9: **PARTIALLY VERIFIED / INTEGRATION & PROVIDER CONFIG NOT VERIFIED**. Mốc privacy/data deletion: **NOT DONE** cho tới khi hoàn tất inventory retention và policy mapping.
 - QA 2.1 run `47521802119` vẫn còn ở bước bounded 10,000-question stress matrix khi poll gần nhất; answer contract và QA release summary chưa chạy. Không kết luận run PASS.
+
+
+### Phát hiện bổ sung — đối chiếu role với nhóm nghiệp vụ và API quản trị dữ liệu
+
+- **GAP CONFIRMED — cần ưu tiên trước phát hành:** `effective_role()` hiện chỉ kiểm tra hồ sơ có `verification_status == VERIFIED`, sau đó trả lại raw role GUIDE/PARTNER; chưa kiểm tra `user_identity_profiles.account_type` có khớp role hay không.
+- Trang quản trị xác minh cho phép cập nhật `account_type` độc lập với role; trang quản lý người dùng cho phép cập nhật role độc lập. Vì vậy trạng thái lệch dữ liệu (ví dụ role GUIDE nhưng account_type là PARTNER/HOTEL, hoặc ngược lại) có thể tạo quyền nghiệp vụ không khớp nhóm được xác minh nếu cả hai trường vẫn VERIFIED.
+- **GAP CONFIRMED:** hai API ingestion/search dữ liệu (`/api/v1/data-acquisition/fetch` và `/api/v1/data-acquisition/google-search`) kiểm tra raw `current_user()['role']` thay vì `effective_role()`. Hiện luồng nộp đơn thường hạ role về USER và route quản trị được bảo vệ, nhưng đây vẫn là điểm không nhất quán trong hợp đồng phân quyền; cần chuẩn hóa một nguồn quyền duy nhất.
+- Đã xác nhận route duyệt HDV cập nhật role GUIDE và identity account_type GUIDE/VERIFIED cùng transaction; từ chối/yêu cầu bổ sung hạ role USER, tăng session_version. Cần rà soát tương tự toàn bộ luồng duyệt đối tác và thao tác admin sửa role.
+- **Hướng sửa đề xuất, chưa triển khai:** xác định allowlist account_type hợp lệ cho GUIDE và PARTNER; effective_role chỉ trả quyền tương ứng khi cả role, account_type, verification_status và user status nhất quán. Chuẩn hóa tất cả route/API kiểm tra quyền qua decorator/helper chung; thêm integration tests cho mismatch, PENDING/REJECTED/SUSPENDED, account_type null/không hợp lệ, DB lỗi và session revocation. Không sửa riêng một endpoint.
+- **Không thay đổi code trong lượt này** vì cần rà soát hết các route quản trị/đối tác và test matrix trước khi sửa đồng bộ.
