@@ -1497,7 +1497,7 @@ def _ai_query_analyze(query):
                 if result is not None:
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
                     result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
-                    result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+                    # _safe_journey_analyze already resolved destination context.
                 return _attach_cns(result), error
         except Exception:
             pass
@@ -1509,7 +1509,7 @@ def _ai_query_analyze(query):
             result = _merge_conversation_result(
                 result, conversation_engine.answer(q, journey=result)
             )
-            result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+            # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
 
     # A place-less follow-up can still be answered against the remembered journey.
@@ -1520,7 +1520,8 @@ def _ai_query_analyze(query):
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
         result["title"] = remembered_journey.get("title") or "Hành Trình AI"
-        result["destination_context"] = _destination_context_for_places(result.get("places") or places)
+        if not result.get("destination_context"):
+            result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
 
