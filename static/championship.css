@@ -25,3 +25,7 @@
 .championship-panel textarea{width:100%;min-height:220px;padding:12px;border-radius:10px;background:#081c30;color:#eef8ff;border:1px solid #45657d;font:13px/1.5 monospace;margin:8px 0 16px}
 .championship-panel label[for]{display:block;color:#d7e8f5;font-weight:700}
 @media(max-width:640px){.championship-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.championship-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.championship-exam-head{align-items:flex-start}.championship-controls{position:sticky;bottom:8px;background:#0a2136;padding:8px;border-radius:12px}.championship-submit-row{align-items:flex-start}.championship-submit-row button{width:100%}}
+
+.championship-leaderboard{display:grid;gap:8px;margin-top:14px}
+.championship-leader-row{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.06);color:#eaf4ff}
+.championship-leader-row b{color:#63dff5}.championship-leader-row strong{font-variant-numeric:tabular-nums;color:#fff}
