@@ -266,3 +266,16 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
         qa.ROOT=original
     assert result["duplicates"] == 1
     assert result["passed"] is False
+
+
+def test_completion_ledger_does_not_reappend_a_historical_state(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    ledger = ResearchCompletionLedger(tmp_path)
+    task = {"entity": "Hue", "question": "Q", "domain": "HISTORY"}
+    first = ledger.mark(task, {"decision": "RESEARCH_AGAIN"}, {"status": "CANDIDATE", "source_count": 1})
+    ledger.mark(task, {"decision": "ESCALATE"}, {"status": "LIVE_UNAVAILABLE", "source_count": 0})
+    repeated = ledger.mark(task, {"decision": "RESEARCH_AGAIN"}, {"status": "CANDIDATE", "source_count": 1})
+    rows = (tmp_path / "data" / "warehouse" / "research_completion_ledger.jsonl").read_text().splitlines()
+    assert repeated.get("idempotent") is True
+    assert len(rows) == 2
+    assert json.loads(rows[0])["record_id"] == first["record_id"]
