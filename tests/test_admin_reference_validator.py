@@ -58,6 +58,27 @@ class AdministrativeReferenceValidatorTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertIn("mapping_targets_missing:1", report["errors"])
 
+    def test_current_province_name_and_type_drift_is_reported(self):
+        provinces = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [
+                {"ma_tinh": "22", "ten_day_du": "Thành phố Quảng Ninh", "loai": "Thành phố"}
+            ],
+        }
+        core = [
+            {"code": "22", "name": "Tỉnh Quảng Ninh", "type": "tỉnh"}
+        ]
+        report = validate_payloads(
+            provinces, self.communes, self.mapping,
+            expected={"provinces": 1, "communes": 2, "legacy_mapping": 2},
+            core_provinces=core,
+        )
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["counts"]["core_province_drift"], 1)
+        self.assertIn("core_province_drift:1", report["warnings"])
+        self.assertEqual(report["core_province_drift_records"][0]["code"], "22")
+
     def test_candidate_never_claims_verified(self):
         report = validate_payloads(
             self.provinces, self.communes, self.mapping, expected=self.expected
