@@ -986,6 +986,21 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 
 **Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 / IMPLEMENTATION AND ACCEPTANCE NOT YET VERIFIED. Đây là bổ sung phạm vi Đợt 1, không phải xác nhận tính năng đã hoàn thành.
  
+### 10.10. Khám phá điểm du lịch từ lịch trình tour tham khảo và HDVIA tự nghiên cứu
+
+- [ ] Lập danh mục 100 website doanh nghiệp lữ hành đã rà soát; chỉ đọc lịch trình tour công khai để phát hiện và ghi nhận tên POI/địa danh xuất hiện.
+- [ ] Không sao chép nội dung giới thiệu, văn bản lịch trình, giá tour, ảnh, bản đồ, đánh giá hoặc nội dung tiếp thị vào HDVIA.
+- [ ] Lưu URL nguồn, doanh nghiệp/domain, tên lịch trình, tên địa điểm được nhắc nguyên văn, ngữ cảnh tối thiểu, thời điểm thu thập và nguồn gốc trích xuất.
+- [ ] Chuẩn hóa và khử trùng lặp tên nhưng giữ đơn vị hành chính, POI, tên lịch sử và các điểm trùng tên thành những thực thể riêng.
+- [ ] Chỉ dùng tần suất xuất hiện trong lịch trình làm tín hiệu khám phá, không coi đó là xác minh hoặc xếp hạng phổ biến chính thức.
+- [ ] HDVIA tự nghiên cứu từng candidate bằng nguồn chính thức/địa phương, ban quản lý di sản/vườn quốc gia, văn bản pháp lý, học thuật và nguồn mở đáng tin cậy; tự xây hồ sơ tri thức với chứng cứ theo từng nhận định.
+- [ ] Chỉ liên kết POI với xã/phường hiện hành khi có địa chỉ chính thức, tọa độ/ranh giới xác minh hoặc chứng cứ có thẩm quyền; giữ nguyên trường hợp chưa rõ hoặc trải qua nhiều xã.
+- [ ] Chạy thử nhóm website nhỏ, đo độ chính xác trích xuất, quyền truy cập và chi phí; sau đó mở rộng theo lô có giới hạn đến 100 domain.
+- [ ] Bổ sung test cho xung đột tên xã/POI, không xác minh chỉ từ tour mention, giữ thực thể trùng tên khác địa bàn, chứng cứ độc lập và không sao chép nội dung lịch trình được bảo hộ.
+
+Detailed design: `docs/TOUR_REFERENCE_DISCOVERY_SPEC.md`.
+
+
 ### 11.2. Phân biệt điều kiện đóng Đợt 1 và công việc mở rộng sau ra mắt
 
 **Bắt buộc để đóng Đợt 1:**
@@ -1059,17 +1074,3 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - Thay đổi kỹ thuật: adapter yêu cầu geometry GeoJSON trong request OSRM hiện có; Journey Engine giữ geometry khi provider trả về LineString hợp lệ; nếu thiếu geometry thì đánh dấu GEOMETRY_UNAVAILABLE, nếu chỉ có ước tính thì ESTIMATE_ONLY.
 - Bổ sung regression cho geometry hợp lệ và trường hợp provider thiếu geometry. Chưa kết luận xã/phường đi qua vì chưa có polygon địa giới hợp lệ.
 - Không thay đổi khoảng cách/thời gian, không thêm API tính phí, không đổi UI và không triển khai Production.
-
-## 4. Tour reference discovery — newly clarified scope
-
-- [ ] Maintain a reviewed set of 100 travel-company websites and read public tour itineraries solely to discover/record POI and locality names mentioned in routes.
-- [ ] Do not copy tour descriptions, itinerary prose, prices, photographs, maps, reviews, or marketing content into HDVIA.
-- [ ] Store source URL, company/domain, itinerary title, verbatim place-name mention, minimal context, retrieval timestamp, and extraction provenance as discovery observations.
-- [ ] Normalize and deduplicate place names while keeping administrative units, POIs, historical names, and same-name attractions as distinct typed entities.
-- [ ] Treat frequency across tour itineraries only as a discovery signal, never as verification or an official popularity ranking.
-- [ ] Have HDVIA independently research every candidate using official/local authority, heritage/park managers, legal, scholarly, and reputable open sources; create HDVIA-authored knowledge profiles with claim-level evidence.
-- [ ] Link each POI to current commune/ward only when supported by official address, verified coordinates/boundaries, or authoritative evidence; preserve unresolved and cross-commune cases.
-- [ ] Run a small pilot, measure extraction precision and access/cost, then expand in bounded batches to 100 domains.
-- [ ] Add tests for same-name admin/POI collisions, false verification from tour mentions, duplicate preservation, independent evidence, and no copying of protected itinerary content.
-
-Detailed design: `docs/TOUR_REFERENCE_DISCOVERY_SPEC.md`.
