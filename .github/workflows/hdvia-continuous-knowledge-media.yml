@@ -1,6 +1,19 @@
 name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
+  push:
+    branches: ["main"]
+    paths:
+      - "autonomous_learning_loop.py"
+      - "question_brain.py"
+      - "research_brain.py"
+      - "source_research_engine.py"
+      - "intelligence_orchestrator.py"
+      - "evidence_engine.py"
+      - "knowledge_promotion_engine.py"
+      - "continuous_learning_worker.py"
+      - "self_qa_engine.py"
+      - ".github/workflows/hdvia-continuous-knowledge-media.yml"
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
