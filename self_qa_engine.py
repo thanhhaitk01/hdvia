@@ -96,7 +96,7 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
-    seen = set()
+    seen = {}
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -110,11 +110,12 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
         if not value:
             continue
         result["checked"] += 1
+        fingerprint = json.dumps(row, ensure_ascii=False, sort_keys=True)
         if value in seen:
-            # Identical append-only repeats do not represent identifier collisions.
-            continue
+            if seen[value] != fingerprint:
+                result["duplicates"] += 1
         else:
-            seen.add(value)
+            seen[value] = fingerprint
     result["passed"] = result["duplicates"] == 0
     return result
 
