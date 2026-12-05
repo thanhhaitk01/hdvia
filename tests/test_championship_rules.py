@@ -60,14 +60,28 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_status_route_and_hidden_landing_outside_window(self):
+    def test_public_landing_is_available_without_login_outside_exam_window(self):
         old_now = module.local_now
         module.local_now = lambda: datetime(2026, 12, 5, 9, 0, tzinfo=VN)
         try:
-            response = self.client.get("/championship/api/status")
+            response = self.client.get("/championship/")
             self.assertEqual(response.status_code, 200)
-            self.assertFalse(response.get_json()["visible"])
-            self.assertEqual(self.client.get("/championship/").status_code, 404)
+            self.assertIn("Thông tin cuộc thi được mở công khai".encode(), response.data)
+            self.assertNotIn(b"200.000", response.data)
+            status = self.client.get("/championship/api/status")
+            self.assertEqual(status.status_code, 200)
+            self.assertFalse(status.get_json()["visible"])
+        finally:
+            module.local_now = old_now
+
+    def test_public_landing_is_available_without_login_during_exam_window(self):
+        old_now = module.local_now
+        module.local_now = lambda: datetime(2026, 12, 6, 20, 15, tzinfo=VN)
+        try:
+            response = self.client.get("/championship/")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("Thông tin cuộc thi được mở công khai".encode(), response.data)
+            self.assertNotIn(b"200.000", response.data)
         finally:
             module.local_now = old_now
 
