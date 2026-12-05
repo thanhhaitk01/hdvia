@@ -29,7 +29,7 @@ class ResearchCoordinateContextTest(unittest.TestCase):
             "name": "Đà Nẵng", "country_code": "VN",
             "latitude": 16.0544, "longitude": 108.2022,
         }]}}
-        with patch("source_research_engine.geocode", return_value=payload):
+        with patch("source_research_engine._catalog_coordinates", return_value=None), patch("source_research_engine.geocode", return_value=payload):
             self.assertEqual(
                 _resolve_coordinates("Đà Nẵng", {}),
                 (16.0544, 108.2022, "OPEN_METEO_GEOCODING"),
@@ -40,7 +40,7 @@ class ResearchCoordinateContextTest(unittest.TestCase):
             {"name": "Đà Nẵng", "country_code": "VN", "latitude": 16.05, "longitude": 108.20},
             {"name": "Đà Nẵng", "country_code": "VN", "latitude": 15.95, "longitude": 108.10},
         ]}}
-        with patch("source_research_engine.geocode", return_value=payload):
+        with patch("source_research_engine._catalog_coordinates", return_value=None), patch("source_research_engine.geocode", return_value=payload):
             self.assertIsNone(_resolve_coordinates("Đà Nẵng", {}))
 
     def test_coordinate_index_joins_only_unique_high_confidence_records(self):
