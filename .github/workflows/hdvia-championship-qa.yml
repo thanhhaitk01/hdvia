@@ -1,0 +1,29 @@
+name: HDVIA Championship QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/hdvia-championship-2.4.3.0]
+
+permissions:
+  contents: read
+
+jobs:
+  championship-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run Championship regression tests
+        run: python -m unittest discover -s tests -p "test_championship_rules.py" -v
+      - name: Run release contract
+        run: python release_qa.py
