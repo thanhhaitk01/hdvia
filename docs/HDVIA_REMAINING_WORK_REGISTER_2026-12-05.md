@@ -1059,3 +1059,17 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - Thay đổi kỹ thuật: adapter yêu cầu geometry GeoJSON trong request OSRM hiện có; Journey Engine giữ geometry khi provider trả về LineString hợp lệ; nếu thiếu geometry thì đánh dấu GEOMETRY_UNAVAILABLE, nếu chỉ có ước tính thì ESTIMATE_ONLY.
 - Bổ sung regression cho geometry hợp lệ và trường hợp provider thiếu geometry. Chưa kết luận xã/phường đi qua vì chưa có polygon địa giới hợp lệ.
 - Không thay đổi khoảng cách/thời gian, không thêm API tính phí, không đổi UI và không triển khai Production.
+
+## 4. Tour reference discovery — newly clarified scope
+
+- [ ] Maintain a reviewed set of 100 travel-company websites and read public tour itineraries solely to discover/record POI and locality names mentioned in routes.
+- [ ] Do not copy tour descriptions, itinerary prose, prices, photographs, maps, reviews, or marketing content into HDVIA.
+- [ ] Store source URL, company/domain, itinerary title, verbatim place-name mention, minimal context, retrieval timestamp, and extraction provenance as discovery observations.
+- [ ] Normalize and deduplicate place names while keeping administrative units, POIs, historical names, and same-name attractions as distinct typed entities.
+- [ ] Treat frequency across tour itineraries only as a discovery signal, never as verification or an official popularity ranking.
+- [ ] Have HDVIA independently research every candidate using official/local authority, heritage/park managers, legal, scholarly, and reputable open sources; create HDVIA-authored knowledge profiles with claim-level evidence.
+- [ ] Link each POI to current commune/ward only when supported by official address, verified coordinates/boundaries, or authoritative evidence; preserve unresolved and cross-commune cases.
+- [ ] Run a small pilot, measure extraction precision and access/cost, then expand in bounded batches to 100 domains.
+- [ ] Add tests for same-name admin/POI collisions, false verification from tour mentions, duplicate preservation, independent evidence, and no copying of protected itinerary content.
+
+Detailed design: `docs/TOUR_REFERENCE_DISCOVERY_SPEC.md`.
