@@ -203,7 +203,7 @@ def test_research_evidence_ledger_persists_compact_source_lineage(tmp_path):
     from research_evidence_ledger import ResearchEvidenceLedger
     ledger = ResearchEvidenceLedger(tmp_path)
     task = {"entity_id": "poi:1", "candidate_id": "poi:1", "entity": "Chùa A",
-            "domain": "RELIGION_BELIEF", "question": "Nguồn gốc?"}
+            "domain": "CULTURE", "question": "Nguồn gốc?"}
     observations = [{
         "source": "wikipedia", "source_url": "https://vi.wikipedia.org/w/api.php",
         "source_family": "wikimedia", "accessed_at": "2026-12-06T00:00:00Z",
