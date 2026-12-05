@@ -1,0 +1,465 @@
+"""HDVIA weekly knowledge championship.
+
+The server is authoritative for the Sunday 20:00–21:00 (Asia/Ho_Chi_Minh)
+window, attempt uniqueness, answer persistence and scoring. Question content
+must be reviewed and explicitly verified by an administrator before release.
+"""
+from __future__ import annotations
+
+import json
+import os
+import random
+import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+WEEKLY_COUNTS = {
+    "FOUNDATION": 60,
+    "SPECIALIST": 60,
+    "SCENARIO": 50,
+    "EXPERT": 30,
+}
+TOTAL_QUESTIONS = 200
+bp = Blueprint("championship", __name__)
+_schema_ready = False
+
+
+def local_now():
+    return datetime.now(VN)
+
+
+def event_open(value=None):
+    value = value or local_now()
+    return value.weekday() == 6 and (value.hour, value.minute, value.second) >= (20, 0, 0) and (value.hour, value.minute, value.second) < (21, 0, 0)
+
+
+def sunday_key(value=None):
+    value = value or local_now()
+    return (value.date() - timedelta(days=(value.weekday() + 1) % 7)).isoformat()
+
+
+def add_months(value, months):
+    month = value.month - 1 + months
+    year = value.year + month // 12
+    month = month % 12 + 1
+    import calendar
+    day = min(value.day, calendar.monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+
+def _iso(value):
+    return value.isoformat(timespec="seconds")
+
+
+def _parse_iso(value):
+    return datetime.fromisoformat(value)
+
+
+def init_schema(db):
+    c = db()
+    c.executescript("""
+    CREATE TABLE IF NOT EXISTS championship_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS championship_questions (
+      id TEXT PRIMARY KEY,
+      topic TEXT NOT NULL,
+      difficulty TEXT NOT NULL,
+      question TEXT NOT NULL,
+      options_json TEXT NOT NULL,
+      correct_index INTEGER NOT NULL,
+      explanation TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      verified INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS championship_attempts (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      week_key TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      deadline_at TEXT NOT NULL,
+      question_ids_json TEXT NOT NULL,
+      answers_json TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+      score INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER NOT NULL DEFAULT 0,
+      elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(user_id, week_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_championship_attempt_week
+      ON championship_attempts(week_key, status, score);
+    CREATE INDEX IF NOT EXISTS idx_championship_questions_pool
+      ON championship_questions(active, verified, difficulty);
+    """)
+    configured = os.environ.get("HDVIA_CHAMPIONSHIP_LAUNCH_AT", "").strip()
+    if configured:
+        launch_at = configured
+    else:
+        launch_at = _iso(local_now())
+    c.execute(
+        "INSERT OR IGNORE INTO championship_settings(setting_key,setting_value) VALUES(?,?)",
+        ("launch_at", launch_at),
+    )
+    c.commit()
+    c.close()
+
+
+def _launch_at(db):
+    c = db()
+    row = c.execute(
+        "SELECT setting_value FROM championship_settings WHERE setting_key=?",
+        ("launch_at",),
+    ).fetchone()
+    c.close()
+    if not row:
+        return local_now()
+    value = _parse_iso(row["setting_value"])
+    return value.replace(tzinfo=VN) if value.tzinfo is None else value.astimezone(VN)
+
+
+def _verified_guide(db, user):
+    if user.get("role") in ("ADMIN", "SUPER_ADMIN"):
+        return True
+    c = db()
+    row = c.execute(
+        "SELECT verification_status,account_type FROM user_identity_profiles WHERE user_id=?",
+        (user["id"],),
+    ).fetchone()
+    c.close()
+    return bool(
+        row
+        and row["verification_status"] == "VERIFIED"
+        and row["account_type"] == "GUIDE"
+    )
+
+
+def _phase(db, value=None):
+    return "OPEN" if (value or local_now()) < add_months(_launch_at(db), 6) else "PRO_GUIDE"
+
+
+def _safe_question(row):
+    return {
+        "id": row["id"],
+        "topic": row["topic"],
+        "difficulty": row["difficulty"],
+        "question": row["question"],
+        "options": json.loads(row["options_json"]),
+    }
+
+
+def _score_attempt(db, attempt, status="SUBMITTED", at=None):
+    at = at or local_now()
+    ids = json.loads(attempt["question_ids_json"])
+    answers = json.loads(attempt["answers_json"] or "{}")
+    if not ids:
+        return
+    placeholders = ",".join("?" for _ in ids)
+    c = db()
+    rows = c.execute(
+        f"SELECT id,correct_index FROM championship_questions WHERE id IN ({placeholders})",
+        tuple(ids),
+    ).fetchall()
+    correct = {r["id"]: int(r["correct_index"]) for r in rows}
+    count = sum(
+        1 for qid in ids
+        if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
+    )
+    started = _parse_iso(attempt["started_at"])
+    elapsed = max(0, int((at - started).total_seconds()))
+    c.execute(
+        "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
+        (status, count, count, elapsed, attempt["id"]),
+    )
+    c.commit()
+    c.close()
+
+
+def _close_expired(db, value=None):
+    value = value or local_now()
+    c = db()
+    rows = c.execute(
+        "SELECT * FROM championship_attempts WHERE status='IN_PROGRESS' AND deadline_at<=?",
+        (_iso(value),),
+    ).fetchall()
+    c.close()
+    for row in rows:
+        _score_attempt(db, row, "TIMED_OUT", value)
+
+
+def _get_attempt(db, user_id, week_key):
+    c = db()
+    row = c.execute(
+        "SELECT * FROM championship_attempts WHERE user_id=? AND week_key=?",
+        (user_id, week_key),
+    ).fetchone()
+    c.close()
+    return row
+
+
+def _active_attempt(db, user_id):
+    c = db()
+    row = c.execute(
+        "SELECT id,deadline_at FROM championship_attempts WHERE user_id=? AND status='IN_PROGRESS' ORDER BY started_at DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    c.close()
+    return row
+
+
+def register_championship(app, db, current_user, csrf_token, require_csrf):
+    """Attach routes, the timed navigation entry and the server-side exam lock."""
+    @app.before_request
+    def _championship_schema():
+        global _schema_ready
+        if not _schema_ready:
+            init_schema(db)
+            _schema_ready = True
+
+    @app.before_request
+    def _lock_hdvia_during_exam():
+        user = current_user()
+        if not user:
+            return None
+        if not event_open():
+            return None
+        active = _active_attempt(db, user["id"])
+        if not active:
+            return None
+        path = request.path
+        if (
+            path.startswith("/championship")
+            or path.startswith("/api/championship")
+            or path.startswith("/static/")
+            or path == "/logout"
+        ):
+            return None
+        if path.startswith("/api/"):
+            return jsonify({
+                "ok": False,
+                "error": "Bạn đang trong phòng thi HDVIA Championship. Các công cụ khác tạm khóa đến 21:00.",
+                "code": "CHAMPIONSHIP_LOCK",
+            }), 423
+        return redirect(url_for("championship.exam"))
+
+    @app.context_processor
+    def _championship_context():
+        return {"championship_visible": event_open()}
+
+    @bp.get("/")
+    def landing():
+        if not event_open():
+            abort(404)
+        user = current_user()
+        if not user:
+            return redirect(url_for("login", next="/championship/"))
+        _close_expired(db)
+        attempt = _get_attempt(db, user["id"], sunday_key())
+        phase = _phase(db)
+        eligible = phase == "OPEN" or _verified_guide(db, user)
+        return render_template(
+            "championship.html",
+            mode="landing",
+            attempt=attempt,
+            eligible=eligible,
+            phase=phase,
+            csrf=csrf_token(),
+            now=_iso(local_now()),
+        )
+
+    @bp.post("/api/attempt")
+    def start_attempt():
+        if not event_open():
+            return jsonify({"ok": False, "error": "Phòng thi chỉ mở từ 20:00 đến 21:00 Chủ nhật."}), 403
+        user = current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Vui lòng đăng nhập để tham gia."}), 401
+        if not require_csrf():
+            return jsonify({"ok": False, "error": "Yêu cầu bảo mật không hợp lệ."}), 400
+        phase = _phase(db)
+        if phase == "PRO_GUIDE" and not _verified_guide(db, user):
+            return jsonify({"ok": False, "error": "Từ giai đoạn chuyên nghiệp, cần xác minh hồ sơ HDV để dự thi chính thức."}), 403
+        week = sunday_key()
+        existing = _get_attempt(db, user["id"], week)
+        if existing:
+            if existing["status"] == "IN_PROGRESS" and _parse_iso(existing["deadline_at"]) > local_now():
+                return jsonify({"ok": True, "attempt_id": existing["id"], "resumed": True, "deadline_at": existing["deadline_at"]})
+            return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
+
+        c = db()
+        chosen = []
+        for difficulty, needed in WEEKLY_COUNTS.items():
+            rows = c.execute(
+                "SELECT id FROM championship_questions WHERE active=1 AND verified=1 AND difficulty=?",
+                (difficulty,),
+            ).fetchall()
+            if len(rows) < needed:
+                c.close()
+                return jsonify({
+                    "ok": False,
+                    "error": "Ngân hàng câu hỏi đã xác minh chưa đủ 200 câu theo cơ cấu độ khó. Chưa thể mở lượt thi chính thức.",
+                    "required": WEEKLY_COUNTS,
+                }), 409
+            chosen.extend(r["id"] for r in random.SystemRandom().sample(rows, needed))
+        random.SystemRandom().shuffle(chosen)
+        started = local_now()
+        deadline = started.replace(hour=21, minute=0, second=0, microsecond=0)
+        attempt_id = uuid.uuid4().hex
+        c.execute(
+            "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
+            (attempt_id, user["id"], week, _iso(started), _iso(deadline), json.dumps(chosen), "{}", "IN_PROGRESS"),
+        )
+        c.commit()
+        c.close()
+        return jsonify({"ok": True, "attempt_id": attempt_id, "resumed": False, "deadline_at": _iso(deadline)})
+
+    @bp.get("/api/attempt")
+    def get_attempt():
+        if not event_open():
+            return jsonify({"ok": False, "error": "Cuộc thi đã kết thúc hoặc chưa mở."}), 403
+        user = current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
+        _close_expired(db)
+        attempt = _get_attempt(db, user["id"], sunday_key())
+        if not attempt or attempt["status"] != "IN_PROGRESS":
+            return jsonify({"ok": False, "error": "Không có bài thi đang diễn ra."}), 404
+        ids = json.loads(attempt["question_ids_json"])
+        placeholders = ",".join("?" for _ in ids)
+        c = db()
+        rows = c.execute(
+            f"SELECT id,topic,difficulty,question,options_json FROM championship_questions WHERE id IN ({placeholders})",
+            tuple(ids),
+        ).fetchall()
+        c.close()
+        by_id = {r["id"]: _safe_question(r) for r in rows}
+        questions = [by_id[qid] for qid in ids if qid in by_id]
+        return jsonify({
+            "ok": True,
+            "attempt_id": attempt["id"],
+            "deadline_at": attempt["deadline_at"],
+            "answers": json.loads(attempt["answers_json"] or "{}"),
+            "questions": questions,
+        })
+
+    @bp.post("/api/answer")
+    def save_answer():
+        if not event_open():
+            return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
+        user = current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
+        if not require_csrf():
+            return jsonify({"ok": False, "error": "Yêu cầu bảo mật không hợp lệ."}), 400
+        payload = request.get_json(silent=True) or {}
+        qid = str(payload.get("question_id", ""))
+        selected = payload.get("selected")
+        if not qid or not isinstance(selected, int) or selected not in range(4):
+            return jsonify({"ok": False, "error": "Đáp án không hợp lệ."}), 400
+        attempt = _get_attempt(db, user["id"], sunday_key())
+        if not attempt or attempt["status"] != "IN_PROGRESS" or _parse_iso(attempt["deadline_at"]) <= local_now():
+            return jsonify({"ok": False, "error": "Phiên thi đã kết thúc."}), 403
+        if qid not in json.loads(attempt["question_ids_json"]):
+            return jsonify({"ok": False, "error": "Câu hỏi không thuộc đề thi này."}), 400
+        answers = json.loads(attempt["answers_json"] or "{}")
+        answers[qid] = selected
+        c = db()
+        c.execute("UPDATE championship_attempts SET answers_json=? WHERE id=? AND status='IN_PROGRESS'",
+                  (json.dumps(answers), attempt["id"]))
+        c.commit()
+        c.close()
+        return jsonify({"ok": True, "saved": True})
+
+    @bp.post("/api/submit")
+    def submit_attempt():
+        if not event_open():
+            return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
+        user = current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
+        if not require_csrf():
+            return jsonify({"ok": False, "error": "Yêu cầu bảo mật không hợp lệ."}), 400
+        attempt = _get_attempt(db, user["id"], sunday_key())
+        if not attempt or attempt["status"] != "IN_PROGRESS":
+            return jsonify({"ok": False, "error": "Không có bài thi đang mở."}), 404
+        _score_attempt(db, attempt, "SUBMITTED")
+        result = _get_attempt(db, user["id"], sunday_key())
+        return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"]})
+
+    @bp.get("/api/status")
+    def status():
+        return jsonify({
+            "ok": True,
+            "visible": event_open(),
+            "server_time": _iso(local_now()),
+            "window": "Chủ nhật 20:00–21:00, giờ Việt Nam",
+        })
+
+    @bp.get("/admin/questions")
+    def admin_questions():
+        user = current_user()
+        if not user or user.get("role") not in ("ADMIN", "SUPER_ADMIN"):
+            abort(403)
+        c = db()
+        counts = {
+            d: c.execute(
+                "SELECT COUNT(*) AS n FROM championship_questions WHERE active=1 AND verified=1 AND difficulty=?",
+                (d,),
+            ).fetchone()["n"]
+            for d in WEEKLY_COUNTS
+        }
+        c.close()
+        return render_template("championship.html", mode="admin", counts=counts, csrf=csrf_token())
+
+    @bp.post("/admin/questions/import")
+    def import_questions():
+        user = current_user()
+        if not user or user.get("role") not in ("ADMIN", "SUPER_ADMIN"):
+            abort(403)
+        if not require_csrf():
+            abort(400)
+        raw = request.form.get("questions_json", "")
+        try:
+            items = json.loads(raw)
+        except Exception:
+            return "Dữ liệu JSON không hợp lệ.", 400
+        if not isinstance(items, list) or len(items) > 2000:
+            return "Cần cung cấp danh sách tối đa 2.000 câu hỏi.", 400
+        c = db()
+        inserted = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            topic = str(item.get("topic", "")).strip()[:100]
+            difficulty = str(item.get("difficulty", "")).upper()
+            question = str(item.get("question", "")).strip()[:1500]
+            options = item.get("options")
+            correct = item.get("correct_index")
+            explanation = str(item.get("explanation", "")).strip()[:3000]
+            source = str(item.get("source_url", "")).strip()
+            verified = item.get("verified") is True
+            if (
+                not topic or difficulty not in WEEKLY_COUNTS or not question
+                or not isinstance(options, list) or len(options) != 4
+                or not all(isinstance(x, str) and x.strip() for x in options)
+                or not isinstance(correct, int) or correct not in range(4)
+                or not explanation or not source.startswith("https://")
+                or not verified
+            ):
+                continue
+            qid = uuid.uuid4().hex
+            c.execute(
+                "INSERT OR IGNORE INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (qid, topic, difficulty, question, json.dumps(options, ensure_ascii=False), correct, explanation, source, 1, 1, _iso(local_now())),
+            )
+            inserted += 1
+        c.commit()
+        c.close()
+        return redirect(url_for("championship.admin_questions"))
+
+    app.register_blueprint(bp, url_prefix="/championship")
