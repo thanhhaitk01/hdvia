@@ -195,3 +195,25 @@ def test_candidate_with_weak_evidence_is_not_marked_curator_ready():
     )
     assert result["promotion"]["reason"] == "NOT_VERIFIED"
     assert result["state"] == "CANDIDATE"
+
+def test_research_evidence_ledger_persists_compact_source_lineage(tmp_path):
+    import json
+    from research_evidence_ledger import ResearchEvidenceLedger
+    ledger = ResearchEvidenceLedger(tmp_path)
+    task = {"entity_id": "poi:1", "candidate_id": "poi:1", "entity": "Chùa A",
+            "domain": "RELIGION_BELIEF", "question": "Nguồn gốc?"}
+    observations = [{
+        "source": "wikipedia", "source_url": "https://vi.wikipedia.org/w/api.php",
+        "source_family": "wikimedia", "accessed_at": "2026-12-06T00:00:00Z",
+        "confidence": .65, "value": {"title": "Chùa A", "extract": "Thông tin tham khảo",
+                                     "large_unneeded_payload": "do-not-store"}
+    }]
+    first = ledger.record(task, observations, status="CANDIDATE_REVIEW")
+    second = ledger.record(task, observations, status="CANDIDATE_REVIEW")
+    assert first["written"] == 1
+    assert second["skipped_existing"] == 1
+    row = json.loads((tmp_path / "data" / "warehouse" / "research_evidence_candidates.jsonl").read_text().splitlines()[0])
+    assert row["candidate_id"] == "poi:1"
+    assert row["source_family"] == "wikimedia"
+    assert row["publication_status"] == "NOT_PUBLISHED"
+    assert "large_unneeded_payload" not in row["value_excerpt"]
