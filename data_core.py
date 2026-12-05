@@ -133,9 +133,12 @@ def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> 
         require_ref("destinations", row, "admin_id", "administrative")
     for kind in ("knowledge", "experiences", "weather_risk", "market"):
         for row in records_by_kind.get(kind, []):
+            # These are independent optional links. Validate both when present;
+            # checking admin_id only when destination_id is absent can hide a
+            # stale administrative parent on an otherwise valid destination row.
             if row.get("destination_id"):
                 require_ref(kind, row, "destination_id", "destinations")
-            elif row.get("admin_id"):
+            if row.get("admin_id"):
                 require_ref(kind, row, "admin_id", "administrative")
     for row in records_by_kind.get("journeys", []):
         for destination_id in row.get("destination_ids", []) or []:
