@@ -34,13 +34,14 @@
     "publication_gate": "Only SAME_ENTITY_CONFIRMED records may link to an existing canonical entity; DISTINCT_ENTITY_CONFIRMED creates a separate stable ID; UNRESOLVED stays in review. Canonical publication additionally requires verified identity, type, administrative containment, independent evidence and lineage."
   },
   "counts": {
-    "total_candidates": 330,
+    "total_candidates": 411,
     "destination_source_labels": 18,
     "attraction_or_highlight_source_labels": 60,
     "administrative_tourism_hub_source_labels": 104,
     "possible_matches_to_existing_seed_destinations": 3,
     "official_source_batch_001": 79,
-    "official_source_batch_002": 69
+    "official_source_batch_002": 69,
+    "official_source_batch_003": 81
   },
   "candidates": [
     {
@@ -7095,6 +7096,1626 @@
       ],
       "source_evidence_refs": [
         "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thung-lung-hoa-hong-dien-bien-phu",
+      "canonical_name_candidate": "Thung lũng hoa hồng Điện Biên Phủ",
+      "normalized_name": "thung lung hoa hong dien bien phu",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:nghia-trang-liet-si-tran-him-lam",
+      "canonical_name_candidate": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "normalized_name": "nghia trang liet si tran him lam",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ho-noong-u",
+      "canonical_name_candidate": "Hồ Noong U",
+      "normalized_name": "ho noong u",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hang-dong-tham-khen",
+      "canonical_name_candidate": "Hang động Thẳm Khến",
+      "normalized_name": "hang dong tham khen",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hang-dong-kho-chua-la",
+      "canonical_name_candidate": "Hang động Khó Chua La",
+      "normalized_name": "hang dong kho chua la",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:quan-the-hang-dong-huoi-cang-huoi-dap",
+      "canonical_name_candidate": "Quần thể hang động Huổi Cang, Huổi Đáp",
+      "normalized_name": "quan the hang dong huoi cang huoi dap",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hang-dong-tia-cho",
+      "canonical_name_candidate": "Hang động Tìa Chớ",
+      "normalized_name": "hang dong tia cho",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hang-dong-hat-chuong",
+      "canonical_name_candidate": "Hang động Hắt Chuông",
+      "normalized_name": "hang dong hat chuong",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hang-dong-chua-ta",
+      "canonical_name_candidate": "Hang động Chua Ta",
+      "normalized_name": "hang dong chua ta",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ban-du-lich-cong-dong-na-su",
+      "canonical_name_candidate": "Bản du lịch cộng đồng Nà Sự",
+      "normalized_name": "ban du lich cong dong na su",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-sinh-thai-dao-vien-son",
+      "canonical_name_candidate": "Khu du lịch sinh thái Đào Viên Sơn",
+      "normalized_name": "khu du lich sinh thai dao vien son",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ban-du-lich-cong-dong-tu-lu-tia-lo",
+      "canonical_name_candidate": "Bản du lịch cộng đồng Tù Lu - Tìa Ló",
+      "normalized_name": "ban du lich cong dong tu lu tia lo",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ban-van-hoa-du-lich-phieng-loi",
+      "canonical_name_candidate": "Bản văn hóa du lịch Phiêng Lơi",
+      "normalized_name": "ban van hoa du lich phieng loi",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bao-tang-van-hoa-sa-huynh",
+      "canonical_name_candidate": "Bảo tàng văn hóa Sa Huỳnh",
+      "normalized_name": "bao tang van hoa sa huynh",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:nha-co-phung-hung",
+      "canonical_name_candidate": "Nhà cổ Phùng Hưng",
+      "normalized_name": "nha co phung hung",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hoi-quan-phuoc-kien",
+      "canonical_name_candidate": "Hội Quán Phước Kiến",
+      "normalized_name": "hoi quan phuoc kien",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:doi-vong-canh",
+      "canonical_name_candidate": "Đồi Vọng Cảnh",
+      "normalized_name": "doi vong canh",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:lang-huong-thuy-xuan",
+      "canonical_name_candidate": "Làng Hương Thủy Xuân",
+      "normalized_name": "lang huong thuy xuan",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:rung-ngap-man-ru-cha",
+      "canonical_name_candidate": "Rừng ngập mặn Rú Chá",
+      "normalized_name": "rung ngap man ru cha",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:dong-tien-son",
+      "canonical_name_candidate": "Động Tiên Sơn",
+      "normalized_name": "dong tien son",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thai-mieu-nha-hau-le",
+      "canonical_name_candidate": "Thái miếu nhà Hậu Lê",
+      "normalized_name": "thai mieu nha hau le",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-bao-ton-thien-nhien-pu-luong",
+      "canonical_name_candidate": "Khu bảo tồn thiên nhiên Pù Luông",
+      "normalized_name": "khu bao ton thien nhien pu luong",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-tam-lu",
+      "canonical_name_candidate": "Thác Tầm Lu",
+      "normalized_name": "thac tam lu",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-a-doi",
+      "canonical_name_candidate": "Thác A Dơi",
+      "normalized_name": "thac a doi",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-gio",
+      "canonical_name_candidate": "Thác Gió",
+      "normalized_name": "thac gio",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-so-roach-va-thac-ho-kook",
+      "canonical_name_candidate": "Thác Sơ Roách và thác Hơ Kook",
+      "normalized_name": "thac so roach va thac ho kook",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:nui-thien-an",
+      "canonical_name_candidate": "Núi Thiên Ấn",
+      "normalized_name": "nui thien an",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-trang",
+      "canonical_name_candidate": "Thác Trắng",
+      "normalized_name": "thac trang",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-mua",
+      "canonical_name_candidate": "Thác Mưa",
+      "normalized_name": "thac mua",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:den-hong-son",
+      "canonical_name_candidate": "Đền Hồng Sơn",
+      "normalized_name": "den hong son",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:diem-du-lich-cong-dong-ban-nua",
+      "canonical_name_candidate": "Điểm du lịch cộng đồng Bản Nưa",
+      "normalized_name": "diem du lich cong dong ban nua",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:suoi-tien-mui-ne",
+      "canonical_name_candidate": "Suối Tiên Mũi Né",
+      "normalized_name": "suoi tien mui ne",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-thac-bao-dai",
+      "canonical_name_candidate": "Khu du lịch Thác Bảo Đại",
+      "normalized_name": "khu du lich thac bao dai",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:doi-che-cau-dat",
+      "canonical_name_candidate": "Đồi chè Cầu Đất",
+      "normalized_name": "doi che cau dat",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-chapor",
+      "canonical_name_candidate": "Thác Chapơr",
+      "normalized_name": "thac chapor",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:mui-da-vach",
+      "canonical_name_candidate": "Mũi Đá Vách",
+      "normalized_name": "mui da vach",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:hon-chong",
+      "canonical_name_candidate": "Hòn Chồng",
+      "normalized_name": "hon chong",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-di-tich-tong-bi-thu-tran-phu",
+      "canonical_name_candidate": "Khu di tích Tổng Bí thư Trần Phú",
+      "normalized_name": "khu di tich tong bi thu tran phu",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bai-bien-hoanh-son",
+      "canonical_name_candidate": "Bãi biển Hoành Sơn",
+      "normalized_name": "bai bien hoanh son",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bai-bien-thien-cam",
+      "canonical_name_candidate": "Bãi biển Thiên Cầm",
+      "normalized_name": "bai bien thien cam",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-phu-cuong",
+      "canonical_name_candidate": "Thác Phú Cường",
+      "normalized_name": "thac phu cuong",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-le-kim",
+      "canonical_name_candidate": "Thác Lệ Kim",
+      "normalized_name": "thac le kim",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-chin-tang",
+      "canonical_name_candidate": "Thác Chín Tầng",
+      "normalized_name": "thac chin tang",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thac-bau-can",
+      "canonical_name_candidate": "Thác Bàu Cạn",
+      "normalized_name": "thac bau can",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:nui-ham-rong",
+      "canonical_name_candidate": "Núi Hàm Rồng",
+      "normalized_name": "nui ham rong",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-tam-dao",
+      "canonical_name_candidate": "Khu du lịch Tam Đảo",
+      "normalized_name": "khu du lich tam dao",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thien-vien-truc-lam-tay-thien",
+      "canonical_name_candidate": "Thiền viện Trúc Lâm Tây Thiên",
+      "normalized_name": "thien vien truc lam tay thien",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thap-binh-son",
+      "canonical_name_candidate": "Tháp Bình Sơn",
+      "normalized_name": "thap binh son",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-va-san-golf-tam-dao",
+      "canonical_name_candidate": "Khu du lịch và sân golf Tam Đảo",
+      "normalized_name": "khu du lich va san golf tam dao",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:chua-ha-tien",
+      "canonical_name_candidate": "Chùa Hà Tiên",
+      "normalized_name": "chua ha tien",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thanh-pho-vung-tau",
+      "canonical_name_candidate": "Thành phố Vũng Tàu",
+      "normalized_name": "thanh pho vung tau",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bai-dua",
+      "canonical_name_candidate": "Bãi Dứa",
+      "normalized_name": "bai dua",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:cong-vien-ho-tay",
+      "canonical_name_candidate": "Công viên Hồ Tây",
+      "normalized_name": "cong vien ho tay",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thich-ca-phat-dai",
+      "canonical_name_candidate": "Thích ca Phật Đài",
+      "normalized_name": "thich ca phat dai",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:suoi-tien",
+      "canonical_name_candidate": "Suối Tiên",
+      "normalized_name": "suoi tien",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ruong-bac-thang-mu-cang-chai",
+      "canonical_name_candidate": "Ruộng bậc thang Mù Cang Chải",
+      "normalized_name": "ruong bac thang mu cang chai",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ho-thac-ba",
+      "canonical_name_candidate": "Hồ Thác Bà",
+      "normalized_name": "ho thac ba",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bai-tam-long-hai",
+      "canonical_name_candidate": "Bãi tắm Long Hải",
+      "normalized_name": "bai tam long hai",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:cum-di-tich-nui-sam",
+      "canonical_name_candidate": "Cụm di tích núi Sam",
+      "normalized_name": "cum di tich nui sam",
+      "source_catalog_category": "national_tourism_database_destinations",
+      "source_files": [
+        "national_tourism_database_destinations"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-sinh-thai-phuong-hoang",
+      "canonical_name_candidate": "Khu du lịch sinh thái Phượng Hoàng",
+      "normalized_name": "khu du lich sinh thai phuong hoang",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-co-to",
+      "canonical_name_candidate": "Khu Du lịch Cô Tô",
+      "normalized_name": "khu du lich co to",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bien-hai-hoa",
+      "canonical_name_candidate": "Biển Hải Hòa",
+      "normalized_name": "bien hai hoa",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-cap-tinh-dong-tu-thuc-xa-nga-thien-huyen-nga-son-tinh-thanh-hoa",
+      "canonical_name_candidate": "Khu du lịch cấp tỉnh Động Từ Thức xã Nga Thiện, huyện Nga Sơn, tỉnh Thanh Hóa",
+      "normalized_name": "khu du lich cap tinh dong tu thuc xa nga thien huyen nga son tinh thanh hoa",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:di-tich-lich-su-lam-kinh",
+      "canonical_name_candidate": "Di tích lịch sử Lam Kinh",
+      "normalized_name": "di tich lich su lam kinh",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:vuon-quoc-gia-ben-en",
+      "canonical_name_candidate": "Vườn quốc gia Bến En",
+      "normalized_name": "vuon quoc gia ben en",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bien-sam-son",
+      "canonical_name_candidate": "Biển Sầm Sơn",
+      "normalized_name": "bien sam son",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:di-tich-lich-su-van-hoa-ham-rong",
+      "canonical_name_candidate": "Di tích lịch sử văn hóa Hàm Rồng",
+      "normalized_name": "di tich lich su van hoa ham rong",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bien-hai-tien",
+      "canonical_name_candidate": "Biển Hải Tiến",
+      "normalized_name": "bien hai tien",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-bao-ton-thien-nhien-xuan-lien",
+      "canonical_name_candidate": "Khu Bảo tồn thiên nhiên Xuân Liên",
+      "normalized_name": "khu bao ton thien nhien xuan lien",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-ho-yen-trung",
+      "canonical_name_candidate": "Khu du lịch Hồ Yên Trung",
+      "normalized_name": "khu du lich ho yen trung",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-quan-lan-minh-chau",
+      "canonical_name_candidate": "Khu Du lịch Quan Lạn Minh Châu",
+      "normalized_name": "khu du lich quan lan minh chau",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-cai-chien",
+      "canonical_name_candidate": "Khu du lịch Cái Chiên",
+      "normalized_name": "khu du lich cai chien",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:khu-du-lich-cap-quoc-gia-tra-co-mong-cai",
+      "canonical_name_candidate": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái",
+      "normalized_name": "khu du lich cap quoc gia tra co mong cai",
+      "source_catalog_category": "national_tourism_database_tourism_areas",
+      "source_files": [
+        "national_tourism_database_tourism_areas"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:cau-nguyen-van-troi",
+      "canonical_name_candidate": "Cầu Nguyễn Văn Trỗi",
+      "normalized_name": "cau nguyen van troi",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:di-tich-nha-tu-phu-loi",
+      "canonical_name_candidate": "Di tích Nhà tù Phú Lợi",
+      "normalized_name": "di tich nha tu phu loi",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:thap-po-rome",
+      "canonical_name_candidate": "Tháp Po Rome",
+      "normalized_name": "thap po rome",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:ho-quyen",
+      "canonical_name_candidate": "Hổ Quyền",
+      "normalized_name": "ho quyen",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:bao-tang-quang-trung-va-dien-tho-tay-son",
+      "canonical_name_candidate": "Bảo tàng Quang Trung và Điện thờ Tây Sơn",
+      "normalized_name": "bao tang quang trung va dien tho tay son",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:cong-vien-gia-dinh",
+      "canonical_name_candidate": "Công viên Gia Định",
+      "normalized_name": "cong vien gia dinh",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:dinh-binh-hoa",
+      "canonical_name_candidate": "Đình Bình Hòa",
+      "normalized_name": "dinh binh hoa",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING"
+    },
+    {
+      "candidate_id": "poi-name:mieu-hoi-quan-le-chau",
+      "canonical_name_candidate": "Miếu Hội quán Lệ Châu",
+      "normalized_name": "mieu hoi quan le chau",
+      "source_catalog_category": "vietnam_tourism_map_newly_added",
+      "source_files": [
+        "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "verification_status": "UNVERIFIED",
