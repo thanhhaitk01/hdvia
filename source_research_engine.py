@@ -13,8 +13,72 @@ from public_apis import (
 )
 from source_registry import source_keys_for, status as registry_status
 from universal_connector_manager import UniversalConnectorManager
+from destination_catalog import DESTINATIONS
+from coverage_registry import resolve_known_place
 
-VERSION = "2.4.1"
+VERSION = "2.4.2"
+
+
+def _norm_place(value: str) -> str:
+    import re
+    return " ".join(re.findall(r"[\\wÀ-ỹĐđ]+", str(value or "").casefold()))
+
+
+def _catalog_coordinates(entity: str):
+    key = _norm_place(entity)
+    if not key:
+        return None
+    for place in DESTINATIONS:
+        names = [place.get("name", ""), place.get("slug", "")]
+        names.extend(place.get("aliases") or [])
+        if any(_norm_place(name) == key for name in names if name):
+            lat, lon = place.get("lat"), place.get("lon")
+            if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                return float(lat), float(lon), "DESTINATION_CATALOG"
+    try:
+        rows = resolve_known_place(entity)
+    except Exception:
+        rows = []
+    for row in rows if isinstance(rows, list) else []:
+        catalog = row.get("catalog") if isinstance(row, dict) else None
+        catalog = catalog if isinstance(catalog, dict) else row
+        lat, lon = catalog.get("lat"), catalog.get("lon")
+        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+            return float(lat), float(lon), "COVERAGE_REGISTRY"
+        parent = row.get("parent_destination") if isinstance(row, dict) else None
+        if parent:
+            for place in DESTINATIONS:
+                if _norm_place(place.get("name")) == _norm_place(parent):
+                    lat, lon = place.get("lat"), place.get("lon")
+                    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                        return float(lat), float(lon), "PARENT_DESTINATION_CATALOG"
+    return None
+
+
+def _resolve_coordinates(entity: str, task: Dict[str, Any]):
+    lat, lon = task.get("lat"), task.get("lon")
+    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+        return float(lat), float(lon), "TASK_CONTEXT"
+    found = _catalog_coordinates(entity)
+    if found:
+        return found
+    # External geocoding is a fallback only. Prefer canonical catalog coordinates
+    # so repeated scheduled research does not hammer public geocoding providers.
+    try:
+        result = geocode(entity, count=5, language="vi")
+        data = result.get("data") if isinstance(result, dict) else None
+        candidates = data.get("results", []) if isinstance(data, dict) else data if isinstance(data, list) else []
+        if isinstance(candidates, list):
+            for row in candidates:
+                if not isinstance(row, dict):
+                    continue
+                lat, lon = row.get("latitude"), row.get("longitude")
+                if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                    return float(lat), float(lon), "OPEN_METEO_GEOCODING"
+    except Exception:
+        pass
+    return None
+
 
 class SourceResearchEngine:
     def __init__(self, *, timeout_note: str = "bounded"):
@@ -31,12 +95,19 @@ class SourceResearchEngine:
         observations: List[Dict[str, Any]] = []
         source_results: List[Dict[str, Any]] = []
         skipped=[]
+        effective_task = dict(task)
+        coordinate_resolution = _resolve_coordinates(entity, effective_task)
+        if coordinate_resolution:
+            effective_task["lat"], effective_task["lon"], coordinate_source = coordinate_resolution
+            effective_task["coordinate_source"] = coordinate_source
+        else:
+            coordinate_source = "UNRESOLVED"
         for source in source_keys_for(domain, configured_only=False):
             if not self.connector_manager.can_collect(source):
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
             if len(observations) >= max(1,int(limit)): break
-            result = self._call(source, entity, question, task)
+            result = self._call(source, entity, question, effective_task)
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
             if result.get("ok"):
                 observations.append(self._observation(source, entity, question, result))
@@ -45,6 +116,8 @@ class SourceResearchEngine:
             "ok": execution_ok,
             "version": VERSION,
             "entity": entity,
+            "coordinate_resolution": coordinate_source,
+            "coordinates": {"lat": effective_task.get("lat"), "lon": effective_task.get("lon")} if coordinate_resolution else None,
             "question": question,
             "domain": domain,
             "sources": source_results,
