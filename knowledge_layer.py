@@ -14,6 +14,7 @@ from province_data import PROVINCES_2025
 BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
+VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
 
 
 
@@ -43,6 +44,54 @@ def load_knowledge():
 
 
 @lru_cache(maxsize=1)
+def load_verified_knowledge():
+    """Load only source-backed claims explicitly promoted as VERIFIED.
+
+    The append-only promotion ledger is the bridge from validated research
+    into visitor-facing retrieval. Candidates and editorial references remain
+    excluded from this index.
+    """
+    rows = []
+    try:
+        with open(VERIFIED_KNOWLEDGE_FILE, "r", encoding="utf-8") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(record, dict) or str(record.get("status") or "").upper() != "VERIFIED":
+                    continue
+                value = str(record.get("value") or "").strip()
+                entity = str(record.get("entity") or record.get("place") or "").strip()
+                if not value or not entity:
+                    continue
+                question = str(record.get("question") or "").strip()
+                domain = str(record.get("domain") or "").strip()
+                rows.append({
+                    "id": record.get("knowledge_id") or record.get("record_id") or "",
+                    "destination": entity,
+                    "place": entity,
+                    "title": question or f"{entity} – {domain or 'tri thức đã xác minh'}",
+                    "category": domain,
+                    "topic": domain,
+                    "summary": value[:4000],
+                    "content": value[:12000],
+                    "keywords": [entity, domain, question],
+                    "source": "HDVIA Verified Knowledge Warehouse",
+                    "source_type": "verified_knowledge",
+                    "status": "VERIFIED",
+                    "updated_at": record.get("updated_at"),
+                    "provenance": record.get("provenance") or [],
+                    "sources": record.get("sources") or [],
+                })
+    except OSError:
+        return []
+    return rows
+
+
+@lru_cache(maxsize=1)
 def _knowledge_index():
     """Pre-tokenize curated entries so repeated HDV questions stay fast.
 
@@ -50,7 +99,7 @@ def _knowledge_index():
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse():
+    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse() + load_verified_knowledge():
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
