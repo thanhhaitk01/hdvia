@@ -2409,3 +2409,121 @@ body.home-body .hdvia-beta{
   text-underline-offset:2px;
 }
 .site-footer small{color:#D6EAF0!important}
+
+
+/* HDVIA AI WORKSPACE — approved 3-region PC / single-column mobile layout */
+@media (min-width: 1101px) {
+  .workspace { grid-template-columns: 248px minmax(0,1fr) !important; }
+  .journey-page.journey-layout {
+    display:grid !important;
+    grid-template-columns:minmax(340px, .82fr) minmax(520px, 1.45fr) !important;
+    align-items:start;
+    gap:18px !important;
+    max-width:1760px !important;
+    padding:18px 22px 36px !important;
+  }
+  .journey-page > .ai-assistant-shell {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-column:1;
+    grid-row:1;
+    align-content:start;
+    position:sticky;
+    top:18px;
+    max-height:calc(100vh - 36px);
+    overflow:auto !important;
+    margin:0 !important;
+    width:100% !important;
+    max-width:none !important;
+  }
+  .journey-page .ai-assistant-header { min-height:0 !important; padding:18px 20px !important; }
+  .journey-page .ai-assistant-header h1 { font-size:clamp(26px,2vw,36px) !important; }
+  .journey-page .ai-live-answer { margin-top:10px !important; }
+  .journey-page .ai-knowledge-results { grid-template-columns:1fr !important; }
+  .journey-page .ai-itinerary-details {
+    grid-column:2;
+    grid-row:1;
+    min-width:0;
+    margin:0 !important;
+    max-width:none !important;
+  }
+  .journey-page .journey-overview-card { min-width:0; }
+  .journey-page .journey-timeline { min-width:0; }
+  .journey-page .journey-day-intel { min-width:0; }
+  .journey-page .journey-place-intel { min-width:0; }
+  .journey-page .journey-workspace-bottom-nav { display:none !important; }
+}
+@media (min-width:801px) and (max-width:1100px) {
+  .journey-page.journey-layout {
+    display:grid !important;
+    grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr) !important;
+    gap:14px !important;
+    padding:14px !important;
+  }
+  .journey-page > .ai-assistant-shell,
+  .journey-page .ai-itinerary-details { min-width:0; max-width:none !important; margin:0 !important; }
+  .journey-page .journey-workspace-bottom-nav { display:none !important; }
+}
+@media (max-width:800px) {
+  .workspace { display:block !important; }
+  .workspace > .sidebar { display:none !important; }
+  .journey-page.journey-layout {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:14px !important;
+    padding:10px 12px calc(94px + env(safe-area-inset-bottom)) !important;
+    margin:0 !important;
+    width:100% !important;
+  }
+  .journey-page > .ai-assistant-shell,
+  .journey-page .ai-itinerary-details {
+    display:block !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important;
+    min-width:0 !important;
+    position:static !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+  .journey-page .ai-assistant-shell { padding:15px !important; }
+  .journey-page .ai-assistant-header { min-height:0 !important; }
+  .journey-page .journey-day-intel { grid-template-columns:1fr !important; }
+  .journey-page .journey-day-marker { position:static !important; }
+  .journey-workspace-bottom-nav {
+    position:fixed !important;
+    z-index:9999 !important;
+    left:10px !important; right:10px !important;
+    bottom:calc(8px + env(safe-area-inset-bottom)) !important;
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:4px !important;
+    padding:8px 6px !important;
+    border:1px solid rgba(34,215,244,.5) !important;
+    border-radius:18px !important;
+    background:rgba(3,22,36,.94) !important;
+    box-shadow:0 12px 32px rgba(0,0,0,.35) !important;
+    backdrop-filter:blur(14px) !important;
+    -webkit-backdrop-filter:blur(14px) !important;
+  }
+  .journey-workspace-bottom-nav a {
+    display:flex !important;
+    min-width:0 !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    padding:6px 2px !important;
+    color:#c9eaf2 !important;
+    font-size:10px !important;
+    font-weight:750 !important;
+    text-decoration:none !important;
+    border-radius:11px !important;
+  }
+  .journey-workspace-bottom-nav a[aria-current="page"] {
+    color:#fff !important;
+    background:rgba(13,145,190,.35) !important;
+  }
+  .journey-workspace-bottom-nav .nav-symbol { font-size:18px !important; line-height:1 !important; }
+  body:has(.journey-workspace-bottom-nav) .site-footer { padding-bottom:100px !important; }
+}
