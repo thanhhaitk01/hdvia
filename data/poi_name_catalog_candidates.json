@@ -3,25 +3,26 @@
   "status": "CANDIDATE_NAME_INDEX_FILTERED_NOT_PUBLISHED",
   "generated_from_branch": "release/hdvia-public-launch-2026-12-07",
   "purpose": "Filtered name-only candidate index; generic descriptive labels are excluded from names and retained separately as rejected non-place labels. Not a verified POI registry.",
-  "normalization": "Unicode NFKD, case-fold, remove Vietnamese diacritics, đ->d, punctuation/spacing normalization; exact normalized key only.",
+  "normalization": "Unicode NFKD; remove combining marks; explicitly map đ/Đ to d; lowercase; replace punctuation with spaces; collapse whitespace.",
   "categories": {
     "destination": "Destination/city/region-level entry from the curated destination catalog.",
     "attraction_or_highlight": "Named attraction/highlight label; may still be broad or descriptive and requires POI validation.",
     "administrative_tourism_hub": "Tourism hub/locality label from the 2025 administrative catalog; not automatically a POI."
   },
   "counts": {
-    "unique_names": 182,
+    "unique_names": 261,
     "administrative_tourism_hub_records": 104,
     "attraction_or_highlight_records": 60,
     "destination_records": 18,
-    "rejected_non_place_labels": 27
+    "rejected_non_place_labels": 27,
+    "official_source_batch_001": 79
   },
-  "external_100_site_observations": "NOT_YET_COLLECTED",
+  "external_100_site_observations": "PARTIAL_OFFICIAL_SOURCE_BATCH_001_ONLY",
   "publication_policy": "Do not merge distinct entities solely by name. Do not promote candidate labels into canonical POI entities without independent evidence and locality/type resolution. Generic descriptive labels are excluded from the place-name candidate list.",
   "names": [
     {
       "name": "ATK Định Hóa",
-      "normalized_name": "atk inh hoa",
+      "normalized_name": "atk dinh hoa",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -29,7 +30,7 @@
     },
     {
       "name": "Ba Đình",
-      "normalized_name": "ba inh",
+      "normalized_name": "ba dinh",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -77,7 +78,7 @@
     },
     {
       "name": "Bổ Đà",
-      "normalized_name": "bo a",
+      "normalized_name": "bo da",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -133,7 +134,7 @@
     },
     {
       "name": "Châu Đốc",
-      "normalized_name": "chau oc",
+      "normalized_name": "chau doc",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -189,7 +190,7 @@
     },
     {
       "name": "Đền Hùng",
-      "normalized_name": "en hung",
+      "normalized_name": "den hung",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -197,7 +198,7 @@
     },
     {
       "name": "Điện Biên Phủ",
-      "normalized_name": "ien bien phu",
+      "normalized_name": "dien bien phu",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -205,7 +206,7 @@
     },
     {
       "name": "Đồ Sơn",
-      "normalized_name": "o son",
+      "normalized_name": "do son",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -213,7 +214,7 @@
     },
     {
       "name": "Đồng Châu",
-      "normalized_name": "ong chau",
+      "normalized_name": "dong chau",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -221,7 +222,7 @@
     },
     {
       "name": "Đồng Đăng",
-      "normalized_name": "ong ang",
+      "normalized_name": "dong dang",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -229,7 +230,7 @@
     },
     {
       "name": "Đông Hồ",
-      "normalized_name": "ong ho",
+      "normalized_name": "dong ho",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -237,7 +238,7 @@
     },
     {
       "name": "Đồng Tháp Mười",
-      "normalized_name": "ong thap muoi",
+      "normalized_name": "dong thap muoi",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -253,7 +254,7 @@
     },
     {
       "name": "Gành Đá Đĩa",
-      "normalized_name": "ganh a ia",
+      "normalized_name": "ganh da dia",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -381,7 +382,7 @@
     },
     {
       "name": "Măng Đen",
-      "normalized_name": "mang en",
+      "normalized_name": "mang den",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -461,7 +462,7 @@
     },
     {
       "name": "Ngã ba Đồng Lộc",
-      "normalized_name": "nga ba ong loc",
+      "normalized_name": "nga ba dong loc",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -493,7 +494,7 @@
     },
     {
       "name": "Núi Bà Đen",
-      "normalized_name": "nui ba en",
+      "normalized_name": "nui ba den",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -581,7 +582,7 @@
     },
     {
       "name": "Sa Đéc",
-      "normalized_name": "sa ec",
+      "normalized_name": "sa dec",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -645,7 +646,7 @@
     },
     {
       "name": "Tà Đùng",
-      "normalized_name": "ta ung",
+      "normalized_name": "ta dung",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -669,7 +670,7 @@
     },
     {
       "name": "Tam Đảo",
-      "normalized_name": "tam ao",
+      "normalized_name": "tam dao",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -677,7 +678,7 @@
     },
     {
       "name": "Tam Đường",
-      "normalized_name": "tam uong",
+      "normalized_name": "tam duong",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -845,7 +846,7 @@
     },
     {
       "name": "Yok Đôn",
-      "normalized_name": "yok on",
+      "normalized_name": "yok don",
       "category": "administrative_tourism_hub",
       "origins": [
         "province_catalog_2025.json"
@@ -966,7 +967,7 @@
     },
     {
       "name": "Cao nguyên đá Đồng Văn",
-      "normalized_name": "cao nguyen da ong van",
+      "normalized_name": "cao nguyen da dong van",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1016,7 +1017,7 @@
     },
     {
       "name": "Dinh Độc Lập",
-      "normalized_name": "dinh oc lap",
+      "normalized_name": "dinh doc lap",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1024,7 +1025,7 @@
     },
     {
       "name": "Đại Nội",
-      "normalized_name": "ai noi",
+      "normalized_name": "dai noi",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights",
@@ -1033,7 +1034,7 @@
     },
     {
       "name": "Đảo Cát Bà",
-      "normalized_name": "ao cat ba",
+      "normalized_name": "dao cat ba",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1041,7 +1042,7 @@
     },
     {
       "name": "Đảo Ti Tốp",
-      "normalized_name": "ao ti top",
+      "normalized_name": "dao ti top",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1049,7 +1050,7 @@
     },
     {
       "name": "Đèo Mã Pì Lèng",
-      "normalized_name": "eo ma pi leng",
+      "normalized_name": "deo ma pi leng",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1057,7 +1058,7 @@
     },
     {
       "name": "Đền vua Đinh",
-      "normalized_name": "en vua inh",
+      "normalized_name": "den vua dinh",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1065,7 +1066,7 @@
     },
     {
       "name": "Đền vua Lê",
-      "normalized_name": "en vua le",
+      "normalized_name": "den vua le",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1073,7 +1074,7 @@
     },
     {
       "name": "Đồng Hới",
-      "normalized_name": "ong hoi",
+      "normalized_name": "dong hoi",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights",
@@ -1082,7 +1083,7 @@
     },
     {
       "name": "Động Phong Nha",
-      "normalized_name": "ong phong nha",
+      "normalized_name": "dong phong nha",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1090,7 +1091,7 @@
     },
     {
       "name": "Động Thiên Đường",
-      "normalized_name": "ong thien uong",
+      "normalized_name": "dong thien duong",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1106,7 +1107,7 @@
     },
     {
       "name": "Ga Đà Lạt",
-      "normalized_name": "ga a lat",
+      "normalized_name": "ga da lat",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1130,7 +1131,7 @@
     },
     {
       "name": "Hang Sơn Đoòng",
-      "normalized_name": "hang son oong",
+      "normalized_name": "hang son doong",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1194,7 +1195,7 @@
     },
     {
       "name": "Lăng Khải Định",
-      "normalized_name": "lang khai inh",
+      "normalized_name": "lang khai dinh",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1238,7 +1239,7 @@
     },
     {
       "name": "Phố cổ Đồng Văn",
-      "normalized_name": "pho co ong van",
+      "normalized_name": "pho co dong van",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1262,7 +1263,7 @@
     },
     {
       "name": "Tam Cốc – Bích Động",
-      "normalized_name": "tam coc bich ong",
+      "normalized_name": "tam coc bich dong",
       "category": "attraction_or_highlight",
       "origins": [
         "destination_catalog.py:highlights"
@@ -1370,7 +1371,7 @@
     },
     {
       "name": "Đà Lạt",
-      "normalized_name": "a lat",
+      "normalized_name": "da lat",
       "category": "destination",
       "origins": [
         "destination_catalog.py",
@@ -1379,7 +1380,7 @@
     },
     {
       "name": "Đà Nẵng",
-      "normalized_name": "a nang",
+      "normalized_name": "da nang",
       "category": "destination",
       "origins": [
         "destination_catalog.py"
@@ -1387,7 +1388,7 @@
     },
     {
       "name": "Đồng Văn",
-      "normalized_name": "ong van",
+      "normalized_name": "dong van",
       "category": "destination",
       "origins": [
         "destination_catalog.py",
@@ -1494,6 +1495,638 @@
       "category": "destination",
       "origins": [
         "destination_catalog.py"
+      ]
+    },
+    {
+      "name": "Khu du lịch Hồ Đạ Tẻh",
+      "normalized_name": "khu du lich ho da teh",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Dakala",
+      "normalized_name": "thac dakala",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hồ Đạ Hàm",
+      "normalized_name": "ho da ham",
+      "category": "lake",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Tà Mung",
+      "normalized_name": "hang ta mung",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Thẳm Đán Min",
+      "normalized_name": "hang tham dan min",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Huổi Hiêm",
+      "normalized_name": "hang huoi hiem",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Pusilung",
+      "normalized_name": "dinh pusilung",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Phàn Liên Sơn",
+      "normalized_name": "dinh phan lien son",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Ruộng bậc thang Dào San",
+      "normalized_name": "ruong bac thang dao san",
+      "category": "landscape",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Vịnh Pá Khôm",
+      "normalized_name": "vinh pa khom",
+      "category": "bay",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Vịnh Ta Gia",
+      "normalized_name": "vinh ta gia",
+      "category": "bay",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Cánh đồng Mường Than",
+      "normalized_name": "canh dong muong than",
+      "category": "landscape",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Bạch Mộc Lương Tử",
+      "normalized_name": "dinh bach moc luong tu",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Khang Su Văn",
+      "normalized_name": "dinh khang su van",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Nậm Lúc",
+      "normalized_name": "thac nam luc",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Sà Dề Phìn",
+      "normalized_name": "thac sa de phin",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Pú Đao",
+      "normalized_name": "dinh pu dao",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Tả Liên Sơn",
+      "normalized_name": "dinh ta lien son",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Chu Va 12",
+      "normalized_name": "dinh chu va 12",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Ruộng bậc thang Tả Lèng",
+      "normalized_name": "ruong bac thang ta leng",
+      "category": "landscape",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Động Bản Thẳm",
+      "normalized_name": "dong ban tham",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Động Rừng Trúc",
+      "normalized_name": "dong rung truc",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đá Sổ Đỏ",
+      "normalized_name": "da so do",
+      "category": "geological_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đỉnh Pờ Ma Lung",
+      "normalized_name": "dinh po ma lung",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Vàng",
+      "normalized_name": "thac vang",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đồi chè Bản Bo",
+      "normalized_name": "doi che ban bo",
+      "category": "tea_hill",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Động Chi Chải",
+      "normalized_name": "dong chi chai",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu du lịch Lộc Hà",
+      "normalized_name": "khu du lich loc ha",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu du lịch Thiên Cầm",
+      "normalized_name": "khu du lich thien cam",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu du lịch văn hóa - sinh thái Hải Thượng",
+      "normalized_name": "khu du lich van hoa sinh thai hai thuong",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu du lịch Xuân Thành",
+      "normalized_name": "khu du lich xuan thanh",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu du lịch Thạch Hải",
+      "normalized_name": "khu du lich thach hai",
+      "category": "tourism_area",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu di tích Ngã Ba Đồng Lộc",
+      "normalized_name": "khu di tich nga ba dong loc",
+      "category": "historical_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đền thờ Chế thắng phu nhân Nguyễn Thị Bích Châu",
+      "normalized_name": "den tho che thang phu nhan nguyen thi bich chau",
+      "category": "temple",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Nhà vườn Đức Đường",
+      "normalized_name": "nha vuon duc duong",
+      "category": "garden",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đền Chợ Củi",
+      "normalized_name": "den cho cui",
+      "category": "temple",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Điểm du lịch cộng đồng thôn Phong Giang",
+      "normalized_name": "diem du lich cong dong thon phong giang",
+      "category": "community_tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Khu nghỉ dưỡng Phú Minh Gia",
+      "normalized_name": "khu nghi duong phu minh gia",
+      "category": "resort",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Chùa Hương Tích",
+      "normalized_name": "chua huong tich",
+      "category": "pagoda",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Edufarm Tượng Sơn",
+      "normalized_name": "edufarm tuong son",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Động Song Long",
+      "normalized_name": "dong song long",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Khuổi Nhi",
+      "normalized_name": "thac khuoi nhi",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Thắm Nàng Màn",
+      "normalized_name": "hang tham nang man",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Mộ bà Hoàng Thị Loan",
+      "normalized_name": "mo ba hoang thi loan",
+      "category": "historical_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Cụm di tích Làng Sen",
+      "normalized_name": "cum di tich lang sen",
+      "category": "historical_complex",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Cụm di tích Hoàng Trù",
+      "normalized_name": "cum di tich hoang tru",
+      "category": "historical_complex",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Khe Kèm",
+      "normalized_name": "thac khe kem",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đảo chè Thanh Chương",
+      "normalized_name": "dao che thanh chuong",
+      "category": "island",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Danh thắng Thượng Lâm",
+      "normalized_name": "danh thang thuong lam",
+      "category": "landscape",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đền Pác Tạ",
+      "normalized_name": "den pac ta",
+      "category": "temple",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Nhà máy Thủy điện Na Hang",
+      "normalized_name": "nha may thuy dien na hang",
+      "category": "infrastructure_attraction",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Suối khoáng Mỹ Lâm",
+      "normalized_name": "suoi khoang my lam",
+      "category": "hot_spring",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Biển Thạch Hải",
+      "normalized_name": "bien thach hai",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Quần thể di tích danh thắng Nhị - Tam Thanh - Thành Nhà Mạc - núi Tô Thị",
+      "normalized_name": "quan the di tich danh thang nhi tam thanh thanh nha mac nui to thi",
+      "category": "historical_complex",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Quần thể núi Mẫu Sơn",
+      "normalized_name": "quan the nui mau son",
+      "category": "mountain_range",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Linh địa cổ Mẫu Sơn",
+      "normalized_name": "linh dia co mau son",
+      "category": "heritage_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Phặt Chỉ",
+      "normalized_name": "nui phat chi",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Bản Khiếng",
+      "normalized_name": "thac ban khieng",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Thẩm Hai",
+      "normalized_name": "hang tham hai",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Thẩm Khuyên",
+      "normalized_name": "hang tham khuyen",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Dơi",
+      "normalized_name": "hang doi",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Sa Khao",
+      "normalized_name": "hang sa khao",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Mỏ Rẹ",
+      "normalized_name": "hang mo re",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Hang Lân Pán",
+      "normalized_name": "hang lan pan",
+      "category": "cave",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Ba Đăng",
+      "normalized_name": "nui ba dang",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Kỳ Lân",
+      "normalized_name": "nui ky lan",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Phượng Hoàng",
+      "normalized_name": "nui phuong hoang",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Mặt Quỷ",
+      "normalized_name": "nui mat quy",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Lũng Ngần",
+      "normalized_name": "lung ngan",
+      "category": "landscape",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Vườn quốc gia Bidoup - Núi Bà",
+      "normalized_name": "vuon quoc gia bidoup nui ba",
+      "category": "national_park",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Núi Lang Biang",
+      "normalized_name": "nui lang biang",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thung lũng Vàng",
+      "normalized_name": "thung lung vang",
+      "category": "valley",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Thác Ankroet",
+      "normalized_name": "thac ankroet",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Làng Cù Lần",
+      "normalized_name": "lang cu lan",
+      "category": "village",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "ZooDoo",
+      "normalized_name": "zoodoo",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Ma rừng lữ quán 2",
+      "normalized_name": "ma rung lu quan 2",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "LAAN",
+      "normalized_name": "laan",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Đà Lạt Tiên cảnh",
+      "normalized_name": "da lat tien canh",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "PiNi",
+      "normalized_name": "pini",
+      "category": "tourism_site",
+      "origins": [
+        "official_source_batch_001"
       ]
     }
   ],
