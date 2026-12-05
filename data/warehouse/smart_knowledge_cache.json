@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T08:43:03Z",
+  "updated_at": "2026-12-05T09:29:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -9,9 +9,18 @@
         "input": "Đồng Nai",
         "normalized": "dong nai",
         "canonical_name": "Đồng Nai",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q33271",
+          "label": "Đồng Nai",
+          "description": "Centrally-governed city of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Đồng Nai"
+          }
+        },
         "queries": [
           {
             "query": "Đồng Nai",
@@ -31,7 +40,35 @@
       "related_entities": [],
       "web_sources": [],
       "osm": {
-        "results": []
+        "results": [
+          {
+            "place_id": 258351240,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1904421,
+            "lat": "11.4388129",
+            "lon": "107.1117896",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5461583686409974,
+            "addresstype": "state",
+            "name": "Thành phố Đồng Nai",
+            "display_name": "Thành phố Đồng Nai, Việt Nam",
+            "address": {
+              "state": "Thành phố Đồng Nai",
+              "ISO3166-2-lvl4": "VN-39",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.5792082",
+              "12.2984546",
+              "106.4116112",
+              "107.5778493"
+            ]
+          }
+        ]
       },
       "representative_image": {
         "ok": true,
@@ -41,8 +78,8 @@
         "score": 89.0,
         "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Biên_Hòa_-_Les_rives_du_Đồng_Nai_vues_du_pont_de_Chemin_de_fer",
-        "entity_id": null,
+        "source_url": "https://www.flickr.com/photos/97930879@N02/9944296003",
+        "entity_id": "Q33271",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -54,30 +91,52 @@
           ],
           "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer"
         },
-        "resolver_version": "1.30.1-hdv-giau-kinh-nghiem",
-        "candidates_considered": 5,
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 8,
         "provenance": {
           "source": "openverse",
           "license": "by",
           "retrieved_at": null
         }
       },
-      "source_count": 1,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
+        "OpenStreetMap",
         "openverse"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.625,
-          "status": "LOW",
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:29:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:29:01Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-01T16:29:54Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:29:01Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -85,7 +144,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-01T16:29:54Z",
+      "acquired_at": "2026-12-05T09:29:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tháp bà ponagar": {
@@ -2747,19 +2806,433 @@
       ],
       "acquired_at": "2026-12-05T08:43:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "khánh hòa": {
+      "name": "Khánh Hòa",
+      "canonical_name": "Khánh Hòa",
+      "entity_resolution": {
+        "input": "Khánh Hòa",
+        "normalized": "khanh hoa",
+        "canonical_name": "Khánh Hòa",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10779588",
+          "label": "Khánh Hòa",
+          "description": "ward of Can Tho city, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Khánh Hòa"
+          }
+        },
+        "queries": [
+          {
+            "query": "Khánh Hòa",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.68333,
+        "lon": 105.16667
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258262369,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1887959,
+            "lat": "12.2980751",
+            "lon": "108.9950386",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5531413518547188,
+            "addresstype": "state",
+            "name": "Tỉnh Khánh Hòa",
+            "display_name": "Tỉnh Khánh Hòa, Việt Nam",
+            "address": {
+              "state": "Tỉnh Khánh Hòa",
+              "ISO3166-2-lvl4": "VN-34",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "7.6920852",
+              "12.8685237",
+              "108.5514745",
+              "114.8572578"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Khánh Hòa",
+        "image_url": "https://api.openverse.org/v1/images/c362faeb-6845-4da0-b03e-b999807cd72e/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/11263349446",
+        "entity_id": "Q10779588",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:21:40Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:21:40Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:21:40Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T09:21:40Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "đắk lắk": {
+      "name": "Đắk Lắk",
+      "canonical_name": "Đắk Lắk",
+      "entity_resolution": {
+        "input": "Đắk Lắk",
+        "normalized": "dak lak",
+        "canonical_name": "Đắk Lắk",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Đắk Lắk",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 259357608,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1884034,
+            "lat": "12.8741856",
+            "lon": "108.7979302",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5316852333355852,
+            "addresstype": "state",
+            "name": "Tỉnh Đắk Lắk",
+            "display_name": "Tỉnh Đắk Lắk, Việt Nam",
+            "address": {
+              "state": "Tỉnh Đắk Lắk",
+              "ISO3166-2-lvl4": "VN-33",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.1605291",
+              "13.6953330",
+              "107.4842200",
+              "109.6665477"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Đắk Lắk",
+        "image_url": "https://api.openverse.org/v1/images/51bafd02-46d8-4a03-adc4-87e5b7055989/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Cầu Sêrêpôk - Ban Mê Thuột (Đắk Lắk)1969 - Photo by Larry Pyrzynski",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/97930879@N02/30982621600",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Cầu Sêrêpôk - Ban Mê Thuột (Đắk Lắk)1969 - Photo by Larry Pyrzynski"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 8,
+        "provenance": {
+          "source": "openverse",
+          "license": "by",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T09:24:02Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-05T09:24:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T09:24:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "lâm đồng": {
+      "name": "Lâm Đồng",
+      "canonical_name": "Lâm Đồng",
+      "entity_resolution": {
+        "input": "Lâm Đồng",
+        "normalized": "lam dong",
+        "canonical_name": "Lâm Đồng",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q116070046",
+          "label": "Lâm Đồng Sports Team",
+          "description": "sports team from Lâm Đồng province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Lâm Đồng Sports Team"
+          }
+        },
+        "queries": [
+          {
+            "query": "Lâm Đồng",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 20.9,
+        "lon": 106.63333
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258525220,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1885367,
+            "lat": "11.6614957",
+            "lon": "108.1335279",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5422085607967495,
+            "addresstype": "state",
+            "name": "Tỉnh Lâm Đồng",
+            "display_name": "Tỉnh Lâm Đồng, Việt Nam",
+            "address": {
+              "state": "Tỉnh Lâm Đồng",
+              "ISO3166-2-lvl4": "VN-35",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.3780225",
+              "12.8125186",
+              "107.2061286",
+              "109.4019255"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Lâm Đồng",
+        "image_url": "https://api.openverse.org/v1/images/84468233-bfe9-4382-96b6-bc19f9697f6d/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Chloris monguilloti, Gung Ré, Di Linh, Lâm Đồng, Vietnam 01",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=112143915",
+        "entity_id": "Q116070046",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Chloris monguilloti, Gung Ré, Di Linh, Lâm Đồng, Vietnam 01"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 11,
+        "provenance": {
+          "source": "openverse",
+          "license": "by",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:27:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:27:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-05T09:27:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-05T09:27:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 37,
-    "next_cursor": 41,
+    "cursor": 41,
+    "next_cursor": 45,
     "targets": [
-      "Hà Tĩnh",
-      "Quảng Trị",
-      "Quảng Ngãi",
-      "Gia Lai"
+      "Khánh Hòa",
+      "Đắk Lắk",
+      "Lâm Đồng",
+      "Đồng Nai"
     ],
     "error_details": [],
     "partial_profiles": 3

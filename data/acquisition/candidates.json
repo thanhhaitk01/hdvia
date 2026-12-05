@@ -1840,7 +1840,23 @@
       "content": "Phú Thọ trước đây là một thị xã cũ thuộc tỉnh Phú Thọ, Việt Nam. Thị xã Phú Thọ hiện nay tương ứng với khu vực đô thị Phú Thọ, là một đô thị loại II trực thuộc tỉnh Phú Thọ.",
       "confidence": "UNASSESSED",
       "content_digest": "8c510ea943a632df7f47eb16e4973d6640cb882cfd73b355dd09aad03521660b"
+    },
+    {
+      "candidate_id": "acq:bb4675c0e53d85537175",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/M%C5%A9i_C%C3%A0_Mau",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-05T09:16:40Z",
+      "target": "Cà Mau",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Mũi Cà Mau",
+      "content": "Mũi Cà Mau là mũi đất ở phía Nam tỉnh Cà Mau thuộc vùng Đồng bằng sông Cửu Long. Mũi đất này còn có tên là Mũi Bãi Bùng. Đây là cực Nam trên đất liền của Việt Nam. Mũi Cà Mau không phải là điểm cố định, nó vẫn tiếp tục mở rộng do phù sa lấn ra biển hằng năm từ 60 m đến 80 m.",
+      "confidence": "UNASSESSED",
+      "content_digest": "bb4675c0e53d85537175f8d70ce67af966b51edacf088713bbe7898e2a64a145"
     }
   ],
-  "updated_at": "2026-12-05T08:31:09Z"
+  "updated_at": "2026-12-05T09:16:54Z"
 }
