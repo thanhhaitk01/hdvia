@@ -27,7 +27,7 @@ class TestSixLayerMediaFusion(unittest.TestCase):
 
     def test_media_record_has_provenance(self):
         rec = build_media_record(entity_id="Q1", entity_name="Chùa Cầu", candidate={"url":"https://x/a.jpg","_source":"openverse","license":"cc-by"}, score=91, confidence="HIGH", evidence={"reasons":["entity"]})
-        self.assertEqual(rec["status"], "VERIFIED")
+        self.assertEqual(rec["status"], "CANDIDATE")  # confidence alone is not pixel-level verification
         self.assertEqual(rec["license"], "cc-by")
         self.assertTrue(rec["media_id"].startswith("media-"))
 
