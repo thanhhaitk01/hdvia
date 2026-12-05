@@ -10,6 +10,8 @@ import json
 import os
 import urllib.parse
 import urllib.request
+import urllib.error
+import threading
 import re
 import time
 from datetime import datetime, timezone
@@ -19,6 +21,51 @@ from typing import Any, Dict, Mapping, Optional
 
 class PublicAPIError(Exception):
     pass
+
+
+# Honor public-provider limits across repeated requests in the same worker.
+_HOST_MIN_INTERVAL = {
+    "nominatim.openstreetmap.org": 1.1,
+    "overpass-api.de": 2.0,
+    "commons.wikimedia.org": 1.0,
+    "en.wikipedia.org": 1.0,
+    "vi.wikipedia.org": 1.0,
+    "vi.wikivoyage.org": 1.0,
+    "www.wikidata.org": 0.5,
+    "router.project-osrm.org": 0.5,
+    "geocoding-api.open-meteo.com": 0.5,
+}
+_HOST_LOCKS: dict[str, threading.Lock] = {}
+_HOST_LAST_REQUEST: dict[str, float] = {}
+_HOST_LOCKS_GUARD = threading.Lock()
+
+
+def _throttle_public_host(url: str) -> None:
+    host = urllib.parse.urlsplit(url).hostname or ""
+    interval = _HOST_MIN_INTERVAL.get(host, 0.0)
+    if interval <= 0:
+        return
+    with _HOST_LOCKS_GUARD:
+        lock = _HOST_LOCKS.setdefault(host, threading.Lock())
+    with lock:
+        now = time.monotonic()
+        wait = interval - (now - _HOST_LAST_REQUEST.get(host, 0.0))
+        if wait > 0:
+            time.sleep(wait)
+        _HOST_LAST_REQUEST[host] = time.monotonic()
+
+
+def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
+    retry_after = error.headers.get("Retry-After") if error.headers else None
+    if retry_after:
+        try:
+            return min(max(float(retry_after), 0.0), 8.0)
+        except (TypeError, ValueError):
+            pass
+    return min(0.5 * (2 ** attempt), 4.0)
+
+
+_RETRYABLE_HTTP_CODES = {429, 502, 503, 504, 520, 521, 522, 523, 524, 529, 629}
 
 
 @dataclass(frozen=True)
@@ -34,24 +81,44 @@ class PublicProvider:
         url = base + ("?" + query if query else "")
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PublicAPI/1.25.2.4")})
         started = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read(2_000_001)
-                if len(raw) > 2_000_000:
-                    raise PublicAPIError("Public API response vượt 2 MB")
-                text = raw.decode(resp.headers.get_content_charset() or "utf-8", errors="replace")
-                try:
-                    data = json.loads(text) if text else {}
-                except json.JSONDecodeError:
-                    data = {"text": text[:12000]}
-                return {"ok": True, "provider": self.name, "status_code": getattr(resp, "status", 200), "data": data,
-                        "attribution": self.attribution, "latency_ms": round((time.perf_counter()-started)*1000, 1),
-                        "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
-        except Exception as exc:
-            return {"ok": False, "provider": self.name, "error": str(exc)[:300],
-                    "error_type": exc.__class__.__name__, "attribution": self.attribution,
-                    "latency_ms": round((time.perf_counter()-started)*1000, 1),
-                    "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+        error: Exception | None = None
+        for attempt in range(3):
+            try:
+                _throttle_public_host(url)
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    raw = resp.read(2_000_001)
+                    if len(raw) > 2_000_000:
+                        raise PublicAPIError("Public API response vượt 2 MB")
+                    text = raw.decode(resp.headers.get_content_charset() or "utf-8", errors="replace")
+                    try:
+                        data = json.loads(text) if text else {}
+                    except json.JSONDecodeError:
+                        data = {"text": text[:12000]}
+                    return {"ok": True, "provider": self.name, "status_code": getattr(resp, "status", 200), "data": data,
+                            "attribution": self.attribution, "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                            "attempts": attempt + 1,
+                            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+            except urllib.error.HTTPError as exc:
+                error = exc
+                if exc.code in _RETRYABLE_HTTP_CODES and attempt < 2:
+                    time.sleep(_retry_delay(exc, attempt))
+                    continue
+                break
+            except (TimeoutError, urllib.error.URLError) as exc:
+                error = exc
+                if attempt < 2:
+                    time.sleep(min(0.5 * (2 ** attempt), 4.0))
+                    continue
+                break
+            except Exception as exc:
+                error = exc
+                break
+        error = error or PublicAPIError("Unknown public provider error")
+        return {"ok": False, "provider": self.name, "error": str(error)[:300],
+                "error_type": error.__class__.__name__, "attribution": self.attribution,
+                "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                "attempts": attempt + 1,
+                "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
 
 
 PROVIDERS = {
