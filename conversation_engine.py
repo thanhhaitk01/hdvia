@@ -143,7 +143,7 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
             return summary
     if domain == "PEOPLE":
         people_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
-        if any(term in people_text for term in ("cộng đồng", "người dân", "dân cư", "dân tộc", "nhân vật")):
+        if any(term in people_text for term in ("cộng đồng", "người dân", "dân cư", "cư dân", "dân tộc", "nhân vật")):
             return str(catalog.get("culture") or summary).strip()
     if domain == "RELIGION":
         religion_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
@@ -917,6 +917,21 @@ class ConversationIntelligenceEngine:
                     answered += 1
             if answered:
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
+
+        if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
+            labels = {
+                "ARCHITECTURE": "kiến trúc",
+                "MEDIA": "hình ảnh và tư liệu truyền thông",
+                "RELATIONSHIPS": "mối liên hệ giữa địa điểm, nhân vật và sự kiện",
+                "CURRENT_STATUS": "tình trạng và thay đổi mới nhất",
+                "RISK": "cảnh báo và rủi ro hiện tại",
+            }
+            place_name = places[0].get("name") or "địa điểm này"
+            lines.append(f"Hiện HDVIA chưa có đủ bằng chứng chuyên đề đã kiểm chứng về {labels[primary]} của {place_name}.")
+            lines.append("Hệ thống không dùng mô tả điểm đến hoặc nội dung của chủ đề khác để thay thế dữ liệu còn thiếu.")
+            confidence = "LOW"
+            data_status = "UNKNOWN"
+            sources.append("HDVIA Domain Evidence Boundary")
 
         if not lines:
             if places:
