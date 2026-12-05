@@ -135,6 +135,25 @@ class SourceResearchEngine:
             if result.get("ok"):
                 observations.append(self._observation(source, entity, question, result, domain=domain))
         execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
+        # Attach candidate identity and minimal source lineage to every observation.
+        # Candidate research is evidence gathering only; publication is gated downstream.
+        from source_registry import get_source
+        for observation in observations:
+            source_id = str(observation.get("source") or "")
+            try:
+                source_meta = get_source(source_id)
+            except KeyError:
+                source_meta = {}
+            observation["entity_id"] = effective_task.get("entity_id")
+            observation["candidate_id"] = effective_task.get("candidate_id")
+            observation["identity_resolution_status"] = effective_task.get("identity_resolution_status")
+            observation["domain"] = domain
+            observation["source_url"] = source_meta.get("base_url")
+            observation["accessed_at"] = next(
+                (x.get("result", {}).get("fetched_at") for x in source_results
+                 if x.get("source") == source_id and isinstance(x.get("result"), dict)),
+                None,
+            )
         return {
             "ok": execution_ok,
             "version": VERSION,
