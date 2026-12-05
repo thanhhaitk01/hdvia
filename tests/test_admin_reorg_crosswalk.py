@@ -17,7 +17,7 @@ Tại Nghị quyết số 1654/NQ-UBTVQH15, Ủy ban Thường vụ Quốc hội
 
 def test_parser_accepts_missing_spaces_and_normalizes_decomposed_vietnamese():
     md = """1.Sắp xếp toàn bộ diện tích của xã B thành xã mới có tên gọi làxã A.
-2\\. Sắp xếp toàn bộ diện tích của xã C thành xã mới có tên gọi là xã D.
+2\\. Sắp xếp toàn bộ diện tích của xã C thành xã mới có tên gọi là **xã D**.
 """
     rows = parse_official_markdown(md, "https://example.gov.vn/source")["records"]
     assert [x["target_name"] for x in rows] == ["xã A", "xã D"]

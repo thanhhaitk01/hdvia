@@ -5,7 +5,7 @@ import unicodedata
 from typing import Any, Dict, List
 
 TARGET_RE = re.compile(
-    r"thành\s*(xã|phường|đặc khu)\s*(?:mới\s*)?có\s*tên gọi là\s*((?:xã|phường|đặc khu)\s*[^*.\n]+)",
+    r"thành\s*(xã|phường|đặc khu)\s*(?:mới\s*)?có\s*tên gọi là\s*\*{0,2}((?:xã|phường|đặc khu)\s*[^*.\n]+)\*{0,2}",
     re.IGNORECASE,
 )
 NUMBERED_RE = re.compile(r"^(\d{1,3})\\?\.\s*(?:Sắp xếp|Nhập)(.*)$", re.IGNORECASE)
