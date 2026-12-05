@@ -9,6 +9,7 @@ class VerificationPolicyEngine:
       "ROUTE": {"min_families":1,"min_confidence":.72,"freshness":"LIVE"},
       "HISTORY": {"min_families":2,"min_confidence":.80,"freshness":"NORMAL"},
       "CULTURE": {"min_families":2,"min_confidence":.80,"freshness":"NORMAL"},
+      "RELIGION_BELIEF": {"min_families":2,"min_confidence":.84,"freshness":"NORMAL"},
       "FOOD": {"min_families":2,"min_confidence":.78,"freshness":"NORMAL"},
       "FESTIVAL": {"min_families":2,"min_confidence":.82,"freshness":"CURRENT"},
       "CURRENT": {"min_families":2,"min_confidence":.82,"freshness":"CURRENT"},
