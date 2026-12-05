@@ -81,3 +81,17 @@ def test_completion_ledger_can_complete_again_after_reopen():
         assert latest["status"] == "COMPLETED"
         assert ledger.is_completed(t)
         assert ledger.get(t)["record_id"] == latest["record_id"]
+
+
+def test_completion_ledger_a_b_a_transition_is_idempotent():
+    with tempfile.TemporaryDirectory() as tmp:
+        ledger = ResearchCompletionLedger(Path(tmp))
+        t = task()
+        done = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
+        reopen = ledger.mark(t, evaluation("RESEARCH_AGAIN"), {"independent_sources": 1, "status": "CONFLICT"})
+        done_again = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
+        assert done_again["idempotent"] is True
+        assert done_again["record_id"] == done["record_id"]
+        assert ledger.get(t)["record_id"] == reopen["record_id"]
+        rows = [json.loads(line) for line in ledger.path.read_text(encoding="utf8").splitlines() if line.strip()]
+        assert len(rows) == 2

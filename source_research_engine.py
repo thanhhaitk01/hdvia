@@ -6,6 +6,7 @@ what becomes knowledge.
 """
 from __future__ import annotations
 from typing import Any, Dict, List
+import unicodedata
 from public_apis import (
     geocode, search_place, wikipedia_search, wikidata_search, wikivoyage_search,
     overpass_tourism, rest_countries, wikimedia_image_search, openverse_image_search,
@@ -55,6 +56,15 @@ def _catalog_coordinates(entity: str):
     return None
 
 
+
+def _normalized_geocode_name(value: Any) -> str:
+    raw = unicodedata.normalize("NFKD", str(value or ""))
+    plain = "".join(ch for ch in raw if not unicodedata.combining(ch)).casefold()
+    plain = plain.replace("đ", "d")
+    import re
+    return " ".join(re.findall(r"[a-z0-9]+", plain))
+
+
 def _resolve_coordinates(entity: str, task: Dict[str, Any]):
     lat, lon = task.get("lat"), task.get("lon")
     if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
@@ -62,19 +72,33 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
     found = _catalog_coordinates(entity)
     if found:
         return found
-    # External geocoding is a fallback only. Prefer canonical catalog coordinates
-    # so repeated scheduled research does not hammer public geocoding providers.
+    # External geocoding is a fallback only. Accept only one exact normalized
+    # Vietnam match; never select the first plausible coordinate result.
     try:
         result = geocode(entity, count=5, language="vi")
         data = result.get("data") if isinstance(result, dict) else None
         candidates = data.get("results", []) if isinstance(data, dict) else data if isinstance(data, list) else []
-        if isinstance(candidates, list):
+        query = _normalized_geocode_name(entity)
+        matches = []
+        if isinstance(candidates, list) and query:
             for row in candidates:
                 if not isinstance(row, dict):
                     continue
+                if str(row.get("country_code") or "").lower() != "vn":
+                    continue
+                if _normalized_geocode_name(row.get("name")) != query:
+                    continue
                 lat, lon = row.get("latitude"), row.get("longitude")
-                if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-                    return float(lat), float(lon), "OPEN_METEO_GEOCODING"
+                try:
+                    lat, lon = float(lat), float(lon)
+                except (TypeError, ValueError):
+                    continue
+                if -90 <= lat <= 90 and -180 <= lon <= 180:
+                    matches.append((lat, lon))
+        unique = set(matches)
+        if len(unique) == 1:
+            lat, lon = next(iter(unique))
+            return lat, lon, "OPEN_METEO_GEOCODING"
     except Exception:
         pass
     return None

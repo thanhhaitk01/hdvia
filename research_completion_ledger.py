@@ -100,6 +100,7 @@ class ResearchCompletionLedger:
             try:
                 f.seek(0)
                 latest = None
+                already_recorded = False
                 for line in f:
                     if not line.strip():
                         continue
@@ -107,10 +108,15 @@ class ResearchCompletionLedger:
                         row = json.loads(line)
                     except Exception:
                         continue
-                    if isinstance(row, dict) and row.get("completion_id") == cid:
+                    if not isinstance(row, dict):
+                        continue
+                    if row.get("completion_id") == cid:
                         latest = row
-                if latest and latest.get("record_id") == record["record_id"]:
-                    return {**latest, "idempotent": True}
+                    if row.get("record_id") == record["record_id"]:
+                        already_recorded = True
+                if already_recorded:
+                    prior = latest if latest and latest.get("record_id") == record["record_id"] else record
+                    return {**prior, "idempotent": True}
                 f.seek(0, os.SEEK_END)
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 f.flush()
