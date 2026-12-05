@@ -41,7 +41,39 @@
         {% if candidate['source_excerpt'] %}<p><b>Trích đoạn căn cứ:</b> {{ candidate['source_excerpt'] }}</p>{% endif %}
         {% if candidate['source_updated_at'] %}<p><b>Thời điểm cập nhật nguồn:</b> {{ candidate['source_updated_at'] }}</p>{% endif %}
         {% if candidate['source_ref'] %}<p><b>Mã tri thức:</b> {{ candidate['source_ref'] }}</p>{% endif %}
-        <p><b>Trạng thái:</b> {% if candidate['status'] == 'PENDING' %}Chờ duyệt{% else %}Yêu cầu chỉnh sửa{% endif %}</p>
+        <p><b>Trạng thái:</b> {% if candidate['status'] == 'PENDING' %}Chờ duyệt{% else %}Yêu cầu chỉnh sửa{% endif %} · <b>Phiên bản:</b> {{ candidate['version'] }}</p>
+        {% if candidate['qa'].get('critical_warnings') or candidate['qa'].get('blocking') or candidate['qa'].get('status', '')|upper in ['FAIL','BLOCKED','REJECT'] %}
+        <p role="alert"><b>Cảnh báo nghiêm trọng:</b> Câu hỏi chưa đủ điều kiện duyệt. Cần xử lý cảnh báo trước.</p>
+        {% endif %}
+        <details>
+          <summary>Chỉnh sửa nội dung và lưu phiên bản mới</summary>
+          <form method="post" action="{{ url_for('championship.edit_question_candidate', candidate_id=candidate['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label>Chủ đề</label><input name="topic" value="{{ candidate['topic'] }}" required>
+            <label>Nhóm câu hỏi</label>
+            <select name="difficulty">
+              <option value="FOUNDATION" {% if candidate['difficulty']=='FOUNDATION' %}selected{% endif %}>Kiến thức nền tảng</option>
+              <option value="SPECIALIST" {% if candidate['difficulty']=='SPECIALIST' %}selected{% endif %}>Kiến thức chuyên sâu</option>
+              <option value="SCENARIO" {% if candidate['difficulty']=='SCENARIO' %}selected{% endif %}>Xử lý tình huống thực tế</option>
+              <option value="EXPERT" {% if candidate['difficulty']=='EXPERT' %}selected{% endif %}>Nghiệp vụ chuyên gia</option>
+            </select>
+            <label>Câu hỏi</label><textarea name="question" required>{{ candidate['question'] }}</textarea>
+            {% for option in candidate['options'] %}
+              <label>Lựa chọn {{ loop.index }}</label><input name="option_{{ loop.index0 }}" value="{{ option }}" required>
+            {% endfor %}
+            <label>Đáp án đúng</label>
+            <select name="correct_index">
+              {% for letter in ['A','B','C','D'] %}<option value="{{ loop.index0 }}" {% if loop.index0 == candidate['correct_index'] %}selected{% endif %}>{{ letter }}</option>{% endfor %}
+            </select>
+            <label>Giải thích</label><textarea name="explanation" required>{{ candidate['explanation'] }}</textarea>
+            <label>Đường dẫn nguồn</label><input name="source_url" type="url" value="{{ candidate['source_url'] }}" required>
+            <label>Trích đoạn căn cứ</label><textarea name="source_excerpt">{{ candidate['source_excerpt'] }}</textarea>
+            <label>Thời điểm cập nhật nguồn</label><input name="source_updated_at" value="{{ candidate['source_updated_at'] }}">
+            <label>Mã tri thức</label><input name="source_ref" value="{{ candidate['source_ref'] }}">
+            <label>Lý do chỉnh sửa</label><input name="reason" maxlength="1000" required>
+            <button type="submit">Lưu phiên bản mới</button>
+          </form>
+        </details>
         <form method="post" action="{{ url_for('championship.review_question_candidate', candidate_id=candidate['id']) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
           <label>Lý do hoặc góp ý (bắt buộc khi yêu cầu chỉnh sửa/từ chối)</label>
