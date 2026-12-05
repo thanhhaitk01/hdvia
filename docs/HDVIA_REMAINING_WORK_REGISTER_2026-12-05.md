@@ -234,3 +234,14 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Commit code: `99c7c24102e73f215b68d1f1b03e212a7c6ad3be`; commit test: `4f8c68a9674e85244acf1495d051eb6bd87d7f8b`.
 - Lưu ý: permission map hiện tại có `ai.assistant.use` ở cả USER và GUIDE; vì vậy thay đổi này là chuẩn hóa policy và ngăn sai lệch khi permission map thay đổi, không khẳng định đã tạo ra khác biệt truy cập cho mọi tài khoản ngay lúc này.
 - Trạng thái: **CODE FIXED / TEST ADDED / CI NOT YET VERIFIED**. Chờ workflow chạy trên head mới; nếu fail phải đọc log, không nới test. Cần tiếp tục kiểm thử route với hồ sơ GUIDE/PARTNER PENDING, REJECTED, VERIFIED và trạng thái tài khoản SUSPENDED.
+
+
+### Sửa luồng trang công khai Championship — 05/12/2026
+
+- Đã sửa route `/championship/`: trang thông tin không còn trả 404 ngoài khung giờ thi và không chuyển khách chưa đăng nhập sang trang login. Trang thông tin công khai ở cả ngoài và trong khung giờ; các API dự thi vẫn giữ yêu cầu đăng nhập và kiểm tra giờ thi ở server.
+- Đã tách rõ nội dung cho khách chưa đăng nhập: xem thông tin/lịch, đăng nhập riêng khi muốn dự thi. Người đã đăng nhập tiếp tục đi qua kiểm tra trạng thái đủ điều kiện.
+- Đã ngừng truy vấn/render tên người dự thi trên landing cho tới khi có cơ chế đồng ý công khai (opt-in) được triển khai và kiểm thử. Hiện không hiển thị leaderboard công khai; đây là lựa chọn bảo vệ riêng tư, chưa phải chức năng lịch sử bảng xếp hạng hoàn tất.
+- Đã bỏ số tiền thưởng hardcode `200.000đ`; không công bố tiền thưởng khi chưa có quy chế/ngân sách được duyệt. Dòng “Miễn phí” trong hero chỉ mô tả truy cập thông tin, không xác nhận giải thưởng hoặc quyền lợi tài chính.
+- Đã cập nhật test cho truy cập anonymous ngoài giờ và trong giờ thi, đồng thời kiểm tra trang không còn chuỗi tiền thưởng cũ.
+- Commit route: `dd01981e9bceec98d93a9a2c144bfa6dc8cac7b4`; template: `548b799e3268a511dd63637b563487dd24e99a91`; tests: `49204937fb99339b122572f023771f2b7faa474d`.
+- Trạng thái: **CODE CHANGED / TEST ADDED / CI PENDING**. Cần chạy Championship regression và full suite trên head mới; kiểm thử cả authenticated + anonymous, giờ mở/ngoài giờ, route API dự thi, không rò tên/email. Chưa có leaderboard public/history/consent, chưa xác nhận 200 câu VERIFIED hoặc lịch khai mạc riêng 08/12/2026.
