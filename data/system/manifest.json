@@ -1,20 +1,20 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-05T11:25:05Z",
+  "updated_at": "2026-12-05T19:29:04Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 2557968,
+      "bytes": 1617005,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 171929,
-      "record_count": 117
+      "bytes": 193739,
+      "record_count": 132
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 22995,
+      "bytes": 26327,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -29,7 +29,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 148347,
+      "bytes": 172045,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -55,6 +55,11 @@
     "data/knowledge_base.json": {
       "exists": true,
       "bytes": 5213,
+      "record_count": 0
+    },
+    "data/poi_name_catalog_candidates.json": {
+      "exists": true,
+      "bytes": 90132,
       "record_count": 0
     },
     "data/province_catalog_2025.json": {
@@ -97,14 +102,29 @@
       "bytes": 1234,
       "record_count": 0
     },
+    "data/warehouse/assistant_curator_review_khamphadisan_batch_006.json": {
+      "exists": true,
+      "bytes": 16127,
+      "record_count": 0
+    },
+    "data/warehouse/assistant_curator_review_vietnam_tourism_map_batch_003.json": {
+      "exists": true,
+      "bytes": 6628,
+      "record_count": 0
+    },
+    "data/warehouse/assistant_curator_review_vietnam_tourism_map_batch_004.json": {
+      "exists": true,
+      "bytes": 2419,
+      "record_count": 0
+    },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 392601,
+      "bytes": 446543,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 928086,
+      "bytes": 1335407,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
@@ -137,15 +157,60 @@
       "bytes": 14333,
       "record_count": 14
     },
+    "data/warehouse/place_type_taxonomy_crosswalk_audit_v1.json": {
+      "exists": true,
+      "bytes": 3430,
+      "record_count": 0
+    },
+    "data/warehouse/place_type_taxonomy_v1.json": {
+      "exists": true,
+      "bytes": 16298,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_official_sources_batch_001.json": {
+      "exists": true,
+      "bytes": 37100,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_official_sources_batch_002.json": {
+      "exists": true,
+      "bytes": 30717,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_v1.json": {
+      "exists": true,
+      "bytes": 528878,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_003.json": {
+      "exists": true,
+      "bytes": 24003,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_004.json": {
+      "exists": true,
+      "bytes": 3355,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_005.json": {
+      "exists": true,
+      "bytes": 90255,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_006.json": {
+      "exists": true,
+      "bytes": 11509,
+      "record_count": 0
+    },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 37599,
-      "record_count": 67
+      "bytes": 51149,
+      "record_count": 91
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 25955,
-      "record_count": 69
+      "bytes": 35218,
+      "record_count": 93
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -154,7 +219,7 @@
     },
     "data/warehouse/schema_v2.json": {
       "exists": true,
-      "bytes": 4198,
+      "bytes": 4200,
       "record_count": 0
     },
     "data/warehouse/seed.json": {
@@ -164,18 +229,23 @@
     },
     "data/warehouse/seed_v2.json": {
       "exists": true,
-      "bytes": 42084,
+      "bytes": 41902,
       "record_count": 0
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 120974,
-      "record_count": 25
+      "bytes": 141957,
+      "record_count": 29
     },
     "data/warehouse/validated_knowledge.jsonl": {
       "exists": true,
       "bytes": 102374,
       "record_count": 10
+    },
+    "data/warehouse/vietnam_tourism_map_name_intake_index_v1.json": {
+      "exists": true,
+      "bytes": 3960,
+      "record_count": 8
     }
   }
 }
