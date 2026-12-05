@@ -35,6 +35,18 @@ def _first(rows: Any) -> Dict[str, Any]:
             pending[0:0] = item
     return {}
 
+def _mapping(value: Any) -> Dict[str, Any]:
+    """Normalize provider payloads that may be wrapped in one or more lists."""
+    pending = list(value) if isinstance(value, list) else [value]
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, dict):
+            return item
+        if isinstance(item, list):
+            pending[0:0] = item
+    return {}
+
+
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value[:limit]
@@ -163,9 +175,10 @@ class SmartKnowledgeAcquirer:
         name=_clean(target,240)
         if not name:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
-        entity=self.entity_resolver.resolve(name)
-        geo=self.adapter.geocode(name) if include_live else {"ok":False}
-        geo_rows=((geo.get("data") or {}).get("results") or []) if geo.get("ok") else []
+        entity=_mapping(self.entity_resolver.resolve(name))
+        geo=_mapping(self.adapter.geocode(name)) if include_live else {"ok":False}
+        geo_data=_mapping(geo.get("data"))
+        geo_rows=geo_data.get("results") or []
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
         requested=[]
@@ -210,8 +223,12 @@ class SmartKnowledgeAcquirer:
                 seen.add(key); blocks.append(b); count += 1
                 if count>=3: break
 
-        osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
+        osm=_mapping(self.adapter.osm_search(name,8)) if include_live else {"ok":False}
+        osm_data=_mapping(osm.get("data"))
+        osm_rows=osm_data.get("results") or []
+        if not isinstance(osm_rows, list):
+            osm_rows=[]
+        osm_rows=[row for row in osm_rows if isinstance(row, dict)]
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]
