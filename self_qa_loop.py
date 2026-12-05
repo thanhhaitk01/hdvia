@@ -108,6 +108,7 @@ def _domain_aliases(domain: str) -> set[str]:
         "SAFETY": {"SAFETY", "RISK", "TOURISM_MANAGEMENT"},
         "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
         "DESTINATION": {"DESTINATION", "TOURISM"},
+        "TOURISM": {"TOURISM", "DESTINATION"},
         "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
         "FESTIVAL": {"FESTIVAL", "CULTURE", "EVENT"},
         "EVENT": {"EVENT", "FESTIVAL", "CURRENT_EVENTS"},
