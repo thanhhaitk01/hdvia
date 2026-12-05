@@ -103,7 +103,36 @@ HDVIA có một luồng điều phối yêu cầu và một hợp đồng kết 
 - Kiểm tra accessibility, console/network errors, tốc độ tải và chi phí mỗi yêu cầu.
 - Có health checks, monitoring, rollback và báo cáo QA gắn đúng commit SHA.
 
-## 6. Quy tắc hợp nhất
+## 6. Cuộc thi HDVIA và Vinh danh cộng đồng — yêu cầu bắt buộc
+
+Đây là một khu vực công khai, đặt trong **Cộng đồng HDVIA**, có thể truy cập và xem mà không cần đăng nhập. Không đặt nội dung vinh danh sau màn hình đăng nhập hoặc chỉ dành cho tài khoản HDV.
+
+### Phạm vi hiển thị công khai
+- Trang tổng quan **Cuộc thi & Vinh danh** với các mục Cuộc thi tuần, Vinh danh tuần, Vinh danh tháng, Vinh danh quý, Bảng xếp hạng và Hồ sơ thành tích.
+- Người xem chưa đăng nhập vẫn xem được thể lệ, chủ đề, thời gian thi, kết quả đã công bố, thứ hạng, danh hiệu, huy hiệu và lịch sử các kỳ.
+- Thiết kế responsive cho PC và mobile; có trạng thái đang diễn ra, đã kết thúc và sắp mở.
+- Hiển thị công khai chỉ dùng tên hiển thị/avatar được người tham gia cho phép; không lộ email, số điện thoại, giấy phép HDV, thông tin xác minh hoặc dữ liệu riêng tư.
+
+### Nghiệp vụ có xác thực
+- Đăng ký thi, làm bài, nộp bài và xem dữ liệu cá nhân cần đăng nhập.
+- Tạo đề, duyệt câu hỏi, chấm/điều chỉnh kết quả, xử lý khiếu nại và công bố chính thức cần quyền phù hợp.
+- Chống gian lận, giới hạn lượt thi và lưu audit log; không cho phép sửa kết quả đã công bố mà không có lịch sử điều chỉnh.
+
+### Chu kỳ và tiêu chí vinh danh
+- Tuần: kết quả cuộc thi và danh hiệu theo kỳ tuần.
+- Tháng: tổng hợp thành tích các kỳ tuần trong tháng.
+- Quý: tổng hợp thành tích tháng/tuần trong quý.
+- Điểm thi và đóng góp tri thức phải là hai nhóm chỉ số riêng; quy tắc tính điểm, điều kiện tham gia, xử lý đồng điểm và thời điểm chốt phải công khai trước kỳ thi.
+- Không ưu tiên số lượng đóng góp chưa kiểm duyệt; chỉ tính đóng góp đã được duyệt và có chất lượng.
+
+### Bảo toàn dữ liệu và tiêu chí nghiệm thu
+- Kiểm kê code, route, template, bảng dữ liệu, migration và PR cũ liên quan competition/championship/quiz/leaderboard trước khi triển khai; phân biệt tính năng đã có với yêu cầu còn thiếu.
+- Bảo toàn lịch sử cuộc thi, bài thi, điểm, thứ hạng và danh hiệu cũ khi hợp nhất; migration phải có dry-run, backup và rollback.
+- Kiểm thử người chưa đăng nhập có thể xem; USER/GUIDE/PARTNER không thể gọi API quản trị; người dùng chỉ xem dữ liệu cá nhân được phép.
+- Kiểm thử tổng kết tuần → tháng → quý, đồng điểm, khiếu nại, công bố, kỳ không có dữ liệu và timezone Việt Nam.
+- Không đánh dấu DONE nếu chưa có commit triển khai, kiểm thử quyền truy cập công khai/riêng tư và bằng chứng QA.
+
+## 7. Quy tắc hợp nhất
 
 Không merge hoặc deploy production khi một trong các điều kiện sau chưa đạt:
 - CI không xanh trên đúng head commit.
