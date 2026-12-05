@@ -34,24 +34,36 @@ INTERNAL_TERMS = (
 )
 
 REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng"),
-    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc"),
-    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản"),
-    "FOOD": ("ẩm thực", "món", "đặc sản"),
-    "FESTIVAL": ("lễ hội", "sự kiện"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng", "địa danh", "lân cận"),
+    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi"),
+    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
+    "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "dân tộc"),
+    "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
+    "FOOD": ("ẩm thực", "món", "đặc sản", "thưởng thức", "nguồn gốc"),
+    "EVENT": ("sự kiện", "lễ hội", "thời gian", "hoạt động"),
+    "FESTIVAL": ("lễ hội", "sự kiện", "thời gian", "hoạt động"),
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió", "dự báo"),
-    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km"),
-    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện"),
+    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km", "tuyến"),
+    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện", "hỏi"),
     "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu", "phương án"),
     "TOURISM": ("tham quan", "trải nghiệm", "du lịch", "điểm"),
     "DESTINATION": ("tham quan", "điểm đến", "nổi bật", "trải nghiệm"),
+    "RELATIONSHIPS": ("liên hệ", "liên quan", "kết nối", "mối liên hệ"),
+    "CURRENT": ("mới", "thay đổi", "cập nhật", "xác minh"),
+    "SAFETY": ("an toàn", "rủi ro", "quy định", "cảnh báo"),
+    "MEDIA": ("ảnh", "video", "hình ảnh", "nguồn"),
+    "SERVICE": ("dịch vụ", "nhà hàng", "lưu trú", "mua sắm"),
     "GENERAL_QA": ("là", "được hiểu", "nghĩa là", "khái niệm"),
+    "NATURE": ("thiên nhiên", "cảnh quan", "địa hình", "hệ sinh thái"),
+    "ADMIN": ("đơn vị hành chính", "tỉnh", "thành phố", "địa giới"),
+    "RISK": ("rủi ro", "cảnh báo", "an toàn", "mưa", "gió"),
+    "ACCOMMODATION": ("khách sạn", "lưu trú", "homestay", "resort"),
 }
 
 # Lightweight style contracts. These intentionally score observable answer
 # behavior instead of comparing against one canned sentence.
 MUST_NOT_BY_DOMAIN = {
-    "GENERAL_QA": ("hà nội", "huế", "đà nẵng", "discovery", "retrieval", "warehouse"),
+    "GENERAL_QA": ("discovery", "retrieval", "warehouse"),
     "GEOGRAPHY": ("discovery", "retrieval", "warehouse"),
     "WEATHER": ("discovery", "retrieval", "warehouse"),
     "ROUTE": ("discovery", "retrieval", "warehouse"),
@@ -97,7 +109,10 @@ def _domain_aliases(domain: str) -> set[str]:
         "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
         "DESTINATION": {"DESTINATION", "TOURISM"},
         "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
-        "FESTIVAL": {"FESTIVAL", "CULTURE"},
+        "FESTIVAL": {"FESTIVAL", "CULTURE", "EVENT"},
+        "EVENT": {"EVENT", "FESTIVAL", "CURRENT_EVENTS"},
+        "ARCHITECTURE": {"ARCHITECTURE", "NATURE"},
+        "SERVICE": {"SERVICE", "ACCOMMODATION", "TRANSPORT", "SHOPPING"},
     }.get(d, {d})
 
 def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str]]:
