@@ -16,7 +16,7 @@ class ResearchEvidenceLedger:
     KEEP_KEYS = {
         "title", "label", "description", "extract", "snippet", "name", "id",
         "type", "lat", "lon", "address", "tags", "query", "search", "results",
-        "entities", "wikidata", "url",
+        "entities", "pages", "elements", "claims", "statements", "sitelinks", "coordinates", "geometry", "properties", "wikidata", "url",
     }
 
     def __init__(self, root):
