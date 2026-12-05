@@ -405,7 +405,10 @@ def ai_connect_guard(f):
     def w(*a,**kw):
         u=current_user()
         if not u: return jsonify({"ok":False,"error":"Cần đăng nhập để dùng AI Connect."}),401
-        p=PERMISSIONS.get(u["role"],set())
+        # Match every other protected route: verification state in the identity
+        # profile is authoritative, not the raw role snapshot on the user row.
+        role=effective_role(u)
+        p=PERMISSIONS.get(role,set())
         if "*" not in p and "ai.assistant.use" not in p: return jsonify({"ok":False,"error":"Bạn chưa có quyền dùng AI Connect."}),403
         key=f"{u['id']}:{request.remote_addr or 'unknown'}"
         now_ts=time.time(); bucket=AI_CONNECT_RATE.get(key,[]); bucket=[x for x in bucket if now_ts-x<60]
