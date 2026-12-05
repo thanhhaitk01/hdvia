@@ -516,3 +516,11 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - `tests/test_championship_rules.py` commit `89037c3d0fb24b571b2d9b0fc0aa17d0dfa455e0`: thêm kiểm thử nhập không tự VERIFIED dù payload gửi `verified=true`, chỉ duyệt thủ công mới tạo câu chính thức và ghi audit, yêu cầu lý do khi sửa/từ chối.
 - CI `HDVIA Championship QA` run `47525981916` đang chạy tại bước cài dependencies khi kiểm tra; chưa có kết quả test. Cần poll đến khi hoàn tất và sửa mọi lỗi trước khi coi là đạt.
 - Giới hạn đã biết: chưa có thao tác chỉnh sửa nội dung candidate tại chỗ; trạng thái NEEDS_REVISION hiện chỉ đưa câu trở lại hàng chờ, cần quy trình cập nhật nội dung có versioning; chưa có duyệt theo lô; QA warning chưa có quy tắc tự động khóa phê duyệt; chưa kiểm tra trên PostgreSQL/Vercel. Cần hoàn thiện trước khi dùng để vận hành 10.000 câu.
+
+### Cập nhật kết quả kiểm thử hàng đợi duyệt — 05/12/2026
+
+- Run `47525981916` / `HDVIA Championship QA` — **SUCCESS**.
+- Các bước đã hoàn tất: cài dependencies, chạy toàn bộ `tests/test_championship_rules.py`, chạy release contract.
+- Các test mới về candidate không tự VERIFIED, duyệt thủ công mới đưa câu vào ngân hàng chính thức, audit quyết định và yêu cầu lý do khi chỉnh sửa/từ chối đều nằm trong bộ test đã chạy thành công.
+- Chưa kiểm chứng giao diện trình duyệt thực tế, PostgreSQL production adapter, phân quyền trên môi trường triển khai, tải/concurrency và quy trình chỉnh sửa candidate có versioning.
+- 2.1 Self QA run `47525153030` vẫn IN_PROGRESS ở stress matrix tại lần kiểm tra này; không kết luận toàn bộ HDVIA 2.1 đã PASS.
