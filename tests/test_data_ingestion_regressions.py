@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -53,6 +54,34 @@ class ConversationRoutingRegressionTests(unittest.TestCase):
         self.assertIn("FESTIVAL", _domain_aliases("EVENT"))
         self.assertIn("ACCOMMODATION", _domain_aliases("SERVICE"))
 
+
+class DomainScopedKnowledgeTests(unittest.TestCase):
+    def test_history_answer_uses_history_catalog_field_only(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0"}):
+            result = engine.answer("Lịch sử hình thành và các mốc quan trọng của Đà Nẵng là gì?")
+        answer = result["answer"].lower()
+        self.assertIn("lịch sử giao thương", answer)
+        self.assertNotIn("mì quảng", answer)
+        self.assertNotIn("khung điều hành hành trình", answer)
+
+    def test_architecture_gap_does_not_fall_back_to_food_or_route_summary(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0"}):
+            result = engine.answer("Những đặc điểm kiến trúc đáng chú ý của Đà Nẵng là gì?")
+        answer = result["answer"].lower()
+        self.assertIn("chưa có đủ bằng chứng chuyên đề", answer)
+        self.assertNotIn("mì quảng", answer)
+        self.assertNotIn("khung điều hành hành trình", answer)
+
+    def test_media_gap_does_not_return_unrelated_destination_text(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0"}):
+            result = engine.answer("Ảnh/video đại diện nào xác thực đúng Đà Nẵng và có nguồn rõ ràng?")
+        answer = result["answer"].lower()
+        self.assertIn("hình ảnh và tư liệu truyền thông", answer)
+        self.assertNotIn("mì quảng", answer)
+        self.assertNotIn("ẩm thực hội an", answer)
 
 class MultiEntitySelfQATests(unittest.TestCase):
     def test_run_many_distributes_total_question_budget(self):
