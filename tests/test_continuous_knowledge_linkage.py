@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from continuous_knowledge_media_engine import resolve_core_linkage
 
@@ -30,6 +32,19 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
             "admin_id": "adm:99", "name": "Đơn vị thử nghiệm", "aliases": ["Hà Nội"]
         })
         self.assertEqual(resolve_core_linkage("Hà Nội", self.core), (None, None))
+
+    def test_committed_auto_seed_has_no_dangling_canonical_references(self):
+        root = Path(__file__).resolve().parents[1] / "data" / "warehouse"
+        seed = json.loads((root / "seed_v2.json").read_text(encoding="utf-8"))
+        auto = json.loads((root / "auto_seed.json").read_text(encoding="utf-8"))
+        destination_ids = {row["destination_id"] for row in seed.get("destinations", [])}
+        admin_ids = {row["admin_id"] for row in seed.get("administrative", [])}
+
+        for row in auto.get("core", {}).get("knowledge", []):
+            if row.get("destination_id"):
+                self.assertIn(row["destination_id"], destination_ids, row.get("knowledge_id"))
+            if row.get("admin_id"):
+                self.assertIn(row["admin_id"], admin_ids, row.get("knowledge_id"))
 
 
 if __name__ == "__main__":
