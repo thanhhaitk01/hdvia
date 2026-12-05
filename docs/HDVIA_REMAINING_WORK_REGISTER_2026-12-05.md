@@ -166,3 +166,17 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã cập nhật test kiểm tra đúng cặp template + JavaScript và kiểm tra hợp đồng hiển thị evidence. Các commit code: `9c633c303a88f09eb4185214fa33af2e4ed6b66e` (JS), `55b9772cb255f763e92a15ec43700f8db8c44fb5` (test).
 - Workflow mới `47520373441` (Championship QA) đang chạy trên commit JS tại thời điểm kiểm tra; chưa có kết quả cuối. Cần xác minh test commit mới nhất có được CI bao phủ hay không và chạy lại regression đầy đủ.
 - Trạng thái thay đổi: chưa merge PR, chưa deploy Production. DONE chưa được cấp cho mốc nào chỉ dựa trên thay đổi này; cần kết quả CI xanh và kiểm thử UI thực tế.
+
+
+### Bằng chứng CI bổ sung — 05/12/2026
+
+- PR workflow trên commit test `55b9772...`: Data Regression run `47520378706` PASS; job `145675198051`.
+  - `python -m unittest discover -s tests -p "test_*.py" -v`: **128 tests PASS**.
+  - Warehouse self-audit: `passed=true`, `failure_count=0`, `warnings=[]`.
+  - Snapshot kiểm toán: 10 verified knowledge records, 69 research memory records; không có failed records trong hai file đã kiểm tra. Một ledger có 4 repeated records nhưng audit hiện vẫn PASS; cần xem semantics/dedup của ledger trước khi kết luận dữ liệu không trùng.
+  - Coordinate refresh trong job: 1 target checked, 1 new coordinate, 0 errors, 0 unresolved.
+- PR workflow Championship run `47520378765`: PASS.
+- Push workflow Championship run `47520399170`: PASS, gồm cả regression và release contract.
+- PR workflow 2.1 Self QA run `47520378718`: tại lần kiểm tra tiếp theo, release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đều PASS; bounded 10,000-question stress test đang chạy; answer contract và summary còn pending.
+- Như vậy, lỗi test đọc nhầm file HTML đã được khắc phục và suite 128 test + audit dữ liệu đã xanh trên commit test. Tuy nhiên, không suy rộng kết quả này thành xác nhận toàn bộ hệ thống hoặc dữ liệu Việt Nam đã đầy đủ.
+- Mốc phát hành vẫn BLOCKED cho tới khi hoàn tất stress/answer contract, kiểm tra PR head cuối, UI thực tế, security/OAuth, dữ liệu/tuyến pilot và các cổng còn lại trong 14 mốc.
