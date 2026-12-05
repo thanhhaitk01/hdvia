@@ -71,6 +71,7 @@ class KnowledgePromotionEngine:
             "entity_id": task.get("entity_id"),
             "entity": task.get("entity"),
             "question": task.get("question"),
+            "domain": task.get("domain"),
             "value": value,
             "status": "VERIFIED",
             "confidence": evidence.get("confidence"),
