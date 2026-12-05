@@ -263,12 +263,19 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         attempt = _get_attempt(db, user["id"], sunday_key())
         phase = _phase(db)
         eligible = phase == "OPEN" or _verified_guide(db, user)
+        c = db()
+        leaders = c.execute(
+            "SELECT u.name,a.score,a.elapsed_seconds,a.started_at FROM championship_attempts a JOIN users u ON u.id=a.user_id WHERE a.week_key=? AND a.status IN ('SUBMITTED','TIMED_OUT') ORDER BY a.score DESC,a.correct_count DESC,a.elapsed_seconds ASC,a.started_at ASC LIMIT 10",
+            (sunday_key(),),
+        ).fetchall()
+        c.close()
         return render_template(
             "championship.html",
             mode="exam" if attempt and attempt["status"] == "IN_PROGRESS" else "landing",
             attempt=attempt,
             eligible=eligible,
             phase=phase,
+            leaders=leaders,
             csrf=csrf_token(),
             now=_iso(local_now()),
         )
@@ -408,7 +415,13 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         else:
             return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
         result = _get_attempt(db, user["id"], sunday_key())
-        return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "status": result["status"]})
+        c = db()
+        ahead = c.execute(
+            "SELECT COUNT(*) AS n FROM championship_attempts WHERE week_key=? AND status IN ('SUBMITTED','TIMED_OUT') AND (score>? OR (score=? AND elapsed_seconds<?) OR (score=? AND elapsed_seconds=? AND started_at<?))",
+            (sunday_key(), result["score"], result["score"], result["elapsed_seconds"], result["score"], result["elapsed_seconds"], result["started_at"]),
+        ).fetchone()["n"]
+        c.close()
+        return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "rank": int(ahead) + 1, "status": result["status"]})
 
     @bp.get("/api/status")
     def status():
