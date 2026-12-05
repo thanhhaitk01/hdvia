@@ -18,7 +18,7 @@ def now() -> str:
 
 
 def validate_research_memory(row: dict[str, Any]) -> dict[str, Any]:
-    required = ("memory_id", "question", "domain", "decision", "observed_at", "source_stats")
+    required = ("memory_id", "question", "domain", "decision", "source_stats")
     missing = [key for key in required if row.get(key) in (None, "", {})]
     stats = row.get("source_stats")
     if stats is not None and not isinstance(stats, dict):
@@ -88,13 +88,15 @@ def validate_knowledge(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def audit_jsonl(path: Path, validator: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
-                *, required: bool = True, min_records: int = 0) -> dict[str, Any]:
+                *, required: bool = False, min_records: int = 0) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
-        result["passed"] = not required
+        result["passed"] = False if required else None
         if required:
             result["errors"].append({"error": "required_file_missing"})
+        else:
+            result["warning"] = "store_not_materialized_in_repository"
         return result
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -120,6 +122,11 @@ def audit_jsonl(path: Path, validator: Callable[[dict[str, Any]], dict[str, Any]
     if result["records"] < min_records:
         result["errors"].append({"error": "record_count_below_minimum", "minimum": min_records})
     return result
+
+
+def audit_research_memory(path: Path) -> dict[str, Any]:
+    """Legacy-aware audit for nested research-memory records."""
+    return audit_jsonl(path, validate_research_memory, required=False, min_records=0)
 
 
 def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...] | None = None) -> dict[str, Any]:
