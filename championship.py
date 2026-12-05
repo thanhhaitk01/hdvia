@@ -677,6 +677,77 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
+    @bp.post("/admin/questions/candidates/<candidate_id>/qa")
+    def rerun_question_candidate_qa(candidate_id):
+        user = current_user()
+        if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
+            abort(403)
+        if not require_csrf():
+            abort(400)
+        c = db()
+        candidate = c.execute(
+            "SELECT * FROM championship_question_candidates WHERE id=?",
+            (candidate_id,),
+        ).fetchone()
+        if not candidate or candidate["status"] not in ("PENDING", "NEEDS_REVISION"):
+            c.close()
+            abort(404)
+        try:
+            options = json.loads(candidate["options_json"] or "[]")
+        except Exception:
+            options = []
+        warnings = []
+        if not candidate["topic"].strip():
+            warnings.append("Thiếu chủ đề.")
+        if candidate["difficulty"] not in WEEKLY_COUNTS:
+            warnings.append("Nhóm câu hỏi không hợp lệ.")
+        if not candidate["question"].strip():
+            warnings.append("Thiếu nội dung câu hỏi.")
+        if not isinstance(options, list) or len(options) != 4 or not all(
+            isinstance(option, str) and option.strip() for option in options
+        ):
+            warnings.append("Cần đủ bốn lựa chọn hợp lệ.")
+        elif len({option.strip().casefold() for option in options}) != 4:
+            warnings.append("Các lựa chọn không được trùng nhau.")
+        try:
+            correct_index = int(candidate["correct_index"])
+        except (TypeError, ValueError):
+            correct_index = -1
+        if correct_index not in range(4):
+            warnings.append("Đáp án đúng không hợp lệ.")
+        if not candidate["explanation"].strip():
+            warnings.append("Thiếu giải thích đáp án.")
+        source_url = str(candidate["source_url"] or "").strip()
+        if not source_url.startswith("https://"):
+            warnings.append("Nguồn tham khảo phải dùng HTTPS.")
+        if not str(candidate["source_excerpt"] or "").strip() and not str(candidate["source_ref"] or "").strip():
+            warnings.append("Thiếu trích đoạn căn cứ và mã tri thức nguồn.")
+        qa = {
+            "schema_version": 1,
+            "status": "FAIL" if warnings else "PASS",
+            "scope": "STRUCTURAL_ONLY",
+            "blocking": bool(warnings),
+            "critical_warnings": warnings,
+            "candidate_version": int(candidate["version"] or 1),
+            "checked_at": _iso(local_now()),
+            "checked_by": int(user["id"]),
+            "disclaimer": "Kiểm tra cấu trúc và khả năng truy xuất nguồn; không xác minh sự thật nội dung. Người duyệt phải tự đối chiếu nguồn.",
+        }
+        now_text = _iso(local_now())
+        c.execute(
+            "UPDATE championship_question_candidates SET qa_json=?,updated_at=? WHERE id=?",
+            (json.dumps(qa, ensure_ascii=False), now_text, candidate_id),
+        )
+        c.execute(
+            "INSERT INTO championship_question_review_audit "
+            "(id,candidate_id,reviewer_id,decision,reason,official_question_id,created_at) VALUES(?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, candidate_id, user["id"], "QA_RECHECK",
+             "Kiểm tra cấu trúc; không thay thế xác minh nội dung nguồn.", "", now_text),
+        )
+        c.commit()
+        c.close()
+        return redirect(url_for("championship.admin_questions"))
+
     @bp.post("/admin/questions/candidates/<candidate_id>/review")
     def review_question_candidate(candidate_id):
         user = current_user()
@@ -707,9 +778,15 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             critical = qa.get("critical_warnings") if isinstance(qa, dict) else None
             if (
                 not isinstance(qa, dict)
-                or qa.get("blocking") is True
-                or str(qa.get("status", "")).upper() in ("FAIL", "BLOCKED", "REJECT")
-                or (isinstance(critical, list) and critical)
+                or qa.get("schema_version") != 1
+                or qa.get("scope") != "STRUCTURAL_ONLY"
+                or qa.get("status") != "PASS"
+                or qa.get("blocking") is not False
+                or qa.get("candidate_version") != int(candidate["version"] or 1)
+                or qa.get("checked_by") is None
+                or qa.get("checked_at") is None
+                or qa.get("scope") != "STRUCTURAL_ONLY"
+                or (not isinstance(critical, list)) or critical
             ):
                 c.close()
                 return "Câu hỏi còn cảnh báo nghiêm trọng hoặc dữ liệu kiểm tra không hợp lệ; chưa thể duyệt.", 409
