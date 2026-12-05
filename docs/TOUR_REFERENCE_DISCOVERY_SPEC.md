@@ -8,7 +8,7 @@ HDVIA independently researches, verifies, links, and writes its own destination 
 
 ## Strict separation of data
 
-1. `tour_reference_observations`: source URL, company/domain, itinerary URL/title, observed place-name string, surrounding itinerary context, retrieval time, content fingerprint, and extraction method. Keep only the minimum excerpt needed to explain the place-name extraction; do not copy full itineraries.
+1. `tour_reference_observations`: only the observed place-name string plus HDVIA-generated audit metadata (source locator/domain, company registry ID, observation timestamp, extraction version and status). Do not persist the itinerary title, context, excerpt, page fingerprint, HTML, page text, prices, images, maps, reviews or any other page-derived field.
 2. `poi_candidates`: normalized candidate name, aliases, suspected entity type, candidate coordinates/admin area when independently established, and links to observation IDs. A tour mention is not proof that a POI exists, is open, officially recognized, or belongs to a particular commune.
 3. `poi_entities`: HDVIA-owned canonical entity ID, canonical name, entity type, coordinates/geometry, current administrative containment, historic names, aliases, and evidence lineage.
 4. `poi_knowledge_profiles`: independently researched facts and HDVIA-authored narration, with claim-level source citations, dates, confidence, and publication status.
@@ -19,7 +19,7 @@ Never copy tour descriptions, day-by-day itinerary text, prices, images, maps, r
 
 1. Maintain a reviewed registry of 100 distinct travel-company domains. Record company identity, official domain, source-selection rationale, page discovery status, access policy, last checked time, and whether the company is a licensed operator when independently verified. Do not claim an official "top 100" ranking unless a competent authority publishes that exact ranking.
 2. Map each domain's public itinerary/tour pages using sitemap and bounded URL discovery. Do not indiscriminately crawl unrelated pages.
-3. Extract only itinerary place-name mentions and their minimal context. Store source provenance and observation timestamps.
+3. Process public page text transiently only to identify place names. Persist only the place-name strings and HDVIA-generated audit metadata. Discard page text, HTML, title, context, snippets, prices, images, maps, reviews and page-derived metadata immediately; do not send them to logs, cache, analytics or the knowledge warehouse.
 4. Normalize Vietnamese text, accents, punctuation, common aliases, and spelling variants. Preserve the original observed string.
 5. Deduplicate by entity resolution using type, coordinates, locality context, aliases, and evidence. Never merge solely because names match.
 6. Resolve collisions among administrative units, POIs, historical names, and attractions with distinct entity types and stable IDs.
@@ -69,6 +69,6 @@ Pilot on a small representative set of domains first; validate extraction precis
 
 ## Implementation boundary — Phase 1 pilot foundation
 
-The first code boundary is tour_reference_discovery.py. It accepts only already-extracted place-name mentions plus minimal page provenance; it does not fetch pages, perform named-entity recognition, or write knowledge records. It emits bounded CANDIDATE_OBSERVATION rows with UNVERIFIED status. It rejects oversized context, limits one page to 200 mentions, ignores unknown payload fields, and deduplicates repeated normalized names only within the same itinerary URL. The same place name on a different itinerary remains a separate observation.
+The code boundary in tour_reference_discovery.py accepts only a list of place-name strings. It rejects dictionaries and other structured payloads, so titles, context, snippets, prices and page text cannot enter the observation record. It persists the name plus HDVIA-generated source locator/domain, company registry ID, timestamp, version and status. The upstream page reader must process page text transiently and discard it immediately; it must not persist, cache, log, or forward page content. The module does not fetch pages or write knowledge records. It emits CANDIDATE_OBSERVATION / UNVERIFIED rows, limits one page to 200 names, and deduplicates normalized repeats only within the same source URL.
 
-This is a safe observation-record foundation, not a completed crawler, 100-domain registry, POI canonical registry, or independent research pipeline. The next integration must connect a policy-compliant page extractor to this boundary and persist observations through the existing lineage/governance architecture without sending tour text to candidate_from_web().
+This is a safe observation-record foundation, not a completed crawler, 100-domain registry, POI canonical registry, or independent research pipeline. The next integration must connect a policy-compliant transient extractor to this name-only boundary and persist observations through the existing lineage/governance architecture. Never route page text through candidate_from_web().

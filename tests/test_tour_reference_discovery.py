@@ -1,87 +1,76 @@
 import unittest
 
-from tour_reference_discovery import build_tour_reference_observations
+from tour_reference_discovery import build_name_only_observations
 
 
-class TourReferenceObservationTests(unittest.TestCase):
+class TourReferenceNameOnlyTests(unittest.TestCase):
     def build(self, **overrides):
         args = {
             "source_company_id": "company-01",
-            "itinerary_url": "https://www.example-travel.vn/tour/da-nang-hoi-an",
-            "itinerary_title": "Khám phá Đà Nẵng - Hội An",
-            "page_fingerprint": "sha256:page-version-01",
-            "retrieved_at": "2026-12-06T12:00:00Z",
-            "mentions": [
-                {"name": "Bà Nà Hills", "context": "Tham quan Bà Nà Hills"},
-                {"name": "Phố cổ Hội An", "context": "Dạo bộ Phố cổ Hội An"},
-            ],
+            "source_url": "https://www.example-travel.vn/tour/da-nang-hoi-an?utm_source=abc#section",
+            "observed_at": "2026-12-06T12:00:00Z",
+            "place_names": ["Bà Nà Hills", "Phố cổ Hội An"],
         }
         args.update(overrides)
-        return build_tour_reference_observations(**args)
+        return build_name_only_observations(**args)
 
-    def test_observations_keep_only_minimal_discovery_fields(self):
+    def test_only_place_names_and_system_provenance_are_persisted(self):
         rows = self.build()
         self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["observed_place_name"], "Bà Nà Hills")
         self.assertEqual(rows[0]["status"], "CANDIDATE_OBSERVATION")
         self.assertEqual(rows[0]["verification_status"], "UNVERIFIED")
-        self.assertLessEqual(len(rows[0]["itinerary_context"]), 180)
+        self.assertEqual(set(rows[0]), {
+            "observation_id", "observed_place_name", "normalized_name",
+            "source_company_id", "source_domain", "source_url", "observed_at",
+            "extraction_version", "status", "verification_status",
+        })
+        self.assertNotIn("itinerary_title", rows[0])
+        self.assertNotIn("context", rows[0])
         self.assertNotIn("content", rows[0])
-        self.assertNotIn("page_text", rows[0])
         self.assertNotIn("price", rows[0])
         self.assertNotIn("image", rows[0])
         self.assertNotIn("map", rows[0])
 
-    def test_repeated_normalized_name_on_same_page_is_deduplicated(self):
-        rows = self.build(mentions=[
-            {"name": "Phố cổ Hội An"},
-            {"name": "  PHỐ CỔ HỘI AN  "},
-            {"name": "Bà Nà Hills"},
+    def test_repeated_name_on_same_page_is_deduplicated(self):
+        rows = self.build(place_names=[
+            "Phố cổ Hội An", "  PHỐ   CỔ HỘI AN  ", "Bà Nà Hills"
         ])
-        self.assertEqual([row["observed_place_name"] for row in rows],
+        self.assertEqual([r["observed_place_name"] for r in rows],
                          ["Phố cổ Hội An", "Bà Nà Hills"])
 
-    def test_same_name_on_different_itinerary_pages_is_preserved(self):
-        first = self.build(mentions=[{"name": "Suối Tiên"}])[0]
+    def test_same_name_on_different_pages_is_preserved(self):
+        first = self.build(place_names=["Suối Tiên"])[0]
         second = self.build(
-            itinerary_url="https://www.example-travel.vn/tour/another-route",
-            mentions=[{"name": "Suối Tiên"}],
+            source_url="https://www.example-travel.vn/tour/another-route",
+            place_names=["Suối Tiên"],
         )[0]
         self.assertNotEqual(first["observation_id"], second["observation_id"])
 
-    def test_unknown_fields_cannot_leak_full_itinerary_content(self):
-        rows = self.build(mentions=[{
-            "name": "Ngũ Hành Sơn",
-            "context": "Ghé thăm Ngũ Hành Sơn",
-            "full_itinerary": "Nội dung lịch trình dài không được lưu",
-            "price": "999999",
-        }])
-        self.assertEqual(set(rows[0]), {
-            "observation_id", "source_company_id", "source_domain",
-            "itinerary_url", "itinerary_title", "observed_place_name",
-            "normalized_name", "itinerary_context", "observed_at",
-            "retrieved_at", "source_page_fingerprint", "extraction_version",
-            "extraction_method", "status", "verification_status",
-        })
-        self.assertNotIn("full_itinerary", rows[0])
+    def test_rejects_non_string_payloads_including_context_objects(self):
+        with self.assertRaisesRegex(ValueError, "Chỉ chấp nhận chuỗi"):
+            self.build(place_names=[
+                {"name": "Hội An", "context": "Nội dung tour"},
+            ])
 
+    def test_rejects_oversized_name_batch(self):
+        with self.assertRaisesRegex(ValueError, "Vượt giới hạn"):
+            self.build(place_names=[f"Địa điểm {i}" for i in range(201)])
 
-    def test_name_normalization_collapses_whitespace_and_diacritics(self):
-        rows = self.build(mentions=[{"name": "  PHỐ   CỔ HỘI AN  "}])
-        self.assertEqual(rows[0]["normalized_name"], "pho co hoi an")
-
-    def test_rejects_oversized_context_instead_of_saving_it(self):
-        with self.assertRaisesRegex(ValueError, "Ngữ cảnh vượt giới hạn"):
-            self.build(mentions=[{"name": "Hội An", "context": "x" * 181}])
-
-    def test_rejects_non_public_or_credentialed_url(self):
+    def test_rejects_invalid_or_credentialed_source_url(self):
         for url in ("file:///etc/passwd", "https://user:pass@example.com/tour"):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
-                    self.build(itinerary_url=url)
+                    self.build(source_url=url)
 
-    def test_rejects_unbounded_page_mention_batch(self):
-        with self.assertRaisesRegex(ValueError, "Vượt giới hạn"):
-            self.build(mentions=[{"name": f"POI {i}"} for i in range(201)])
+    def test_source_locator_drops_query_and_fragment(self):
+        row = self.build()[0]
+        self.assertEqual(row["source_url"],
+                         "https://www.example-travel.vn/tour/da-nang-hoi-an")
+
+    def test_normalization_collapses_whitespace_and_vietnamese_diacritics(self):
+        row = self.build(place_names=["  PHỐ   CỔ HỘI AN  "])[0]
+        self.assertEqual(row["normalized_name"], "pho co hoi an")
 
 
 if __name__ == "__main__":

@@ -1088,3 +1088,17 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - [ ] Lập danh mục 100 domain đã rà soát và triển khai theo lô sau khi pilot đạt ngưỡng chất lượng.
 
 Trạng thái: FOUNDATION CODE ADDED / CI NOT YET VERIFIED ON THIS COMMIT / CRAWLER AND PERSISTENCE NOT IMPLEMENTED.
+
+
+### 10.10.2. Siết nguyên tắc chỉ lấy tên địa điểm — thay thế cách ghi nhận cũ
+
+- [x] Bỏ hoàn toàn tiêu đề lịch trình, ngữ cảnh/trích đoạn, fingerprint nội dung và phương thức trích xuất khỏi bản ghi.
+- [x] Hàm ghi nhận chỉ nhận danh sách chuỗi tên địa điểm; từ chối object/dictionary có thể chứa ngữ cảnh hoặc dữ liệu trang.
+- [x] Bản ghi chỉ chứa tên gốc, tên chuẩn hóa và metadata truy nguyên do HDVIA tạo: mã công ty trong registry, domain/URL nguồn, thời điểm ghi nhận, phiên bản và trạng thái.
+- [x] URL nguồn được giữ làm locator kiểm toán; loại query và fragment, không lưu tiêu đề hoặc nội dung trang.
+- [x] Không lưu, cache, log hoặc chuyển tiếp HTML/văn bản trang, giá, ảnh, bản đồ, đánh giá, lời quảng cáo hay mô tả tour.
+- [ ] Rà soát extractor/HTTP middleware để bảo đảm response body chỉ ở bộ nhớ tạm, không bị log bởi ứng dụng, proxy hoặc telemetry.
+- [ ] Tích hợp lưu bền vững quan sát tên-only vào kho hiện có; không tạo kho song song.
+- [ ] Pilot đo độ chính xác nhận diện tên địa điểm; chỉ mở rộng lên 100 website khi đạt ngưỡng.
+
+**Quy tắc bắt buộc:** website tour chỉ là tín hiệu phát hiện tên địa điểm. HDVIA tự nghiên cứu và tự viết mọi thông tin khác từ nguồn độc lập.
