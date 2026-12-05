@@ -2,16 +2,16 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
   schedule:
-    - cron: '*/3 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 concurrency:
   group: hdvia-continuous-learning-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   continuous-learning:
