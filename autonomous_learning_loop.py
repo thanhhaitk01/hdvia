@@ -89,6 +89,36 @@ def discover_entities():
         if root.exists():
             files.extend([p for p in root.rglob("*.json") if p.name in preferred or "entity" in p.name.lower() or "seed" in p.name.lower()])
     coordinate_index = _coordinate_index()
+    candidate_path = BASE / "data" / "warehouse" / "poi_name_candidates_v1.json"
+    candidate_data = load(candidate_path, {})
+    candidate_rows = candidate_data.get("candidates", []) if isinstance(candidate_data, dict) else []
+    for row in candidate_rows if isinstance(candidate_rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        candidate_id = str(row.get("candidate_id") or "").strip()
+        name = str(row.get("canonical_name_candidate") or "").strip()
+        if not candidate_id or not name:
+            continue
+        status = str(row.get("candidate_status") or "").upper()
+        identity_status = str(row.get("identity_resolution_status") or "UNRESOLVED").upper()
+        if status.startswith("HOLD_") or identity_status.startswith("HOLD_"):
+            continue
+        place_type = str(row.get("primary_place_type_id") or "")
+        if place_type.startswith("place_type:rel:"):
+            entity_type = "RELIGIOUS_SITE"
+        elif place_type.startswith("place_type:his:") or place_type.startswith("place_type:her:"):
+            entity_type = "HISTORICAL_SITE"
+        else:
+            entity_type = "PLACE"
+        candidates.append({
+            "entity_id": candidate_id, "candidate_id": candidate_id, "name": name,
+            "entity_type": entity_type, "candidate_status": status or "PENDING_ENTITY_RESOLUTION",
+            "identity_resolution_status": identity_status,
+            "source_catalog_category": row.get("source_catalog_category"),
+            "primary_place_type_id": place_type or None,
+            "research_domains": ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"],
+            "publication_status": row.get("publication_status", "NOT_PUBLISHED"),
+        })
     for p in files:
         d=load(p,{})
         rows=[]
@@ -132,7 +162,7 @@ def discover_entities():
             candidates.append(entity)
     seen=set(); result=[]
     for e in candidates:
-        key=e["name"].casefold()
+        key=str(e.get("entity_id") or e["name"]).casefold()
         if key and key not in seen:
             seen.add(key); result.append(e)
     return result
