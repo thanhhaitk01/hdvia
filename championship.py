@@ -124,7 +124,7 @@ def _launch_at(db):
 
 
 def _verified_guide(db, user):
-    if user.get("role") in ("ADMIN", "SUPER_ADMIN"):
+    if user["role"] in ("ADMIN", "SUPER_ADMIN"):
         return True
     c = db()
     row = c.execute(
@@ -264,13 +264,25 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         eligible = phase == "OPEN" or _verified_guide(db, user)
         return render_template(
             "championship.html",
-            mode="landing",
+            mode="exam" if attempt and attempt["status"] == "IN_PROGRESS" else "landing",
             attempt=attempt,
             eligible=eligible,
             phase=phase,
             csrf=csrf_token(),
             now=_iso(local_now()),
         )
+
+    @bp.get("/exam")
+    def exam():
+        if not event_open():
+            abort(404)
+        user = current_user()
+        if not user:
+            return redirect(url_for("login", next="/championship/exam"))
+        attempt = _get_attempt(db, user["id"], sunday_key())
+        if not attempt or attempt["status"] != "IN_PROGRESS":
+            return redirect(url_for("championship.landing"))
+        return render_template("championship.html", mode="exam", csrf=csrf_token())
 
     @bp.post("/api/attempt")
     def start_attempt():
@@ -377,8 +389,6 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
 
     @bp.post("/api/submit")
     def submit_attempt():
-        if not event_open():
-            return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
         user = current_user()
         if not user:
             return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
@@ -387,9 +397,15 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         attempt = _get_attempt(db, user["id"], sunday_key())
         if not attempt or attempt["status"] != "IN_PROGRESS":
             return jsonify({"ok": False, "error": "Không có bài thi đang mở."}), 404
-        _score_attempt(db, attempt, "SUBMITTED")
+        now_value = local_now()
+        if now_value >= _parse_iso(attempt["deadline_at"]):
+            _score_attempt(db, attempt, "TIMED_OUT", now_value)
+        elif event_open():
+            _score_attempt(db, attempt, "SUBMITTED", now_value)
+        else:
+            return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
         result = _get_attempt(db, user["id"], sunday_key())
-        return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"]})
+        return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "status": result["status"]})
 
     @bp.get("/api/status")
     def status():
@@ -403,7 +419,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
     @bp.get("/admin/questions")
     def admin_questions():
         user = current_user()
-        if not user or user.get("role") not in ("ADMIN", "SUPER_ADMIN"):
+        if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
             abort(403)
         c = db()
         counts = {
@@ -419,7 +435,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
     @bp.post("/admin/questions/import")
     def import_questions():
         user = current_user()
-        if not user or user.get("role") not in ("ADMIN", "SUPER_ADMIN"):
+        if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
             abort(403)
         if not require_csrf():
             abort(400)
