@@ -8,7 +8,7 @@ from pathlib import Path
 
 import self_qa_engine
 from conversation_engine import ConversationIntelligenceEngine, _clean_user_answer, INTENTS, _has_term, _norm
-from self_qa_loop import evaluate_case, _domain_aliases
+from self_qa_loop import evaluate_case, _domain_aliases, SelfQALoop
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
 from scripts.refresh_data_manifest import build_manifest
@@ -53,6 +53,41 @@ class ConversationRoutingRegressionTests(unittest.TestCase):
         self.assertIn("FESTIVAL", _domain_aliases("EVENT"))
         self.assertIn("ACCOMMODATION", _domain_aliases("SERVICE"))
 
+
+class MultiEntitySelfQATests(unittest.TestCase):
+    def test_run_many_distributes_total_question_budget(self):
+        class FakeBrain:
+            def generate(self, entity, *, existing_questions=(), domains=None, limit=80):
+                return [
+                    {
+                        "question": f"{entity['name']} là gì?",
+                        "domain": "GENERAL_QA",
+                    }
+                    for _ in range(limit)
+                ]
+
+        class FakeEngine:
+            def answer(self, query):
+                return {
+                    "answer": "Đây là một khái niệm.",
+                    "intent": "GENERAL_QA",
+                    "places": [],
+                }
+
+        loop = SelfQALoop(engine=FakeEngine(), brain=FakeBrain())
+        report = loop.run_many(
+            [
+                {"name": "Đà Nẵng", "entity_id": "danang"},
+                {"name": "Huế", "entity_id": "hue"},
+            ],
+            limit=3,
+            save_report=False,
+        )
+        self.assertEqual(report["question_budget"], 3)
+        self.assertEqual(report["questions_generated"], 3)
+        self.assertEqual(report["questions_evaluated"], 3)
+        self.assertEqual(report["passed"], 3)
+        self.assertEqual(len(report["entity_reports"]), 2)
 
 class ProviderPayloadNormalizationTests(unittest.TestCase):
     def test_mapping_unwraps_nested_list(self):
