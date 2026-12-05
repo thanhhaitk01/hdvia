@@ -174,6 +174,7 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             "question": "Câu hỏi được duyệt", "options": ["A", "B", "C", "D"],
             "correct_index": 2, "explanation": "Giải thích",
             "source_url": "https://example.org/source",
+            "source_excerpt": "Đoạn căn cứ được trích từ nguồn tham khảo.",
         }]
         self.client.post(
             "/championship/admin/questions/import",
@@ -185,6 +186,11 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             ("Câu hỏi được duyệt",),
         ).fetchone()
         conn.close()
+        qa_response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/qa",
+            data={"csrf_token": "csrf-test"},
+        )
+        self.assertEqual(qa_response.status_code, 302)
         response = self.client.post(
             f"/championship/admin/questions/candidates/{candidate['id']}/review",
             data={"csrf_token": "csrf-test", "decision": "APPROVE"},
