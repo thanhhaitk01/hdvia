@@ -892,6 +892,7 @@ Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới 
 
 - [ ] Khi HDV nhập tuyến (điểm đầu, điểm cuối, các điểm dừng, thời gian/ngày đi nếu có), chuẩn hóa địa danh và dựng tuyến đường thực tế bằng routing hiện có; không dùng đường thẳng giữa hai điểm thay cho tuyến đường.
 - [ ] Chia tuyến thành các đoạn/đoạn đường và tạo vùng tìm kiếm POI theo hành lang tuyến có cấu hình; ưu tiên các địa điểm gần tuyến, không mặc định mọi điểm gần về đường chim bay đều thuận tiện ghé thăm.
+- [ ] Không giới hạn tri thức thuyết minh trong hành lang/bán kính gần tuyến: xây dựng lớp liên hệ theo địa lý, hành chính, lịch sử, văn hóa, kinh tế và chủ đề vùng; cho phép gợi ý một địa danh/câu chuyện ở xa tuyến (kể cả hàng chục hoặc hàng trăm km) nếu có quan hệ nội dung được nguồn chứng minh. Ví dụ xe đi QL1 vẫn có thể được gợi ý thuyết minh về Đường Hồ Chí Minh và dãy Trường Sơn như chủ đề liên hệ, nhưng phải ghi rõ đây không phải địa điểm xe đang đi qua.
 - [ ] Ghép POI với xã/phường hiện hành và địa danh lịch sử; truy xuất lớp tri thức liên quan: địa lý tự nhiên, lịch sử địa phương, danh nhân, di tích, dân tộc học, kiến trúc, làng nghề, ẩm thực, lễ hội, cảnh quan và câu chuyện văn hóa.
 - [ ] Xếp hạng điểm gợi ý theo độ lệch tuyến/thời gian đi vòng, tính xác thực, mức độ hấp dẫn theo nhóm khách, khả năng tiếp cận, giờ hoạt động đã xác minh, thời lượng tham quan và sự phù hợp với lịch trình.
 - [ ] Phân biệt rõ: điểm nhìn thấy/được giới thiệu khi xe đi qua; điểm cần rẽ vào; điểm cần dừng tham quan; điểm có thể gợi ý tùy thời gian. Không khẳng định có thể nhìn thấy từ xe nếu chưa xác minh tầm nhìn.
@@ -900,6 +901,7 @@ Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới 
 - [ ] Hỗ trợ HDV chọn điểm muốn đưa vào lịch trình, bỏ qua điểm không phù hợp, điều chỉnh thời lượng và tạo lại lời thuyết minh; AI không tự thay đổi lịch trình đã xác nhận.
 - [ ] Mỗi đoạn thuyết minh cần có nguồn/căn cứ ở chế độ HDV; tách phần thông tin đã xác minh, giai thoại/truyền thuyết, nhận định và thông tin chưa chắc chắn. Không hiển thị log hoặc metadata kỹ thuật cho khách.
 - [ ] Nếu thiếu tọa độ, tuyến đường, giờ hoạt động hoặc nguồn lịch sử thì nêu rõ giới hạn; không bịa khoảng cách, thời gian, vị trí, câu chuyện hay khả năng tiếp cận.
+- [ ] Phân biệt tối thiểu bốn quan hệ tri thức: (a) nằm trên tuyến/đoạn tuyến; (b) thuộc địa phương hoặc vùng đang đi qua; (c) có liên hệ lịch sử-văn hóa-địa lý/chủ đề với vùng dù ở xa; (d) kiến thức mở rộng. Mỗi quan hệ phải có căn cứ phù hợp; không dùng khoảng cách đơn thuần để kết luận có liên hệ và không diễn đạt nội dung ở xa như thể xe đang đi ngang qua.
 - [ ] Kiểm thử tuyến nhiều tỉnh/thành và nhiều ngày, bao gồm tuyến đi qua nhưng không dừng tại POI; kiểm tra không bỏ sót ngày/điểm, không gợi ý vòng xa vô lý, không trùng lặp và hoạt động tốt trên PC/mobile.
 
 **Trạng thái:** REQUIREMENT ACCEPTED / SOURCE DISCOVERY STARTED / SOURCE INGESTION, ROUTE INTELLIGENCE AND NARRATION NOT YET IMPLEMENTED OR VERIFIED.
@@ -909,10 +911,12 @@ Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới 
 Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dân gian và chuyện kể lịch sử phải được tích hợp trực tiếp vào Hành Trình AI theo từng chặng/địa phương; không tạo module độc lập làm phân tán thao tác hoặc thay thế chức năng hiện có.
 
 - [ ] Hành Trình AI là điểm hiển thị trung tâm: mỗi hành trình có mục thuyết minh gắn với từng ngày, từng chặng và từng địa phương; nội dung liên kết với timeline, bản đồ, POI, thời tiết, cảnh báo và Plan B hiện có.
+- [ ] Phân tích và chuẩn bị hành trình dựa trên tuyến/điểm đón/điểm đến/điểm dừng do HDV nhập, không phụ thuộc vị trí GPS hiện tại của HDV. HDV có thể ở Đà Nẵng để chuẩn bị trước tour đón khách tại Quảng Trị đi Hà Nội; định vị chỉ là ngữ cảnh bổ trợ khi HDV chủ động bật.
 - [ ] Mỗi chặng có nhóm nội dung dễ nhận biết: (a) thuyết minh chính về địa phương/tuyến; (b) chuyện kể lịch sử; (c) truyện dân gian/truyền thuyết/giai thoại; (d) văn hóa, di sản và đời sống cộng đồng; (e) câu hỏi/gợi mở tương tác với khách.
 - [ ] Phân biệt trực quan và bằng ngôn từ giữa sự kiện đã kiểm chứng, tư liệu/hồi ức, nhận định nghiên cứu, giai thoại và truyền thuyết; không để khách hiểu truyền thuyết là sự kiện lịch sử.
 - [ ] Cung cấp các phiên bản lời kể: móc mở đầu 10–15 giây; bản nhanh 30–60 giây; bản tiêu chuẩn 2–3 phút; bản chuyên sâu 5–7 phút; có thể tạo cách dẫn dắt khác nhau nhưng không làm thay đổi dữ kiện nền tảng.
 - [ ] Có gợi ý “Chuyện kể tiếp theo” theo vị trí/đoạn tuyến thực tế: phân biệt nội dung kể khi xe đi qua, nội dung chỉ phù hợp khi dừng, và nội dung cần HDV chủ động chọn; không giả định khách nhìn thấy địa điểm nếu chưa xác minh.
+- [ ] Gợi ý chuyện kể theo cả tiến trình tuyến và mạch liên hệ tri thức vùng; không bắt buộc đối tượng thuyết minh phải nằm sát đường hoặc đúng vị trí GPS của HDV. Cho phép HDV chủ động chọn chuyện mở rộng ở xa tuyến, đồng thời hiển thị rõ mối liên hệ và vị trí thực tế.
 - [ ] Xếp hạng câu chuyện theo mức liên quan địa phương/tuyến, độ tin cậy nguồn, phù hợp nhóm khách, thời lượng và khả năng kể tự nhiên; không xếp theo mức độ giật gân hoặc khai thác yếu tố nhạy cảm.
 - [ ] HDV có thể mở bài, đổi phiên bản, rút gọn/kéo dài, yêu cầu cách dẫn khác, lưu yêu thích, chọn/bỏ gợi ý; AI không tự ý thay đổi lịch trình đã xác nhận hoặc tự phát nội dung nhạy cảm cho khách.
 - [ ] Chế độ HDV hiển thị nguồn, loại tư liệu, mức xác minh, lưu ý biên tập và điểm còn tranh luận; giao diện dành cho khách chỉ hiển thị nội dung thuyết minh tự nhiên, không lộ log, trace, prompt hoặc metadata kỹ thuật.
@@ -951,6 +955,7 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 - [ ] Thực hiện theo lô tích hợp có ý nghĩa, hạn chế commit nhỏ liên tục; sau mỗi lô chạy focused tests và regression liên quan, cuối Đợt 1 chạy full release gates.
 - [ ] Không thay đổi UI đã duyệt ngoài phạm vi tích hợp cần thiết; giữ nguyên các chức năng Hành Trình AI, thời tiết, cảnh báo, bản đồ, tuyến, Plan B, POI và thuyết minh.
 - [ ] Tích hợp định vị chủ động theo yêu cầu của HDV: lấy vị trí mới khi người dùng bấm cập nhật; đối chiếu tọa độ với ranh giới xã/phường có nguồn và phiên bản; chuyển kết quả sang thời tiết/cảnh báo; không theo dõi GPS liên tục, không dùng vị trí cũ như vị trí hiện tại và không phát sinh dịch vụ Google tính phí.
+- [ ] Không dùng vị trí GPS hiện tại làm điều kiện để phân tích tuyến hoặc truy xuất thuyết minh; itinerary do HDV nhập là nguồn ngữ cảnh chính. Khi vị trí hiện tại khác điểm đón/tuyến dự kiến, phải giữ nguyên hành trình đã nhập và chỉ hiển thị hai ngữ cảnh riêng biệt.
 
 ### 10.9. Định vị chủ động phục vụ nghiệp vụ HDV (bổ sung vào Đợt 1)
 
