@@ -277,6 +277,14 @@ def init_db():
             for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='administrative'").fetchall()
             if json.loads(r[0]).get("admin_id")
         }
+        _core_destination_ids.update(
+            str(x.get("destination_id")) for x in auto_core.get("destinations", [])
+            if isinstance(x, dict) and x.get("destination_id")
+        )
+        _core_admin_ids.update(
+            str(x.get("admin_id")) for x in auto_core.get("administrative", [])
+            if isinstance(x, dict) and x.get("admin_id")
+        )
         for _kind in CORE_COLLECTIONS:
             _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
             _existing_rows = c.execute("SELECT id,payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()
