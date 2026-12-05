@@ -54,6 +54,14 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             static_folder=str(repo_root / "static"),
         )
         self.app.secret_key = "test-only-secret"
+        # The real application provides the login endpoint; mirror that route
+        # in this isolated blueprint fixture so url_for() matches production.
+        self.app.add_url_rule(
+            "/login",
+            endpoint="login",
+            view_func=lambda: "login",
+            methods=["GET"],
+        )
         register_championship(
             self.app, self.db,
             current_user=lambda: None,
