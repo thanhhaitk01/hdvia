@@ -51,6 +51,8 @@ from source_registry import list_sources as list_registered_sources, status as s
 from persistent_db import connect as persistent_db_connect, database_url
 
 BASE=os.path.dirname(__file__)
+_PLACE_IMAGE_CACHE = {}
+_PLACE_IMAGE_CACHE_LOCK = threading.Lock()
 HDVIA_RELEASE_VERSION="2.4.2.3"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
@@ -1708,7 +1710,7 @@ def weather_api():
 
 @app.post("/api/v1/weather-watch/refresh")
 def weather_watch_refresh():
-    token=os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip()
+    token=(os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip() or os.environ.get("HDVIA_SELF_UPDATE_CRON_TOKEN", "").strip())
     auth=request.headers.get("Authorization", "")
     cron_ok=bool(token and auth == "Bearer " + token)
     u=current_user() if not cron_ok else None
@@ -1726,7 +1728,9 @@ def weather_watch_refresh():
             updated.append({"name":p["name"],"updated_at":now(),"days":len(w)})
         except Exception as exc:
             updated.append({"name":row["name"],"error":str(exc)[:160]})
-    return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
+    failed=sum(1 for item in updated if item.get("error"))
+    status="DEGRADED" if failed else "SUCCESS"
+    return jsonify({"ok":failed==0,"status":status,"count":len(updated),"failed":failed,"updated":updated,"server_time":now()})
 
 @app.get("/api/v1/knowledge/enrich")
 def knowledge_enrich_api():
@@ -1746,36 +1750,46 @@ def place_image_api():
     name=request.args.get("name","").strip()
     if not name:
         return jsonify({"ok":False,"error":"missing name"}),400
-
-    # 1. Resolve the place first. Image search is never allowed to choose an
-    # unrelated Commons result merely because the provider returned HTTP 200.
+    lat=request.args.get("lat", type=float)
+    lon=request.args.get("lon", type=float)
+    cache_key=(
+        re.sub(r"\s+"," ",name.casefold()).strip(),
+        round(lat,5) if lat is not None else None,
+        round(lon,5) if lon is not None else None,
+    )
+    with _PLACE_IMAGE_CACHE_LOCK:
+        cached=_PLACE_IMAGE_CACHE.get(cache_key)
+        if cached and cached[0] > time.monotonic():
+            payload,status_code,ttl=cached[1],cached[2],cached[3]
+        else:
+            if cached:
+                _PLACE_IMAGE_CACHE.pop(cache_key,None)
+            payload=status_code=ttl=None
+    if payload is not None:
+        response=jsonify(payload)
+        response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
+        return response,status_code
     try:
         resolver=EntityResolver(OPEN_API_ADAPTER)
         entity=resolver.resolve(name)
     except Exception:
         entity={"input":name,"canonical_name":name,"confidence":"UNRESOLVED","wikidata":None}
-
-    lat=request.args.get("lat", type=float)
-    lon=request.args.get("lon", type=float)
     if lat is None or lon is None:
         try:
             geo=OPEN_API_ADAPTER.geocode(name)
             rows=(geo.get("data",{}).get("results",[]) if geo.get("ok") else [])
             if rows:
-                lat=rows[0].get("latitude"); lon=rows[0].get("longitude")
+                lat=rows[0].get("latitude")
+                lon=rows[0].get("longitude")
         except Exception:
             pass
-
     try:
-        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(
-            name, entity=entity, lat=lat, lon=lon
-        )
+        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(name,entity=entity,lat=lat,lon=lon)
     except Exception as exc:
         return jsonify({
-            "ok":False, "name":name, "error":"image_resolution_error",
-            "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
-        }), 502
-
+            "ok":False,"name":name,"error":"image_resolution_error",
+            "detail":str(exc)[:180],"resolver_version":VerifiedImageResolver.VERSION
+        }),502
     verified["entity_resolution"]={
         "canonical_name":entity.get("canonical_name",name),
         "confidence":entity.get("confidence"),
@@ -1783,13 +1797,20 @@ def place_image_api():
         "resolved_by":entity.get("resolved_by"),
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
-
-    if verified.get("ok"):
-        return jsonify(verified)
-    # 404 is intentional: fail closed rather than displaying a potentially
-    # wrong tourist image.
-    verified.setdefault("source","Wikimedia Commons")
-    return jsonify(verified),404
+    status_code=200 if verified.get("ok") else 404
+    ttl=21600 if status_code==200 else 600
+    with _PLACE_IMAGE_CACHE_LOCK:
+        if len(_PLACE_IMAGE_CACHE)>=512:
+            now_mono=time.monotonic()
+            expired=[key for key,value in _PLACE_IMAGE_CACHE.items() if value[0]<=now_mono]
+            for key in expired:
+                _PLACE_IMAGE_CACHE.pop(key,None)
+            if len(_PLACE_IMAGE_CACHE)>=512:
+                _PLACE_IMAGE_CACHE.pop(next(iter(_PLACE_IMAGE_CACHE)))
+        _PLACE_IMAGE_CACHE[cache_key]=(time.monotonic()+ttl,verified,status_code,ttl)
+    response=jsonify(verified)
+    response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
+    return response,status_code
 
 @app.get("/api/v1/route")
 def route_api():
