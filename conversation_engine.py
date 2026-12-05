@@ -274,9 +274,38 @@ class ConversationIntelligenceEngine:
 
     def __init__(self, external_enricher=None):
         self.external_enricher = external_enricher
+        self._geocode_cache = {}
 
     def set_external_enricher(self, external_enricher):
         self.external_enricher = external_enricher
+
+    def _coordinates_for_place(self, place: Dict[str, Any]):
+        catalog = place.get("catalog") or place
+        lat, lon = catalog.get("lat"), catalog.get("lon")
+        if lat is not None and lon is not None:
+            return float(lat), float(lon)
+        name = str(place.get("name") or "").strip()
+        key = _norm(name)
+        if not key:
+            return None, None
+        if key in self._geocode_cache:
+            return self._geocode_cache[key]
+        coords = (None, None)
+        try:
+            from public_apis import geocode
+            payload = geocode(name, count=1, language="vi") or {}
+            data = payload.get("data") if isinstance(payload, dict) else None
+            results = data.get("results") if isinstance(data, dict) else []
+            if isinstance(results, list) and results:
+                row = results[0]
+                lat = row.get("latitude") if isinstance(row, dict) else None
+                lon = row.get("longitude") if isinstance(row, dict) else None
+                if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                    coords = (float(lat), float(lon))
+        except Exception:
+            coords = (None, None)
+        self._geocode_cache[key] = coords
+        return coords
 
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
@@ -634,18 +663,21 @@ class ConversationIntelligenceEngine:
         # because it is straight-line distance, not live road routing or traffic.
         if primary == "ROUTE" and len(places) >= 2:
             a, b = places[0], places[1]
-            ac = a.get("catalog") or a; bc = b.get("catalog") or b
-            if ac.get("lat") is not None and ac.get("lon") is not None and bc.get("lat") is not None and bc.get("lon") is not None:
+            a_lat, a_lon = self._coordinates_for_place(a)
+            b_lat, b_lon = self._coordinates_for_place(b)
+            if a_lat is not None and a_lon is not None and b_lat is not None and b_lon is not None:
+                a_route = {**a, "lat": a_lat, "lon": a_lon}
+                b_route = {**b, "lat": b_lat, "lon": b_lon}
                 # First attempt real road routing. If the provider is unavailable,
                 # retain a clearly labelled geographic estimate rather than inventing
                 # a road distance.
                 route_result = {}
                 try:
                     from public_apis import route as live_route
-                    route_result = live_route(f"{float(ac['lon'])},{float(ac['lat'])};{float(bc['lon'])},{float(bc['lat'])}") or {}
+                    route_result = live_route(f"{a_lon},{a_lat};{b_lon},{b_lat}") or {}
                 except Exception:
                     route_result = {}
-                rt = plan_stop(a,b,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
+                rt = plan_stop(a_route,b_route,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
                 if rt.get("distance_type") == "LIVE_ROAD_ROUTE":
                     lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút.")
                     confidence="HIGH"; data_status="LIVE"; sources.append("HDVIA Route Intelligence / OSRM")
