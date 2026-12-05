@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import self_qa_engine
-from conversation_engine import ConversationIntelligenceEngine, _clean_user_answer
+from conversation_engine import ConversationIntelligenceEngine, _clean_user_answer, INTENTS, _has_term, _norm
 from self_qa_loop import evaluate_case, _domain_aliases
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
@@ -25,6 +25,9 @@ class ConversationRoutingRegressionTests(unittest.TestCase):
     def test_thoi_diem_does_not_false_match_religion_tho(self):
         engine = ConversationIntelligenceEngine()
         query = "Du khách nên tham quan Việt Nam vào thời điểm nào?"
+        normalized = _norm(query)
+        religion_matches = [term for term in INTENTS["RELIGION"] if _has_term(normalized, term)]
+        self.assertEqual(religion_matches, [], f"Unexpected religion matches: {religion_matches}; query={normalized!r}")
         intents = engine.detect_intents(query)
         self.assertNotIn("RELIGION", intents)
 
