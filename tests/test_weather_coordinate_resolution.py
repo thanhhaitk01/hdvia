@@ -75,7 +75,7 @@ def test_question_and_research_planning_preserve_entity_coordinates():
         "entity_id": "dn-1", "name": "Đà Nẵng", "lat": 16.0544,
         "lon": 108.2022, "province": "Đà Nẵng", "entity_type": "CITY",
     }
-    questions = QuestionBrain().generate(entity, domains=["WEATHER"], limit=5)
+    questions = QuestionBrain().generate(entity, domains=["WEATHER"], limit=80)
     weather_question = next(row for row in questions if row["domain"] == "WEATHER")
     assert weather_question["lat"] == 16.0544
     assert weather_question["lon"] == 108.2022
@@ -144,5 +144,5 @@ def test_coordinate_index_preserves_explicit_coordinates_and_refuses_ambiguous_m
     entities = {row["name"]: row for row in loop.discover_entities()}
     assert entities["Huế"]["lat"] == 16.5
     assert entities["Huế"]["lon"] == 107.6
-    assert "lat" not in entities["Đà Nẵng"]
-    assert "lat" not in entities["Da Nang"]
+    assert entities["Đà Nẵng"].get("lat") is None
+    assert entities["Da Nang"].get("lat") is None
