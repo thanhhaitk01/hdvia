@@ -19,23 +19,23 @@ from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
 
 INTENTS = {
-    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
-    "HISTORY": ("lịch sử", "lịch sử hình thành", "vua", "triều đại", "chiến tranh"),
+    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather", "rủi ro mưa", "mưa bão", "nắng nóng"),
+    "HISTORY": ("lịch sử", "lịch sử hình thành", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn", "vua", "triều đại", "chiến tranh"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
-    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
-    "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản"),
-    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
+    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng", "cách thưởng thức", "nguồn gốc món", "món đặc trưng"),
+    "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản", "du khách thường hỏi", "câu hỏi du khách", "HDV giải thích"),
+    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "bao xa", "mất bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến", "tuyến thay thế"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
-    "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa"),
+    "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa", "thay đổi gần đây", "cần cập nhật", "xác minh lại", "thông tin mới", "điểm mới", "quy định mới"),
     "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "mưa bão", "đường xấu"),
     "PLAN_B": ("plan b", "phương án dự phòng", "thay thế", "nếu trời mưa", "nếu mưa"),
     "TOURIST_PROFILE": ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt", "khách lớn tuổi", "trẻ em"),
     "EXPERIENCE": ("kinh nghiệm", "mẹo", "lưu ý", "nên làm gì", "gợi ý"),
-    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan"),
+    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan", "nên tham quan", "thời điểm tham quan"),
     "KNOWLEDGE_GAP": ("chưa có dữ liệu", "chưa biết", "có nguồn không", "nguồn chính thức", "kiểm chứng"),
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý"),
+    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
@@ -44,15 +44,17 @@ INTENTS = {
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "cảnh quan", "rừng", "hang động", "sông", "núi"),
     "TRANSPORT": ("giao thông", "sân bay", "bến xe", "tàu", "xe", "đường"),
     "SHOPPING": ("mua sắm", "đặc sản mua", "quà", "quà lưu niệm", "chợ", "mua"),
-    "FESTIVAL": ("lễ hội", "sự kiện", "sự kiện văn hóa", "festival", "ngày hội"),
+    "FESTIVAL": ("lễ hội", "sự kiện", "sự kiện văn hóa", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện"),
     "SUSTAINABILITY": ("du lịch bền vững", "môi trường", "rác thải", "bảo tồn"),
     "ACCOMMODATION": ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu", "ở đâu qua đêm"),
     "PRICE": ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách", "tốn bao nhiêu"),
     "OPENING_HOURS": ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan", "giờ hoạt động"),
     "ACCESSIBILITY": ("người cao tuổi", "xe lăn", "trẻ em", "khó đi", "tiếp cận", "accessibility"),
     "ENTRY": ("visa", "thị thực", "nhập cảnh", "xuất nhập cảnh", "hộ chiếu", "hải quan"),
-    "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé"),
+    "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé", "dịch vụ thiết yếu"),
     "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan"),
+    "MEDIA": ("ảnh", "video", "hình ảnh", "ảnh đại diện", "gắn sai địa điểm"),
+    "RELATIONSHIPS": ("liên hệ", "mối liên hệ", "liên quan", "kết nối với"),
     "CURRENT_EVENTS": ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "diễn ra hôm nay", "lịch sự kiện"),
 }
 
@@ -85,6 +87,12 @@ def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
 
 
+def _has_term(text: str, term: str) -> bool:
+    # Match whole Vietnamese words/phrases to avoid substring collisions
+    # such as "thờ" being found inside "thời".
+    return bool(re.search(r"(?<!\\w)" + re.escape(str(term)) + r"(?!\\w)", text))
+
+
 def _clean_user_answer(lines: List[str]) -> List[str]:
     """Hide internal reasoning/retrieval terminology from the user-facing answer.
 
@@ -94,7 +102,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     """
     out = []
     hidden_fragments = (
-        "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
+        "discovery", "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
         "kho tri thức", "warehouse", "retrieval", "routing boundary",
         "knowledge boundary", "domain boundary", "coverage registry",
         "source registry", "smart knowledge acquisition", "ai connect",
@@ -216,7 +224,7 @@ class ConversationIntelligenceEngine:
         q = _norm(query)
         scores: Dict[str, int] = {}
         for intent, terms in INTENTS.items():
-            score = sum(1 + (1 if len(term.split()) > 1 else 0) for term in terms if term in q)
+            score = sum(1 + (1 if len(term.split()) > 1 else 0) for term in terms if _has_term(q, term))
             if score:
                 scores[intent] = score
         boosts = {
@@ -228,7 +236,7 @@ class ConversationIntelligenceEngine:
             "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn"),
         }
         for intent, markers in boosts.items():
-            if any(marker in q for marker in markers):
+            if any(_has_term(q, marker) for marker in markers):
                 scores[intent] = scores.get(intent, 0) + 4
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
@@ -261,7 +269,7 @@ class ConversationIntelligenceEngine:
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
         for intent, markers in hard_subject_rules:
-            if any(m in q for m in markers):
+            if any(_has_term(q, m) for m in markers):
                 return intent
 
         rules=(
@@ -274,7 +282,7 @@ class ConversationIntelligenceEngine:
             ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay")),
         )
         for intent,markers in rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
         # Generic concept questions are definition requests, not destination
         # requests. Answer the concept itself instead of retrieving unrelated place
