@@ -918,7 +918,7 @@ class ConversationIntelligenceEngine:
                 confidence = "HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in used_verified) else ("MEDIUM" if len(used_verified) >= 2 else "LOW")
                 data_status = "VERIFIED"
 
-        if pending_domain_boundary and not verified:
+        if pending_domain_boundary and not used_verified:
             lines.extend(pending_domain_boundary)
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
