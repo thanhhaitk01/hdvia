@@ -19,7 +19,11 @@ def call_json(url,token,path,body,timeout=20,retries=2):
                 raw=r.read(2000000).decode(r.headers.get_content_charset() or 'utf8')
                 try: payload=json.loads(raw)
                 except Exception: payload={'raw':raw[:1000]}
-                return {'ok':200<=r.status<300,'status':'SUCCESS' if 200<=r.status<300 else 'DEGRADED','http_status':r.status,'response':payload}
+                http_ok=200<=r.status<300
+                remote_ok=payload.get('ok',True) if isinstance(payload,dict) else True
+                remote_status=payload.get('status') if isinstance(payload,dict) else None
+                healthy=http_ok and remote_ok is not False and remote_status not in ('DEGRADED','FAILED','ERROR')
+                return {'ok':healthy,'status':'SUCCESS' if healthy else 'DEGRADED','http_status':r.status,'response':payload}
         except Exception as exc:
             last=str(exc)[:500]
             if attempt<retries: time.sleep(2**attempt)

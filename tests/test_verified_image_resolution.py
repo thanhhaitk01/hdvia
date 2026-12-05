@@ -64,7 +64,40 @@ class TestVerifiedImageResolution(unittest.TestCase):
         )
         self.assertFalse(r["ok"])
         self.assertIn(r["reason"],
-                      {"candidate_below_verified_threshold", "no_verified_candidate"})
+                      {"candidate_below_verified_threshold", "no_verified_candidate", "visual_verification_required"})
+
+    def test_text_candidate_requires_visual_verification_when_no_entity_claim_exists(self):
+        class TextOnly(FakeAdapter):
+            live_image_vision = False
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Hue Vietnam.jpg", "https://commons.example/hue.jpg", "Hue, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+        r = VerifiedImageResolver(TextOnly()).resolve("Hue Vietnam")
+        self.assertFalse(r["ok"])
+        self.assertIsNone(r["image_url"])
+        self.assertEqual(r["reason"], "visual_verification_required")
+
+    def test_non_place_wikidata_entity_cannot_authorize_a_representative_image(self):
+        class TextOnly(FakeAdapter):
+            live_image_vision = False
+            def wikidata_entity(self, entity_id):
+                return {"ok": True, "data": {"entities": {entity_id: {"claims": {}}}}}
+            def image(self, name):
+                p = page("File:Hue Vietnam.jpg", "https://commons.example/hue.jpg", "Hue, Vietnam")
+                return {"ok": True, "data": {"query": {"pages": {"1": p}}}}
+        entity = {"wikidata": {
+            "id": "Q55856320",
+            "label": "Central Vietnamese",
+            "description": "dialect of Vietnamese language"
+        }}
+        resolver = VerifiedImageResolver(TextOnly())
+        self.assertFalse(resolver._is_place_entity(entity))
+        r = resolver.resolve("Hue Vietnam", entity=entity)
+        self.assertFalse(r["ok"])
+        self.assertIsNone(r["image_url"])
+        self.assertIsNone(r["entity_id"])
 
     def test_no_guess_when_unverified(self):
         class Empty(FakeAdapter):

@@ -109,6 +109,22 @@ class VerifiedImageResolver:
         value = wd.get("id") or wd.get("wikibase_item")
         return str(value) if value else None
 
+    @staticmethod
+    def _is_place_entity(entity: Optional[Dict[str, Any]]) -> bool:
+        if not isinstance(entity, dict):
+            return False
+        wd = entity.get("wikidata") if isinstance(entity.get("wikidata"), dict) else entity
+        if not isinstance(wd, dict):
+            return False
+        label = normalize(wd.get("label") or entity.get("canonical_name") or "")
+        description = normalize(wd.get("description") or "")
+        combined = (label + " " + description).strip()
+        non_place = ("dialect", "language", "linguistic", "pronunciation", "grammar", "vocabulary", "dictionary", "speech variety")
+        place_terms = ("city", "capital", "province", "district", "island", "mountain", "national park", "tourist", "destination", "bridge", "citadel", "temple", "pagoda", "river", "lake", "bay", "waterfall", "village", "town", "municipality", "historic site", "monument", "palace", "tower", "fort", "beach", "cave", "peninsula", "port", "commune", "ward", "landmark", "archaeological")
+        if any(term in description for term in non_place) and not any(term in combined for term in place_terms):
+            return False
+        return any(term in combined for term in place_terms) or "vietnam" in description
+
     def _aliases(self, name: str, entity: Optional[Dict[str, Any]]) -> List[str]:
         out = [str(name or "").strip()]
         if isinstance(entity, dict):
@@ -306,7 +322,8 @@ class VerifiedImageResolver:
                 lat: Optional[float] = None, lon: Optional[float] = None) -> Dict[str, Any]:
         original = str(name or "").strip()
         aliases = self._aliases(original, entity)
-        entity_id = self._wikidata_id(entity)
+        entity_is_place = self._is_place_entity(entity)
+        entity_id = self._wikidata_id(entity) if entity_is_place else None
         candidates: List[Dict[str, Any]] = []
 
         # 1) Authoritative image claim from the resolved Wikidata entity.
@@ -425,6 +442,26 @@ class VerifiedImageResolver:
         confidence = "HIGH" if score >= self.ACCEPT_CONFIDENCE else ("MEDIUM" if score >= self.MIN_CONFIDENCE else "LOW")
         visual = best.get("_visual") or {}
         vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
+        authoritative_p18 = bool(
+            best.get("_direct_entity")
+            and best.get("_source") == "wikidata_p18"
+            and entity_id
+            and entity_is_place
+        )
+        # Without a live vision provider, only a direct P18 claim from a
+        # geographically classified Wikidata entity is safe to display.
+        # Text/OpenVerse/Commons matches remain candidates, never approved media.
+        if not vision_enabled and not authoritative_p18:
+            return {
+                "ok": False, "name": original, "image_url": None,
+                "confidence": confidence, "score": round(score, 1),
+                "reason": "visual_verification_required",
+                "entity_id": entity_id, "evidence": evidence,
+                "best_candidate": {"title": best.get("title"), "source": best.get("_source")},
+                "visual_verification": visual or {"status": "DISABLED"},
+                "sovereignty_context": sovereignty_context,
+                "resolver_version": self.VERSION,
+            }
         # When pixel verification is enabled, metadata/entity/geography can only
         # nominate a candidate; the final gate requires independent pixel evidence.
         if vision_enabled and visual.get("status") != "VERIFIED":

@@ -1,4 +1,6 @@
 name: HDVIA Weather Watch 24/7
+permissions:
+  contents: write
 "on":
   schedule:
     - cron: '*/15 * * * *'
@@ -17,8 +19,8 @@ jobs:
           python-version: '3.12'
       - name: Refresh tracked Journey points (resilient)
         env:
-          HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
-          HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
+          HDVIA_SELF_UPDATE_URL: https://hdvia.vn
+          HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_SELF_UPDATE_CRON_TOKEN }}
         run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
       - name: Commit workflow state
         if: always()

@@ -35,6 +35,26 @@ def _first(rows: Any) -> Dict[str, Any]:
             pending[0:0] = item
     return {}
 
+
+def _mapping_rows(rows: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+    """Flatten provider result rows and retain mappings only.
+
+    Some upstream adapters wrap result arrays one or more levels deep. Every
+    acquisition path must normalize that shape before reading row fields.
+    """
+    pending = [rows]
+    out: List[Dict[str, Any]] = []
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, dict):
+            out.append(item)
+            if limit is not None and len(out) >= limit:
+                break
+        elif isinstance(item, list):
+            pending[0:0] = item
+    return out[:limit] if limit is not None else out
+
+
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value[:limit]
@@ -90,7 +110,7 @@ class SmartKnowledgeAcquirer:
         for q in queries[:3]:
             try:
                 result=self.adapter.wikipedia(q.format(name=name), lang, 3)
-                search=((result.get("data") or {}).get("query", {}).get("search") or []) if result.get("ok") else []
+                search=_mapping_rows(((result.get("data") or {}).get("query", {}).get("search") or []) if result.get("ok") else [], 9)
                 for row in search[:3]:
                     title=row.get("title")
                     if not title: continue
@@ -114,7 +134,7 @@ class SmartKnowledgeAcquirer:
         for q in TOPIC_QUERIES[domain][:2]:
             try:
                 result=self.adapter.wikidata(q.format(name=name), 4)
-                search=((result.get("data") or {}).get("search") or []) if result.get("ok") else []
+                search=_mapping_rows(((result.get("data") or {}).get("search") or []) if result.get("ok") else [], 12)
                 for row in search[:4]:
                     label=row.get("label") or row.get("title")
                     if label:
@@ -138,7 +158,7 @@ class SmartKnowledgeAcquirer:
         try:
             from data_acquisition import google_cse_search, fetch_url, extract_text, extract_title
             query=f'"{name}" {TOPIC_QUERIES[domain][0].format(name=name).replace(name, "")}'
-            rows=google_cse_search(query, num=5)
+            rows=_mapping_rows(google_cse_search(query, num=5), 5)
         except Exception:
             return []
         out=[]
@@ -211,7 +231,7 @@ class SmartKnowledgeAcquirer:
                 if count>=3: break
 
         osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
+        osm_rows=_mapping_rows((osm.get("data") or {}).get("results") or [], 8) if osm.get("ok") else []
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]

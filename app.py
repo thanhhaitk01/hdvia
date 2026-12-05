@@ -30,7 +30,7 @@ from place_intelligence import build_place_intelligence
 from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAIN_VERSION
 from open_api import OPEN_API_VERSION, OPEN_API_CATALOG, issue_key, hash_key, utcnow
 from api_adapters import OPEN_API_ADAPTER, API_LAYER_VERSION
-from entity_resolution import EntityResolver, deduplicate_places
+from entity_resolution import EntityResolver, deduplicate_places, normalize
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
@@ -49,8 +49,12 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
+from destination_dossier_engine import build_destination_dossier, render_destination_dossier, reference_blocks_for_place
+from guide_narration_engine import generate_guide_narration
 
 BASE=os.path.dirname(__file__)
+_PLACE_IMAGE_CACHE = {}
+_PLACE_IMAGE_CACHE_LOCK = threading.Lock()
 HDVIA_RELEASE_VERSION="2.4.2.3"
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
@@ -1241,6 +1245,7 @@ def _trusted_representative_media(destination):
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
+    reference_records = load_reference_warehouse()
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
     smart_max=max(0, min(int(os.getenv("HDVIA_SMART_KNOWLEDGE_MAX_PLACES", "4")), 8))
     smart=SmartKnowledgeAcquirer() if smart_enabled and smart_max else None
@@ -1264,6 +1269,17 @@ def _destination_context_for_places(places):
             card={"slug":"","name":name,"region":"","type":"Điểm được nhập từ Hành Trình AI","overview":"","highlights":[],
                   "culture":"","history":"","food":"","best_for":"","image_query":name+" Vietnam","image_url":None,
                   "image_source_url":"","image_license":"","image_artist":"","knowledge_status":"PENDING_RESEARCH"}
+        # Merge exact-place, source-attributed warehouse records before research/dossier assembly.
+        # Exact identity matching avoids leaking a parent-city profile into a landmark.
+        _reference_blocks = reference_blocks_for_place(name, reference_records)
+        if _reference_blocks:
+            card["knowledge_blocks"] = list(card.get("knowledge_blocks") or []) + _reference_blocks
+            card["web_sources"] = list(card.get("web_sources") or []) + [
+                {"source": x.get("source", ""), "url": x.get("source", ""), "status": x.get("status", "REFERENCE")}
+                for x in _reference_blocks if x.get("source")
+            ]
+            if card.get("knowledge_status") == "PENDING_RESEARCH":
+                card["knowledge_status"] = "REFERENCE"
         deep_research=os.getenv("HDVIA_JOURNEY_DEEP_RESEARCH", "1").strip().lower() in {"1","true","yes","on"}
         if deep_research and smart and smart_used < smart_max:
             try:
@@ -1301,9 +1317,9 @@ def _destination_context_for_places(places):
                     card["knowledge_confidence"]=prof.get("confidence","LOW")
                     card["knowledge_sources"]=prof.get("sources",[])
                     card["knowledge_domains"]=prof.get("domains_researched",[])
-                    card["knowledge_blocks"]=prof.get("knowledge_blocks",[])[:40]
+                    card["knowledge_blocks"]=(list(card.get("knowledge_blocks") or []) + list(prof.get("knowledge_blocks") or []))[:80]
                     card["related_entities"]=prof.get("related_entities",[])[:40]
-                    card["web_sources"]=prof.get("web_sources",[])[:40]
+                    card["web_sources"]=(list(card.get("web_sources") or []) + list(prof.get("web_sources") or []))[:80]
                     card["knowledge_acquired_at"]=prof.get("acquired_at")
                     card["entity_resolution"]=prof.get("entity_resolution")
                     card["coordinates"]=prof.get("coordinates")
@@ -1311,19 +1327,23 @@ def _destination_context_for_places(places):
                     smart_used += 1
             except Exception:
                 pass
+        card["destination_dossier"] = build_destination_dossier(card)
         contexts.append(card)
     # Final entity-level collapse protects the UI from duplicate cards produced
     # by different knowledge sources or aliases.
     contexts = deduplicate_places(contexts)
     seen={c.get("name","").lower() for c in contexts}
-    for item in load_reference_warehouse():
+    for item in reference_records:
         place=str(item.get("place","")).strip()
         if not place or place.lower() in seen: continue
         if any(place.lower()==str((p.get("name") if isinstance(p,dict) else p)).strip().lower() for p in places or []):
-            contexts.append({"slug":item.get("destination_id",""),"name":place,"region":"","type":item.get("topic","Điểm du lịch"),
-                             "overview":item.get("content",""),"highlights":[],"culture":"","history":"","food":"",
-                             "best_for":"Tham khảo từ nguồn biên tập","image_query":place+" Vietnam","source":item.get("source",""),
-                             "source_status":item.get("status","REFERENCE"),"knowledge_status":"REFERENCE"})
+            _reference_card={"slug":item.get("destination_id",""),"name":place,"region":"","type":item.get("topic","Điểm du lịch"),
+                             "overview":"","highlights":[],"culture":"","history":"","food":"",
+                             "best_for":"Tham khảo từ nguồn biên tập","image_query":place+" Vietnam",
+                             "knowledge_blocks":reference_blocks_for_place(place, reference_records),"source":item.get("source",""),
+                             "source_status":item.get("status","REFERENCE"),"knowledge_status":"REFERENCE"}
+            _reference_card["destination_dossier"] = build_destination_dossier(_reference_card)
+            contexts.append(_reference_card)
             seen.add(place.lower())
     return contexts
 
@@ -1535,6 +1555,23 @@ def _ai_query_analyze(query):
         journey_context["query"] = q
         journey_context["destination_context"] = _destination_context_for_places(journey_context.get("places") or places)
         journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
+        _dossiers = [x.get("destination_dossier") for x in journey_context.get("destination_context", []) if x.get("destination_dossier")]
+        if "GUIDE_SCRIPT" in intents and _dossiers:
+            _minutes_match = re.search(r"(\d{1,2})\s*(?:phút|phut)", q.lower())
+            _minutes = int(_minutes_match.group(1)) if _minutes_match else 5
+            _script = generate_guide_narration(ai_gateway, _dossiers[0], minutes=_minutes, audience="khách du lịch", tone="tự nhiên, chuyên nghiệp")
+            journey_context["guide_narration"] = _script
+            if _script.get("ok") and _script.get("text"):
+                journey_context["answer"] = _script["text"]
+            else:
+                _fallback_dossier = render_destination_dossier(_dossiers[0], max_chars=4200)
+                journey_context["answer"] = ((journey_context.get("answer") or "").strip() + "\n\n" + _fallback_dossier).strip()
+                if _script.get("status") == "NOT_CONFIGURED":
+                    journey_context["answer"] += "\n\nHDVIA chưa thể tạo bài thuyết minh tự động vì nhà cung cấp AI chưa được cấu hình."
+        elif _dossiers:
+            dossier_text = "\n\n".join(render_destination_dossier(x, max_chars=4200) for x in _dossiers[:3])
+            journey_context["destination_dossier_text"] = dossier_text
+            journey_context["answer"] = ((journey_context.get("answer") or "").strip() + "\n\n" + dossier_text).strip()
         _queue_knowledge_update(journey_context)
         return _attach_cns(journey_context), None
     _queue_knowledge_update(result)
@@ -1708,7 +1745,7 @@ def weather_api():
 
 @app.post("/api/v1/weather-watch/refresh")
 def weather_watch_refresh():
-    token=os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip()
+    token=(os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip() or os.environ.get("HDVIA_SELF_UPDATE_CRON_TOKEN", "").strip())
     auth=request.headers.get("Authorization", "")
     cron_ok=bool(token and auth == "Bearer " + token)
     u=current_user() if not cron_ok else None
@@ -1726,7 +1763,9 @@ def weather_watch_refresh():
             updated.append({"name":p["name"],"updated_at":now(),"days":len(w)})
         except Exception as exc:
             updated.append({"name":row["name"],"error":str(exc)[:160]})
-    return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
+    failed=sum(1 for item in updated if item.get("error"))
+    status="DEGRADED" if failed else "SUCCESS"
+    return jsonify({"ok":failed==0,"status":status,"count":len(updated),"failed":failed,"updated":updated,"server_time":now()})
 
 @app.get("/api/v1/knowledge/enrich")
 def knowledge_enrich_api():
@@ -1747,49 +1786,102 @@ def place_image_api():
     if not name:
         return jsonify({"ok":False,"error":"missing name"}),400
 
-    # 1. Resolve the place first. Image search is never allowed to choose an
-    # unrelated Commons result merely because the provider returned HTTP 200.
-    try:
-        resolver=EntityResolver(OPEN_API_ADAPTER)
-        entity=resolver.resolve(name)
-    except Exception:
-        entity={"input":name,"canonical_name":name,"confidence":"UNRESOLVED","wikidata":None}
-
     lat=request.args.get("lat", type=float)
     lon=request.args.get("lon", type=float)
+    cache_key=(
+        re.sub(r"\s+"," ",name.casefold()).strip(),
+        round(lat,5) if lat is not None else None,
+        round(lon,5) if lon is not None else None,
+    )
+    with _PLACE_IMAGE_CACHE_LOCK:
+        cached=_PLACE_IMAGE_CACHE.get(cache_key)
+        if cached and cached[0] > time.monotonic():
+            payload,status_code,ttl=cached[1],cached[2],cached[3]
+        else:
+            if cached:
+                _PLACE_IMAGE_CACHE.pop(cache_key,None)
+            payload=status_code=ttl=None
+    if payload is not None:
+        response=jsonify(payload)
+        response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
+        return response,status_code
+
+    # Canonicalize common destination aliases before entity/image search.
+    # This prevents "Hue Vietnam" from resolving to the unrelated "Central Vietnamese" dialect.
+    normalized=normalize(name)
+    destination=None
+    for item in DESTINATIONS:
+        canonical=normalize(item.get("name",""))
+        slug=normalize(str(item.get("slug","")).replace("-"," "))
+        aliases={
+            canonical, canonical+" vietnam", canonical+" viet nam",
+            canonical+" city", canonical+" city vietnam",
+            slug, slug+" vietnam", slug+" viet nam",
+        }
+        if canonical=="hue":
+            aliases.update({
+                "thua thien hue", "thua thien hue vietnam",
+                "hue imperial city", "hue imperial city vietnam",
+                "imperial city of hue", "hue imperial citadel vietnam",
+            })
+        if normalized in aliases:
+            destination=item
+            break
+    image_name=destination.get("name") if destination else name
+    if destination:
+        if lat is None: lat=destination.get("lat")
+        if lon is None: lon=destination.get("lon")
+
+    try:
+        resolver=EntityResolver(OPEN_API_ADAPTER)
+        entity=resolver.resolve(image_name)
+    except Exception:
+        entity={"input":image_name,"canonical_name":image_name,"confidence":"UNRESOLVED","wikidata":None}
+
     if lat is None or lon is None:
         try:
-            geo=OPEN_API_ADAPTER.geocode(name)
+            geo=OPEN_API_ADAPTER.geocode(image_name)
             rows=(geo.get("data",{}).get("results",[]) if geo.get("ok") else [])
             if rows:
-                lat=rows[0].get("latitude"); lon=rows[0].get("longitude")
+                lat=rows[0].get("latitude")
+                lon=rows[0].get("longitude")
         except Exception:
             pass
 
     try:
-        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(
-            name, entity=entity, lat=lat, lon=lon
-        )
+        verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(image_name,entity=entity,lat=lat,lon=lon)
     except Exception as exc:
         return jsonify({
-            "ok":False, "name":name, "error":"image_resolution_error",
-            "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
-        }), 502
+            "ok":False,"name":name,"error":"image_resolution_error",
+            "detail":str(exc)[:180],"resolver_version":VerifiedImageResolver.VERSION
+        }),502
 
+    verified["requested_name"]=name
+    verified["name"]=name
+    verified["resolved_query"]=image_name
     verified["entity_resolution"]={
-        "canonical_name":entity.get("canonical_name",name),
+        "canonical_name":entity.get("canonical_name",image_name),
         "confidence":entity.get("confidence"),
         "wikidata":entity.get("wikidata"),
         "resolved_by":entity.get("resolved_by"),
     }
     verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
 
-    if verified.get("ok"):
-        return jsonify(verified)
-    # 404 is intentional: fail closed rather than displaying a potentially
-    # wrong tourist image.
-    verified.setdefault("source","Wikimedia Commons")
-    return jsonify(verified),404
+    status_code=200 if verified.get("ok") else 404
+    ttl=21600 if status_code==200 else 600
+    with _PLACE_IMAGE_CACHE_LOCK:
+        if len(_PLACE_IMAGE_CACHE)>=512:
+            now_mono=time.monotonic()
+            expired=[key for key,value in _PLACE_IMAGE_CACHE.items() if value[0]<=now_mono]
+            for key in expired:
+                _PLACE_IMAGE_CACHE.pop(key,None)
+            if len(_PLACE_IMAGE_CACHE)>=512:
+                _PLACE_IMAGE_CACHE.pop(next(iter(_PLACE_IMAGE_CACHE)))
+        _PLACE_IMAGE_CACHE[cache_key]=(time.monotonic()+ttl,verified,status_code,ttl)
+
+    response=jsonify(verified)
+    response.headers["Cache-Control"]=f"public, max-age={min(ttl,3600)}, stale-while-revalidate=86400"
+    return response,status_code
 
 @app.get("/api/v1/route")
 def route_api():
