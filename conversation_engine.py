@@ -595,6 +595,40 @@ class ConversationIntelligenceEngine:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
 
+
+        # Geography/admin answers use the current province registry and the
+        # destination's own curated POI list; they never infer proximity from
+        # unrelated knowledge summaries.
+        if primary in ("GEOGRAPHY", "ADMIN") and places:
+            place = places[0]
+            place_name = str(place.get("name") or "Địa điểm này")
+            admin_unit = str(place.get("admin_unit") or place.get("province") or "").strip()
+            admin_type = str(place.get("admin_type") or "").strip()
+            admin_region = str(place.get("admin_region") or place.get("region") or "").strip()
+            parent = str(place.get("parent_destination") or "").strip()
+            if admin_unit:
+                if parent:
+                    lines.append(f"{place_name} là địa danh thuộc khu vực {parent}; đơn vị hành chính cấp tỉnh hiện hành: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
+                else:
+                    lines.append(f"{place_name} thuộc đơn vị hành chính cấp tỉnh: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
+                confidence = "HIGH" if admin_type else "MEDIUM"
+                data_status = "VERIFIED" if admin_type else "UNKNOWN"
+                sources.append("Vietnam Province Catalog 2025")
+            elif admin_region:
+                lines.append(f"{place_name} được ghi nhận trong vùng {admin_region}; đơn vị hành chính cấp tỉnh hiện hành chưa được xác minh trong hồ sơ.")
+                confidence = "MEDIUM"
+                data_status = "UNKNOWN"
+                sources.append("HDVIA Coverage Registry")
+            catalog = place.get("catalog") or {}
+            if primary == "GEOGRAPHY":
+                highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
+                if highlights:
+                    lines.append("Các địa danh/POI liên quan được liên kết trong hồ sơ: " + "; ".join(highlights[:8]) + ".")
+                else:
+                    lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {place_name}.")
+                    confidence = "LOW" if not admin_unit else confidence
+                    data_status = "UNKNOWN" if not catalog else data_status
+
         # Route questions without a Journey context can still be useful when two
         # curated places have coordinates. This is deliberately labelled ESTIMATE
         # because it is straight-line distance, not live road routing or traffic.
