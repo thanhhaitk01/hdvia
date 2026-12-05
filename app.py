@@ -37,6 +37,7 @@ from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
 from tour_reference_store import ensure_schema as ensure_tour_reference_schema, persist_name_observations, list_name_observations
+from tour_reference_name_extractor import collect_names_from_reference_page
 from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
@@ -2496,6 +2497,39 @@ def tour_reference_observations_ingest():
         app.logger.exception("Tour-reference name-only persistence failed")
         return jsonify({"ok": False, "error": "Không thể lưu quan sát tên địa điểm."}), 500
     log(current_user()["id"], "TOUR_REFERENCE_NAMES_INGESTED", "TOUR_REFERENCE", None,
+        f"received={result['received']}; inserted={result['inserted']}; duplicates={result['duplicates']}")
+    return jsonify({"ok": True, "status": "CANDIDATE_OBSERVATION", **result}), 201
+
+
+@app.post("/api/v1/tour-reference/collect")
+@login_required
+def tour_reference_collect_page():
+    """Fetch one public reference page transiently; persist canonical names only."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được thu thập nguồn."}), 403
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"ok": False, "error": "Dữ liệu đầu vào không hợp lệ."}), 400
+    source_url = body.get("source_url")
+    company_id = body.get("source_company_id")
+    known_names = body.get("known_place_names")
+    if not isinstance(known_names, list):
+        return jsonify({"ok": False, "error": "known_place_names phải là danh sách tên chuẩn của HDVIA."}), 400
+    try:
+        c = db()
+        result = collect_names_from_reference_page(
+            source_company_id=company_id,
+            source_url=source_url,
+            known_place_names=known_names,
+            connection=c,
+        )
+        c.close()
+    except (TypeError, ValueError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Tour-reference transient name extraction failed")
+        return jsonify({"ok": False, "error": "Không thể xử lý nguồn tham chiếu."}), 502
+    log(current_user()["id"], "TOUR_REFERENCE_PAGE_SCANNED", "TOUR_REFERENCE", None,
         f"received={result['received']}; inserted={result['inserted']}; duplicates={result['duplicates']}")
     return jsonify({"ok": True, "status": "CANDIDATE_OBSERVATION", **result}), 201
 
