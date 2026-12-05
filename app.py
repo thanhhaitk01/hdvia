@@ -583,7 +583,7 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
         r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
         if r: profiles[table]=dict(r)
     socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
-    tomb={"profile":profiles,"user":dict(u),"deleted_at":now()}
+    # Never copy credential verifiers into the long-lived deletion tombstone.\n    # The live user row is already cleared below; retaining password_hash here\n    # would preserve a reusable authentication verifier after account deletion.\n    user_snapshot=dict(u)\n    user_snapshot.pop("password_hash",None)\n    tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
     c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.
