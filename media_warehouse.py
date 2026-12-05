@@ -30,9 +30,61 @@ def clean_license(value: Any) -> str:
     return text[:180]
 
 
+def license_reuse_allowed(value: Any) -> bool:
+    """Allow explicit public-domain or Creative Commons BY/BY-SA licenses only."""
+    text = re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    if not text:
+        return False
+    compact = re.sub(r"[^a-z0-9]+", "", text)
+    if any(term in compact for term in ("noncommercial", "bync", "bynd", "noderivatives", "reviewrequired", "unknown")):
+        return False
+    if "publicdomain" in compact or compact in {"cc0", "cc01", "cc010", "pdm", "publicdomainmark"}:
+        return True
+    return bool(re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact))
+
+
+def pixel_verification_passes(value: Any) -> bool:
+    """Require explicit high-confidence pixel-level MATCH evidence."""
+    if not isinstance(value, dict):
+        return False
+    visual = value.get("visual_verification") or value.get("pixel_verification")
+    if not isinstance(visual, dict):
+        evidence = value.get("evidence")
+        if isinstance(evidence, dict):
+            visual = evidence.get("visual_verification") or evidence.get("pixel_verification")
+    if not isinstance(visual, dict) or visual.get("status") != "VERIFIED":
+        return False
+    try:
+        score = float(visual.get("score", 0) or 0)
+    except (TypeError, ValueError):
+        return False
+    observed = visual.get("observed_subjects")
+    return (score >= 85 and str(visual.get("verdict") or "").upper() == "MATCH"
+            and isinstance(observed, list) and any(str(item).strip() for item in observed)
+            and not visual.get("contradictions"))
+
+
+def media_is_publishable(record: Any) -> bool:
+    """A media record is publishable only with pixel proof, HTTPS provenance and reusable rights."""
+    if not isinstance(record, dict) or record.get("verified") is not True:
+        return False
+    image_url = str(record.get("url") or record.get("image_url") or "").strip()
+    source_url = str(record.get("source_url") or "").strip()
+    provenance = record.get("provenance")
+    provenance = provenance if isinstance(provenance, dict) else {}
+    license_value = record.get("license") or provenance.get("license")
+    return (pixel_verification_passes(record) and image_url.lower().startswith("https://")
+            and source_url.lower().startswith("https://") and license_reuse_allowed(license_value))
+
+
 def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str, Any],
                        score: float, confidence: str, evidence: Dict[str, Any]) -> Dict[str, Any]:
     url = str(candidate.get("url") or "").strip()
+    source_url = str(candidate.get("source_url") or "").strip()
+    reusable = license_reuse_allowed(candidate.get("license"))
+    pixel_verified = pixel_verification_passes(evidence)
+    verified = (pixel_verified and url.lower().startswith("https://")
+                and source_url.lower().startswith("https://") and reusable)
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,
@@ -40,7 +92,7 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "media_type": "image",
         "url": url,
         "source": candidate.get("_source") or candidate.get("source") or "unknown",
-        "source_url": candidate.get("source_url") or "",
+        "source_url": source_url,
         "title": candidate.get("title") or "",
         "description": candidate.get("description") or "",
         "license": clean_license(candidate.get("license")),
@@ -48,9 +100,9 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "score": round(float(score), 1),
         "confidence": confidence,
         "evidence": evidence,
-        "verified": confidence == "HIGH",
+        "verified": verified,
         "retrieved_at": now(),
-        "status": "VERIFIED" if confidence == "HIGH" else "CANDIDATE",
+        "status": "VERIFIED" if verified else "CANDIDATE",
     }
 
 
