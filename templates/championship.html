@@ -35,7 +35,7 @@
           {% elif candidate['difficulty'] == 'SCENARIO' %}Xử lý tình huống thực tế
           {% else %}Nghiệp vụ chuyên gia{% endif %}
         </p>
-        <ol>{% for option in candidate['options_json']|from_json %}<li>{{ option }}</li>{% endfor %}</ol>
+        <ol>{% for option in candidate['options'] %}<li>{{ option }}</li>{% endfor %}</ol>
         <p><b>Đáp án đề xuất:</b> {{ ['A','B','C','D'][candidate['correct_index']] }} · <b>Giải thích:</b> {{ candidate['explanation'] }}</p>
         <p><b>Nguồn:</b> <a href="{{ candidate['source_url'] }}" target="_blank" rel="noopener noreferrer">Mở nguồn tham khảo</a></p>
         {% if candidate['source_excerpt'] %}<p><b>Trích đoạn căn cứ:</b> {{ candidate['source_excerpt'] }}</p>{% endif %}
