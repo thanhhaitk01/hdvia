@@ -34,7 +34,7 @@
     "publication_gate": "Only SAME_ENTITY_CONFIRMED records may link to an existing canonical entity; DISTINCT_ENTITY_CONFIRMED creates a separate stable ID; UNRESOLVED stays in review. Canonical publication additionally requires verified identity, type, administrative containment, independent evidence and lineage."
   },
   "counts": {
-    "total_candidates": 413,
+    "total_candidates": 414,
     "destination_source_labels": 18,
     "attraction_or_highlight_source_labels": 60,
     "administrative_tourism_hub_source_labels": 104,
@@ -42,10 +42,10 @@
     "official_source_batch_001": 79,
     "official_source_batch_002": 69,
     "official_source_batch_003": 81,
-    "taxonomy_pending": 405,
-    "taxonomy_provisional_name_inferred": 8,
+    "taxonomy_pending": 403,
+    "taxonomy_provisional_name_inferred": 0,
     "canonical_records_published": 0,
-    "curator_reviewed": 7,
+    "curator_reviewed": 11,
     "held_for_identity_mismatch": 1,
     "vietnam_tourism_map_sitemap_batch_004": 2
   },
@@ -11694,7 +11694,7 @@
         "bandodulich_sitemap_batch_004"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "NAME_REVIEWED_TYPE_ASSIGNED",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
@@ -11702,28 +11702,33 @@
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
       "entity_classification": "unresolved",
-      "administrative_resolution_status": "PENDING",
+      "administrative_resolution_status": "USER_CONFIRMED_PENDING_INDEPENDENT_SOURCE",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
-      "primary_place_type_id": null,
-      "secondary_place_type_ids": [],
+      "primary_place_type_id": "place_type:his:01",
+      "secondary_place_type_ids": [
+        "place_type:his:02"
+      ],
       "recognition_status": "unknown",
-      "type_assignment_status": "PENDING",
-      "type_assignment_basis": null,
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_BASED_ON_SOURCE_NAME_AND_USER_CLARIFICATION; NOT_CANONICAL_PUBLICATION",
       "type_assignment_observation_ids": [
         "obs004-009"
-      ]
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Địa điểm thuộc Đặc khu Côn Đảo theo xác nhận của người dùng. Phân loại là di tích lịch sử, có tính chất di tích cách mạng; chưa công bố tọa độ, liên kết hành chính chuẩn hay trạng thái xếp hạng từ nguồn độc lập trong bản ghi này.",
+      "administrative_area_name": "Đặc khu Côn Đảo"
     },
     {
-      "candidate_id": "poi-name:mui-ke-ga-va-hai-dang-ke-ga",
-      "canonical_name_candidate": "Mũi Kê Gà và hải đăng Kê Gà",
-      "normalized_name": "mui ke ga va hai dang ke ga",
+      "candidate_id": "poi-name:mui-ke-ga",
+      "canonical_name_candidate": "Mũi Kê Gà",
+      "normalized_name": "mui ke ga",
       "source_catalog_category": "vietnam_tourism_map_sitemap",
       "source_files": [
         "bandodulich_sitemap_batch_004"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "NAME_REVIEWED_TYPE_ASSIGNED",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
@@ -11734,14 +11739,49 @@
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
-      "primary_place_type_id": null,
+      "primary_place_type_id": "place_type:sea:05",
       "secondary_place_type_ids": [],
       "recognition_status": "unknown",
-      "type_assignment_status": "PENDING",
-      "type_assignment_basis": null,
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_BASED_ON_SOURCE_NAME_AND_USER_CLARIFICATION; NOT_CANONICAL_PUBLICATION",
       "type_assignment_observation_ids": [
         "obs004-010"
-      ]
+      ],
+      "source_name_original": "Mũi Kê Gà và hải đăng Kê Gà",
+      "curator_decision": "Tách khỏi nhãn ghép nguồn. Mũi Kê Gà là địa danh/mũi đất tự nhiên; không gộp công trình hải đăng vào thực thể địa hình. Khu vực hành chính chi tiết vẫn chờ nguồn độc lập.",
+      "curator_reviewed": true
+    },
+    {
+      "candidate_id": "poi-name:hai-dang-ke-ga",
+      "canonical_name_candidate": "Hải đăng Kê Gà",
+      "normalized_name": "hai dang ke ga",
+      "source_catalog_category": "vietnam_tourism_map_sitemap",
+      "source_files": [
+        "bandodulich_sitemap_batch_004"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "NAME_REVIEWED_TYPE_ASSIGNED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null,
+      "identity_resolution_status": "UNRESOLVED",
+      "duplicate_review_status": "NEW_OBSERVATION",
+      "resolved_entity_id": null,
+      "possible_duplicate_of": [],
+      "entity_classification": "unresolved",
+      "administrative_resolution_status": "PENDING",
+      "independent_evidence_status": "PENDING",
+      "taxonomy_version": "1.0.0",
+      "primary_place_type_id": "place_type:inf:02",
+      "secondary_place_type_ids": [],
+      "recognition_status": "unknown",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_BASED_ON_SOURCE_NAME_AND_USER_CLARIFICATION; NOT_CANONICAL_PUBLICATION",
+      "type_assignment_observation_ids": [
+        "obs004-010"
+      ],
+      "source_name_original": "Mũi Kê Gà và hải đăng Kê Gà",
+      "curator_decision": "Tách thành công trình nhân tạo riêng biệt với địa danh Mũi Kê Gà. Phân loại hải đăng theo taxonomy; vị trí hành chính và tình trạng khai thác chờ nguồn độc lập.",
+      "curator_reviewed": true
     }
   ],
   "taxonomy_version": "1.0.0",
