@@ -166,6 +166,16 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
 
     if not answer:
         failures.append("empty_answer")
+    declared_gap_markers = (
+        "chưa có đủ dữ liệu",
+        "chưa có đủ bằng chứng",
+        "chưa có đủ căn cứ",
+        "chưa lấy được dữ liệu",
+        "chưa có danh sách",
+    )
+    has_numeric_or_live_evidence = bool(re.search(r"\\d|km|°c|http", norm_answer))
+    if any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence:
+        failures.append("knowledge_gap_declared")
     if actual not in _domain_aliases(expected_domain):
         failures.append(f"intent:{actual or 'EMPTY'}")
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
@@ -210,7 +220,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "gap": {
             "primary": failures[0] if failures else None,
             "all": failures,
-            "missing_or_wrong": [f for f in failures if f in ("topic_missing", "unrelated_context", "not_structured", "not_actionable", "time_context_missing")],
+            "missing_or_wrong": [f for f in failures if f in ("topic_missing", "knowledge_gap_declared", "unrelated_context", "not_structured", "not_actionable", "time_context_missing")],
         },
         "next_questions": followups,
         "answer": answer,
