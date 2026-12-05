@@ -124,11 +124,14 @@ class JourneyChatContractTests(unittest.TestCase):
     def test_chat_displays_structured_travel_sections(self):
         root = Path(__file__).resolve().parents[1]
         html = (root / "templates" / "journey.html").read_text(encoding="utf-8")
-        self.assertIn("function renderStructuredResult(result)", html)
-        self.assertIn("journey-briefing-section", html)
-        self.assertIn("journey-risk-list", html)
-        self.assertIn("journey-backup-list", html)
-        self.assertIn("Nguồn tham chiếu và căn cứ", html)
+        script = (root / "static" / "hdvia-journey-chat.js").read_text(encoding="utf-8")
+        self.assertIn("hdvia-journey-chat.js", html)
+        self.assertIn("function renderStructuredResult(result)", script)
+        self.assertIn("journey-briefing-section", script)
+        self.assertIn("journey-risk-list", script)
+        self.assertIn("journey-backup-list", script)
+        self.assertIn("function renderEvidence(result, root)", script)
+        self.assertIn("Nguồn tham chiếu và căn cứ", script)
 
     def test_relevant_sections_are_not_hidden_by_keyword_matching(self):
         root = Path(__file__).resolve().parents[1]
