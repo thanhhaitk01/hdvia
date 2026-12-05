@@ -12,6 +12,7 @@ import random
 import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
@@ -23,6 +24,14 @@ WEEKLY_COUNTS = {
     "EXPERT": 30,
 }
 TOTAL_QUESTIONS = 200
+
+
+def _valid_https_url(value):
+    try:
+        parsed = urlsplit(str(value or "").strip())
+        return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+    except Exception:
+        return False
 
 
 def local_now():
@@ -575,15 +584,12 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             excerpt = str(item.get("source_excerpt", "")).strip()[:5000]
             source_updated_at = str(item.get("source_updated_at", "")).strip()[:100]
             source_ref = str(item.get("source_ref", "")).strip()[:300]
-            qa = item.get("qa", {})
-            if not isinstance(qa, dict):
-                qa = {"warning": "Dữ liệu kiểm tra chất lượng không đúng định dạng"}
             if (
                 not topic or difficulty not in WEEKLY_COUNTS or not question
                 or not isinstance(options, list) or len(options) != 4
                 or not all(isinstance(x, str) and x.strip() for x in options)
                 or not isinstance(correct, int) or correct not in range(4)
-                or not explanation or not source.startswith("https://")
+                or not explanation or not _valid_https_url(source)
             ):
                 continue
             duplicate = c.execute(
@@ -601,7 +607,13 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
                 (candidate_id, topic, difficulty, question,
                  json.dumps(options, ensure_ascii=False), correct, explanation,
                  source, excerpt, source_updated_at, source_ref,
-                 json.dumps(qa, ensure_ascii=False), batch_id, "PENDING",
+                 json.dumps({
+                     "schema_version": 1,
+                     "status": "PENDING_RECHECK",
+                     "scope": "STRUCTURAL_ONLY",
+                     "blocking": True,
+                     "critical_warnings": ["Câu hỏi mới nhập phải chạy kiểm tra cấu trúc trên máy chủ."],
+                 }, ensure_ascii=False), batch_id, "PENDING",
                  _iso(local_now()), _iso(local_now())),
             )
             inserted += 1
@@ -632,7 +644,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         if (
             not topic or difficulty not in WEEKLY_COUNTS or not question
             or not all(options) or correct not in range(4)
-            or not explanation or not source.startswith("https://")
+            or not explanation or not _valid_https_url(source)
         ):
             return "Nội dung chỉnh sửa chưa hợp lệ.", 400
         c = db()
