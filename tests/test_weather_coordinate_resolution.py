@@ -84,3 +84,65 @@ def test_question_and_research_planning_preserve_entity_coordinates():
     assert tasks[0]["lat"] == 16.0544
     assert tasks[0]["lon"] == 108.2022
     assert tasks[0]["entity_id"] == "dn-1"
+
+
+def test_discover_entities_joins_unique_canonical_coordinate_index(monkeypatch, tmp_path):
+    import json
+    import autonomous_learning_loop as loop
+
+    warehouse = tmp_path / "data" / "warehouse"
+    acquisition = tmp_path / "data" / "acquisition"
+    warehouse.mkdir(parents=True)
+    acquisition.mkdir(parents=True)
+    (warehouse / "entity_registry.json").write_text(json.dumps({
+        "entities": [
+            {"entity_id": "dn", "name": "Đà Nẵng"},
+            {"entity_id": "hoi-an", "name": "Hội An"},
+            {"entity_id": "hue", "name": "Huế"},
+        ]
+    }, ensure_ascii=False), encoding="utf-8")
+    (warehouse / "coordinate_index.json").write_text(json.dumps({
+        "records": {
+            "đà nẵng": {"name": "Đà Nẵng", "lat": 16.06814, "lon": 108.222427, "source": "open_meteo+osm", "confidence": "HIGH"},
+            "hội an": {"name": "Hội An", "lat": 15.88374, "lon": 108.335894, "source": "open_meteo+osm", "confidence": "HIGH"},
+            "huế": {"name": "Huế", "lat": 16.462916, "lon": 107.590899, "source": "open_meteo+osm", "confidence": "HIGH"},
+        }
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(loop, "BASE", tmp_path)
+
+    entities = {row["name"]: row for row in loop.discover_entities()}
+    assert entities["Đà Nẵng"]["lat"] == 16.06814
+    assert entities["Đà Nẵng"]["lon"] == 108.222427
+    assert entities["Hội An"]["coordinate_source"] == "open_meteo+osm"
+    assert entities["Huế"]["coordinate_confidence"] == "HIGH"
+
+
+def test_coordinate_index_preserves_explicit_coordinates_and_refuses_ambiguous_matches(monkeypatch, tmp_path):
+    import json
+    import autonomous_learning_loop as loop
+
+    warehouse = tmp_path / "data" / "warehouse"
+    acquisition = tmp_path / "data" / "acquisition"
+    warehouse.mkdir(parents=True)
+    acquisition.mkdir(parents=True)
+    (warehouse / "entity_registry.json").write_text(json.dumps({
+        "entities": [
+            {"name": "Huế", "lat": 16.5, "lon": 107.6},
+            {"name": "Đà Nẵng"},
+            {"name": "Da Nang"},
+        ]
+    }, ensure_ascii=False), encoding="utf-8")
+    (warehouse / "coordinate_index.json").write_text(json.dumps({
+        "records": {
+            "huế": {"name": "Huế", "lat": 16.462916, "lon": 107.590899},
+            "đà nẵng": {"name": "Đà Nẵng", "lat": 16.06814, "lon": 108.222427},
+            "đà-nẵng": {"name": "Đà-Nẵng", "lat": 15.0, "lon": 108.0},
+        }
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(loop, "BASE", tmp_path)
+
+    entities = {row["name"]: row for row in loop.discover_entities()}
+    assert entities["Huế"]["lat"] == 16.5
+    assert entities["Huế"]["lon"] == 107.6
+    assert "lat" not in entities["Đà Nẵng"]
+    assert "lat" not in entities["Da Nang"]
