@@ -31,8 +31,18 @@ jobs:
           import os
           from self_qa_loop import SelfQALoop
           loop = SelfQALoop()
-          report = loop.run(
-              {"name": "Việt Nam", "entity_id": "selfqa-vietnam"},
+          entities = [
+              {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
+              {"name": "Hội An", "entity_id": "selfqa-hoian"},
+              {"name": "Huế", "entity_id": "selfqa-hue"},
+              {"name": "Hà Nội", "entity_id": "selfqa-hanoi"},
+              {"name": "Hạ Long", "entity_id": "selfqa-halong"},
+              {"name": "Đà Lạt", "entity_id": "selfqa-dalat"},
+              {"name": "Thành phố Hồ Chí Minh", "entity_id": "selfqa-hcm"},
+              {"name": "Quảng Ngãi", "entity_id": "selfqa-quangngai"},
+          ]
+          report = loop.run_many(
+              entities,
               limit=int(os.getenv("SELF_QA_LIMIT", "300")),
           )
           print("SELF_QA_REPORT", report)
