@@ -82,10 +82,12 @@
       <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
     </form>
 
+  </section>
+
     {% if result and result.get('days') %}
     {% set weather_map = result.weather if result.weather is mapping else {} %}
     {% set destination_context = result.get('destination_context',[]) %}
-    <section class="analysis-result ai-itinerary-details ai-conversation-context">
+    <section id="journey-itinerary" class="analysis-result ai-itinerary-details ai-conversation-context">
       <div class="journey-overview-card">
         <div class="journey-overview-head">
           <div>
@@ -99,7 +101,7 @@
           </div>
         </div>
 
-        <div class="journey-timeline">
+        <div id="journey-map" class="journey-timeline">
         {% for day in result.days %}
           <article class="journey-day-intel">
             <div class="journey-day-marker">
@@ -228,16 +230,14 @@
       </div>
     </section>
     {% endif %}
-  </section>
 </section>
-{% endblock %}
-
 <nav class="journey-workspace-bottom-nav" aria-label="Điều hướng Hành Trình AI">
   <a href="/journey" aria-current="page"><span class="nav-symbol">✦</span><span>AI</span></a>
   <a href="/journey#journey-itinerary"><span class="nav-symbol">▤</span><span>Hành trình</span></a>
   <a href="/journey#journey-map"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
   <a href="/kinh-nghiem"><span class="nav-symbol">▣</span><span>Tri thức</span></a>
 </nav>
+{% endblock %}
 {% block scripts %}
 <script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261205a" defer></script>
 {% endblock %}
