@@ -180,3 +180,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - PR workflow 2.1 Self QA run `47520378718`: tại lần kiểm tra tiếp theo, release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đều PASS; bounded 10,000-question stress test đang chạy; answer contract và summary còn pending.
 - Như vậy, lỗi test đọc nhầm file HTML đã được khắc phục và suite 128 test + audit dữ liệu đã xanh trên commit test. Tuy nhiên, không suy rộng kết quả này thành xác nhận toàn bộ hệ thống hoặc dữ liệu Việt Nam đã đầy đủ.
 - Mốc phát hành vẫn BLOCKED cho tới khi hoàn tất stress/answer contract, kiểm tra PR head cuối, UI thực tế, security/OAuth, dữ liệu/tuyến pilot và các cổng còn lại trong 14 mốc.
+
+
+### Rà soát mốc 3 — Bản đồ và rà soát ledger — 05/12/2026
+
+- Đã đọc trực tiếp `templates/journey.html`: phần tử `id="journey-map"` hiện bọc nội dung `journey-timeline` (timeline các ngày), không phải bản đồ tương tác.
+- Đã rà soát `static/hdvia-journey-chat.js` và tìm kiếm các tích hợp Leaflet/Mapbox/Google Maps trong repository: chưa tìm thấy khởi tạo bản đồ hoặc lớp tile/marker trong luồng Hành Trình AI. Link điều hướng “Bản đồ” hiện trỏ tới `/journey#journey-map`, tức vị trí timeline.
+- Đây là GAP chức năng thực tế so với mốc 3 đã thống nhất; không được đánh dấu bản đồ là hoàn thành chỉ vì có icon hoặc anchor. Cần bổ sung bản đồ tương tác cho toàn tuyến, marker từng POI, thứ tự tuyến, khoảng cách/thời gian, trạng thái thiếu tọa độ và responsive PC/mobile. Cần tái sử dụng tọa độ/routing đã có; không thêm dịch vụ trả phí nếu chưa cần.
+- Về `research_completion_ledger.jsonl`: đã đọc `research_completion_ledger.py` và test `test_ledger_replay_ignores_observation_timestamp_but_checks_state`. Các dòng lặp cùng `record_id` và cùng `state_fingerprint`, chỉ khác `observed_at`, được thiết kế để audit nhận diện là replay hợp lệ; test yêu cầu `repeated_records=1` vẫn PASS. Audit đồng thời phải FAIL nếu cùng completion/record ID nhưng state fingerprint xung đột. Vì vậy 4 repeated records hiện tại không phải bằng chứng lỗi dữ liệu; không xóa chúng.
+- QA 2.1 run `47520378718` vẫn đang ở bước stress 10.000 câu hỏi tại lần kiểm tra này; các bước trước đã PASS, answer contract và summary chưa chạy. Cần kiểm tra lại sau.
+- Kết luận cho mốc 3: **NOT DONE / GAP CONFIRMED**. Công việc tiếp theo là rà soát nguồn tọa độ và routing, chọn cách tích hợp bản đồ miễn phí phù hợp với CSP/layout hiện tại, viết test contract cho marker/tuyến/no-coordinate và responsive, rồi mới triển khai một thay đổi tích hợp.
