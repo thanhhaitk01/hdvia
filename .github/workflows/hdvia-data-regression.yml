@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - "fix/data-ingestion-root-cause-2026-12-05"
+      - "release/hdvia-public-launch-2026-12-07"
     paths:
       - "smart_knowledge_acquisition.py"
       - "self_qa_engine.py"
