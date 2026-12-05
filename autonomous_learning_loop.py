@@ -123,6 +123,7 @@ def discover_entities():
             "primary_place_type_id": place_type or None,
             "research_domains": research_policy().get("research_domains", ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"]),
             "publication_status": row.get("publication_status", "NOT_PUBLISHED"),
+            "curator_approved_for_publication": row.get("curator_approved_for_publication") is True,
         })
     for p in files:
         d=load(p,{})
