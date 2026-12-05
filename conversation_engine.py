@@ -535,7 +535,10 @@ class ConversationIntelligenceEngine:
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
             "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
-            "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
+            "PEOPLE": ["knowledge_people"], "ARCHITECTURE": ["knowledge_culture", "knowledge_history"],
+            "RELATIONSHIPS": ["knowledge_people", "relationship_graph"],
+            "MEDIA": ["verified_media_index"], "RISK": ["alerts_live", "official_regulation"],
+            "TOURISM_MANAGEMENT": ["official_regulation"], "CURRENT_EVENTS": ["event_registry", "official_source"],
         }.get(primary, ["knowledge_search"])
         return {
             "primary_job": primary,
@@ -883,7 +886,7 @@ class ConversationIntelligenceEngine:
         # VERIFIED/PUBLISHED automatically.
         auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
         self_heal = None
-        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION") and not _requires_verified_detail(q, primary):
+        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
             try:
                 target_place = places[0].get("name") or ""
                 self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
