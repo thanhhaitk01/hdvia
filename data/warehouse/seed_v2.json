@@ -118,8 +118,7 @@
       "region": "Tây Bắc",
       "aliases": [
         "Lào Cai",
-        "Yên Bái",
-        "Sa Pa"
+        "Yên Bái"
       ],
       "formed_from": [
         "Lào Cai",
@@ -176,8 +175,7 @@
       "type": "thành phố",
       "region": "Đông Bắc",
       "aliases": [
-        "Quảng Ninh",
-        "Hạ Long"
+        "Quảng Ninh"
       ],
       "formed_from": [
         "Quảng Ninh"
@@ -354,9 +352,7 @@
       "region": "Bắc Trung Bộ",
       "aliases": [
         "Quảng Trị",
-        "Quảng Bình",
-        "Đồng Hới",
-        "Phong Nha"
+        "Quảng Bình"
       ],
       "formed_from": [
         "Quảng Trị",
@@ -395,9 +391,7 @@
       "region": "Miền Trung",
       "aliases": [
         "Đà Nẵng",
-        "Quảng Nam",
-        "Hội An",
-        "Mỹ Sơn"
+        "Quảng Nam"
       ],
       "formed_from": [
         "Đà Nẵng",
@@ -417,8 +411,7 @@
       "region": "Nam Trung Bộ",
       "aliases": [
         "Quảng Ngãi",
-        "Kon Tum",
-        "Măng Đen"
+        "Kon Tum"
       ],
       "formed_from": [
         "Quảng Ngãi",
@@ -438,8 +431,7 @@
       "region": "Tây Nguyên - Nam Trung Bộ",
       "aliases": [
         "Gia Lai",
-        "Bình Định",
-        "Quy Nhơn"
+        "Bình Định"
       ],
       "formed_from": [
         "Gia Lai",
@@ -459,9 +451,7 @@
       "region": "Nam Trung Bộ",
       "aliases": [
         "Khánh Hòa",
-        "Ninh Thuận",
-        "Nha Trang",
-        "Phan Rang"
+        "Ninh Thuận"
       ],
       "formed_from": [
         "Khánh Hòa",
@@ -481,9 +471,7 @@
       "region": "Tây Nguyên - Nam Trung Bộ",
       "aliases": [
         "Đắk Lắk",
-        "Phú Yên",
-        "Buôn Ma Thuột",
-        "Tuy Hòa"
+        "Phú Yên"
       ],
       "formed_from": [
         "Đắk Lắk",
@@ -504,9 +492,7 @@
       "aliases": [
         "Lâm Đồng",
         "Đắk Nông",
-        "Bình Thuận",
-        "Đà Lạt",
-        "Mũi Né"
+        "Bình Thuận"
       ],
       "formed_from": [
         "Lâm Đồng",
@@ -549,8 +535,7 @@
         "TP. Hồ Chí Minh",
         "Thành phố Hồ Chí Minh",
         "Bà Rịa - Vũng Tàu",
-        "Bình Dương",
-        "Vũng Tàu"
+        "Bình Dương"
       ],
       "formed_from": [
         "Thành phố Hồ Chí Minh",
@@ -571,8 +556,7 @@
       "region": "Đông Nam Bộ",
       "aliases": [
         "Tây Ninh",
-        "Long An",
-        "Tân An"
+        "Long An"
       ],
       "formed_from": [
         "Tây Ninh",
@@ -592,8 +576,7 @@
       "region": "Đồng bằng sông Cửu Long",
       "aliases": [
         "Đồng Tháp",
-        "Tiền Giang",
-        "Mỹ Tho"
+        "Tiền Giang"
       ],
       "formed_from": [
         "Đồng Tháp",
@@ -635,9 +618,7 @@
       "region": "Đồng bằng sông Cửu Long",
       "aliases": [
         "An Giang",
-        "Kiên Giang",
-        "Phú Quốc",
-        "Châu Đốc"
+        "Kiên Giang"
       ],
       "formed_from": [
         "An Giang",

@@ -33,7 +33,15 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
         })
         self.assertEqual(resolve_core_linkage("Hà Nội", self.core), (None, None))
 
-    def test_committed_auto_seed_has_no_dangling_canonical_references(self):
+    def test_seed_reference_resolves_admins_and_does_not_misclassify_pois(self):
+        root = Path(__file__).resolve().parents[1] / "data" / "warehouse"
+        seed = json.loads((root / "seed_v2.json").read_text(encoding="utf-8"))
+        self.assertEqual(resolve_core_linkage("Điện Biên", seed), (None, "adm:11"))
+        self.assertEqual(resolve_core_linkage("Hội An", seed), ("dst:hoi-an", "adm:48"))
+        self.assertEqual(resolve_core_linkage("Phong Nha", seed), (None, None))
+        self.assertEqual(resolve_core_linkage("Mỹ Sơn", seed), (None, None))
+
+    def test_committed_auto_seed_has_no_dangling_or_misclassified_canonical_references(self):
         root = Path(__file__).resolve().parents[1] / "data" / "warehouse"
         seed = json.loads((root / "seed_v2.json").read_text(encoding="utf-8"))
         auto = json.loads((root / "auto_seed.json").read_text(encoding="utf-8"))
@@ -45,6 +53,9 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
                 self.assertIn(row["destination_id"], destination_ids, row.get("knowledge_id"))
             if row.get("admin_id"):
                 self.assertIn(row["admin_id"], admin_ids, row.get("knowledge_id"))
+            expected_destination, expected_admin = resolve_core_linkage(row.get("place"), seed)
+            self.assertEqual(row.get("destination_id"), expected_destination, row.get("knowledge_id"))
+            self.assertEqual(row.get("admin_id"), expected_admin, row.get("knowledge_id"))
 
 
 if __name__ == "__main__":

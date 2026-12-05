@@ -19,6 +19,7 @@ CANDIDATES = ACQ / "candidates.json"
 SMART = WH / "smart_knowledge_cache.json"
 MEDIA = WH / "media_index.json"
 AUTO_SEED = WH / "auto_seed.json"
+CANONICAL_SEED = WH / "seed_v2.json"
 STATE = ACQ / "continuous_knowledge_media_state.json"
 
 LEGACY_KINDS = ("destinations", "knowledge", "guide_scripts", "experiences", "media")
@@ -201,6 +202,11 @@ def run_once() -> Dict[str, Any]:
     smart = load(SMART, {"profiles": {}}).get("profiles", {})
     media = load(MEDIA, {"records": []}).get("records", [])
     seed = load(AUTO_SEED, {})
+    canonical_seed = load(CANONICAL_SEED, {})
+    linkage_reference = {
+        "destinations": list(canonical_seed.get("destinations", [])),
+        "administrative": list(canonical_seed.get("administrative", [])),
+    }
     legacy = {k: list(seed.get("legacy", {}).get(k, [])) for k in LEGACY_KINDS}
     core = {k: list(seed.get("core", {}).get(k, [])) for k in CORE_KINDS}
 
@@ -223,7 +229,7 @@ def run_once() -> Dict[str, Any]:
     # Unknown or ambiguous places remain unlinked instead of receiving fabricated IDs.
     core_items = []
     for item in selected:
-        destination_id, admin_id = resolve_core_linkage(item.get("place"), core)
+        destination_id, admin_id = resolve_core_linkage(item.get("place"), linkage_reference)
         core_items.append({
             "knowledge_id": item["knowledge_id"], "destination_id": destination_id,
             "admin_id": admin_id, "title": item["title"], "place": item.get("place"),
@@ -232,6 +238,12 @@ def run_once() -> Dict[str, Any]:
             "status": "ACTIVE", "updated_at": item.get("updated_at") or now(),
         })
     core["knowledge"], core_changed = merge_by_id(core["knowledge"], core_items, "knowledge_id")
+    # Reconcile every persisted knowledge link against the canonical seed.
+    # This repairs legacy synthetic foreign keys and keeps unknown POIs unlinked.
+    for row in core["knowledge"]:
+        destination_id, admin_id = resolve_core_linkage(row.get("place"), linkage_reference)
+        row["destination_id"] = destination_id
+        row["admin_id"] = admin_id
 
     lineage = []
     for item in selected:
