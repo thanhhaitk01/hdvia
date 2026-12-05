@@ -94,6 +94,7 @@ def init_schema(db):
     );
     CREATE INDEX IF NOT EXISTS idx_championship_attempt_week
       ON championship_attempts(week_key, status, score);
+    CREATE TABLE IF NOT EXISTS championship_question_usage (question_id TEXT PRIMARY KEY, used_week TEXT NOT NULL, used_at TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_championship_questions_pool
       ON championship_questions(active, verified, difficulty);
     """)
@@ -307,7 +308,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         chosen = []
         for difficulty, needed in WEEKLY_COUNTS.items():
             rows = c.execute(
-                "SELECT id FROM championship_questions WHERE active=1 AND verified=1 AND difficulty=?",
+                "SELECT id FROM championship_questions WHERE active=1 AND verified=1 AND difficulty=? AND id NOT IN (SELECT question_id FROM championship_question_usage)",
                 (difficulty,),
             ).fetchall()
             if len(rows) < needed:
@@ -326,6 +327,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status) VALUES(?,?,?,?,?,?,?,?)",
             (attempt_id, user["id"], week, _iso(started), _iso(deadline), json.dumps(chosen), "{}", "IN_PROGRESS"),
         )
+        for qid in chosen:
+            c.execute("INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)", (qid, week, _iso(started)))
         c.commit()
         c.close()
         return jsonify({"ok": True, "attempt_id": attempt_id, "resumed": False, "deadline_at": _iso(deadline)})
@@ -467,6 +470,9 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
                 or not explanation or not source.startswith("https://")
                 or not verified
             ):
+                continue
+            duplicate = c.execute("SELECT id FROM championship_questions WHERE lower(trim(question))=lower(trim(?)) LIMIT 1", (question,)).fetchone()
+            if duplicate:
                 continue
             qid = uuid.uuid4().hex
             c.execute(
