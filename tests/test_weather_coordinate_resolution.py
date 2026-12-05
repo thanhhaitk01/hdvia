@@ -115,6 +115,9 @@ def test_discover_entities_joins_unique_canonical_coordinate_index(monkeypatch, 
     assert entities["Đà Nẵng"]["lon"] == 108.222427
     assert entities["Hội An"]["coordinate_source"] == "open_meteo+osm"
     assert entities["Huế"]["coordinate_confidence"] == "HIGH"
+    assert entities["Đà Nẵng"]["entity_type"] == "PLACE"
+    assert entities["Hội An"]["entity_type"] == "PLACE"
+    assert entities["Huế"]["entity_type"] == "PLACE"
 
 
 def test_coordinate_index_preserves_explicit_coordinates_and_refuses_ambiguous_matches(monkeypatch, tmp_path):
