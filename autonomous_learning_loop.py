@@ -170,13 +170,15 @@ def discover_entities():
 def main():
     entities=discover_entities()
     orch=IntelligenceOrchestrator(BASE)
-    result=orch.build_cycle(entities,limit_per_entity=40,max_tasks=300)
+    result=orch.build_cycle(entities,limit_per_entity=20,max_tasks=10000)
     result["execution"]=orch.execute_research_cycle(
         result,
         max_tasks=int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP","12")),
         source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT","5"))
     )
     result["entities_scanned"]=len(entities)
+    result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
+    result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
     path=BASE/"data"/"acquisition"/"autonomous_learning_loop.json"
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
