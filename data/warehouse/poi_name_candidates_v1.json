@@ -44,7 +44,9 @@
     "official_source_batch_003": 81,
     "taxonomy_pending": 403,
     "taxonomy_provisional_name_inferred": 8,
-    "canonical_records_published": 0
+    "canonical_records_published": 0,
+    "curator_reviewed": 7,
+    "held_for_identity_mismatch": 1
   },
   "candidates": [
     {
@@ -11402,24 +11404,30 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "infrastructure_or_transport_site",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:inf:01",
       "secondary_place_type_ids": [],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "recognition_status": "locally_managed_or_listed",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-076"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Cây cầu lịch sử hiện khai thác đi bộ/tham quan; phân loại cầu nổi tiếng, không tự gán di tích xếp hạng.",
+      "curator_evidence_urls": [
+        "https://danang.gov.vn/vi/web/dng/w/co-so-ha-tang-thanh-pho-da-nang-i",
+        "https://cttdt.danangportal.gov.vn/vi/web/dng/w/cau-nguyen-van-troi-chung-nhan-lich-su-i"
       ]
     },
     {
@@ -11431,24 +11439,31 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "heritage_or_historical_site",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:his:01",
-      "secondary_place_type_ids": [],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "secondary_place_type_ids": [
+        "place_type:his:02"
+      ],
+      "recognition_status": "officially_recognized",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-077"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Tên và hồ sơ di tích phù hợp với di tích lịch sử; nguồn cơ quan văn hóa ghi nhận xếp hạng cấp quốc gia. Không gán loại chiến trường.",
+      "curator_evidence_urls": [
+        "https://svhtt.hochiminhcity.gov.vn/documents/10184/428712/Ban%2Bchot_ban%2Bphu%2Bluc%2Bso%2Blieu.pdf/c0efdbf8-7e2f-488e-b62a-5aa34c2240f0#page=23"
       ]
     },
     {
@@ -11460,26 +11475,32 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "heritage_or_historical_site",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:his:01",
       "secondary_place_type_ids": [
-        "place_type:rel:08"
+        "place_type:cul:07"
       ],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "recognition_status": "officially_recognized",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-078"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Di tích kiến trúc tháp Chăm, có chức năng thờ vua Po Rome; phân loại chính là di tích lịch sử/kiến trúc, phụ là công trình văn hóa dân tộc. Không dùng loại đền/chùa.",
+      "curator_evidence_urls": [
+        "https://dulichso.khanhhoa.gov.vn/article/thap-po-rome-5ae",
+        "https://baotanglichsu.vn/VI/Articles/3091/7474/chiem-nguong-thap-po-rome-ninh-thuan.html"
       ]
     },
     {
@@ -11491,24 +11512,32 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "heritage_or_historical_site",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:his:01",
-      "secondary_place_type_ids": [],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "secondary_place_type_ids": [
+        "place_type:cul:07"
+      ],
+      "recognition_status": "officially_recognized",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-079"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Đấu trường thời Nguyễn, di tích kiến trúc nghệ thuật được xếp hạng; loại chính di tích lịch sử, phụ công trình văn hóa/kiến trúc.",
+      "curator_evidence_urls": [
+        "https://huetourism.gov.vn/ho-quyen-dau-truong-co-xua-doc-nhat-vo-nhi-duoi-thoi-nha-nguyen/?pid=MjMwNDR8Y3NkbGRs0",
+        "https://hoachau.hue.gov.vn/Portals/51/Uploads/H57.115/Nam2026/Thang6/DU_THAO_QUY_CHE_QUAN_LY_KIEN_TRUC_THANH_PHO_HUE.pdf#page=119"
       ]
     },
     {
@@ -11520,26 +11549,33 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "museum_or_cultural_facility",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:cul:01",
       "secondary_place_type_ids": [
+        "place_type:his:01",
         "place_type:rel:03"
       ],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "recognition_status": "officially_recognized",
+      "type_assignment_status": "CURATOR_REVIEWED_COMPOSITE",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-080"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Nguồn bảo tàng xác nhận đây là không gian bảo tàng và điện/đền thờ Tây Sơn trong cùng quần thể. Giữ một ứng viên quần thể theo tên bản đồ; chưa tách thành hai POI riêng để tránh nhân đôi. Cần đối chiếu tên chuẩn chính thức ở bước chuẩn hóa tên.",
+      "curator_evidence_urls": [
+        "https://baotangquangtrung.com.vn/vi/about/",
+        "https://dt.gov.vn/data/bao-tang-quang-trung"
       ]
     },
     {
@@ -11551,24 +11587,29 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "recreation_or_commercial_attraction",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:ent:01",
       "secondary_place_type_ids": [],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "recognition_status": "locally_managed_or_listed",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-081"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Tên chỉ rõ công viên đô thị; phân loại công viên. Không gán công viên chủ đề hoặc điểm check-in riêng.",
+      "curator_evidence_urls": [
+        "https://www.congbao.hochiminhcity.gov.vn/DKC.MFiles.CB/Gazette/DownLoadFileResult/50307#page=47"
       ]
     },
     {
@@ -11580,24 +11621,32 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "SOURCE_CROSSCHECKED_TYPE_AND_RECOGNITION",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
       "duplicate_review_status": "NEW_OBSERVATION",
       "resolved_entity_id": null,
       "possible_duplicate_of": [],
-      "entity_classification": "unresolved",
+      "entity_classification": "religious_site",
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
       "primary_place_type_id": "place_type:rel:04",
-      "secondary_place_type_ids": [],
-      "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "secondary_place_type_ids": [
+        "place_type:his:01"
+      ],
+      "recognition_status": "officially_recognized",
+      "type_assignment_status": "CURATOR_REVIEWED",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-082"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Nguồn văn hóa xác nhận là đình làng và di tích kiến trúc nghệ thuật cấp quốc gia; loại chính đình, phụ di tích lịch sử/kiến trúc.",
+      "curator_evidence_urls": [
+        "https://dt.gov.vn/data/dinh-binh-hoa",
+        "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/danh-sach-cac-cong-trinh-%C4%91ia-%C4%91iem-%C4%91a-%C4%91uoc-quyet-%C4%91inh-xep-hang-di-tich-tren-%C4%91ia-ban-thanh-pho-ho-chi-minh-tinh-%C4%91en-het-thang-10-nam-2022--21236-1.html"
       ]
     },
     {
@@ -11609,7 +11658,7 @@
         "vietnam_tourism_map_newly_added"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
-      "verification_status": "UNVERIFIED",
+      "verification_status": "NAME_IDENTITY_MISMATCH",
       "publication_status": "NOT_PUBLISHED",
       "existing_destination_match": null,
       "identity_resolution_status": "UNRESOLVED",
@@ -11620,13 +11669,19 @@
       "administrative_resolution_status": "PENDING",
       "independent_evidence_status": "PENDING",
       "taxonomy_version": "1.0.0",
-      "primary_place_type_id": "place_type:rel:05",
+      "primary_place_type_id": null,
       "secondary_place_type_ids": [],
       "recognition_status": "unknown",
-      "type_assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
-      "type_assignment_basis": "NAME_ONLY_INFERENCE_FROM_SOURCE_PLACE_NAME; NOT VERIFIED",
+      "type_assignment_status": "HOLD_NAME_IDENTITY_MISMATCH",
+      "type_assignment_basis": "ASSISTANT_CURATOR_REVIEW_WITH_INDEPENDENT_SOURCE_CROSSCHECK",
       "type_assignment_observation_ids": [
         "obs003-083"
+      ],
+      "curator_reviewed": true,
+      "curator_decision": "Không duyệt tên/loại theo chữ 'Miếu'. Nguồn Sở Văn hóa và Trung tâm Bảo tồn xác định địa điểm liên quan là 'Hội quán Lệ Châu (Nhà thờ tổ thợ bạc)', di tích kiến trúc nghệ thuật cấp quốc gia. Tên quan sát trên bản đồ khác tên nguồn chính thức; giữ nguyên quan sát, chờ xác nhận có phải cùng thực thể trước khi gắn loại hoặc đổi tên.",
+      "curator_evidence_urls": [
+        "https://www.trungtambaotonditichtphcm.com/Hoat-dong-trung-tam/10035/HOI-QU%C3%81N-LE-CHAU-%28NHA-THO-TO-THO-BAC%29.aspx",
+        "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/danh-sach-cac-cong-trinh-%C4%91ia-%C4%91iem-%C4%91a-%C4%91uoc-quyet-%C4%91inh-xep-hang-di-tich-tren-%C4%91ia-ban-thanh-pho-ho-chi-minh-tinh-%C4%91en-het-thang-10-nam-2022--21236-1.html"
       ]
     }
   ],
