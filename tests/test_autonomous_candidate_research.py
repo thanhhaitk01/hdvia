@@ -3,7 +3,8 @@ import json
 from autonomous_learning_loop import discover_entities
 from entity_capability_engine import EntityCapabilityEngine
 from internet_acquisition_pipeline import run as run_pipeline
-from question_brain import QuestionBrain
+from question_brain import DOMAINS, QuestionBrain
+from source_registry import DOMAIN_MAP
 from source_independence_engine import SourceIndependenceEngine
 from source_registry import source_keys_for
 from verification_policy_engine import VerificationPolicyEngine
@@ -51,6 +52,17 @@ def test_question_brain_keeps_belief_topics_inside_culture_domain():
     assert all(row["domain"] == "CULTURE" for row in rows)
     assert any("tín ngưỡng" in row["question"].lower() for row in rows)
     assert all(row["candidate_id"] == "poi:temple-1" for row in rows)
+
+
+def test_research_contract_has_only_six_approved_domains():
+    from verification_policy_engine import VerificationPolicyEngine
+    policy = json.loads((__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "acquisition" / "autonomous_research_policy_v1.json").read_text(encoding="utf-8"))
+    expected = {"GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD"}
+    assert set(policy["research_domains"]) == expected
+    assert set(policy["independent_source_policy"]["domains"]) == expected
+    assert set(DOMAINS).isdisjoint({"RELIGION_BELIEF"})
+    assert "RELIGION_BELIEF" not in VerificationPolicyEngine.POLICIES
+    assert "RELIGION_BELIEF" not in DOMAIN_MAP
 
 
 def test_wikipedia_and_wikivoyage_are_not_independent_families():
@@ -180,7 +192,7 @@ def test_candidate_with_weak_evidence_is_not_marked_curator_ready():
     result = run_pipeline(
         {"task_id": "t2", "entity": "Chùa Minh An", "entity_id": "poi:2",
          "candidate_id": "poi:2", "identity_resolution_status": "UNRESOLVED",
-         "domain": "RELIGION_BELIEF", "question": "Lịch sử là gì?"},
+         "domain": "CULTURE", "question": "Lịch sử là gì?"},
         Collector(), Validation(), Evidence(), Promoter()
     )
     assert result["promotion"]["reason"] == "NOT_VERIFIED"
