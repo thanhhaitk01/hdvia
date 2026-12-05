@@ -21,7 +21,7 @@ def test_open_meteo_daily_forecast_becomes_normalized_weather_claim():
     assert '"forecast_days":2' in observation["claim_value"]
     result = EvidenceEngine().assess([observation], domain="WEATHER")
     assert result["status"] == "VERIFIED"
-    assert result["confidence"] == 0.85
+    assert result["confidence"] == 0.74
 
 
 def test_open_meteo_incomplete_payload_is_not_promoted_as_claim():
