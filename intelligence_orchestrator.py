@@ -101,12 +101,14 @@ class IntelligenceOrchestrator:
    cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
    result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
    evidence=result.get("evidence") or {}; promotion=result.get("promotion") or {}; obs=((result.get("fetch") or {}).get("sources") or []); observations=[o for o in (result.get("validation") or {}).get("observations",[]) if isinstance(o,dict)]
+   held_for_review = promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+   learning_evidence = ({**evidence, "status":"CANDIDATE_REVIEW"} if held_for_review else evidence)
    if evidence.get("selected"):
-    sel=evidence["selected"]; fs=evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
+    sel=evidence["selected"]; fs=learning_evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("candidate_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
    promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])
-   followups=self.adaptive.followups(task,evidence); evaluation=self.evaluator.evaluate(task,evidence,followups)
-   followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":evidence.get("status")})
-   self.completion_ledger.mark(task,evaluation,evidence)
+   followups=self.adaptive.followups(task,learning_evidence); evaluation=self.evaluator.evaluate(task,learning_evidence,followups)
+   followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
+   self.completion_ledger.mark(task,evaluation,learning_evidence)
    collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation})
   next_tasks=[]
   if followup_tasks:
