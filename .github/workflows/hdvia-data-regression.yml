@@ -19,6 +19,13 @@ on:
     paths:
       - "smart_knowledge_acquisition.py"
       - "self_qa_engine.py"
+      - "app.py"
+      - "persistent_db.py"
+      - "warehouse.py"
+      - "data_core.py"
+      - "data_core_bridge.py"
+      - "data_core_link_repair.py"
+      - "data/warehouse/**"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
   workflow_dispatch:
