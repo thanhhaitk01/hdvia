@@ -145,3 +145,53 @@ def test_autonomous_research_memory_index_is_idempotent(tmp_path):
     rows = (tmp_path / "data" / "warehouse" / "research_memory.jsonl").read_text().splitlines()
     assert len(rows) == 2
     assert json.loads(rows[0])["candidate_id"] == "poi:1"
+
+def test_verified_candidate_research_is_done_but_stays_curator_held():
+    from research_result_evaluator import ResearchResultEvaluator
+    result = ResearchResultEvaluator().evaluate(
+        {"candidate_id": "poi:1"},
+        {"status": "CANDIDATE_REVIEW"},
+        []
+    )
+    assert result["decision"] == "DONE"
+    assert result["reason"] == "RESEARCH_COMPLETE_HELD_FOR_CURATOR"
+
+
+def test_completion_ledger_reopens_when_candidate_identity_changes(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    ledger = ResearchCompletionLedger(tmp_path)
+    task = {"entity_id": "poi:1", "candidate_id": "poi:1",
+            "identity_resolution_status": "UNRESOLVED",
+            "question": "Nguồn gốc?", "domain": "HISTORY"}
+    ledger.mark(task, {"decision": "DONE"}, {"status": "CANDIDATE_REVIEW"})
+    assert ledger.is_completed(task) is True
+    resolved = {**task, "identity_resolution_status": "SAME_ENTITY_CONFIRMED"}
+    assert ledger.is_completed(resolved) is False
+
+
+def test_candidate_with_weak_evidence_is_not_marked_curator_ready():
+    class Collector:
+        def collect(self, task, limit=5):
+            return {"sources": [], "observations": []}
+
+    class Validation:
+        def validate_observations(self, observations):
+            return {"ok": True}
+
+    class Evidence:
+        def assess(self, observations, domain):
+            return {"status": "CANDIDATE", "confidence": .6,
+                    "selected": {"value": "one-source claim"}, "evidence": []}
+
+    class Promoter:
+        def promote(self, task, evidence):
+            raise AssertionError("unverified candidate must not be promoted")
+
+    result = run_pipeline(
+        {"task_id": "t2", "entity": "Chùa Minh An", "entity_id": "poi:2",
+         "candidate_id": "poi:2", "identity_resolution_status": "UNRESOLVED",
+         "domain": "RELIGION_BELIEF", "question": "Lịch sử là gì?"},
+        Collector(), Validation(), Evidence(), Promoter()
+    )
+    assert result["promotion"]["reason"] == "NOT_VERIFIED"
+    assert result["state"] == "CANDIDATE"
