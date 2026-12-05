@@ -49,7 +49,7 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
-from destination_dossier_engine import build_destination_dossier, render_destination_dossier
+from destination_dossier_engine import build_destination_dossier, render_destination_dossier, reference_blocks_for_place
 from guide_narration_engine import generate_guide_narration
 
 BASE=os.path.dirname(__file__)
@@ -1245,6 +1245,7 @@ def _trusted_representative_media(destination):
 def _destination_context_for_places(places):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
+    reference_records = load_reference_warehouse()
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
     smart_max=max(0, min(int(os.getenv("HDVIA_SMART_KNOWLEDGE_MAX_PLACES", "4")), 8))
     smart=SmartKnowledgeAcquirer() if smart_enabled and smart_max else None
@@ -1268,6 +1269,17 @@ def _destination_context_for_places(places):
             card={"slug":"","name":name,"region":"","type":"Điểm được nhập từ Hành Trình AI","overview":"","highlights":[],
                   "culture":"","history":"","food":"","best_for":"","image_query":name+" Vietnam","image_url":None,
                   "image_source_url":"","image_license":"","image_artist":"","knowledge_status":"PENDING_RESEARCH"}
+        # Merge exact-place, source-attributed warehouse records before research/dossier assembly.
+        # Exact identity matching avoids leaking a parent-city profile into a landmark.
+        _reference_blocks = reference_blocks_for_place(name, reference_records)
+        if _reference_blocks:
+            card["knowledge_blocks"] = list(card.get("knowledge_blocks") or []) + _reference_blocks
+            card["web_sources"] = list(card.get("web_sources") or []) + [
+                {"source": x.get("source", ""), "url": x.get("source", ""), "status": x.get("status", "REFERENCE")}
+                for x in _reference_blocks if x.get("source")
+            ]
+            if card.get("knowledge_status") == "PENDING_RESEARCH":
+                card["knowledge_status"] = "REFERENCE"
         deep_research=os.getenv("HDVIA_JOURNEY_DEEP_RESEARCH", "1").strip().lower() in {"1","true","yes","on"}
         if deep_research and smart and smart_used < smart_max:
             try:
@@ -1305,7 +1317,7 @@ def _destination_context_for_places(places):
                     card["knowledge_confidence"]=prof.get("confidence","LOW")
                     card["knowledge_sources"]=prof.get("sources",[])
                     card["knowledge_domains"]=prof.get("domains_researched",[])
-                    card["knowledge_blocks"]=prof.get("knowledge_blocks",[])[:40]
+                    card["knowledge_blocks"]=(list(card.get("knowledge_blocks") or []) + list(prof.get("knowledge_blocks") or []))[:80]
                     card["related_entities"]=prof.get("related_entities",[])[:40]
                     card["web_sources"]=prof.get("web_sources",[])[:40]
                     card["knowledge_acquired_at"]=prof.get("acquired_at")
@@ -1321,14 +1333,17 @@ def _destination_context_for_places(places):
     # by different knowledge sources or aliases.
     contexts = deduplicate_places(contexts)
     seen={c.get("name","").lower() for c in contexts}
-    for item in load_reference_warehouse():
+    for item in reference_records:
         place=str(item.get("place","")).strip()
         if not place or place.lower() in seen: continue
         if any(place.lower()==str((p.get("name") if isinstance(p,dict) else p)).strip().lower() for p in places or []):
-            contexts.append({"slug":item.get("destination_id",""),"name":place,"region":"","type":item.get("topic","Điểm du lịch"),
-                             "overview":item.get("content",""),"highlights":[],"culture":"","history":"","food":"",
-                             "best_for":"Tham khảo từ nguồn biên tập","image_query":place+" Vietnam","source":item.get("source",""),
-                             "source_status":item.get("status","REFERENCE"),"knowledge_status":"REFERENCE"})
+            _reference_card={"slug":item.get("destination_id",""),"name":place,"region":"","type":item.get("topic","Điểm du lịch"),
+                             "overview":"","highlights":[],"culture":"","history":"","food":"",
+                             "best_for":"Tham khảo từ nguồn biên tập","image_query":place+" Vietnam",
+                             "knowledge_blocks":reference_blocks_for_place(place, reference_records),"source":item.get("source",""),
+                             "source_status":item.get("status","REFERENCE"),"knowledge_status":"REFERENCE"}
+            _reference_card["destination_dossier"] = build_destination_dossier(_reference_card)
+            contexts.append(_reference_card)
             seen.add(place.lower())
     return contexts
 

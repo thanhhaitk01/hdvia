@@ -22,12 +22,66 @@ SPECS = (
 def _clean(value: Any, limit: int = 1800) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
-def _entry(title: Any, text: Any, source: Any, status: Any) -> Dict[str, Any]:
+def _entry(title: Any, text: Any, source: Any, status: Any, metadata: Dict[str, Any] | None = None) -> Dict[str, Any]:
     state = str(status or "REFERENCE").upper()
     if state not in {"VERIFIED", "PUBLISHED", "CURATED", "REFERENCE", "CANDIDATE", "UNKNOWN"}:
         state = "REFERENCE"
-    return {"title": _clean(title, 240), "text": _clean(text), "source": _clean(source, 500),
-            "status": state, "verified": state in {"VERIFIED", "PUBLISHED"}}
+    row = {"title": _clean(title, 240), "text": _clean(text), "source": _clean(source, 500),
+           "status": state, "verified": state in {"VERIFIED", "PUBLISHED"}}
+    meta = metadata if isinstance(metadata, dict) else {}
+    if isinstance(meta.get("confidence"), (int, float)):
+        row["confidence"] = max(0.0, min(1.0, float(meta["confidence"])))
+    if meta.get("updated_at"):
+        row["updated_at"] = _clean(meta["updated_at"], 80)
+    if meta.get("knowledge_id"):
+        row["knowledge_id"] = _clean(meta["knowledge_id"], 160)
+    if isinstance(meta.get("keywords"), list):
+        row["keywords"] = [_clean(x, 100) for x in meta["keywords"][:20]]
+    return row
+
+
+def _place_key(value: Any) -> str:
+    return " ".join(re.findall(r"[\\wÀ-ỹĐđ]+", str(value or "").casefold(), flags=re.UNICODE))
+
+
+def reference_blocks_for_place(place: str, records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Return exact-identity editorial records as explicitly unverified evidence blocks."""
+    key = _place_key(place)
+    if not key:
+        return []
+    out = []
+    seen = set()
+    for item in records or []:
+        if not isinstance(item, dict) or _place_key(item.get("place")) != key:
+            continue
+        identity = str(item.get("knowledge_id") or item.get("source") or item.get("title") or "")
+        if identity in seen:
+            continue
+        seen.add(identity)
+        topic = _clean(item.get("topic"), 100).lower()
+        if "guide" in topic or "itinerary" in topic:
+            domain = "guide_operations"
+        elif "culture" in topic or "community" in topic:
+            domain = "culture"
+        elif "food" in topic or "cuisine" in topic:
+            domain = "food"
+        elif "festival" in topic or "event" in topic:
+            domain = "festivals"
+        elif "nature" in topic or "environment" in topic:
+            domain = "nature"
+        elif "heritage" in topic or "tourism" in topic or "attraction" in topic:
+            domain = "attractions"
+        else:
+            domain = topic or "overview"
+        out.append({
+            "domain": domain, "title": _clean(item.get("title") or place, 240),
+            "extract": _clean(item.get("content") or item.get("summary")),
+            "source": _clean(item.get("source") or "Nguồn tham khảo", 500),
+            "status": str(item.get("status") or "REFERENCE").upper(),
+            "confidence": item.get("confidence"), "updated_at": item.get("updated_at"),
+            "knowledge_id": item.get("knowledge_id"), "keywords": item.get("keywords") or [],
+        })
+    return out
 
 def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
     c = card if isinstance(card, dict) else {}
@@ -76,7 +130,7 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
         if not text:
             continue
         target = next((key for key, _, aliases in SPECS if any(alias in domain for alias in aliases)), "overview")
-        sections[target].append(_entry(block.get("title") or name, text, block.get("source") or "Nguồn tham khảo", block.get("status") or "REFERENCE"))
+        sections[target].append(_entry(block.get("title") or name, text, block.get("source") or "Nguồn tham khảo", block.get("status") or "REFERENCE", block))
     for item in (c.get("related_entities") or [])[:30]:
         if isinstance(item, dict) and (item.get("label") or item.get("title")) and (item.get("description") or item.get("extract")):
             sections["culture"].append(_entry(item.get("label") or item.get("title"), item.get("description") or item.get("extract"), item.get("source") or "Nguồn tham khảo", item.get("status") or "REFERENCE"))

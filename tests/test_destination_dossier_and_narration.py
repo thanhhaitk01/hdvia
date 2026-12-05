@@ -48,3 +48,38 @@ def test_current_administrative_registry_resolves_da_nang_and_quang_nam_alias():
     assert "Thành phố Đà Nẵng" in da_nang["sections"]["administration"][0]["text"]
     assert quang_nam_alias["administrative_effective_date"] == "2025-07-01"
     assert "Thành phố Đà Nẵng" in quang_nam_alias["sections"]["administration"][0]["text"]
+
+
+def test_reference_warehouse_records_join_only_to_exact_place_and_keep_provenance():
+    from destination_dossier_engine import reference_blocks_for_place
+    records = [
+        {"knowledge_id": "k1", "place": "Đà Nẵng", "topic": "itinerary_experience",
+         "title": "Lịch trình tham khảo", "content": "Khung trải nghiệm được nguồn mô tả.",
+         "source": "https://example.org/itinerary", "confidence": 0.86, "status": "REFERENCE",
+         "updated_at": "2026-05-25T00:00:00Z", "keywords": ["Đà Nẵng"]},
+        {"knowledge_id": "k2", "place": "Làng rau Trà Quế", "topic": "community_experience",
+         "title": "Trải nghiệm cộng đồng", "content": "Tư liệu về làng rau.",
+         "source": "https://example.org/tra-que", "confidence": 0.84, "status": "REFERENCE"},
+    ]
+    da_nang = reference_blocks_for_place("Đà Nẵng", records)
+    assert len(da_nang) == 1
+    assert da_nang[0]["domain"] == "guide_operations"
+    assert da_nang[0]["knowledge_id"] == "k1"
+    assert da_nang[0]["status"] == "REFERENCE"
+    assert reference_blocks_for_place("Hội An", records) == []
+    tra_que = reference_blocks_for_place("Làng rau Trà Quế", records)
+    assert tra_que[0]["domain"] == "culture"
+
+
+def test_reference_blocks_are_rendered_in_dossier_with_source_status():
+    from destination_dossier_engine import reference_blocks_for_place
+    blocks = reference_blocks_for_place("Đà Nẵng", [
+        {"knowledge_id": "k1", "place": "Đà Nẵng", "topic": "itinerary_experience",
+         "title": "Lịch trình tham khảo", "content": "Tư liệu lịch trình tham khảo.",
+         "source": "https://example.org", "confidence": 0.86, "status": "REFERENCE"}
+    ])
+    dossier = build_destination_dossier({"name": "Đà Nẵng", "knowledge_blocks": blocks})
+    row = dossier["sections"]["guide_operations"][0]
+    assert row["status"] == "REFERENCE"
+    assert row["confidence"] == 0.86
+    assert row["source"] == "https://example.org"
