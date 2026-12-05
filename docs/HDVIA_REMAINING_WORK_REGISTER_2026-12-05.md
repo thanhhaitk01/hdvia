@@ -937,3 +937,42 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 - Các cổng còn thiếu bằng chứng vẫn giữ nguyên: đối chiếu chính thức NSO và quan hệ lịch sử cũ/mới; read-only audit trên PostgreSQL persistent thực tế; migration dry-run trên snapshot có pre/post counts, backup/restore và rollback; browser smoke PC/mobile và pilot tuyến thực tế.
 
 **Kết luận cập nhật:** CI Data Regression và Championship xanh trên head hiện tại; Self QA tổng thể chưa hoàn tất. Đợt 1 tiếp tục IN PROGRESS, không hạ tiêu chí nghiệm thu và không merge/deploy Production.
+
+## 11. Quyết định hợp nhất phạm vi bổ sung và điều kiện đóng Đợt 1
+
+**Quyết định của chủ dự án:** Toàn bộ hạng mục bổ sung tại Mục 10 (10.1–10.8), bao gồm kho dữ liệu hành chính cấp xã, lịch sử–văn hóa–địa lý, nguồn tư liệu, pipeline học tập có kiểm soát, phân tích tuyến và Story Intelligence, được thực hiện trong cùng Đợt 1. Không tách thành một đợt độc lập và không chuyển các hạng mục đã cam kết sang Đợt 2 chỉ vì thay đổi cách tổ chức công việc.
+
+### 11.1. Cách tổ chức thực hiện
+
+- [ ] Gộp Mục 10 vào bảng theo dõi tổng thể của Đợt 1; mỗi hạng mục phải có đầu ra, phụ thuộc, bằng chứng, trạng thái và người/quy trình nghiệm thu.
+- [ ] Rà soát toàn bộ luồng liên quan trước khi sửa: nguồn → acquisition → candidate/review → xác minh/phê duyệt → Data Core/DB → API/truy xuất → Hành Trình AI → PC/mobile → quan sát lỗi và rollback.
+- [ ] Ưu tiên hoàn tất các phụ thuộc nền tảng trước: nguồn chính thức và quyền sử dụng; định danh/địa giới theo thời gian; schema/lineage; persistent DB; import idempotent; audit/version/rollback; sau đó mới mở rộng POI, lịch sử và thuyết minh.
+- [ ] Tận dụng repo, Data Core, pipeline, PostgreSQL/Neon và các API hiện hữu. Không tạo kho/engine/crawler song song; không thêm dịch vụ trả phí nếu chưa có phân tích lợi ích–chi phí và chấp thuận.
+- [ ] Thực hiện theo lô tích hợp có ý nghĩa, hạn chế commit nhỏ liên tục; sau mỗi lô chạy focused tests và regression liên quan, cuối Đợt 1 chạy full release gates.
+- [ ] Không thay đổi UI đã duyệt ngoài phạm vi tích hợp cần thiết; giữ nguyên các chức năng Hành Trình AI, thời tiết, cảnh báo, bản đồ, tuyến, Plan B, POI và thuyết minh.
+
+### 11.2. Phân biệt điều kiện đóng Đợt 1 và công việc mở rộng sau ra mắt
+
+**Bắt buộc để đóng Đợt 1:**
+- [ ] Tất cả lỗi nghiêm trọng và các release gates hiện hành được xử lý; Data Regression, Championship QA và HDVIA 2.1 Self QA hoàn tất PASS trên cùng head được đề nghị nghiệm thu.
+- [ ] Có nguồn tham chiếu hành chính đại diện đã đối chiếu NSO/văn bản pháp lý; xác minh được 3.321 mã hiện hành hoặc công bố rõ phạm vi/ngoại lệ chưa thể đối chiếu. Quan hệ xã cũ → mới phải có căn cứ pháp lý, thể hiện được whole/partial/remainder/unresolved; không suy đoán.
+- [ ] Có kiểm kê read-only trên persistent PostgreSQL thật, báo cáo counts, duplicate/natural keys, broken references, lineage, provenance và trạng thái dữ liệu.
+- [ ] Có migration dry-run trên snapshot/fixture đại diện, pre/post counts, checksum, backup/restore và rollback đã thực thi thành công; không yêu cầu chạy migration Production để chứng minh.
+- [ ] Có pipeline dữ liệu mẫu end-to-end candidate → review → approval → publish → retrieval, audit/version/rollback và quyền hạn; AI không thể tự nâng candidate thành VERIFIED/PUBLISHED.
+- [ ] Có dữ liệu đại diện ở các miền hành chính, POI, lịch sử–văn hóa và tuyến; báo cáo coverage, nguồn, quyền sử dụng, chất lượng, freshness và các khoảng trống còn lại.
+- [ ] Có kiểm thử hành trình nhiều ngày/nhiều địa phương, tuyến đi qua/đi vòng/dừng, nguồn thiếu/mâu thuẫn, thuyết minh nhiều độ dài, và hồi quy các chức năng cũ.
+- [ ] Có browser smoke PC/mobile và ít nhất một pilot tuyến thực tế được đánh giá theo checklist; lỗi còn lại phải được phân loại và có phương án xử lý chấp nhận được.
+- [ ] Có đánh giá chi phí/vận hành, giám sát, cảnh báo, khôi phục và kế hoạch rollback; không còn rủi ro nghiêm trọng chưa có phương án.
+
+**Tiếp tục sau khi đóng Đợt 1 (không phải điều kiện chặn đóng đợt):**
+- [ ] Mở rộng dần toàn bộ POI và nội dung chuyên sâu tới tất cả xã/phường/đặc khu theo thứ tự ưu tiên và khả năng xác minh nguồn.
+- [ ] Mở rộng kho chuyện kể toàn quốc, dị bản dân gian, đa ngôn ngữ, audio và cá nhân hóa sâu.
+- [ ] Tăng quy mô thu thập/QA và độ phủ nội dung theo dữ liệu sử dụng thực tế, trong quota và ngân sách đã duyệt.
+
+### 11.3. Quy tắc chuyển sang Đợt 2
+
+- [ ] Chỉ mở Đợt 2 khi có biên bản nghiệm thu Đợt 1, danh sách release gates PASS, báo cáo rủi ro còn lại được chấp nhận, và quyết định rõ phần mở rộng nào được chuyển tiếp.
+- [ ] Không dùng việc đổi tên, chia lại milestone hoặc cập nhật tài liệu để tuyên bố Đợt 1 hoàn thành nếu các điều kiện kỹ thuật chưa có bằng chứng.
+- [ ] PR #55 tiếp tục Draft; không merge và không triển khai Production trước khi chủ dự án duyệt kết quả nghiệm thu cuối.
+
+**Trạng thái:** DECISION ACCEPTED / SCOPE CONSOLIDATED INTO PHASE 1 / IMPLEMENTATION AND ACCEPTANCE IN PROGRESS. Mục này là quyết định tổ chức và tiêu chí nghiệm thu, không phải bằng chứng các tính năng đã hoàn thành.
