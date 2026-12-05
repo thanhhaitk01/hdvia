@@ -2396,7 +2396,7 @@ def data_acquisition_fetch():
 @app.get("/api/v1/data-acquisition/google-search")
 @login_required
 def data_acquisition_google_search():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được dùng connector."}),403
     q=(request.args.get("q") or "").strip()
     if not q:return jsonify({"ok":False,"error":"Thiếu q."}),400
