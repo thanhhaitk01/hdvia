@@ -332,3 +332,15 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã sửa điểm sót này: cả hai endpoint `/api/v1/data-acquisition/fetch` và `/api/v1/data-acquisition/google-search` hiện kiểm tra `effective_role(current_user())`. Commit bổ sung: `a4b29892d57a6bad53822ce2cfd63d145370167c`.
 - Test source-contract đã thêm ở commit `2659241...` kiểm tra cả hai endpoint cùng dùng effective role; workflow mới trên commit bổ sung đang chạy: Championship QA run `47522994865` IN_PROGRESS. Chưa có kết quả Data Regression hoặc kết quả cuối.
 - Đây là lý do phải rà soát lại toàn bộ luồng sau mỗi thay đổi: không kết luận đồng bộ phân quyền đã xong chỉ từ một lần sửa. Mốc 9 vẫn **CODE FIXED / CI & INTEGRATION NOT VERIFIED** cho tới khi test pass trên head mới và kiểm thử request/DB thực tế.
+
+
+### Cập nhật kết quả CI và rà soát phân quyền tiếp nối — 05/12/2026
+
+- Đã poll lại 2.1 Self QA run `47521802119`: **SUCCESS**. Tất cả bước đều hoàn tất thành công: release contract, compile Python, 2.1 intelligence smoke, ma trận hồi quy 100 hành trình, weather/risk/route/Plan B, stress matrix giới hạn 10.000 câu hỏi, answer contract và QA release summary.
+- Đã poll Championship QA run `47522994865`: **SUCCESS** trên commit code `a4b29892d57a6bad53822ce2cfd63d145370167c`.
+- Commit cập nhật sổ `1808f17391d90a0d6644595049d25e5d2159f6c3` cũng có Championship QA run `47523014820`: **SUCCESS** (Championship regression tests + release contract).
+- Rà soát lại đúng `app.py` trên nhánh release sau các sửa đổi: các lần xuất hiện raw role còn lại trong hai endpoint weather-watch và self-update chỉ dùng để giới hạn quyền gọi tác vụ cho ADMIN/SUPER_ADMIN; không phải luồng cấp quyền GUIDE/PARTNER. Hai API data acquisition fetch và Google Search dùng `effective_role(current_user())`.
+- Đã đối chiếu `partner_apply()`: allowlist 5 nhóm đối tác `TOUR_OPERATOR, TRANSPORT, HOTEL, RESTAURANT, SHOPPING` trùng với allowlist của `effective_role()`; hồ sơ gửi mới được đặt PENDING và role người dùng về USER.
+- **Giới hạn kiểm thử phân quyền:** test `test_identity_authorization_hardening_2_4_1.py` là source-contract test; chưa có `tests/conftest.py` hoặc bộ test app/DB fixture ở các đường dẫn đã kiểm tra. Chưa được coi là integration test request/DB thật. Cần xây test harness phù hợp trước khi đánh dấu mốc 8–9 DONE.
+- **Việc tiếp theo theo thứ tự:** (1) kiểm kê các bảng liên quan user_id, tombstone và thời hạn lưu để hoàn tất privacy/data-deletion; (2) xây integration test auth/role/session trên DB test cô lập; (3) tiếp tục các gap Championship về question rotation, launch_at và event khai mạc riêng; (4) sau đó quay lại bản đồ tương tác và hợp nhất dữ liệu/engine. Không dùng dữ liệu thật hoặc secrets Production trong test.
+- Trạng thái: QA 2.1 và Championship regression **PASS trên các commit/run nêu trên**; phân quyền tích hợp, OAuth Production, privacy/data deletion, Championship event/rotation, bản đồ tương tác và các release gate còn lại **CHƯA ĐẠT/CHƯA XÁC MINH**. Không merge PR #55, không deploy Production.
