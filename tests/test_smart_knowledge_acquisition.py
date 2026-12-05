@@ -97,3 +97,22 @@ def test_research_memory_self_qa_uses_memory_record_contract(tmp_path):
     result=audit_research_memory(path)
     assert result["passed"] is True
     assert result["records"] == 1
+
+
+def test_sync_rejects_empty_or_degraded_profiles_and_preserves_richer_data():
+    from scripts_smart_knowledge_sync import profile_has_evidence, should_replace_profile
+    existing={
+        "status":"REFERENCE", "confidence":"HIGH",
+        "sources":["Wikipedia tiếng Việt","Wikidata","OpenStreetMap"],
+        "knowledge_blocks":[{"extract":"Lịch sử và văn hóa địa phương"}],
+        "related_entities":[{"label":"Di tích"}],
+    }
+    empty={"status":"CANDIDATE","confidence":"LOW","sources":[],"knowledge_blocks":[]}
+    degraded={"status":"CANDIDATE","confidence":"LOW","sources":["OpenVerse"],"knowledge_blocks":[]}
+    richer={"status":"REFERENCE","confidence":"HIGH","sources":["Wikipedia","Wikidata","OpenStreetMap","UNESCO"],
+            "knowledge_blocks":[{"extract":"Lịch sử"},{"extract":"Văn hóa"}],"related_entities":[{"label":"A"},{"label":"B"}]}
+    assert profile_has_evidence(existing) is True
+    assert profile_has_evidence(empty) is False
+    assert should_replace_profile(existing, empty) is False
+    assert should_replace_profile(existing, degraded) is False
+    assert should_replace_profile(existing, richer) is True
