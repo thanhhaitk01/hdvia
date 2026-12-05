@@ -11,7 +11,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from verification_policy_engine import VerificationPolicyEngine
+
 ROOT = Path(__file__).resolve().parent
+POLICY = VerificationPolicyEngine()
 REPORT = ROOT / "data" / "system" / "self_qa_report.json"
 
 
@@ -29,7 +32,7 @@ def validate_research_memory(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def validate_knowledge(row: dict[str, Any]) -> dict[str, Any]:
-    required = ("knowledge_id", "entity", "question", "value", "status", "confidence",
+    required = ("knowledge_id", "domain", "entity", "question", "value", "status", "confidence",
                 "evidence_grade", "sources", "source_families", "provenance")
     missing = [key for key in required if row.get(key) in (None, "", [], {})]
     try:
@@ -38,14 +41,18 @@ def validate_knowledge(row: dict[str, Any]) -> dict[str, Any]:
         confidence = -1.0
     if not 0 <= confidence <= 1:
         missing.append("confidence_range")
+    domain = str(row.get("domain") or "GENERAL").upper()
+    policy = POLICY.policy(domain)
+    if confidence < policy["min_confidence"]:
+        missing.append("confidence_below_domain_policy")
     if str(row.get("status", "")).upper() != "VERIFIED":
         missing.append("status_VERIFIED")
     if not isinstance(row.get("sources"), list) or not row.get("sources"):
         missing.append("sources_nonempty")
-    if not isinstance(row.get("source_families"), list) or len(row.get("source_families", [])) < 2:
-        missing.append("source_families_min_2")
-    if not isinstance(row.get("provenance"), list) or len(row.get("provenance", [])) < 2:
-        missing.append("provenance_min_2")
+    if not isinstance(row.get("source_families"), list) or len(row.get("source_families", [])) < policy["min_families"]:
+        missing.append("source_families_below_domain_policy")
+    if not isinstance(row.get("provenance"), list) or len(row.get("provenance", [])) < policy["min_families"]:
+        missing.append("provenance_below_domain_policy")
     return {"passed": not missing, "missing": sorted(set(missing)), "confidence": confidence}
 
 
