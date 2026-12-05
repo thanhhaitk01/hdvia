@@ -51,7 +51,7 @@ INTENTS = {
     "ACCESSIBILITY": ("người cao tuổi", "xe lăn", "trẻ em", "khó đi", "tiếp cận", "accessibility"),
     "ENTRY": ("visa", "thị thực", "nhập cảnh", "xuất nhập cảnh", "hộ chiếu", "hải quan"),
     "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé", "dịch vụ thiết yếu"),
-    "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan"),
+    "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan", "hạn chế", "quy định", "thay đổi vận hành", "kiểm tra trước chuyến đi"),
     "MEDIA": ("ảnh", "video", "hình ảnh", "ảnh đại diện", "gắn sai địa điểm"),
     "RELATIONSHIPS": ("liên hệ", "mối liên hệ", "liên quan", "kết nối với"),
     "CURRENT_EVENTS": ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "diễn ra hôm nay", "lịch sự kiện"),
@@ -263,6 +263,7 @@ class ConversationIntelligenceEngine:
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
         hard_subject_rules=(
+            ("RELATIONSHIPS", ("liên hệ", "mối liên hệ", "liên quan", "kết nối với")),
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
             ("ARCHITECTURE", ("kiến trúc", "công trình", "phong cách kiến trúc")),
             ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
