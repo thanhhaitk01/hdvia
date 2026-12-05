@@ -47,7 +47,9 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
             level = str(data.get("admin_level") or "").strip().casefold()
             type_text = str(data.get("type") or "").strip().casefold()
             if not level:
-                if any(token in type_text for token in ("xã", "phường", "đặc khu")):
+                if "đặc khu" in type_text:
+                    level = "special_zone"
+                elif any(token in type_text for token in ("xã", "phường")):
                     level = "commune"
                 elif any(token in type_text for token in ("huyện", "quận", "thị xã")):
                     level = "district"
