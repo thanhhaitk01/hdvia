@@ -19,7 +19,7 @@ from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
-from data_core import COLLECTIONS as CORE_COLLECTIONS, schema as core_schema, seed as core_seed, resolve_context
+from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
 from copilot import CopilotEngine
@@ -199,14 +199,24 @@ def init_db():
     # Bootstrap the first curated warehouse seed once on a fresh runtime database.
     # Existing records are never overwritten. This keeps the demo data available
     # after deployment while preserving any data already entered by an admin.
-    if admin_id and c.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0] == 0:
+    if admin_id:
         seed = warehouse_seed()
+        legacy_id_fields = {"destinations":"slug", "knowledge":"title", "guide_scripts":"title", "experiences":"title", "media":"media_id"}
         for kind in COLLECTIONS:
+            id_field = legacy_id_fields.get(kind, "id")
+            existing_ids = {
+                str(json.loads(row["payload_json"]).get(id_field) or "")
+                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
+            }
             for payload in seed.get(kind, []):
+                record_id = str(payload.get(id_field) or "")
+                if not record_id or record_id in existing_ids:
+                    continue
                 c.execute(
                     "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
                     (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "DRAFT") or "DRAFT", admin_id, now(), payload.get("updated_at", now()))
                 )
+                existing_ids.add(record_id)
     # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
     # Seed is inserted per kind only when that core kind is still empty, so upgrades
     # never duplicate or overwrite curated/admin-entered data.
@@ -215,12 +225,20 @@ def init_db():
     if admin_id:
         core_seed_data = core_seed()
         for kind in CORE_COLLECTIONS:
-            if c.execute("SELECT COUNT(*) FROM warehouse_records WHERE kind=?", (kind,)).fetchone()[0] == 0:
-                for payload in core_seed_data.get(kind, []):
-                    c.execute(
-                        "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                        (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
-                    )
+            id_field = CORE_ID_FIELDS[kind]
+            existing_ids = {
+                str(json.loads(row["payload_json"]).get(id_field) or "")
+                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
+            }
+            for payload in core_seed_data.get(kind, []):
+                record_id = str(payload.get(id_field) or "")
+                if not record_id or record_id in existing_ids:
+                    continue
+                c.execute(
+                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
+                )
+                existing_ids.add(record_id)
     # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
     # GitHub's continuous learning worker updates data/warehouse/auto_seed.json; Vercel
     # imports only missing stable IDs so new external evidence can reach the runtime warehouse.
@@ -712,7 +730,17 @@ def community_profile(user_id):
 @app.route("/api/hdvia/intelligence/health", methods=["GET"])
 def hdvia_intelligence_health():
     base = hdvia2_intelligence.health()
-    next_layer = hdvia21_orchestrator.health()
+    c = db()
+    try:
+        rows = c.execute(
+            "SELECT kind,payload_json,status,updated_at FROM warehouse_records "
+            "WHERE kind IN ('knowledge','experiences','guide_scripts','destinations') "
+            "AND status IN ('PUBLISHED','ACTIVE') ORDER BY id"
+        ).fetchall()
+    finally:
+        c.close()
+    health_records = hdvia21_orchestrator.health_engine.normalize_records(rows)
+    next_layer = hdvia21_orchestrator.health(health_records)
     base["beta_2_1"] = next_layer
     base["version"] = HDVIA_RELEASE_VERSION
     return jsonify(base)
