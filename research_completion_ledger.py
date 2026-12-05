@@ -54,6 +54,9 @@ class ResearchCompletionLedger:
             str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
             str(task.get("question") or ""),
             str(task.get("domain") or "GENERAL"),
+            str(task.get("candidate_id") or ""),
+            str(task.get("identity_resolution_status") or ""),
+            str(bool(task.get("curator_approved_for_publication"))),
         ])
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
