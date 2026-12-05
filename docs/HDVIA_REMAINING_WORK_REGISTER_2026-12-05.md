@@ -1075,20 +1075,14 @@ Phạm vi rà soát: `app.py`, `journey_engine/engine.py`, `api_adapters.py`, `p
 - Bổ sung regression cho geometry hợp lệ và trường hợp provider thiếu geometry. Chưa kết luận xã/phường đi qua vì chưa có polygon địa giới hợp lệ.
 - Không thay đổi khoảng cách/thời gian, không thêm API tính phí, không đổi UI và không triển khai Production.
 
-### 10.10.1. Nền tảng ghi nhận quan sát tour — bước code đầu tiên
+### 10.10.1. Nền tảng ghi nhận quan sát tour — trạng thái lịch sử đã được siết lại
 
-- [x] Tạo ranh giới riêng tour_reference_discovery.py; không dùng candidate_from_web() cho lịch trình tour vì hàm đó lưu nội dung trang vào candidate tri thức.
-- [x] Chỉ nhận tên địa điểm đã được trích xuất, URL lịch trình, tiêu đề, fingerprint và ngữ cảnh ngắn; không nhận/lưu toàn văn trang.
-- [x] Giới hạn 200 lượt nhắc/trang, ngữ cảnh tối đa 180 ký tự; từ chối ngữ cảnh quá dài.
-- [x] Khử lặp tên đã chuẩn hóa trong cùng URL; giữ nguyên quan sát cùng tên ở URL khác.
-- [x] Mặc định trạng thái CANDIDATE_OBSERVATION / UNVERIFIED; không tạo POI VERIFIED và không xuất bản tri thức.
-- [x] Bổ sung regression cho rò rỉ trường toàn văn/giá/ảnh/bản đồ, trùng tên, URL không hợp lệ và giới hạn batch.
-- [ ] Nối extractor tuân thủ chính sách website vào ranh giới trên; kiểm thử độ chính xác trích xuất trên pilot.
-- [ ] Thiết kế lưu bền vững observation + lineage trong kho hiện có; chưa tạo kho dữ liệu song song.
-- [ ] Lập danh mục 100 domain đã rà soát và triển khai theo lô sau khi pilot đạt ngưỡng chất lượng.
+- [x] Có module `tour_reference_discovery.py` làm ranh giới nhận tên địa điểm dạng chuỗi và tạo observation `CANDIDATE_OBSERVATION / UNVERIFIED`.
+- [x] Giới hạn tối đa 200 tên/trang; khử lặp tên chuẩn hóa trong cùng URL; giữ quan sát cùng tên ở URL khác.
+- [ ] Chưa có extractor đọc trang tour; chưa có crawler; chưa có persistence observation trong kho dữ liệu.
+- [ ] Không dùng các trường title, context, fingerprint hoặc snippet. Các tiêu chí cũ từng ghi nhận các trường này đã bị thay thế bởi quy tắc name-only ở mục 10.10.2.
 
-Trạng thái: FOUNDATION CODE ADDED / CI NOT YET VERIFIED ON THIS COMMIT / CRAWLER AND PERSISTENCE NOT IMPLEMENTED.
-
+Trạng thái: NAME-ONLY RECORD BUILDER IMPLEMENTED / TRANSIENT PAGE READER, PERSISTENCE AND PILOT NOT IMPLEMENTED.
 
 ### 10.10.2. Siết nguyên tắc chỉ lấy tên địa điểm — thay thế cách ghi nhận cũ
 
@@ -1096,9 +1090,13 @@ Trạng thái: FOUNDATION CODE ADDED / CI NOT YET VERIFIED ON THIS COMMIT / CRAW
 - [x] Hàm ghi nhận chỉ nhận danh sách chuỗi tên địa điểm; từ chối object/dictionary có thể chứa ngữ cảnh hoặc dữ liệu trang.
 - [x] Bản ghi chỉ chứa tên gốc, tên chuẩn hóa và metadata truy nguyên do HDVIA tạo: mã công ty trong registry, domain/URL nguồn, thời điểm ghi nhận, phiên bản và trạng thái.
 - [x] URL nguồn được giữ làm locator kiểm toán; loại query và fragment, không lưu tiêu đề hoặc nội dung trang.
-- [x] Không lưu, cache, log hoặc chuyển tiếp HTML/văn bản trang, giá, ảnh, bản đồ, đánh giá, lời quảng cáo hay mô tả tour.
-- [ ] Rà soát extractor/HTTP middleware để bảo đảm response body chỉ ở bộ nhớ tạm, không bị log bởi ứng dụng, proxy hoặc telemetry.
+- [ ] Chứng minh body trang không bị lưu, cache, log hoặc chuyển tiếp qua reader, middleware, proxy và telemetry; audit mã hiện tại mới xác định được các đường ghi nội dung cần tránh.
+- [x] Rà soát bước đầu reader/middleware/cache trong mã nguồn: xác định `fetch_url` trả body, `candidate_from_web` đưa content vào LearningPipeline/warehouse, `_web_topic` giữ title/snippet/extract và self-healing có cache Smart Knowledge; không dùng các đường này cho tour. Chưa có bằng chứng đủ để kết luận proxy/hosting telemetry không ghi body.
 - [ ] Tích hợp lưu bền vững quan sát tên-only vào kho hiện có; không tạo kho song song.
+- [ ] Chọn và tích hợp extractor địa danh chạy nội bộ/được duyệt (hiện dependencies không có NER offline); test body chỉ tồn tại tạm thời và lỗi không lộ nội dung.
 - [ ] Pilot đo độ chính xác nhận diện tên địa điểm; chỉ mở rộng lên 100 website khi đạt ngưỡng.
 
 **Quy tắc bắt buộc:** website tour chỉ là tín hiệu phát hiện tên địa điểm. HDVIA tự nghiên cứu và tự viết mọi thông tin khác từ nguồn độc lập.
+
+
+**Kết quả truy nguyên 06/12/2026:** `data_acquisition.fetch_url()` là primitive trả toàn bộ body cho caller; `candidate_from_web()` đưa title/text vào `LearningPipeline.ingest()` và API quản trị ghi record vào `warehouse_records`; `SmartKnowledgeAcquirer._web_topic()` lưu title/snippet/page_title/extract trong profile, có thể đi vào `smart_knowledge_cache.json`. Đây là các đường phải loại trừ hoàn toàn khỏi tham khảo tour. Chưa có NER offline trong dependencies và chưa xác minh telemetry hạ tầng; vì vậy chưa triển khai crawler/pilot, không được đánh dấu hoàn thành phần “chỉ lấy tên”.
