@@ -34,11 +34,24 @@ def test_empty_validated_knowledge_is_a_release_failure(tmp_path, monkeypatch):
 
 def test_validated_knowledge_requires_independent_provenance():
     row = {
-        "knowledge_id": "k:1", "entity": "Huế", "question": "Q", "value": "A",
+        "knowledge_id": "k:1", "domain": "HISTORY", "entity": "Huế", "question": "Q", "value": "A",
         "status": "VERIFIED", "confidence": 0.9, "evidence_grade": "MULTI_FAMILY",
         "sources": ["source-a", "source-b"], "source_families": ["a", "b"],
         "provenance": [{"source": "source-a"}, {"source": "source-b"}],
     }
     assert qa.validate_knowledge(row)["passed"] is True
     row["source_families"] = ["a"]
+    assert qa.validate_knowledge(row)["passed"] is False
+
+
+def test_verified_weather_can_use_its_domain_policy_single_family():
+    row = {
+        "knowledge_id": "k:weather", "domain": "WEATHER", "entity": "Đà Nẵng",
+        "question": "Dự báo 7 ngày", "value": {"forecast_days": 7},
+        "status": "VERIFIED", "confidence": 0.74, "evidence_grade": "SINGLE_FAMILY",
+        "sources": ["open_meteo"], "source_families": ["open_meteo"],
+        "provenance": [{"source": "open_meteo"}],
+    }
+    assert qa.validate_knowledge(row)["passed"] is True
+    row["domain"] = "HISTORY"
     assert qa.validate_knowledge(row)["passed"] is False
