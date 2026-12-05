@@ -20,7 +20,7 @@ DOMAINS = {
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với {place} là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng tại {place} như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với {place}?", "Tại {place}, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
     "TOURISM": ["Du khách nên tham quan {place} vào thời điểm nào?", "Trải nghiệm nổi bật và cách tham quan hiệu quả tại {place} là gì?"],
-    "ROUTE": ["Từ trung tâm {place} đến {target} mất bao xa và bao lâu?", "Nếu tuyến từ {place} đến {target} bị ùn tắc hoặc thời tiết xấu, có phương án di chuyển thay thế nào?"],
+    "ROUTE": ["Từ trung tâm {place} đến {target} mất bao xa và bao lâu?", "Nếu tuyến từ {place} đến {target} bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?"],
     "WEATHER": ["Thời tiết hiện tại và dự báo sắp tới ảnh hưởng thế nào đến {place}?", "Rủi ro mưa, bão, gió, nắng nóng hoặc điều kiện bất lợi nào cần lưu ý tại {place}?"],
     "SAFETY": ["Những cảnh báo an toàn nào du khách và HDV cần biết khi đến {place}?", "Tại {place}, có hạn chế, quy định hoặc thay đổi vận hành nào cần kiểm tra trước chuyến đi?"],
     "SERVICE": ["Những dịch vụ thiết yếu quanh {place} là gì và còn hoạt động không?", "Gần {place}, có nhà hàng, lưu trú, mua sắm hoặc dịch vụ hỗ trợ đáng tin cậy nào?"],
