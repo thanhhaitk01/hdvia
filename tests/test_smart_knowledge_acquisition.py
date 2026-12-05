@@ -57,8 +57,18 @@ def test_smart_acquisition_tolerates_nested_provider_result_rows(monkeypatch):
             return {"ok": True, "data": {"results": [[
                 {"latitude": 16.0544, "longitude": 108.2022}
             ]]}}
+        def wikipedia(self, q, lang="vi", limit=5):
+            return {"ok": True, "data": {"query": {"search": [[
+                {"title": "Đà Nẵng" if lang == "vi" else "Da Nang"}
+            ]]}}}
+        def wikidata(self, q, limit=5):
+            return {"ok": True, "data": {"search": [[
+                {"id": "Q5119", "label": "Da Nang", "description": "city in Vietnam"}
+            ]]}}
     acq=SmartKnowledgeAcquirer(NestedRowsAdapter())
     monkeypatch.setattr(acq, "image_resolver", FakeImage())
     out=acq.acquire("Đà Nẵng")
     assert out["ok"] is True
     assert out["profile"]["coordinates"] == {"lat": 16.0544, "lon": 108.2022}
+    assert out["profile"]["knowledge_blocks"]
+    assert out["profile"]["related_entities"]
