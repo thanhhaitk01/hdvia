@@ -25,3 +25,29 @@ def test_34_provinces_seeded():
     rows=seed()['administrative']
     assert len(rows)==34
     assert len({r['code'] for r in rows})==34
+
+
+def test_integrity_checks_admin_link_even_when_destination_link_exists():
+    from data_core import graph_integrity_report
+    records = {kind: [] for kind in COLLECTIONS}
+    records["administrative"] = [
+        {"admin_id": "adm:01", "code": "01", "name": "Hà Nội"}
+    ]
+    records["destinations"] = [
+        {"destination_id": "dst:one", "admin_id": "adm:01"}
+    ]
+    records["knowledge"] = [
+        {
+            "knowledge_id": "kn:one",
+            "destination_id": "dst:one",
+            "admin_id": "adm:missing"
+        }
+    ]
+    report = graph_integrity_report(records)
+    assert any(
+        issue["kind"] == "knowledge"
+        and issue["type"] == "BROKEN_REFERENCE"
+        and issue["field"] == "admin_id"
+        and issue["value"] == "adm:missing"
+        for issue in report["issues"]
+    )
