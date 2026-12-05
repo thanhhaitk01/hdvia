@@ -352,6 +352,7 @@ class ConversationIntelligenceEngine:
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
         hard_subject_rules=(
+            ("MEDIA", ("ảnh", "video", "hình ảnh", "ảnh đại diện", "gắn sai địa điểm")),
             ("RELATIONSHIPS", ("liên hệ", "mối liên hệ", "liên quan", "kết nối với")),
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
             ("ARCHITECTURE", ("kiến trúc", "công trình", "phong cách kiến trúc")),
