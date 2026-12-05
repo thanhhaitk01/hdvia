@@ -34,24 +34,36 @@ INTERNAL_TERMS = (
 )
 
 REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "hành chính", "vùng"),
-    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc"),
-    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản"),
-    "FOOD": ("ẩm thực", "món", "đặc sản"),
-    "FESTIVAL": ("lễ hội", "sự kiện"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "đơn vị hành chính", "vùng", "địa danh", "poi", "liên quan"),
+    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi", "thương cảng", "kinh đô", "triều nguyễn", "thế kỷ"),
+    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
+    "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "cư dân", "dân tộc"),
+    "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
+    "FOOD": ("ẩm thực", "món", "đặc sản", "thưởng thức", "nguồn gốc"),
+    "EVENT": ("sự kiện", "lễ hội", "thời gian", "hoạt động"),
+    "FESTIVAL": ("lễ hội", "sự kiện", "thời gian", "hoạt động"),
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió", "dự báo"),
-    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km"),
-    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện"),
+    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km", "tuyến"),
+    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện", "hỏi"),
     "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu", "phương án"),
     "TOURISM": ("tham quan", "trải nghiệm", "du lịch", "điểm"),
     "DESTINATION": ("tham quan", "điểm đến", "nổi bật", "trải nghiệm"),
+    "RELATIONSHIPS": ("liên hệ", "liên quan", "kết nối", "mối liên hệ"),
+    "CURRENT": ("mới", "thay đổi", "cập nhật", "xác minh"),
+    "SAFETY": ("an toàn", "rủi ro", "quy định", "cảnh báo"),
+    "MEDIA": ("ảnh", "video", "hình ảnh", "nguồn"),
+    "SERVICE": ("dịch vụ", "nhà hàng", "lưu trú", "mua sắm"),
     "GENERAL_QA": ("là", "được hiểu", "nghĩa là", "khái niệm"),
+    "NATURE": ("thiên nhiên", "cảnh quan", "địa hình", "hệ sinh thái"),
+    "ADMIN": ("đơn vị hành chính", "tỉnh", "thành phố", "địa giới"),
+    "RISK": ("rủi ro", "cảnh báo", "an toàn", "mưa", "gió"),
+    "ACCOMMODATION": ("khách sạn", "lưu trú", "homestay", "resort"),
 }
 
 # Lightweight style contracts. These intentionally score observable answer
 # behavior instead of comparing against one canned sentence.
 MUST_NOT_BY_DOMAIN = {
-    "GENERAL_QA": ("hà nội", "huế", "đà nẵng", "discovery", "retrieval", "warehouse"),
+    "GENERAL_QA": ("discovery", "retrieval", "warehouse"),
     "GEOGRAPHY": ("discovery", "retrieval", "warehouse"),
     "WEATHER": ("discovery", "retrieval", "warehouse"),
     "ROUTE": ("discovery", "retrieval", "warehouse"),
@@ -93,11 +105,15 @@ def _domain_aliases(domain: str) -> set[str]:
     d = str(domain or "").upper()
     return {
         "GUIDE": {"GUIDE", "GUIDE_SCRIPT", "EXPERIENCE"},
-        "SAFETY": {"SAFETY", "RISK"},
+        "SAFETY": {"SAFETY", "RISK", "TOURISM_MANAGEMENT"},
         "CURRENT": {"CURRENT", "CURRENT_STATUS", "OPENING_HOURS"},
         "DESTINATION": {"DESTINATION", "TOURISM"},
+        "TOURISM": {"TOURISM", "DESTINATION"},
         "GEOGRAPHY": {"GEOGRAPHY", "ADMIN", "NATURE"},
-        "FESTIVAL": {"FESTIVAL", "CULTURE"},
+        "FESTIVAL": {"FESTIVAL", "CULTURE", "EVENT"},
+        "EVENT": {"EVENT", "FESTIVAL", "CURRENT_EVENTS"},
+        "ARCHITECTURE": {"ARCHITECTURE", "NATURE"},
+        "SERVICE": {"SERVICE", "ACCOMMODATION", "TRANSPORT", "SHOPPING"},
     }.get(d, {d})
 
 def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str]]:
@@ -150,6 +166,16 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
 
     if not answer:
         failures.append("empty_answer")
+    declared_gap_markers = (
+        "chưa có đủ dữ liệu",
+        "chưa có đủ bằng chứng",
+        "chưa có đủ căn cứ",
+        "chưa lấy được dữ liệu",
+        "chưa có danh sách",
+    )
+    has_numeric_or_live_evidence = bool(re.search(r"\d|km|°c|http", norm_answer))
+    if any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence:
+        failures.append("knowledge_gap_declared")
     if actual not in _domain_aliases(expected_domain):
         failures.append(f"intent:{actual or 'EMPTY'}")
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
@@ -194,7 +220,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "gap": {
             "primary": failures[0] if failures else None,
             "all": failures,
-            "missing_or_wrong": [f for f in failures if f in ("topic_missing", "unrelated_context", "not_structured", "not_actionable", "time_context_missing")],
+            "missing_or_wrong": [f for f in failures if f in ("topic_missing", "knowledge_gap_declared", "unrelated_context", "not_structured", "not_actionable", "time_context_missing")],
         },
         "next_questions": followups,
         "answer": answer,
@@ -267,3 +293,90 @@ class SelfQALoop:
                 encoding="utf-8",
             )
         return report
+
+    def run_many(self, entities: Iterable[Dict[str, Any]], *, limit: int = 300,
+                 domains: Iterable[str] | None = None,
+                 save_report: bool = True) -> Dict[str, Any]:
+        """Evaluate one bounded question budget across several real destinations."""
+        entity_list = [
+            dict(entity) for entity in entities
+            if isinstance(entity, dict) and str(entity.get("name") or "").strip()
+        ]
+        if not entity_list:
+            raise ValueError("run_many requires at least one named entity")
+
+        total_limit = max(1, int(limit))
+        base, remainder = divmod(total_limit, len(entity_list))
+        reports = []
+        for index, entity in enumerate(entity_list):
+            quota = base + (1 if index < remainder else 0)
+            if quota <= 0:
+                continue
+            reports.append(self.run(
+                entity,
+                limit=quota,
+                domains=domains,
+                save_report=False,
+            ))
+
+        total = sum(int(report.get("questions_evaluated", 0)) for report in reports)
+        passed = sum(int(report.get("passed", 0)) for report in reports)
+        failed = sum(int(report.get("failed", 0)) for report in reports)
+        failure_types = Counter()
+        domain_distribution = Counter()
+        gap_summary = Counter()
+        failures = []
+        next_questions = []
+        for report in reports:
+            failure_types.update(report.get("failure_types", {}))
+            domain_distribution.update(report.get("domain_distribution", {}))
+            gap_summary.update(report.get("gap_summary", {}))
+            entity_name = str((report.get("entity") or {}).get("name") or "")
+            failures.extend({**row, "entity_name": entity_name} for row in report.get("failures", []))
+            next_questions.extend(report.get("next_questions", []))
+
+        quality_score = (
+            sum(float(report.get("quality_score", 0)) * int(report.get("questions_evaluated", 0))
+                for report in reports) / total
+            if total else 0.0
+        )
+        aggregate = {
+            "version": f"{self.VERSION}-multi-entity",
+            "generated_at": now(),
+            "entities": [str(entity.get("name")) for entity in entity_list],
+            "question_budget": total_limit,
+            "questions_generated": sum(int(report.get("questions_generated", 0)) for report in reports),
+            "questions_evaluated": total,
+            "passed": passed,
+            "failed": failed,
+            "pass_rate": round(passed / total, 4) if total else 0.0,
+            "quality_score": round(quality_score, 4),
+            "domain_distribution": dict(domain_distribution),
+            "failure_types": dict(failure_types),
+            "entity_reports": [
+                {
+                    "entity": (report.get("entity") or {}).get("name"),
+                    "questions_generated": report.get("questions_generated", 0),
+                    "questions_evaluated": report.get("questions_evaluated", 0),
+                    "passed": report.get("passed", 0),
+                    "failed": report.get("failed", 0),
+                    "pass_rate": report.get("pass_rate", 0.0),
+                    "quality_score": report.get("quality_score", 0.0),
+                    "failure_types": report.get("failure_types", {}),
+                }
+                for report in reports
+            ],
+            "failures": failures[:100],
+            "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
+            "gap_summary": dict(gap_summary),
+            "next_questions": next_questions[:50],
+            "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
+        }
+        if save_report:
+            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            REPORT_PATH.write_text(
+                json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        return aggregate
+

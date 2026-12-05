@@ -256,3 +256,34 @@ def test_guide_script_is_speakable_and_uses_only_supplied_facts():
     assert "thượng gia hạ kiều" in rendered
     assert "năm 1776" not in rendered
     assert "vua" not in rendered
+
+def test_verified_people_knowledge_replaces_generic_missing_data_notice(monkeypatch):
+    import conversation_engine as module
+
+    verified = {
+        "id": "k:people-danang",
+        "destination": "Đà Nẵng",
+        "title": "Cộng đồng cư dân ven biển Đà Nẵng",
+        "summary": "Cộng đồng cư dân ven biển gắn với hoạt động đánh bắt, dịch vụ hàng hải và đời sống đô thị biển.",
+        "content": "Cộng đồng cư dân ven biển gắn với hoạt động đánh bắt, dịch vụ hàng hải và đời sống đô thị biển.",
+        "category": "PEOPLE",
+        "status": "VERIFIED",
+        "source": "HDVIA Verified Knowledge Warehouse",
+        "source_type": "verified_knowledge",
+    }
+    monkeypatch.setattr(module, "search_knowledge", lambda *args, **kwargs: [verified])
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    engine = module.ConversationIntelligenceEngine()
+    monkeypatch.setattr(
+        engine,
+        "resolve_places",
+        lambda _query: [{"name": "Đà Nẵng", "province": "Đà Nẵng", "region": "Miền Trung"}],
+    )
+
+    result = engine.answer("Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đà Nẵng?")
+    answer = result["answer"].casefold()
+    assert result["intent"] == "PEOPLE"
+    assert result["data_status"] == "VERIFIED"
+    assert "cộng đồng cư dân ven biển" in answer
+    assert "chưa có đủ dữ liệu đáng tin cậy" not in answer
+

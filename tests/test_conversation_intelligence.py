@@ -86,3 +86,42 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
     assert "không suy diễn" in r["answer"]
+
+def test_route_intent_wins_when_weather_is_only_a_secondary_condition():
+    e = ConversationIntelligenceEngine()
+    queries = [
+        "Nếu tuyến từ Đà Nẵng đến Hội An bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+        "Nếu tuyến từ Hội An đến Huế bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+        "Nếu tuyến từ Hà Nội đến Hạ Long bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?",
+    ]
+    for query in queries:
+        intents = e.detect_intents(query)
+        assert "WEATHER" in intents  # Weather remains a supporting signal.
+        assert e._primary_intent(query, intents) == "ROUTE"
+
+
+def test_question_brain_does_not_generate_self_route_for_unmapped_entity(monkeypatch):
+    from question_brain import QuestionBrain
+    from knowledge_depth_engine import KnowledgeDepthEngine
+
+    monkeypatch.setattr(KnowledgeDepthEngine, "questions", lambda *args, **kwargs: [])
+    rows = QuestionBrain().generate(
+        {"entity_id": "unknown-place", "name": "Làng cổ XYZ"},
+        domains=["ROUTE"],
+    )
+    assert rows == []
+
+
+def test_question_brain_route_template_uses_distinct_configured_target(monkeypatch):
+    from question_brain import QuestionBrain
+    from knowledge_depth_engine import KnowledgeDepthEngine
+
+    monkeypatch.setattr(KnowledgeDepthEngine, "questions", lambda *args, **kwargs: [])
+    rows = QuestionBrain().generate(
+        {"entity_id": "da-nang", "name": "Đà Nẵng"},
+        domains=["ROUTE"],
+    )
+    assert len(rows) == 2
+    assert all("Đà Nẵng" in row["question"] for row in rows)
+    assert all("Hội An" in row["question"] for row in rows)
+    assert all("đến Đà Nẵng" not in row["question"] for row in rows)

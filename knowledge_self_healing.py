@@ -81,8 +81,11 @@ class KnowledgeSelfHealingEngine:
         requested_domain = str(domain or "general").lower()
         mapping = {
             "history":"history", "culture":"culture", "food":"food", "nature":"nature",
-            "people":"people", "economy":"economy", "tourism":"tourism", "destination":"tourism",
-            "guide_script":"tourism", "festival":"festival", "shopping":"food", "religion":"culture", "landmarks":"landmarks", "general_qa":"general",
+            "people":"people", "relationships":"people", "economy":"economy",
+            "tourism":"tourism", "destination":"tourism", "media":"tourism",
+            "guide_script":"guide_experience", "architecture":"culture",
+            "festival":"culture", "event":"culture", "shopping":"food",
+            "religion":"culture", "landmarks":"tourism", "general_qa":"general",
         }
         requested_domain = mapping.get(requested_domain, requested_domain)
         block_domains = {str(b.get("domain") or "").lower() for b in (cached.get("knowledge_blocks") or []) if isinstance(b, dict)}

@@ -34,6 +34,8 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "records": 0,
               "invalid_json": 0, "failed_records": 0, "errors": []}
     if not path.exists():
+        result["passed"] = None
+        result["warning"] = "store_not_materialized_in_repository"
         return result
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -57,11 +59,48 @@ def audit_jsonl(path: Path) -> dict[str, Any]:
     return result
 
 
-def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
-    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field, "duplicates": 0, "checked": 0, "passed": True}
+def audit_research_memory(path: Path) -> dict[str, Any]:
+    """Validate the actual research-memory schema (source_stats is nested)."""
+    result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(),
+              "records": 0, "invalid_json": 0, "failed_records": 0, "errors": []}
+    if not path.exists():
+        result["passed"] = True
+        return result
+    # entity was introduced after schema 2.4.0; keep it optional for legacy rows.
+    required = ("memory_id", "question", "domain", "decision", "source_stats")
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        result["records"] += 1
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            result["invalid_json"] += 1
+            result["errors"].append({"line": line_no, "error": str(exc)[:200]})
+            continue
+        if not isinstance(row, dict):
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "error": "record_not_object"})
+            continue
+        missing = [key for key in required if row.get(key) in (None, "", {})]
+        stats = row.get("source_stats")
+        if not isinstance(stats, dict):
+            missing.append("source_stats(object)")
+        elif "source_count" not in stats or "status" not in stats:
+            missing.append("source_stats.source_count/status")
+        if missing:
+            result["failed_records"] += 1
+            result["errors"].append({"line": line_no, "missing": missing})
+    result["passed"] = result["invalid_json"] == 0 and result["failed_records"] == 0
+    return result
+
+
+def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...] | None = None) -> dict[str, Any]:
+    result = {"path": str(path.relative_to(ROOT)), "id_field": id_field,
+              "duplicates": 0, "repeated_records": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
-    seen = set()
+    seen = {}
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -75,10 +114,19 @@ def audit_unique_ids(path: Path, id_field: str) -> dict[str, Any]:
         if not value:
             continue
         result["checked"] += 1
+        identity = ({field: row.get(field) for field in identity_fields}
+                    if identity_fields else row)
+        fingerprint = json.dumps(identity, ensure_ascii=False, sort_keys=True)
         if value in seen:
-            result["duplicates"] += 1
+            if seen[value] == fingerprint:
+                # Repeated observation timestamps are allowed for an
+                # append-only ledger when the deterministic logical state ID
+                # and its state fingerprint are unchanged.
+                result["repeated_records"] += 1
+            else:
+                result["duplicates"] += 1
         else:
-            seen.add(value)
+            seen[value] = fingerprint
     result["passed"] = result["duplicates"] == 0
     return result
 
@@ -131,22 +179,25 @@ def audit_json(path: Path) -> dict[str, Any]:
 def run() -> dict[str, Any]:
     checks = [
         audit_jsonl(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
-        audit_jsonl(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
+        audit_research_memory(ROOT / "data" / "warehouse" / "research_memory.jsonl"),
         audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "knowledge_events.jsonl", "event_id"),
         audit_unique_ids(ROOT / "data" / "warehouse" / "research_memory.jsonl", "memory_id"),
-        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id"),
+        audit_unique_ids(ROOT / "data" / "warehouse" / "research_completion_ledger.jsonl", "record_id", ("completion_id", "state_fingerprint")),
         audit_unique_ids(ROOT / "data" / "warehouse" / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(ROOT / "data" / "warehouse" / "validated_knowledge.jsonl"),
     ]
-    failures = [c for c in checks if not c.get("passed", True)]
+    failures = [c for c in checks if c.get("passed") is False]
+    warnings = [c for c in checks if c.get("passed") is None]
     report = {
-        "version": "2.4.4",
+        "version": "2.4.5",
         "checked_at": now(),
         "passed": not failures,
         "checks": checks,
         "failure_count": len(failures),
+        "warning_count": len(warnings),
+        "warnings": warnings,
         "policy": "QA_REPORT_ONLY; source-backed records remain governed by evidence/verification policy",
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
@@ -157,6 +208,8 @@ def run() -> dict[str, Any]:
 def main() -> None:
     report = run()
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if not report.get("passed", False):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -20,27 +20,69 @@ def _norm(s):
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", str(s or "").lower()).split())
 
 RECOGNIZED_PLACES = {}
+PROVINCE_BY_ALIAS = {}
 for p in PROVINCES_2025:
     province = p.get("name", "")
     for raw in [province, *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])]:
         key = _norm(raw)
         if key:
-            RECOGNIZED_PLACES.setdefault(key, {"name": raw, "province": province,
-                "region": p.get("region"), "kind": "tourism-hub"})
-for d in DESTINATIONS:
-    # A destination owns its own catalog. Its highlights are related landmarks,
-    # not aliases for the parent city's overview/history/culture record.
-    destination_name = d.get("name")
+            PROVINCE_BY_ALIAS.setdefault(key, p)
+            RECOGNIZED_PLACES.setdefault(key, {
+                "name": raw,
+                "province": province,
+                "admin_unit": province,
+                "admin_type": p.get("type"),
+                "admin_region": p.get("region"),
+                "tourism_hubs": list(p.get("tourism_hubs") or []),
+                "region": p.get("region"),
+                "kind": "tourism-hub",
+            })
+
+def _admin_record_for_destination(destination_name):
     key = _norm(destination_name)
-    if key:
-        RECOGNIZED_PLACES[key] = {"name": destination_name, "province": destination_name,
-            "region": d.get("region"), "kind": "destination", "catalog": d}
+    if key in PROVINCE_BY_ALIAS:
+        return PROVINCE_BY_ALIAS[key]
+    for p in PROVINCES_2025:
+        aliases = [p.get("name", ""), *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])]
+        if key and any(_norm(alias) == key for alias in aliases):
+            return p
+    return None
+
+for d in DESTINATIONS:
+    # Keep tourism region and current administrative parent separate. A destination
+    # may be a landmark/hub inside a province or city rather than an admin unit itself.
+    destination_name = d.get("name")
+    admin = _admin_record_for_destination(destination_name) or {}
+    admin_unit = admin.get("name") or d.get("province") or destination_name
+    admin_type = admin.get("type")
+    admin_region = admin.get("region")
+    destination_record = {
+        "name": destination_name,
+        "province": admin_unit,
+        "admin_unit": admin_unit,
+        "admin_type": admin_type,
+        "admin_region": admin_region,
+        "region": d.get("region") or admin_region,
+        "kind": "destination",
+        "catalog": d,
+    }
+    for raw in [destination_name, *(d.get("aliases") or [])]:
+        key = _norm(raw)
+        if key:
+            RECOGNIZED_PLACES[key] = dict(destination_record)
     for raw in (d.get("highlights") or []):
         landmark_key = _norm(raw)
         if landmark_key:
-            RECOGNIZED_PLACES[landmark_key] = {"name": raw, "province": destination_name,
-                "region": d.get("region"), "kind": "landmark",
-                "parent_destination": destination_name}
+            RECOGNIZED_PLACES[landmark_key] = {
+                "name": raw,
+                "province": admin_unit,
+                "admin_unit": admin_unit,
+                "admin_type": admin_type,
+                "admin_region": admin_region,
+                "region": d.get("region") or admin_region,
+                "kind": "landmark",
+                "parent_destination": destination_name,
+            }
 
 # High-frequency guide aliases that are commonly used without the full catalog name.
 # Recognition remains separate from detailed fact coverage.
@@ -76,8 +118,16 @@ def resolve_known_place(query):
     candidate_keys=[]
     for token in tokens:
         candidate_keys.extend(_FIRST_TOKEN_INDEX.get(token, ()))
-    for key in sorted(set(candidate_keys), key=len, reverse=True):
+    matches = []
+    for key in set(candidate_keys):
         if key and key in q and key not in seen:
-            item=dict(RECOGNIZED_PLACES[key]); hits.append(item); seen.add(key)
-            if len(hits)>=8: break
+            matches.append((q.find(key), -len(key), key))
+    for _, _, key in sorted(matches):
+        if key in seen:
+            continue
+        item = dict(RECOGNIZED_PLACES[key])
+        hits.append(item)
+        seen.add(key)
+        if len(hits) >= 8:
+            break
     return hits

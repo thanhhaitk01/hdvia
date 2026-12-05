@@ -8,7 +8,7 @@ from __future__ import annotations
 import os, re
 from typing import Any, Dict, List, Tuple
 
-from knowledge_layer import search_knowledge
+from knowledge_layer import search_knowledge, catalog_entries
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_2025
 from destination_catalog import DESTINATIONS
@@ -19,40 +19,41 @@ from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
 
 INTENTS = {
-    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather"),
-    "HISTORY": ("lịch sử", "lịch sử hình thành", "vua", "triều đại", "chiến tranh"),
+    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather", "rủi ro mưa", "mưa bão", "nắng nóng"),
+    "HISTORY": ("lịch sử", "lịch sử hình thành", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn", "vua", "triều đại", "chiến tranh"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
-    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng"),
-    "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản"),
-    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến"),
+    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng", "cách thưởng thức", "nguồn gốc món", "món đặc trưng"),
+    "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản", "du khách thường hỏi", "câu hỏi du khách", "HDV giải thích"),
+    "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "bao xa", "mất bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến", "tuyến thay thế"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
-    "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa"),
+    "CURRENT_STATUS": ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "đang mở cửa", "thay đổi gần đây", "cần cập nhật", "xác minh lại", "thông tin mới", "điểm mới", "quy định mới"),
     "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "mưa bão", "đường xấu"),
     "PLAN_B": ("plan b", "phương án dự phòng", "thay thế", "nếu trời mưa", "nếu mưa"),
     "TOURIST_PROFILE": ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt", "khách lớn tuổi", "trẻ em"),
     "EXPERIENCE": ("kinh nghiệm", "mẹo", "lưu ý", "nên làm gì", "gợi ý"),
-    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan"),
+    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan", "nên tham quan", "thời điểm tham quan"),
     "KNOWLEDGE_GAP": ("chưa có dữ liệu", "chưa biết", "có nguồn không", "nguồn chính thức", "kiểm chứng"),
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý"),
-    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình địa lý"),
+    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "cảnh quan", "rừng", "hang động", "sông", "núi"),
+    "ARCHITECTURE": ("kiến trúc", "công trình", "phong cách kiến trúc"),
     "TRANSPORT": ("giao thông", "sân bay", "bến xe", "tàu", "xe", "đường"),
     "SHOPPING": ("mua sắm", "đặc sản mua", "quà", "quà lưu niệm", "chợ", "mua"),
-    "FESTIVAL": ("lễ hội", "sự kiện", "sự kiện văn hóa", "festival", "ngày hội"),
+    "FESTIVAL": ("lễ hội", "sự kiện", "sự kiện văn hóa", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện"),
     "SUSTAINABILITY": ("du lịch bền vững", "môi trường", "rác thải", "bảo tồn"),
     "ACCOMMODATION": ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu", "ở đâu qua đêm"),
     "PRICE": ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách", "tốn bao nhiêu"),
     "OPENING_HOURS": ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan", "giờ hoạt động"),
     "ACCESSIBILITY": ("người cao tuổi", "xe lăn", "trẻ em", "khó đi", "tiếp cận", "accessibility"),
     "ENTRY": ("visa", "thị thực", "nhập cảnh", "xuất nhập cảnh", "hộ chiếu", "hải quan"),
-    "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé"),
-    "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan"),
+    "SERVICE": ("dịch vụ", "nhà hàng", "restaurant", "hướng dẫn viên", "đón tiễn", "đặt xe", "đặt tour", "đặt vé", "dịch vụ thiết yếu"),
+    "TOURISM_MANAGEMENT": ("quản lý du lịch", "quy định du lịch", "giấy phép", "quy định tham quan", "hạn chế tham quan", "hạn chế", "quy định", "thay đổi vận hành", "kiểm tra trước chuyến đi"),
+    "MEDIA": ("ảnh nào", "ảnh chụp", "ảnh đại diện", "ảnh/video", "kho ảnh", "video", "hình ảnh", "tư liệu truyền thông", "gắn sai địa điểm"),
+    "RELATIONSHIPS": ("liên hệ", "mối liên hệ", "liên quan", "kết nối với"),
     "CURRENT_EVENTS": ("sự kiện hôm nay", "sự kiện ngày mai", "đang diễn ra", "diễn ra hôm nay", "lịch sự kiện"),
 }
 
@@ -85,6 +86,72 @@ def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
 
 
+def _has_term(text: str, term: str) -> bool:
+    # Match whole Vietnamese words/phrases to avoid substring collisions
+    # such as "thờ" being found inside "thời".
+    return bool(re.search(r"(?<!\w)" + re.escape(str(term)) + r"(?!\w)", text))
+
+
+
+def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
+    """Return only evidence whose curated field or category matches the requested domain."""
+    catalog = item.get("catalog") or {}
+    field_map = {
+        "HISTORY": "history", "CULTURE": "culture", "FOOD": "food",
+        "DESTINATION": "overview", "TOURISM": "overview", "GENERAL_QA": "overview",
+        "ARCHITECTURE": "architecture", "PEOPLE": "people", "RELIGION": "religion",
+        "NATURE": "nature", "FESTIVAL": "festival", "EVENT": "events",
+        "SERVICE": "services", "MEDIA": "media", "RELATIONSHIPS": "relationships",
+        "CURRENT_STATUS": "current_status", "RISK": "risk", "SAFETY": "safety",
+        "TRANSPORT": "transport", "ECONOMY": "economy",
+    }
+    field = field_map.get(domain)
+    if field and catalog.get(field):
+        return str(catalog[field]).strip()
+
+    summary = str(item.get("summary") or item.get("content") or "").strip()
+    if not summary:
+        return ""
+    category = _norm(" ".join([
+        str(item.get("category") or ""),
+        str(item.get("topic") or ""),
+        str(item.get("title") or ""),
+    ]))
+    category_hints = {
+        "HISTORY": ("lịch sử",), "CULTURE": ("văn hóa",),
+        "FOOD": ("ẩm thực",), "DESTINATION": ("tổng quan", "điểm đến"),
+        "TOURISM": ("tổng quan", "điểm đến"), "GENERAL_QA": ("tổng quan", "khái niệm"),
+        "GUIDE_SCRIPT": ("tổng quan", "lịch sử", "văn hóa", "ẩm thực", "di sản"),
+        "FESTIVAL": ("lễ hội", "sự kiện"), "EVENT": ("lễ hội", "sự kiện"),
+        "ARCHITECTURE": ("kiến trúc", "công trình"),
+        "SERVICE": ("dịch vụ", "lưu trú", "nhà hàng"),
+        "MEDIA": ("hình ảnh", "media"), "RELATIONSHIPS": ("liên hệ", "liên quan"),
+        "CURRENT_STATUS": ("cập nhật", "hiện tại"),
+        "RISK": ("an toàn", "rủi ro"), "SAFETY": ("an toàn", "rủi ro"),
+        "TRANSPORT": ("giao thông", "vận tải"), "ECONOMY": ("kinh tế",),
+    }
+    if any(_norm(hint) in category for hint in category_hints.get(domain, ())):
+        return summary
+
+    if domain == "NATURE":
+        nature_text = _norm(" ".join([str(catalog.get("type") or ""), summary]))
+        if any(term in nature_text for term in ("thiên nhiên", "hệ sinh thái", "núi đá", "biển đảo", "cảnh quan")):
+            return str(catalog.get("overview") or summary).strip()
+    if domain == "ARCHITECTURE":
+        architecture_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in architecture_text for term in ("kiến trúc", "công trình", "đền tháp", "nhà cổ")):
+            return summary
+    if domain == "PEOPLE":
+        people_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in people_text for term in ("cộng đồng", "người dân", "dân cư", "cư dân", "dân tộc", "nhân vật")):
+            return str(catalog.get("culture") or summary).strip()
+    if domain == "RELIGION":
+        religion_text = _norm(" ".join([summary, str(catalog.get("culture") or "")]))
+        if any(term in religion_text for term in ("tín ngưỡng", "tôn giáo", "thờ tự", "chùa", "đền")):
+            return str(catalog.get("culture") or summary).strip()
+    return ""
+
+
 def _clean_user_answer(lines: List[str]) -> List[str]:
     """Hide internal reasoning/retrieval terminology from the user-facing answer.
 
@@ -94,7 +161,7 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
     """
     out = []
     hidden_fragments = (
-        "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
+        "discovery", "lớp discovery", "đối chiếu nguồn", "trạng thái nguồn",
         "kho tri thức", "warehouse", "retrieval", "routing boundary",
         "knowledge boundary", "domain boundary", "coverage registry",
         "source registry", "smart knowledge acquisition", "ai connect",
@@ -207,16 +274,45 @@ class ConversationIntelligenceEngine:
 
     def __init__(self, external_enricher=None):
         self.external_enricher = external_enricher
+        self._geocode_cache = {}
 
     def set_external_enricher(self, external_enricher):
         self.external_enricher = external_enricher
+
+    def _coordinates_for_place(self, place: Dict[str, Any]):
+        catalog = place.get("catalog") or place
+        lat, lon = catalog.get("lat"), catalog.get("lon")
+        if lat is not None and lon is not None:
+            return float(lat), float(lon)
+        name = str(place.get("name") or "").strip()
+        key = _norm(name)
+        if not key:
+            return None, None
+        if key in self._geocode_cache:
+            return self._geocode_cache[key]
+        coords = (None, None)
+        try:
+            from public_apis import geocode
+            payload = geocode(name, count=1, language="vi") or {}
+            data = payload.get("data") if isinstance(payload, dict) else None
+            results = data.get("results") if isinstance(data, dict) else []
+            if isinstance(results, list) and results:
+                row = results[0]
+                lat = row.get("latitude") if isinstance(row, dict) else None
+                lon = row.get("longitude") if isinstance(row, dict) else None
+                if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                    coords = (float(lat), float(lon))
+        except Exception:
+            coords = (None, None)
+        self._geocode_cache[key] = coords
+        return coords
 
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
         scores: Dict[str, int] = {}
         for intent, terms in INTENTS.items():
-            score = sum(1 + (1 if len(term.split()) > 1 else 0) for term in terms if term in q)
+            score = sum(1 + (1 if len(term.split()) > 1 else 0) for term in terms if _has_term(q, term))
             if score:
                 scores[intent] = score
         boosts = {
@@ -228,7 +324,7 @@ class ConversationIntelligenceEngine:
             "RISK": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn"),
         }
         for intent, markers in boosts.items():
-            if any(marker in q for marker in markers):
+            if any(_has_term(q, marker) for marker in markers):
                 scores[intent] = scores.get(intent, 0) + 4
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
@@ -256,25 +352,30 @@ class ConversationIntelligenceEngine:
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
         hard_subject_rules=(
+            ("ROUTE", ("tuyến từ", "lộ trình", "tuyến thay thế", "khoảng cách", "bao xa", "đi từ")),
+            ("WEATHER", ("thời tiết", "dự báo", "nhiệt độ", "mưa bão", "nắng nóng", "gió")),
+            ("MEDIA", ("ảnh nào", "ảnh chụp", "ảnh đại diện", "ảnh/video", "kho ảnh", "video", "hình ảnh", "tư liệu truyền thông", "gắn sai địa điểm")),
+            ("RELATIONSHIPS", ("liên hệ", "mối liên hệ", "liên quan", "kết nối với")),
             ("GUIDE_SCRIPT", ("thuyết minh", "hdv nên nói gì", "kinh nghiệm dẫn khách", "nói với khách", "bài thuyết minh", "kịch bản")),
+            ("ARCHITECTURE", ("kiến trúc", "công trình", "phong cách kiến trúc")),
             ("NATURE", ("địa hình", "địa chất", "cảnh quan", "hệ sinh thái")),
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
         for intent, markers in hard_subject_rules:
-            if any(m in q for m in markers):
+            if any(_has_term(q, m) for m in markers):
                 return intent
 
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
-            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình")),
+            ("ROUTE", ("mất bao lâu", "bao lâu để đi", "bao xa", "mất bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "đi từ", "lộ trình", "tuyến thay thế")),
+            ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo", "rủi ro mưa", "mưa bão", "nắng nóng")),
             ("RISK", ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn", "đường xấu")),
-            ("WEATHER", ("thời tiết", "có mưa không", "mưa không", "nhiệt độ", "gió", "bão", "dự báo")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
-            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay")),
+            ("CURRENT_STATUS", ("hôm nay", "hiện tại", "bây giờ", "tình hình hôm nay", "thay đổi gần đây", "cần cập nhật", "xác minh lại", "thông tin mới", "điểm mới", "quy định mới")),
         )
         for intent,markers in rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
         # Generic concept questions are definition requests, not destination
         # requests. Answer the concept itself instead of retrieving unrelated place
@@ -293,14 +394,14 @@ class ConversationIntelligenceEngine:
             ("TOURISM", ("điểm tham quan", "tham quan gì", "trải nghiệm", "hoạt động du lịch")),
         )
         for intent, markers in explicit_subject_rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
 
         subject_rules=(
-            ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh")),
-            ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội")),
+            ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn")),
+            ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì", "cách thưởng thức", "nguồn gốc món", "món đặc trưng")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
@@ -312,7 +413,7 @@ class ConversationIntelligenceEngine:
             ("ECONOMY", ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp")),
             ("PEOPLE", ("con người", "dân cư", "người dân", "dân số", "cộng đồng", "dân tộc")),
             ("GEOGRAPHY", ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý")),
-            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
+            ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch", "nên tham quan", "thời điểm tham quan")),
             ("GEOGRAPHY", ("địa lý", "vị trí địa lý", "địa hình địa lý")),
             ("TOURISM", ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch")),
             ("ADMIN", ("hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "thuộc tỉnh", "thuộc thành phố")),
@@ -324,15 +425,15 @@ class ConversationIntelligenceEngine:
             ("SUSTAINABILITY", ("du lịch bền vững", "môi trường", "rác thải", "bảo tồn")),
         )
         for intent,markers in subject_rules:
-            if intent in intents and any(m in q for m in markers):
+            if intent in intents and any(_has_term(q, m) for m in markers):
                 return intent
         # Explicit destination requests outrank incidental audience context.
-        if "GEOGRAPHY" in intents and any(m in q for m in ("ở đâu", "vị trí", "địa lý")):
+        if "GEOGRAPHY" in intents and any(_has_term(q, m) for m in ("ở đâu", "vị trí", "địa lý")):
             return "GEOGRAPHY"
-        if "DESTINATION" in intents and any(m in q for m in ("có gì", "nổi bật", "điểm đến")):
+        if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến")):
             return "DESTINATION"
         # Audience/profile requests win when the user asks what that group should notice/do.
-        if "TOURIST_PROFILE" in intents and any(m in q for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(m in q for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
+        if "TOURIST_PROFILE" in intents and any(_has_term(q, m) for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(_has_term(q, m) for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
             return "TOURIST_PROFILE"
         return intents[0] if intents else "GENERAL_QA"
 
@@ -361,8 +462,9 @@ class ConversationIntelligenceEngine:
             "làng ", "hang ", "thác ", "núi ", "bãi biển", "vịnh ",
             "phố cổ", "hoàng thành", "cố đô", "tháp ", "công viên",
         )
-        should_resolve_specific = any(marker in q for marker in specific_place_markers)
-        if q and (not found or should_resolve_specific):
+        should_resolve_specific = any(_has_term(q, marker) for marker in specific_place_markers)
+        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
+        if allow_external_resolution and q and (not found or should_resolve_specific):
             try:
                 resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
                 if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
@@ -465,7 +567,10 @@ class ConversationIntelligenceEngine:
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
             "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
-            "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
+            "PEOPLE": ["knowledge_people"], "ARCHITECTURE": ["knowledge_culture", "knowledge_history"],
+            "RELATIONSHIPS": ["knowledge_people", "relationship_graph"],
+            "MEDIA": ["verified_media_index"], "RISK": ["alerts_live", "official_regulation"],
+            "TOURISM_MANAGEMENT": ["official_regulation"], "CURRENT_EVENTS": ["event_registry", "official_source"],
         }.get(primary, ["knowledge_search"])
         return {
             "primary_job": primary,
@@ -486,6 +591,7 @@ class ConversationIntelligenceEngine:
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
+        pending_domain_boundary=[]
 
         # Short conceptual definitions must answer the concept directly. Do not
         # fall through to destination retrieval, because "di sản là gì" asks for
@@ -521,23 +627,60 @@ class ConversationIntelligenceEngine:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
 
+
+        # Geography/admin answers use the current province registry and the
+        # destination's own curated POI list; they never infer proximity from
+        # unrelated knowledge summaries.
+        if primary in ("GEOGRAPHY", "ADMIN") and places:
+            place = places[0]
+            place_name = str(place.get("name") or "Địa điểm này")
+            admin_unit = str(place.get("admin_unit") or place.get("province") or "").strip()
+            admin_type = str(place.get("admin_type") or "").strip()
+            admin_region = str(place.get("admin_region") or place.get("region") or "").strip()
+            parent = str(place.get("parent_destination") or "").strip()
+            if admin_unit:
+                if parent:
+                    lines.append(f"{place_name} là địa danh thuộc khu vực {parent}; đơn vị hành chính cấp tỉnh hiện hành: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
+                else:
+                    lines.append(f"{place_name} thuộc đơn vị hành chính cấp tỉnh: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
+                confidence = "HIGH" if admin_type else "MEDIUM"
+                data_status = "VERIFIED" if admin_type else "UNKNOWN"
+                sources.append("Vietnam Province Catalog 2025")
+            elif admin_region:
+                lines.append(f"{place_name} được ghi nhận trong vùng {admin_region}; đơn vị hành chính cấp tỉnh hiện hành chưa được xác minh trong hồ sơ.")
+                confidence = "MEDIUM"
+                data_status = "UNKNOWN"
+                sources.append("HDVIA Coverage Registry")
+            catalog = place.get("catalog") or {}
+            if primary == "GEOGRAPHY":
+                highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
+                if highlights:
+                    lines.append("Các địa danh/POI liên quan được liên kết trong hồ sơ: " + "; ".join(highlights[:8]) + ".")
+                else:
+                    lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {place_name}.")
+                    confidence = "LOW" if not admin_unit else confidence
+                    data_status = "UNKNOWN" if not catalog else data_status
+
         # Route questions without a Journey context can still be useful when two
         # curated places have coordinates. This is deliberately labelled ESTIMATE
         # because it is straight-line distance, not live road routing or traffic.
         if primary == "ROUTE" and len(places) >= 2:
             a, b = places[0], places[1]
-            ac = a.get("catalog") or a; bc = b.get("catalog") or b
-            if ac.get("lat") is not None and ac.get("lon") is not None and bc.get("lat") is not None and bc.get("lon") is not None:
+            a_lat, a_lon = self._coordinates_for_place(a)
+            b_lat, b_lon = self._coordinates_for_place(b)
+            if a_lat is not None and a_lon is not None and b_lat is not None and b_lon is not None:
+                a_route = {**a, "lat": a_lat, "lon": a_lon}
+                b_route = {**b, "lat": b_lat, "lon": b_lon}
                 # First attempt real road routing. If the provider is unavailable,
                 # retain a clearly labelled geographic estimate rather than inventing
                 # a road distance.
                 route_result = {}
                 try:
                     from public_apis import route as live_route
-                    route_result = live_route(f"{float(ac['lon'])},{float(ac['lat'])};{float(bc['lon'])},{float(bc['lat'])}") or {}
+                    route_result = live_route(f"{a_lon},{a_lat};{b_lon},{b_lat}") or {}
                 except Exception:
                     route_result = {}
-                rt = plan_stop(a,b,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
+                rt = plan_stop(a_route,b_route,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
                 if rt.get("distance_type") == "LIVE_ROAD_ROUTE":
                     lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút.")
                     confidence="HIGH"; data_status="LIVE"; sources.append("HDVIA Route Intelligence / OSRM")
@@ -556,6 +699,12 @@ class ConversationIntelligenceEngine:
                     if cand:
                         lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
+        elif primary == "ROUTE" and not lines:
+            if len(places) < 2:
+                lines.append("Để tính khoảng cách, thời gian di chuyển và tuyến thay thế, vui lòng cho biết điểm xuất phát và điểm đến cụ thể.")
+            else:
+                lines.append(f"Đã xác định hai đầu tuyến {places[0]['name']} và {places[1]['name']}, nhưng hiện chưa lấy đủ tọa độ để tính khoảng cách và thời gian di chuyển đáng tin cậy.")
+            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Route Input Boundary")
         elif primary == "PLAN_B" and not journey:
             if places:
                 lines.append(f"Với {places[0]['name']}, chưa có đủ dữ liệu thời tiết và lịch trình để chốt một điểm thay thế cụ thể.")
@@ -651,8 +800,7 @@ class ConversationIntelligenceEngine:
                 live_weather_lines = []
                 live_weather_ok = False
                 for place in places[:4]:
-                    catalog = place.get("catalog") or place
-                    lat, lon = catalog.get("lat"), catalog.get("lon")
+                    lat, lon = self._coordinates_for_place(place)
                     if lat is None or lon is None:
                         continue
                     payload = live_weather(float(lat), float(lon), days=7)
@@ -716,35 +864,47 @@ class ConversationIntelligenceEngine:
         # Additional tourism domains: keep the answer scoped and never substitute generic destination prose.
         if primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and places and not lines:
             labels={
-                "ACCOMMODATION":"lưu trú", "PRICE":"giá/chi phí", "OPENING_HOURS":"giờ mở cửa", "ACCESSIBILITY":"khả năng tiếp cận",
-                "ENTRY":"nhập cảnh/giấy tờ", "SERVICE":"dịch vụ", "TOURISM_MANAGEMENT":"quy định du lịch", "CURRENT_EVENTS":"sự kiện"
+                "ACCOMMODATION":"dịch vụ lưu trú", "PRICE":"giá và chi phí", "OPENING_HOURS":"giờ mở cửa",
+                "ACCESSIBILITY":"khả năng tiếp cận", "ENTRY":"giấy tờ và điều kiện nhập cảnh",
+                "SERVICE":"dịch vụ du lịch", "TOURISM_MANAGEMENT":"quy định và điều kiện vận hành",
+                "CURRENT_EVENTS":"sự kiện sắp tới"
             }
-            lines.append(f"Đã xác định nhu cầu về {labels[primary]} cho {', '.join(p['name'] for p in places)}.")
-            lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để đưa ra thông tin chi tiết. Hệ thống không tự suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện.")
+            lines.append(f"Hiện HDVIA chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {', '.join(p['name'] for p in places)}.")
+            lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")
         elif primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and not lines:
-            lines.append("HDVIA đã nhận diện đúng lĩnh vực yêu cầu nhưng chưa xác định được địa điểm cụ thể. Hãy nêu tên điểm/tỉnh/thành để hệ thống gọi đúng kho dữ liệu.")
+            lines.append("Bạn vui lòng nêu tên điểm đến hoặc tỉnh/thành để HDVIA kiểm tra đúng dữ liệu về dịch vụ, quy định và tình trạng hoạt động.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Routing Boundary")
 
         # Additional tourism domains: use only curated fields or explicitly expose a knowledge boundary.
-        if primary == "ADMIN" and places:
-            p=places[0]
-            lines.append(f"{p['name']} được HDVIA nhận diện thuộc {p.get('province', p.get('region',''))} và vùng {p.get('region','')}.")
-            lines.append("Thông tin hành chính có thể thay đổi; với nội dung thuyết minh, nên ưu tiên dữ liệu chính thức mới nhất.")
-            confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Coverage Registry")
-        elif primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
-            lines.append(f"Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời đầy đủ câu hỏi về {primary.lower()} của {places[0]['name']}.")
-            lines.append("Không nên suy đoán số liệu, lịch tổ chức, tình hình giao thông hoặc thông tin kinh tế/xã hội khi chưa có dữ liệu phù hợp.")
-            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
-        elif primary in ("PEOPLE","RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
+        if primary in ("ECONOMY","PEOPLE","TRANSPORT","FESTIVAL","SUSTAINABILITY") and places:
+            labels = {
+                "ECONOMY": "kinh tế địa phương",
+                "PEOPLE": "nhân vật và cộng đồng",
+                "TRANSPORT": "giao thông và vận tải",
+                "FESTIVAL": "lễ hội và sự kiện",
+                "SUSTAINABILITY": "du lịch bền vững",
+            }
+            pending_domain_boundary = [
+                f"Hiện chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {places[0]['name']}.",
+                "HDVIA không suy đoán lịch tổ chức, số liệu hoặc thông tin xã hội khi chưa có nguồn phù hợp.",
+            ]
+        elif primary in ("RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
             d=places[0]["catalog"]
-            detail=(d.get("culture","") if primary in ("PEOPLE","RELIGION") else d.get("overview","") if primary=="NATURE" else d.get("food",""))
+            detail=_knowledge_fact_for_domain({"catalog": d, "summary": d.get("overview", "")}, primary)
             if detail:
-                lines.append(f"{d['name']}: {detail}")
-                lines.append("Lưu ý: các thông tin định lượng, giá, giờ mở cửa hoặc tình trạng hiện tại cần được kiểm tra theo dữ liệu mới nhất.")
+                lines.append(f"Thông tin theo chủ đề tại {d['name']}: {detail}")
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
         hits=search_knowledge(q, limit=12, intent=primary)
+        if places:
+            seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
+            for place in places:
+                for catalog_hit in catalog_entries(str(place.get("name") or "")):
+                    hit_id = str(catalog_hit.get("id") or "")
+                    if hit_id and hit_id not in seen_hit_ids:
+                        hits.append(catalog_hit)
+                        seen_hit_ids.add(hit_id)
         if places:
             place_names={_norm(p.get("name")) for p in places}
             # Match evidence to the resolved entity itself. A parent city's prose
@@ -772,38 +932,45 @@ class ConversationIntelligenceEngine:
         # they are never copied, paraphrased mechanically, or translated directly into answers.
         verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
         reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
+        used_verified = []
         if verified and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
-            # Provenance stays in structured metadata; only approved knowledge is rendered.
             for item in verified:
-                catalog=item.get("catalog") or {}
-                if primary == "HISTORY" and catalog.get("history"):
-                    detail=catalog["history"]
-                elif primary == "CULTURE" and catalog.get("culture"):
-                    detail=catalog["culture"]
-                elif primary == "FOOD" and catalog.get("food"):
-                    detail=catalog["food"]
-                elif primary == "GUIDE_SCRIPT":
+                catalog = item.get("catalog") or {}
+                if primary == "GUIDE_SCRIPT":
                     script = _compose_guide_script(
                         (catalog.get("name") or item.get("destination") or "điểm đến"),
                         catalog,
-                        item.get("summary", ""),
+                        _knowledge_fact_for_domain(item, primary),
                     )
+                    if not script:
+                        continue
                     lines.extend(f"• {paragraph}" for paragraph in script)
-                elif primary in ("DESTINATION","GENERAL_QA") and catalog.get("overview"):
-                    detail=catalog["overview"]
                 else:
-                    detail=item.get("summary", "")
-                if primary != "GUIDE_SCRIPT":
-                    lines.append(f"• {item['title']}: {detail}")
-                if catalog.get("highlights") and primary == "DESTINATION":
-                    lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:5]) + ".")
+                    detail = _knowledge_fact_for_domain(item, primary)
+                    if not detail:
+                        continue
+                    domain_label = {
+                        "HISTORY": "Lịch sử",
+                        "CULTURE": "Văn hóa",
+                        "FOOD": "Ẩm thực và đặc sản",
+                        "ARCHITECTURE": "Kiến trúc",
+                        "TOURISM": "Trải nghiệm và tham quan",
+                        "DESTINATION": "Tổng quan điểm đến",
+                    }.get(primary, "Thông tin theo chủ đề")
+                    lines.append(f"• {domain_label} – {item.get('title') or item.get('destination') or 'Thông tin đã kiểm chứng'}: {detail}")
+                    if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
+                        label = "Trải nghiệm và tham quan tiêu biểu" if primary == "TOURISM" else "Điểm nổi bật"
+                        lines.append("  " + label + ": " + ", ".join(catalog["highlights"][:5]) + ".")
+                used_verified.append(item)
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
-                # Provenance remains available in the structured response
-                # (sources/data_status/knowledge_evidence) but is not printed as
-                # internal retrieval jargon in the user-facing answer.
-            confidence="HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else ("MEDIUM" if len(verified)>=2 else "LOW")
-            data_status="VERIFIED" if any(self._source_class(item) == "CURATED_CATALOG" for item in verified) else "VERIFIED"
+            if used_verified:
+                confidence = "HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in used_verified) else ("MEDIUM" if len(used_verified) >= 2 else "LOW")
+                data_status = "VERIFIED"
+
+        if pending_domain_boundary and not used_verified:
+            lines.extend(pending_domain_boundary)
+            confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
         # Self-healing knowledge loop: when the curated warehouse is sparse,
         # HDVIA automatically acquires reference evidence for the detected place
@@ -811,7 +978,7 @@ class ConversationIntelligenceEngine:
         # VERIFIED/PUBLISHED automatically.
         auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
         self_heal = None
-        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION") and not _requires_verified_detail(q, primary):
+        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
             try:
                 target_place = places[0].get("name") or ""
                 self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
@@ -846,6 +1013,21 @@ class ConversationIntelligenceEngine:
                     answered += 1
             if answered:
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
+
+        if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
+            labels = {
+                "ARCHITECTURE": "kiến trúc",
+                "MEDIA": "hình ảnh và tư liệu truyền thông",
+                "RELATIONSHIPS": "mối liên hệ giữa địa điểm, nhân vật và sự kiện",
+                "CURRENT_STATUS": "tình trạng và thay đổi mới nhất",
+                "RISK": "cảnh báo và rủi ro hiện tại",
+            }
+            place_name = places[0].get("name") or "địa điểm này"
+            lines.append(f"Hiện HDVIA chưa có đủ bằng chứng chuyên đề đã kiểm chứng về {labels[primary]} của {place_name}.")
+            lines.append("Hệ thống không dùng mô tả điểm đến hoặc nội dung của chủ đề khác để thay thế dữ liệu còn thiếu.")
+            confidence = "LOW"
+            data_status = "UNKNOWN"
+            sources.append("HDVIA Domain Evidence Boundary")
 
         if not lines:
             if places:
@@ -883,7 +1065,7 @@ class ConversationIntelligenceEngine:
             if not isinstance(item, dict):
                 continue
             catalog = item.get("catalog") or {}
-            fact = catalog.get(primary.lower()) or item.get("summary") or item.get("content") or ""
+            fact = _knowledge_fact_for_domain(item, primary)
             if fact:
                 knowledge_evidence.append({
                     "subject": (item.get("destination") or (places[0].get("name") if places else "")),

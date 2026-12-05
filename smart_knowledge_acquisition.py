@@ -35,6 +35,46 @@ def _first(rows: Any) -> Dict[str, Any]:
             pending[0:0] = item
     return {}
 
+def _mapping(value: Any) -> Dict[str, Any]:
+    """Normalize provider payloads that may be wrapped in one or more lists."""
+    pending = list(value) if isinstance(value, list) else [value]
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, dict):
+            return item
+        if isinstance(item, list):
+            pending[0:0] = item
+    return {}
+
+
+def _provider_rows(value: Any, container_key: str, row_keys: tuple[str, ...]) -> List[Dict[str, Any]]:
+    """Extract rows from nested lists and known provider response envelopes."""
+    pending = [value]
+    rows: List[Dict[str, Any]] = []
+    seen = set()
+    wrapper_keys = ("data", "result", "response", "payload")
+    while pending:
+        item = pending.pop(0)
+        if isinstance(item, list):
+            pending[0:0] = item
+        elif isinstance(item, dict):
+            if container_key in item:
+                pending.append(item.get(container_key))
+            elif any(key in item for key in row_keys):
+                fingerprint = tuple((key, repr(item.get(key))) for key in row_keys if key in item)
+                if fingerprint not in seen:
+                    seen.add(fingerprint)
+                    rows.append(item)
+            else:
+                # Some adapters/providers add another named envelope around
+                # the actual payload. Traverse only known wrapper keys rather
+                # than arbitrary metadata dictionaries.
+                for key in wrapper_keys:
+                    if key in item:
+                        pending.append(item.get(key))
+    return rows
+
+
 def _clean(text: Any, limit: int = 1800) -> str:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     return value[:limit]
@@ -163,9 +203,9 @@ class SmartKnowledgeAcquirer:
         name=_clean(target,240)
         if not name:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
-        entity=self.entity_resolver.resolve(name)
-        geo=self.adapter.geocode(name) if include_live else {"ok":False}
-        geo_rows=((geo.get("data") or {}).get("results") or []) if geo.get("ok") else []
+        entity=_mapping(self.entity_resolver.resolve(name))
+        geo=_mapping(self.adapter.geocode(name)) if include_live else {"ok":False}
+        geo_rows=_provider_rows(geo.get("data"), "results", ("latitude", "longitude"))
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
         requested=[]
@@ -210,8 +250,8 @@ class SmartKnowledgeAcquirer:
                 seen.add(key); blocks.append(b); count += 1
                 if count>=3: break
 
-        osm=self.adapter.osm_search(name,8) if include_live else {"ok":False}
-        osm_rows=(osm.get("data") or {}).get("results") or [] if osm.get("ok") else []
+        osm=_mapping(self.adapter.osm_search(name,8)) if include_live else {"ok":False}
+        osm_rows=_provider_rows(osm.get("data"), "results", ("lat", "lon", "display_name", "type"))
         image=self.image_resolver.resolve(name,entity=entity,lat=lat,lon=lon) if include_live else {"ok":False}
 
         sources=[]
