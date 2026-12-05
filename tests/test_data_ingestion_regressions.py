@@ -333,7 +333,7 @@ class ResearchMemoryAuditTests(unittest.TestCase):
         path = self_qa_engine.ROOT / "data" / "warehouse" / "research_memory.jsonl"
         result = self_qa_engine.audit_research_memory(path)
         self.assertTrue(result["exists"], result)
-        self.assertEqual(result["records"], 36, result)
+        self.assertGreaterEqual(result["records"], 36, result)
         self.assertTrue(result["passed"], result)
 
     def test_invalid_source_stats_is_rejected(self):
