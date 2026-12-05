@@ -245,3 +245,11 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã cập nhật test cho truy cập anonymous ngoài giờ và trong giờ thi, đồng thời kiểm tra trang không còn chuỗi tiền thưởng cũ.
 - Commit route: `dd01981e9bceec98d93a9a2c144bfa6dc8cac7b4`; template: `548b799e3268a511dd63637b563487dd24e99a91`; tests: `49204937fb99339b122572f023771f2b7faa474d`.
 - Trạng thái: **CODE CHANGED / TEST ADDED / CI PENDING**. Cần chạy Championship regression và full suite trên head mới; kiểm thử cả authenticated + anonymous, giờ mở/ngoài giờ, route API dự thi, không rò tên/email. Chưa có leaderboard public/history/consent, chưa xác nhận 200 câu VERIFIED hoặc lịch khai mạc riêng 08/12/2026.
+
+
+### Điều tra CI thất bại sau thay đổi Championship — 05/12/2026
+
+- CI chạy trên commit tích hợp `76ea5430dd03c899f7e1a59181e1c02d65863a15` đã bắt được lỗi thật trong test fixture: hai test truy cập landing trả HTTP 500 vì Flask test app được tạo từ module trong thư mục `tests/`, khiến template loader tìm `tests/templates/championship.html` và báo `TemplateNotFound: championship.html`. Đây là lỗi cấu hình môi trường kiểm thử, không phải lỗi route production.
+- Data Regression cũng fail đúng hai test trên (129 tests, hai failures); không có bằng chứng các test nghiệp vụ dữ liệu khác fail. Vì suite dừng trước bước warehouse self-audit, audit không được chạy trong lần này.
+- Đã sửa fixture trong `tests/test_championship_rules.py`: trỏ rõ `template_folder` và `static_folder` về thư mục gốc repository. Commit sửa test: `2a88e1261448093bdc19aa50034ff8aef5e100fe`.
+- Trạng thái: **ROOT CAUSE IDENTIFIED / TEST FIX COMMITTED / CI RETEST NOT YET OBSERVED**. Cần xác nhận CI trên commit mới; không đánh dấu Championship hoặc Data Regression PASS dựa trên commit cũ. Nếu connector chưa trả run mới, tiếp tục kiểm tra PR workflow và chạy lại khi có run; không sửa nới assertion.
