@@ -120,6 +120,30 @@ def test_discover_entities_joins_unique_canonical_coordinate_index(monkeypatch, 
     assert entities["Huế"]["entity_type"] == "PLACE"
 
 
+def test_coordinate_index_does_not_replace_partial_embedded_coordinates(monkeypatch, tmp_path):
+    import json
+    import autonomous_learning_loop as loop
+
+    warehouse = tmp_path / "data" / "warehouse"
+    acquisition = tmp_path / "data" / "acquisition"
+    warehouse.mkdir(parents=True)
+    acquisition.mkdir(parents=True)
+    (warehouse / "entity_registry.json").write_text(json.dumps({
+        "entities": [{"name": "Đà Nẵng", "lat": 16.2}]
+    }, ensure_ascii=False), encoding="utf-8")
+    (warehouse / "coordinate_index.json").write_text(json.dumps({
+        "records": {
+            "đà nẵng": {"name": "Đà Nẵng", "lat": 16.06814, "lon": 108.222427}
+        }
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(loop, "BASE", tmp_path)
+
+    entity = loop.discover_entities()[0]
+    assert entity.get("lat") is None
+    assert entity.get("lon") is None
+    assert entity["coordinate_resolution_required"] is True
+
+
 def test_coordinate_index_preserves_explicit_coordinates_and_refuses_ambiguous_matches(monkeypatch, tmp_path):
     import json
     import autonomous_learning_loop as loop
