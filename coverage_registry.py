@@ -55,18 +55,20 @@ for d in DESTINATIONS:
     admin_unit = admin.get("name") or d.get("province") or destination_name
     admin_type = admin.get("type")
     admin_region = admin.get("region")
-    key = _norm(destination_name)
-    if key:
-        RECOGNIZED_PLACES[key] = {
-            "name": destination_name,
-            "province": admin_unit,
-            "admin_unit": admin_unit,
-            "admin_type": admin_type,
-            "admin_region": admin_region,
-            "region": d.get("region") or admin_region,
-            "kind": "destination",
-            "catalog": d,
-        }
+    destination_record = {
+        "name": destination_name,
+        "province": admin_unit,
+        "admin_unit": admin_unit,
+        "admin_type": admin_type,
+        "admin_region": admin_region,
+        "region": d.get("region") or admin_region,
+        "kind": "destination",
+        "catalog": d,
+    }
+    for raw in [destination_name, *(d.get("aliases") or [])]:
+        key = _norm(raw)
+        if key:
+            RECOGNIZED_PLACES[key] = dict(destination_record)
     for raw in (d.get("highlights") or []):
         landmark_key = _norm(raw)
         if landmark_key:
@@ -115,8 +117,16 @@ def resolve_known_place(query):
     candidate_keys=[]
     for token in tokens:
         candidate_keys.extend(_FIRST_TOKEN_INDEX.get(token, ()))
-    for key in sorted(set(candidate_keys), key=len, reverse=True):
+    matches = []
+    for key in set(candidate_keys):
         if key and key in q and key not in seen:
-            item=dict(RECOGNIZED_PLACES[key]); hits.append(item); seen.add(key)
-            if len(hits)>=8: break
+            matches.append((q.find(key), -len(key), key))
+    for _, _, key in sorted(matches):
+        if key in seen:
+            continue
+        item = dict(RECOGNIZED_PLACES[key])
+        hits.append(item)
+        seen.add(key)
+        if len(hits) >= 8:
+            break
     return hits
