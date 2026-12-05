@@ -62,6 +62,28 @@ class ResearchMemoryAuditTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertEqual(result["failed_records"], 1)
 
+    def test_ledger_replay_ignores_observation_timestamp_but_checks_state(self):
+        first = {
+            "record_id": "rcr:stable",
+            "completion_id": "rc:stable",
+            "state_fingerprint": "state:same",
+            "observed_at": "2026-12-02T00:00:00Z",
+        }
+        replay = {**first, "observed_at": "2026-12-03T00:00:00Z"}
+        conflict = {**first, "state_fingerprint": "state:different"}
+        path = self._temp_jsonl([first, replay])
+        result = self_qa_engine.audit_unique_ids(
+            path, "record_id", ("completion_id", "state_fingerprint")
+        )
+        self.assertTrue(result["passed"], result)
+        self.assertEqual(result["repeated_records"], 1)
+        conflict_result = self_qa_engine.audit_unique_ids(
+            self._temp_jsonl([first, conflict]),
+            "record_id",
+            ("completion_id", "state_fingerprint"),
+        )
+        self.assertFalse(conflict_result["passed"], conflict_result)
+
     def test_duplicate_id_only_fails_when_content_conflicts(self):
         row = {"memory_id": "rm:same", "question": "A"}
         identical = self_qa_engine.audit_unique_ids(self._temp_jsonl([row, row]), "memory_id")
