@@ -31,7 +31,7 @@ class ManifestRegressionTests(unittest.TestCase):
             data = root / "data" / "warehouse"
             data.mkdir(parents=True)
             (data / "research_memory.jsonl").write_text(
-                '{"memory_id":"a"}\\nnot-json\\n{"memory_id":"b"}\\n',
+                '{"memory_id":"a"}\nnot-json\n{"memory_id":"b"}\n',
                 encoding="utf-8",
             )
             (data / "seed.json").write_text('{"records":[1,2,3]}', encoding="utf-8")
