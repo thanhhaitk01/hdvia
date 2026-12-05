@@ -904,3 +904,25 @@ Quyết định phạm vi của chủ dự án: đưa các hạng mục dưới 
 
 **Trạng thái:** REQUIREMENT ACCEPTED / SOURCE DISCOVERY STARTED / SOURCE INGESTION, ROUTE INTELLIGENCE AND NARRATION NOT YET IMPLEMENTED OR VERIFIED.
 
+### 10.8. Vị trí hiển thị và trải nghiệm bài thuyết minh trong Hành Trình AI
+
+Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dân gian và chuyện kể lịch sử phải được tích hợp trực tiếp vào Hành Trình AI theo từng chặng/địa phương; không tạo module độc lập làm phân tán thao tác hoặc thay thế chức năng hiện có.
+
+- [ ] Hành Trình AI là điểm hiển thị trung tâm: mỗi hành trình có mục thuyết minh gắn với từng ngày, từng chặng và từng địa phương; nội dung liên kết với timeline, bản đồ, POI, thời tiết, cảnh báo và Plan B hiện có.
+- [ ] Mỗi chặng có nhóm nội dung dễ nhận biết: (a) thuyết minh chính về địa phương/tuyến; (b) chuyện kể lịch sử; (c) truyện dân gian/truyền thuyết/giai thoại; (d) văn hóa, di sản và đời sống cộng đồng; (e) câu hỏi/gợi mở tương tác với khách.
+- [ ] Phân biệt trực quan và bằng ngôn từ giữa sự kiện đã kiểm chứng, tư liệu/hồi ức, nhận định nghiên cứu, giai thoại và truyền thuyết; không để khách hiểu truyền thuyết là sự kiện lịch sử.
+- [ ] Cung cấp các phiên bản lời kể: móc mở đầu 10–15 giây; bản nhanh 30–60 giây; bản tiêu chuẩn 2–3 phút; bản chuyên sâu 5–7 phút; có thể tạo cách dẫn dắt khác nhau nhưng không làm thay đổi dữ kiện nền tảng.
+- [ ] Có gợi ý “Chuyện kể tiếp theo” theo vị trí/đoạn tuyến thực tế: phân biệt nội dung kể khi xe đi qua, nội dung chỉ phù hợp khi dừng, và nội dung cần HDV chủ động chọn; không giả định khách nhìn thấy địa điểm nếu chưa xác minh.
+- [ ] Xếp hạng câu chuyện theo mức liên quan địa phương/tuyến, độ tin cậy nguồn, phù hợp nhóm khách, thời lượng và khả năng kể tự nhiên; không xếp theo mức độ giật gân hoặc khai thác yếu tố nhạy cảm.
+- [ ] HDV có thể mở bài, đổi phiên bản, rút gọn/kéo dài, yêu cầu cách dẫn khác, lưu yêu thích, chọn/bỏ gợi ý; AI không tự ý thay đổi lịch trình đã xác nhận hoặc tự phát nội dung nhạy cảm cho khách.
+- [ ] Chế độ HDV hiển thị nguồn, loại tư liệu, mức xác minh, lưu ý biên tập và điểm còn tranh luận; giao diện dành cho khách chỉ hiển thị nội dung thuyết minh tự nhiên, không lộ log, trace, prompt hoặc metadata kỹ thuật.
+- [ ] PC: giữ bố cục ba vùng đã chốt; vùng nội dung hành trình hiển thị timeline và bài thuyết minh theo chặng; vùng phân tích/hỗ trợ chứa nguồn, câu chuyện liên quan và gợi ý; vùng điều khiển giữ nhập tuyến/chọn chặng. Không tự redesign tổng thể.
+- [ ] Mobile: bố cục một cột; bài thuyết minh truy cập được ngay từ chặng đang chọn; thao tác chọn chuyện, đổi thời lượng và xem nguồn rõ ràng, không che bản đồ hoặc các chức năng hiện có.
+- [ ] Không tạo kho truyện hoặc engine thuyết minh song song: tái sử dụng Data Core, registry nguồn, pipeline candidate/review/publish, POI, routing và hội thoại Hành Trình AI hiện có; chỉ bổ sung schema/service/UI khi inventory chứng minh thiếu.
+- [ ] Kiểm thử tích hợp: tuyến nhiều ngày/nhiều địa phương; xe đi qua không dừng; nhiều câu chuyện cùng một địa phương; dị bản; thiếu nguồn; nguồn mâu thuẫn; nội dung 54 dân tộc; lịch sử Việt Nam hiện đại; đổi phiên bản không làm sai dữ kiện; PC/mobile.
+- [ ] Nghiệm thu bằng commit, test tự động, kết quả kiểm thử UI PC/mobile và mẫu nội dung được rà soát. Tài liệu/thiết kế không được tính là tính năng đã triển khai.
+
+**Tài liệu tiêu chuẩn biên tập liên quan:** `docs/HDVIA_NARRATION_EDITORIAL_STANDARDS_2026-12-05.md`.
+
+**Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 / UI PLACEMENT AND INTEGRATION NOT YET IMPLEMENTED OR VERIFIED. Không thay đổi release gates; PR #55 vẫn phải ở trạng thái chưa merge cho tới khi đạt đủ nghiệm thu.
+
