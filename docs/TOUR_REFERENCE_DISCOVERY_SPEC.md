@@ -32,12 +32,13 @@ Never copy tour descriptions, day-by-day itinerary text, prices, images, maps, r
 
 - observation_id
 - source_company_id and source_domain
-- itinerary_url and itinerary_title
+- source_url (query and fragment removed; locator only)
 - observed_place_name (verbatim)
-- itinerary_context (short, minimum necessary)
-- observed_at and retrieved_at
-- source_page_fingerprint
+- normalized_name
+- observed_at (HDVIA-generated)
 - extraction_version and status
+
+No itinerary title, context, retrieved page fingerprint, HTML, page text, snippets, prices, images, maps, reviews, or other page-derived metadata is permitted in this record.
 
 ## Minimum canonical POI record
 
@@ -69,6 +70,16 @@ Pilot on a small representative set of domains first; validate extraction precis
 
 ## Implementation boundary — Phase 1 pilot foundation
 
-The code boundary in tour_reference_discovery.py accepts only a list of place-name strings. It rejects dictionaries and other structured payloads, so titles, context, snippets, prices and page text cannot enter the observation record. It persists the name plus HDVIA-generated source locator/domain, company registry ID, timestamp, version and status. The upstream page reader must process page text transiently and discard it immediately; it must not persist, cache, log, or forward page content. The module does not fetch pages or write knowledge records. It emits CANDIDATE_OBSERVATION / UNVERIFIED rows, limits one page to 200 names, and deduplicates normalized repeats only within the same source URL.
+The code boundary in tour_reference_discovery.py accepts only a list of place-name strings. It rejects dictionaries and other structured payloads, so titles, context, snippets, prices and page text cannot enter the observation record. It currently builds and returns name-only observation rows; it does not persist them, fetch pages, or write knowledge records. The upstream page reader is not yet implemented. When added, it must process page text transiently and discard it immediately; it must not persist, cache, log, or forward page content. The module emits CANDIDATE_OBSERVATION / UNVERIFIED rows, limits one page to 200 names, and deduplicates normalized repeats only within the same source URL.
 
 This is a safe observation-record foundation, not a completed crawler, 100-domain registry, POI canonical registry, or independent research pipeline. The next integration must connect a policy-compliant transient extractor to this name-only boundary and persist observations through the existing lineage/governance architecture. Never route page text through candidate_from_web().
+
+## Audit bổ sung — luồng lấy trang và lưu cache (06/12/2026)
+
+- `data_acquisition.fetch_url()` trả body trang cho caller; đây là primitive dùng chung, không được gọi trong luồng tham khảo tour.
+- `candidate_from_web()` trích title/text, tạo digest từ URL + text và chuyển payload vào `LearningPipeline.ingest()`. Endpoint quản trị `/api/v1/data-acquisition/fetch` tiếp tục ghi `item["record"]` vào `warehouse_records`. Đây là đường lưu nội dung trang thật, vì vậy phải bị loại khỏi luồng tour.
+- `SmartKnowledgeAcquirer._web_topic()` giữ title/snippet/page_title/extract trong `web_sources`. Hồ sơ Smart Knowledge có thể được lưu vào `smart_knowledge_cache.json` qua luồng self-healing. Không dùng nguồn tour tham khảo làm đầu vào cho `_web_topic()` hoặc cache hồ sơ.
+- Đã thấy `app.py` dùng `traceback.print_exc()` ở một luồng xử lý khác; chưa có bằng chứng đây là logger của body tour. Chưa đủ bằng chứng để xác nhận toàn bộ reverse proxy/hosting telemetry không ghi body request/response.
+- Header `Cache-Control: no-store` trong `app.py` chỉ áp dụng response của HDVIA; không chứng minh response body của website bên ngoài không bị lưu bởi caller/proxy.
+- Dependencies hiện có không chứa thư viện NER chuyên dụng hoặc mô hình nhận diện địa danh offline. Vì vậy chưa thể tuyên bố đã có extractor tự động chính xác. Không gửi toàn văn trang sang dịch vụ AI bên ngoài hoặc API tính phí để bù thiếu này.
+- Trạng thái audit: xác định được các đường lưu nội dung cần tránh; chưa hoàn tất kiểm tra log ở hạ tầng hosting; chưa có extractor transient và persistence name-only. Pilot crawler vẫn BLOCKED cho tới khi có extractor nội bộ/được duyệt, kiểm tra robots/điều khoản và test chứng minh body không thoát khỏi bộ nhớ xử lý.
