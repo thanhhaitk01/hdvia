@@ -11,7 +11,13 @@ class KnowledgeHealth:
         """Normalize active warehouse rows for evidence-based health scoring."""
         import json
         normalized = []
-        for row in rows or []:
+        for source_row in rows or []:
+            try:
+                row = dict(source_row)
+                raw = row.get("payload_json")
+                payload = json.loads(raw) if isinstance(raw, str) else dict(raw or {})
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
             if not isinstance(payload, dict):
                 continue
             status = str(row.get("status") or payload.get("status") or "").upper()
