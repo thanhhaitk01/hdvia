@@ -11,12 +11,13 @@
     "canonical_poi_creation_requires": "Independent evidence, entity type resolution, locality/administrative links and stable identity"
   },
   "counts": {
-    "total_candidates": 261,
+    "total_candidates": 330,
     "destination_source_labels": 18,
     "attraction_or_highlight_source_labels": 60,
     "administrative_tourism_hub_source_labels": 104,
     "possible_matches_to_existing_seed_destinations": 3,
-    "official_source_batch_001": 79
+    "official_source_batch_001": 79,
+    "official_source_batch_002": 69
   },
   "candidates": [
     {
@@ -3664,6 +3665,1110 @@
       ],
       "source_evidence_refs": [
         "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-001-o-quy-ho",
+      "canonical_name_candidate": "Ô Quy Hồ",
+      "normalized_name": "o quy ho",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-002-dien-bien-phu-pa-khoang",
+      "canonical_name_candidate": "Điện Biên Phủ - Pá Khoang",
+      "normalized_name": "dien bien phu pa khoang",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-003-ho-son-la",
+      "canonical_name_candidate": "Hồ Sơn La",
+      "normalized_name": "ho son la",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-004-cao-nguyen-sin-ho",
+      "canonical_name_candidate": "Cao nguyên Sìn Hồ",
+      "normalized_name": "cao nguyen sin ho",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-005-thac-ba",
+      "canonical_name_candidate": "Thác Bà",
+      "normalized_name": "thac ba",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-006-cong-vien-dia-chat-toan-cau-non-nuoc-cao-bang",
+      "canonical_name_candidate": "Công viên Địa chất toàn cầu Non nước Cao Bằng",
+      "normalized_name": "cong vien dia chat toan cau non nuoc cao bang",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-007-tan-trao",
+      "canonical_name_candidate": "Tân Trào",
+      "normalized_name": "tan trao",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-008-na-hang-lam-binh",
+      "canonical_name_candidate": "Na Hang - Lâm Bình",
+      "normalized_name": "na hang lam binh",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-009-ba-vi",
+      "canonical_name_candidate": "Ba Vì",
+      "normalized_name": "ba vi",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-010-khu-di-tich-thang-canh-huong-son",
+      "canonical_name_candidate": "Khu di tích thắng cảnh Hương Sơn",
+      "normalized_name": "khu di tich thang canh huong son",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-011-khu-vuc-ho-hoan-kiem-va-khu-pho-co-ha-noi",
+      "canonical_name_candidate": "Khu vực Hồ Hoàn Kiếm và khu phố cổ Hà Nội",
+      "normalized_name": "khu vuc ho hoan kiem va khu pho co ha noi",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-012-van-don-co-to",
+      "canonical_name_candidate": "Vân Đồn - Cô Tô",
+      "normalized_name": "van don co to",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-013-yen-tu-uong-bi",
+      "canonical_name_candidate": "Yên Tử - Uông Bí",
+      "normalized_name": "yen tu uong bi",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-014-ho-dai-lai",
+      "canonical_name_candidate": "Hồ Đại Lải",
+      "normalized_name": "ho dai lai",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-015-kenh-ga-van-trinh",
+      "canonical_name_candidate": "Kênh Gà - Vân Trình",
+      "normalized_name": "kenh ga van trinh",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-016-tam-chuc",
+      "canonical_name_candidate": "Tam Chúc",
+      "normalized_name": "tam chuc",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-017-sam-son-hai-tien",
+      "canonical_name_candidate": "Sầm Sơn - Hải Tiến",
+      "normalized_name": "sam son hai tien",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-018-vinh-dien-chau",
+      "canonical_name_candidate": "Vinh - Diễn Châu",
+      "normalized_name": "vinh dien chau",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-019-cua-viet-cua-tung-con-co",
+      "canonical_name_candidate": "Cửa Việt - Cửa Tùng - Cồn Cỏ",
+      "normalized_name": "cua viet cua tung con co",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-020-lang-co-canh-duong",
+      "canonical_name_candidate": "Lăng Cô - Cảnh Dương",
+      "normalized_name": "lang co canh duong",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-021-ba-na",
+      "canonical_name_candidate": "Bà Nà",
+      "normalized_name": "ba na",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-022-cu-lao-cham",
+      "canonical_name_candidate": "Cù Lao Chàm",
+      "normalized_name": "cu lao cham",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-023-my-khe-quang-ngai",
+      "canonical_name_candidate": "Mỹ Khê Quảng Ngãi",
+      "normalized_name": "my khe quang ngai",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-024-phuong-mai",
+      "canonical_name_candidate": "Phương Mai",
+      "normalized_name": "phuong mai",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-025-vinh-xuan-dai",
+      "canonical_name_candidate": "Vịnh Xuân Đài",
+      "normalized_name": "vinh xuan dai",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-026-vinh-cam-ranh",
+      "canonical_name_candidate": "Vịnh Cam Ranh",
+      "normalized_name": "vinh cam ranh",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-027-vinh-van-phong",
+      "canonical_name_candidate": "Vịnh Vân Phong",
+      "normalized_name": "vinh van phong",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-028-bien-ho-chu-dang-ya",
+      "canonical_name_candidate": "Biển Hồ - Chư Đăng Ya",
+      "normalized_name": "bien ho chu dang ya",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-029-ho-ta-dung",
+      "canonical_name_candidate": "Hồ Tà Đùng",
+      "normalized_name": "ho ta dung",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-030-long-hai-binh-chau",
+      "canonical_name_candidate": "Long Hải - Bình Châu",
+      "normalized_name": "long hai binh chau",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-031-ba-ra-thac-mo",
+      "canonical_name_candidate": "Bà Rá - Thác Mơ",
+      "normalized_name": "ba ra thac mo",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-032-thoi-son",
+      "canonical_name_candidate": "Thới Sơn",
+      "normalized_name": "thoi son",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-033-lung-ngoc-hoang",
+      "canonical_name_candidate": "Lung Ngọc Hoàng",
+      "normalized_name": "lung ngoc hoang",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-034-nha-mat-bac-lieu",
+      "canonical_name_candidate": "Nhà Mát - Bạc Liêu",
+      "normalized_name": "nha mat bac lieu",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-035-tua-chua",
+      "canonical_name_candidate": "Tủa Chùa",
+      "normalized_name": "tua chua",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-036-lang-van-hoa-du-lich-cac-dan-toc-viet-nam",
+      "canonical_name_candidate": "Làng Văn hóa - Du lịch các dân tộc Việt Nam",
+      "normalized_name": "lang van hoa du lich cac dan toc viet nam",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-037-ho-dong-mo",
+      "canonical_name_candidate": "Hồ Đồng Mô",
+      "normalized_name": "ho dong mo",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-038-ben-en",
+      "canonical_name_candidate": "Bến En",
+      "normalized_name": "ben en",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-039-hon-en",
+      "canonical_name_candidate": "Hòn Én",
+      "normalized_name": "hon en",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-040-hon-boc",
+      "canonical_name_candidate": "Hòn Bớc",
+      "normalized_name": "hon boc",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-041-chua-yen-lac",
+      "canonical_name_candidate": "Chùa Yên Lạc",
+      "normalized_name": "chua yen lac",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-042-chua-cam-son",
+      "canonical_name_candidate": "Chùa Cầm Sơn",
+      "normalized_name": "chua cam son",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-043-cho-ca-con-go",
+      "canonical_name_candidate": "Chợ cá Cồn Gò",
+      "normalized_name": "cho ca con go",
+      "source_catalog_category": "planned_tourism_destination",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-044-ho-khe-che",
+      "canonical_name_candidate": "Hồ Khe Chè",
+      "normalized_name": "ho khe che",
+      "source_catalog_category": "lake",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-045-den-an-sinh",
+      "canonical_name_candidate": "Đền An Sinh",
+      "normalized_name": "den an sinh",
+      "source_catalog_category": "temple",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-046-chua-quynh-lam",
+      "canonical_name_candidate": "Chùa Quỳnh Lâm",
+      "normalized_name": "chua quynh lam",
+      "source_catalog_category": "pagoda",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-047-chua-ba-vang",
+      "canonical_name_candidate": "Chùa Ba Vàng",
+      "normalized_name": "chua ba vang",
+      "source_catalog_category": "pagoda",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-048-thac-lung-xanh",
+      "canonical_name_candidate": "Thác Lựng Xanh",
+      "normalized_name": "thac lung xanh",
+      "source_catalog_category": "waterfall",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-049-nui-yen-tu",
+      "canonical_name_candidate": "Núi Yên Tử",
+      "normalized_name": "nui yen tu",
+      "source_catalog_category": "mountain",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-050-chua-ho-thien",
+      "canonical_name_candidate": "Chùa Hồ Thiên",
+      "normalized_name": "chua ho thien",
+      "source_catalog_category": "pagoda",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-051-dinh-phuong-hoang",
+      "canonical_name_candidate": "Đỉnh Phượng Hoàng",
+      "normalized_name": "dinh phuong hoang",
+      "source_catalog_category": "mountain",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-052-nui-da-chong",
+      "canonical_name_candidate": "Núi Đá Chồng",
+      "normalized_name": "nui da chong",
+      "source_catalog_category": "mountain",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-053-dinh-binh-huong",
+      "canonical_name_candidate": "Đỉnh Bình Hương",
+      "normalized_name": "dinh binh huong",
+      "source_catalog_category": "mountain",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://dulichso.quangninh.gov.vn/explore/attraction"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-054-tuan-chau",
+      "canonical_name_candidate": "Tuần Châu",
+      "normalized_name": "tuan chau",
+      "source_catalog_category": "island_tourism_area",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-055-sun-world-ha-long",
+      "canonical_name_candidate": "Sun World Hạ Long",
+      "normalized_name": "sun world ha long",
+      "source_catalog_category": "theme_park",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-056-bien-tra-co",
+      "canonical_name_candidate": "Biển Trà Cổ",
+      "normalized_name": "bien tra co",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-057-mui-sa-vi",
+      "canonical_name_candidate": "Mũi Sa Vĩ",
+      "normalized_name": "mui sa vi",
+      "source_catalog_category": "cape",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-058-bai-bien-quan-lan",
+      "canonical_name_candidate": "Bãi biển Quan Lạn",
+      "normalized_name": "bai bien quan lan",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-059-bai-bien-co-to",
+      "canonical_name_candidate": "Bãi biển Cô Tô",
+      "normalized_name": "bai bien co to",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-060-dao-titop",
+      "canonical_name_candidate": "Đảo Titop",
+      "normalized_name": "dao titop",
+      "source_catalog_category": "island",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-061-bao-tang-quang-ninh",
+      "canonical_name_candidate": "Bảo tàng Quảng Ninh",
+      "normalized_name": "bao tang quang ninh",
+      "source_catalog_category": "museum",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-062-chua-cai-bau",
+      "canonical_name_candidate": "Chùa Cái Bầu",
+      "normalized_name": "chua cai bau",
+      "source_catalog_category": "pagoda",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-063-dao-vinh-thuc",
+      "canonical_name_candidate": "Đảo Vĩnh Thực",
+      "normalized_name": "dao vinh thuc",
+      "source_catalog_category": "island",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-064-den-xa-tac",
+      "canonical_name_candidate": "Đền Xã Tắc",
+      "normalized_name": "den xa tac",
+      "source_catalog_category": "temple",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-065-bai-da-co-to",
+      "canonical_name_candidate": "Bãi đá Cô Tô",
+      "normalized_name": "bai da co to",
+      "source_catalog_category": "geological_site",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-066-bai-tam-bai-chay",
+      "canonical_name_candidate": "Bãi tắm Bãi Cháy",
+      "normalized_name": "bai tam bai chay",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-067-bien-bai-dai",
+      "canonical_name_candidate": "Biển Bãi Dài",
+      "normalized_name": "bien bai dai",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-068-co-to-con",
+      "canonical_name_candidate": "Cô Tô Con",
+      "normalized_name": "co to con",
+      "source_catalog_category": "island",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
+      ],
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED",
+      "existing_destination_match": null
+    },
+    {
+      "candidate_id": "poi-name-official-002-069-bai-tam-minh-chau",
+      "canonical_name_candidate": "Bãi tắm Minh Châu",
+      "normalized_name": "bai tam minh chau",
+      "source_catalog_category": "beach",
+      "source_files": [
+        "official_source_batch_002"
+      ],
+      "source_evidence_refs": [
+        "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf"
       ],
       "candidate_status": "PENDING_ENTITY_RESOLUTION",
       "verification_status": "UNVERIFIED",
