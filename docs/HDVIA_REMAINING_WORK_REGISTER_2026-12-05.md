@@ -261,3 +261,10 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Đã đối chiếu `app.py` trên đúng nhánh phát hành: endpoint `login` tồn tại tại route `/login` (hàm `login`).
 - Đã bổ sung endpoint login giả lập trong test fixture Championship để phản ánh hợp đồng route của ứng dụng, không thay đổi login/auth production. Commit: `e0f51795516dc0c03b448defad3459597e32c2b4`.
 - Trạng thái: **ROOT CAUSE #2 IDENTIFIED / FIX COMMITTED / CI RETEST PENDING**. Phải chờ run trên commit mới để xác nhận. Không được suy ra test pass từ việc endpoint có mặt ở production.
+
+
+### CI retest sau sửa fixture lần 2 — 05/12/2026
+
+- Đã có workflow push mới trên commit sổ bàn giao `8b8c466f5ffc8f05102e1e5d321d5ad2756a59bc`: Championship QA run `47521797685` đang chạy. Job `145679573088` đã qua checkout/setup Python, đang cài dependencies; test và release contract chưa chạy.
+- Hai lần CI trước đó đã cho thấy chuỗi nguyên nhân của fixture: lần đầu thiếu template path; lần hai thiếu endpoint login giả lập. Cả hai đã được xử lý riêng; không có thay đổi auth/login production.
+- Trạng thái hiện tại: **CI RUNNING / NO PASS CLAIM**. Sau khi job xong phải đọc toàn bộ log và tiếp tục sửa nếu phát hiện lỗi mới.
