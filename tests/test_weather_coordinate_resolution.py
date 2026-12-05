@@ -145,7 +145,7 @@ def test_coordinate_index_ignores_single_source_medium_coordinates(monkeypatch, 
     entity = loop.discover_entities()[0]
     assert entity.get("lat") is None
     assert entity.get("lon") is None
-    assert entity["coordinate_resolution_required"] is not True
+    assert entity.get("coordinate_resolution_required") is not True
 
 
 def test_coordinate_index_does_not_replace_partial_embedded_coordinates(monkeypatch, tmp_path):
