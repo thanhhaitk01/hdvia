@@ -806,3 +806,18 @@ Yêu cầu của chủ dự án: **ưu tiên tiếng Việt trong mọi thông t
 - Championship QA push run `47534592120`: regression và release contract PASS; trạng thái hoàn tất cleanup chưa cần suy diễn thêm vì PR QA run đã SUCCESS.
 - HDVIA 2.1 Self QA run `47534596165`: vẫn **IN_PROGRESS** ở Journey weather/risk/route/Plan-B regression; stress matrix, answer contract và summary chưa chạy.
 - Trạng thái: **DATA REGRESSION + ADMIN REFERENCE VALIDATOR + WAREHOUSE SELF-AUDIT PASS / CHAMPIONSHIP QA PASS / 2.1 SELF QA PENDING**.
+
+
+### Xác nhận CI cuối cho validator hành chính — 05/12/2026
+
+- Sau khi sửa fixture, Data Regression run `47534592124` trên commit `77ae4adeefd5abcea765f03fd7227d90971f8dab`: **SUCCESS**.
+- Championship QA PR run `47534596156`: **SUCCESS**.
+- Log Data Regression xác nhận focused regression tests, validator snapshot tải từ upstream, và warehouse self-audit đều PASS.
+- 2.1 Self QA PR run `47534596165` tại lần poll gần nhất vẫn **IN_PROGRESS** ở bounded Vietnam tourism question stress matrix; answer contract và release summary chưa chạy.
+- PR #55 head hiện tại là `b8ba5f4b7d306f895db63a06c9c0bf33fecd380d`, vẫn Draft, chưa merge.
+- **Đợt 1 chưa thể đóng** vì ba cổng nghiệm thu còn thiếu bằng chứng thực tế:
+  1. Chưa tải/đối chiếu đủ dữ liệu xuất chính thức NSO (đã phát hiện SOAP service nhưng chưa nhận payload; Excel browser automation không chạy được do công cụ tự động không đủ số dư).
+  2. Chưa có kết nối tài khoản DB chỉ đọc để kiểm kê trực tiếp dữ liệu persistent Neon/PostgreSQL; không dùng quyền ghi hoặc đọc/ghi secrets để thay thế.
+  3. Chưa có migration dry-run trên snapshot DB thật, backup/restore và rollback được kiểm chứng.
+- Các việc đã đạt: legacy/core key audit; seed integrity và lineage audit; dangling-link repair; deterministic ID collision fix; alias collision handling; persistent DB fail-closed policy; validator tham chiếu 3.321 đơn vị; phát hiện 3 tỉnh thay đổi loại hình; temporal model design; CI Data Regression/Championship xanh.
+- Không tự hạ tiêu chí để đóng đợt. Không nhập DB, không merge PR #55, không deploy Production.
