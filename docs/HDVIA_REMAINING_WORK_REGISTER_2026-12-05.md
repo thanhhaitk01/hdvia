@@ -1100,3 +1100,18 @@ Trạng thái: NAME-ONLY RECORD BUILDER IMPLEMENTED / TRANSIENT PAGE READER, PER
 
 
 **Kết quả truy nguyên 06/12/2026:** `data_acquisition.fetch_url()` là primitive trả toàn bộ body cho caller; `candidate_from_web()` đưa title/text vào `LearningPipeline.ingest()` và API quản trị ghi record vào `warehouse_records`; `SmartKnowledgeAcquirer._web_topic()` lưu title/snippet/page_title/extract trong profile, có thể đi vào `smart_knowledge_cache.json`. Đây là các đường phải loại trừ hoàn toàn khỏi tham khảo tour. Chưa có NER offline trong dependencies và chưa xác minh telemetry hạ tầng; vì vậy chưa triển khai crawler/pilot, không được đánh dấu hoàn thành phần “chỉ lấy tên”.
+
+
+### Hiệu chỉnh phạm vi triển khai — 06/12/2026
+
+Phát hiện khi đối chiếu lại kế hoạch 14 mốc và 5 đợt: phần tự học đã phát sinh một miền nghiên cứu độc lập `RELIGION_BELIEF` và một workflow riêng `hdvia-autonomous-place-research.yml`. Đây là sai lệch về phạm vi/tổ chức, không phải thay đổi mục tiêu sản phẩm. Đã đưa về đúng hợp đồng ban đầu:
+
+- Chỉ giữ 5 nhóm nghiên cứu đã chốt trong pipeline hiện tại: `GEOGRAPHY`, `HISTORY`, `CULTURE`, `FESTIVAL`, `FOOD`; nội dung tôn giáo/tín ngưỡng là chủ đề con trong `CULTURE`/lịch sử/lễ hội, không phải miền thứ bảy.
+- Loại chính sách xác minh và ánh xạ nguồn riêng cho `RELIGION_BELIEF`; giữ loại thực thể `RELIGIOUS_SITE` và các trường năng lực liên quan khi cần mô tả một địa điểm thờ tự.
+- Xóa workflow nghiên cứu riêng; chuyển trigger nhánh release vào workflow học tập/đa phương tiện hiện có để tránh hai bộ lập lịch và hai pipeline chạy trùng.
+- Hạ giới hạn hàng đợi từ 10.000 xuống 300 tác vụ mỗi chu kỳ; giới hạn thực thi hiện hữu 24 tác vụ/chu kỳ vẫn giữ nguyên.
+- Cập nhật regression để khóa hợp đồng miền nghiên cứu, giữ nội dung tín ngưỡng trong CULTURE và không cho tái xuất hiện miền thứ bảy.
+
+Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b079758bb095b1b642`. Các commit thành phần trước đó: `1052c08a`, `cd53e68a`, `eb259fe0`, `f71272f5`, `aeb1a645`, `5489c7b6`, `dce34eaf`, `256e9970`, `dbfc1b43`, `417575b9`.
+
+**Trạng thái nghiệm thu:** hiệu chỉnh mã và cấu hình đã được đẩy lên nhánh release; CI Data Regression đang chờ/chạy trên head mới. Chưa đánh dấu DONE cho kiểm thử end-to-end nghiên cứu, độ phủ dữ liệu, migration, backup/restore/rollback hoặc toàn bộ Đợt 1. PR #55 vẫn Draft; không merge, không Production. Tiếp tục Đợt 1 theo đúng thứ tự và tiêu chí nghiệm thu ban đầu.
