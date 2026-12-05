@@ -7,19 +7,54 @@
   {% if mode == 'admin' %}
   <section class="championship-panel">
     <span class="championship-kicker">QUẢN TRỊ · NGÂN HÀNG CÂU HỎI</span>
-    <h1>Quản lý câu hỏi HDVIA Championship</h1>
-    <p>Chỉ nhập câu hỏi đã được người có trách nhiệm kiểm chứng. Mỗi câu phải có 4 lựa chọn, đáp án, giải thích và nguồn HTTPS.</p>
+    <h1>Quản lý câu hỏi cuộc thi HDVIA</h1>
+    <p>Câu mới nhập chỉ vào danh sách chờ duyệt. Chỉ khi người quản trị chọn “Duyệt câu hỏi”, hệ thống mới đưa câu vào ngân hàng chính thức.</p>
     <div class="championship-counts">
-      {% for key, need in [('FOUNDATION',60),('SPECIALIST',60),('SCENARIO',50),('EXPERT',30)] %}
-      <div><b>{{ key }}</b><strong>{{ counts[key] }} / {{ need }}</strong></div>
+      {% for key, label, need in [('FOUNDATION','Kiến thức nền tảng',60),('SPECIALIST','Kiến thức chuyên sâu',60),('SCENARIO','Xử lý tình huống thực tế',50),('EXPERT','Nghiệp vụ chuyên gia',30)] %}
+      <div><b>{{ label }}</b><strong>{{ counts[key] }} / {{ need }}</strong></div>
       {% endfor %}
     </div>
+    <h2>Nhập câu hỏi để chờ duyệt</h2>
     <form method="post" action="{{ url_for('championship.import_questions') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <label for="questions_json">Danh sách câu hỏi dạng JSON</label>
-      <textarea id="questions_json" name="questions_json" rows="16" required placeholder='[{"topic":"Lịch sử","difficulty":"FOUNDATION","question":"...","options":["A","B","C","D"],"correct_index":0,"explanation":"...","source_url":"https://...","verified":true}]'></textarea>
-      <button class="championship-primary" type="submit">Nhập câu hỏi đã kiểm chứng</button>
+      <label for="questions_json">Danh sách câu hỏi dạng JSON (tối đa 2.000 câu mỗi lần)</label>
+      <textarea id="questions_json" name="questions_json" rows="12" required placeholder='[{"topic":"Lịch sử","difficulty":"FOUNDATION","question":"...","options":["A","B","C","D"],"correct_index":0,"explanation":"...","source_url":"https://...","source_excerpt":"...","qa":{"duplicate_check":"passed"}}]'></textarea>
+      <p>Các trường căn cứ như trích đoạn nguồn, thời điểm cập nhật, mã tri thức và kết quả kiểm tra chất lượng được lưu kèm nếu có. Trường “verified” từ dữ liệu gửi lên không được dùng để tự xác nhận câu hỏi.</p>
+      <button class="championship-primary" type="submit">Gửi vào danh sách chờ duyệt</button>
     </form>
+  </section>
+  <section class="championship-panel">
+    <h2>Câu hỏi cần xem xét (tối đa 100 câu mới nhất)</h2>
+    {% if candidates %}
+      {% for candidate in candidates %}
+      <article class="championship-question-review">
+        <h3>{{ candidate['question'] }}</h3>
+        <p><b>Chủ đề:</b> {{ candidate['topic'] }} · <b>Nhóm:</b>
+          {% if candidate['difficulty'] == 'FOUNDATION' %}Kiến thức nền tảng
+          {% elif candidate['difficulty'] == 'SPECIALIST' %}Kiến thức chuyên sâu
+          {% elif candidate['difficulty'] == 'SCENARIO' %}Xử lý tình huống thực tế
+          {% else %}Nghiệp vụ chuyên gia{% endif %}
+        </p>
+        <ol>{% for option in candidate['options_json']|from_json %}<li>{{ option }}</li>{% endfor %}</ol>
+        <p><b>Đáp án đề xuất:</b> {{ ['A','B','C','D'][candidate['correct_index']] }} · <b>Giải thích:</b> {{ candidate['explanation'] }}</p>
+        <p><b>Nguồn:</b> <a href="{{ candidate['source_url'] }}" target="_blank" rel="noopener noreferrer">Mở nguồn tham khảo</a></p>
+        {% if candidate['source_excerpt'] %}<p><b>Trích đoạn căn cứ:</b> {{ candidate['source_excerpt'] }}</p>{% endif %}
+        {% if candidate['source_updated_at'] %}<p><b>Thời điểm cập nhật nguồn:</b> {{ candidate['source_updated_at'] }}</p>{% endif %}
+        {% if candidate['source_ref'] %}<p><b>Mã tri thức:</b> {{ candidate['source_ref'] }}</p>{% endif %}
+        <p><b>Trạng thái:</b> {% if candidate['status'] == 'PENDING' %}Chờ duyệt{% else %}Yêu cầu chỉnh sửa{% endif %}</p>
+        <form method="post" action="{{ url_for('championship.review_question_candidate', candidate_id=candidate['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <label>Lý do hoặc góp ý (bắt buộc khi yêu cầu chỉnh sửa/từ chối)</label>
+          <input type="text" name="reason" maxlength="1000">
+          <button class="championship-primary" name="decision" value="APPROVE" type="submit">Duyệt câu hỏi</button>
+          <button name="decision" value="NEEDS_REVISION" type="submit">Yêu cầu chỉnh sửa</button>
+          <button name="decision" value="REJECT" type="submit">Loại bỏ</button>
+        </form>
+      </article>
+      {% endfor %}
+    {% else %}
+      <p>Hiện chưa có câu hỏi nào chờ duyệt.</p>
+    {% endif %}
   </section>
   {% elif mode == 'exam' %}
   <section class="championship-panel exam-panel">
