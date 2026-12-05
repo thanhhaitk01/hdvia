@@ -1,27 +1,100 @@
-"""HDVIA 2.2 evidence fusion with source-family independence and provenance."""
+"""HDVIA evidence fusion with source-family independence and comparable claims."""
 from __future__ import annotations
 from collections import defaultdict
 from typing import Any, Dict, Iterable
 from source_independence_engine import SourceIndependenceEngine
 from verification_policy_engine import VerificationPolicyEngine
+
+
 class EvidenceEngine:
-    VERSION="2.4.2.3"
-    def __init__(self): self.independence=SourceIndependenceEngine(); self.policy=VerificationPolicyEngine()
-    def assess(self, observations:Iterable[Dict[str,Any]], domain:str="GENERAL")->Dict[str,Any]:
-        rows=[r for r in observations if str(r.get("value") or r.get("answer") or "").strip() and r.get("source")]
-        if not rows: return {"status":"UNVERIFIED","confidence":0.0,"evidence_grade":"NONE","independent_sources":0,"source_families":0,"conflicts":0,"selected":None,"evidence":[]}
-        groups=defaultdict(list)
-        for r in rows: groups[str(r.get("claim_key") or r.get("question") or "").strip().lower()].append(r)
-        best=max(rows,key=lambda r:float(r.get("confidence",0) or 0)); key=str(best.get("claim_key") or best.get("question") or "").strip().lower(); peers=groups[key]
-        vals={self._norm(r.get("value") or r.get("answer")) for r in peers}; conflicts=int(len(vals)>1)
-        source_stats=self.independence.assess(peers); families=source_stats["independent_source_families"]
-        base=max(0,min(1,float(best.get("confidence",0) or 0))); conf=base
-        if families>=2 and not conflicts: conf=min(1,base+.12)
-        elif families==1: conf=min(base,.74)
-        if conflicts: conf*=.70
-        decision=self.policy.decide(domain,conf,families,conflicts,has_evidence=True)
-        return {"status":decision["decision"],"confidence":round(conf,3),"evidence_grade":"MULTI_FAMILY" if families>=2 else ("CONFLICTING" if conflicts else "SINGLE_FAMILY"),"independent_sources":source_stats["source_count"],"source_families":families,"source_family_names":source_stats["families"],"conflicts":conflicts,"selected":best,"observation_count":len(rows),"evidence":peers,"policy":decision["policy"]}
+    VERSION = "2.4.2.5"
+
+    def __init__(self):
+        self.independence = SourceIndependenceEngine()
+        self.policy = VerificationPolicyEngine()
+
+    def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL") -> Dict[str, Any]:
+        rows = [
+            r for r in observations
+            if isinstance(r, dict) and str(r.get("value") or r.get("answer") or "").strip() and r.get("source")
+        ]
+        if not rows:
+            return {
+                "status": "UNVERIFIED", "confidence": 0.0, "evidence_grade": "NONE",
+                "independent_sources": 0, "source_families": 0, "conflicts": 0,
+                "selected": None, "evidence": [], "comparable_observation_count": 0,
+                "uncomparable_observation_count": 0,
+            }
+
+        groups = defaultdict(list)
+        for row in rows:
+            groups[str(row.get("claim_key") or row.get("question") or "").strip().casefold()].append(row)
+
+        best_raw = max(rows, key=lambda r: float(r.get("confidence", 0) or 0))
+        key = str(best_raw.get("claim_key") or best_raw.get("question") or "").strip().casefold()
+        peers = groups[key]
+
+        # Only normalized values that actually answer the same claim may
+        # participate in conflict detection or source-independence scoring.
+        # Provider payloads such as marine conditions and sunrise times are
+        # retained as provenance, but cannot verify a daily weather forecast.
+        comparable_rows = []
+        normalized_values = []
+        uncomparable = 0
+        for row in peers:
+            claim = row.get("claim_value")
+            if claim is None:
+                claim = row.get("value", row.get("answer"))
+            if claim is None or isinstance(claim, (dict, list, tuple, set)):
+                uncomparable += 1
+                continue
+            comparable_rows.append(row)
+            normalized_values.append(self._norm(claim))
+
+        conflicts = int(len(set(normalized_values)) > 1)
+        source_stats = self.independence.assess(comparable_rows)
+        families = source_stats["independent_source_families"]
+        best = max(comparable_rows, key=lambda r: float(r.get("confidence", 0) or 0)) if comparable_rows else best_raw
+        base = max(0.0, min(1.0, float(best.get("confidence", 0) or 0)))
+        confidence = base
+        if families >= 2 and not conflicts:
+            confidence = min(1.0, base + 0.12)
+        elif families == 1:
+            confidence = min(base, 0.74)
+        if conflicts:
+            confidence *= 0.70
+
+        decision = self.policy.decide(
+            domain, confidence, families, conflicts, has_evidence=bool(comparable_rows)
+        )
+        if not comparable_rows:
+            evidence_grade = "UNNORMALIZED_PROVIDER_PAYLOAD"
+        elif conflicts:
+            evidence_grade = "CONFLICTING"
+        elif families >= 2:
+            evidence_grade = "MULTI_FAMILY"
+        else:
+            evidence_grade = "SINGLE_FAMILY"
+
+        return {
+            "status": decision["decision"],
+            "confidence": round(confidence, 3),
+            "evidence_grade": evidence_grade,
+            "independent_sources": source_stats["source_count"],
+            "source_families": families,
+            "source_family_names": source_stats["families"],
+            "conflicts": conflicts,
+            "selected": best,
+            "observation_count": len(rows),
+            "comparable_observation_count": len(comparable_rows),
+            "uncomparable_observation_count": uncomparable,
+            "evidence": peers,
+            "policy": decision["policy"],
+        }
+
     @staticmethod
-    def _norm(value:Any)->str:
-        if isinstance(value,(dict,list)): import json; return json.dumps(value,ensure_ascii=False,sort_keys=True)
-        return " ".join(str(value).lower().split())
+    def _norm(value: Any) -> str:
+        if isinstance(value, (dict, list)):
+            import json
+            return json.dumps(value, ensure_ascii=False, sort_keys=True)
+        return " ".join(str(value).casefold().split())
