@@ -926,3 +926,14 @@ Quyết định bổ sung của chủ dự án: bài thuyết minh, truyện dâ
 
 **Trạng thái:** REQUIREMENT ACCEPTED / ADDED TO PHASE 1 / UI PLACEMENT AND INTEGRATION NOT YET IMPLEMENTED OR VERIFIED. Không thay đổi release gates; PR #55 vẫn phải ở trạng thái chưa merge cho tới khi đạt đủ nghiệm thu.
 
+### Cập nhật kiểm thử trên head release hiện tại — 05/12/2026 22:46 +07
+
+- Đã xác minh branch release và PR #55 cùng trỏ tới head `c102e2584e547cc60dd2d861695750a07f97e166`; PR #55 vẫn OPEN/DRAFT, chưa merge.
+- Trên đúng head này, Data Regression run `47537685210`: SUCCESS; các bước `Run focused regression tests`, `Validate pinned administrative reference snapshot` và `Run actual warehouse self-audit` đều SUCCESS.
+- Championship QA run `47537685280`: SUCCESS.
+- Vercel commit status: SUCCESS cho Preview deployment; đây không phải xác nhận Production.
+- HDVIA 2.1 Self QA run `47537685233`: IN_PROGRESS tại lần kiểm tra 22:46 +07. Release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đều SUCCESS; bounded Vietnam tourism question stress matrix còn RUNNING; answer contract và release summary chưa chạy. Không tính Self QA là PASS.
+- Không có migration, ghi DB, merge PR hoặc thay đổi Production trong lần rà soát này.
+- Các cổng còn thiếu bằng chứng vẫn giữ nguyên: đối chiếu chính thức NSO và quan hệ lịch sử cũ/mới; read-only audit trên PostgreSQL persistent thực tế; migration dry-run trên snapshot có pre/post counts, backup/restore và rollback; browser smoke PC/mobile và pilot tuyến thực tế.
+
+**Kết luận cập nhật:** CI Data Regression và Championship xanh trên head hiện tại; Self QA tổng thể chưa hoàn tất. Đợt 1 tiếp tục IN PROGRESS, không hạ tiêu chí nghiệm thu và không merge/deploy Production.
