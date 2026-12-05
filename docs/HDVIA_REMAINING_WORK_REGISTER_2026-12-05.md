@@ -324,3 +324,11 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - **Giới hạn bằng chứng:** test mới là source-contract tests, chưa thay thế integration tests bằng DB/request thật cho toàn bộ ma trận GUIDE/PARTNER, pending/rejected/suspended, DB failure và session revocation. Chưa có kết quả CI trên commit test mới; connector chưa trả workflow run cho commit này tại lần kiểm tra.
 - Không sửa Production, không merge PR. Trạng thái mốc 9: **CODE FIX + TEST ADDED / CI & INTEGRATION NOT VERIFIED**.
 - QA 2.1 run `47521802119` vẫn IN_PROGRESS tại lần poll gần nhất: stress matrix 10.000 câu hỏi đang chạy; answer contract và release summary pending. Không tính là PASS.
+
+
+### Rà soát lại toàn bộ điểm kiểm tra quyền thô sau bản sửa — 05/12/2026
+
+- Sau khi áp dụng commit `166fe0b`, rà soát lại đúng file `app.py` trên nhánh release cho thấy còn sót **API Google Search** dùng `current_user().get("role")` trực tiếp. API ingestion fetch đã được chuyển sang effective role, nhưng endpoint search chưa được thay do lần thay thế trước chỉ khớp một occurrence.
+- Đã sửa điểm sót này: cả hai endpoint `/api/v1/data-acquisition/fetch` và `/api/v1/data-acquisition/google-search` hiện kiểm tra `effective_role(current_user())`. Commit bổ sung: `a4b29892d57a6bad53822ce2cfd63d145370167c`.
+- Test source-contract đã thêm ở commit `2659241...` kiểm tra cả hai endpoint cùng dùng effective role; workflow mới trên commit bổ sung đang chạy: Championship QA run `47522994865` IN_PROGRESS. Chưa có kết quả Data Regression hoặc kết quả cuối.
+- Đây là lý do phải rà soát lại toàn bộ luồng sau mỗi thay đổi: không kết luận đồng bộ phân quyền đã xong chỉ từ một lần sửa. Mốc 9 vẫn **CODE FIXED / CI & INTEGRATION NOT VERIFIED** cho tới khi test pass trên head mới và kiểm thử request/DB thực tế.
