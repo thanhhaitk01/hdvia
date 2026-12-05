@@ -45,6 +45,14 @@
         {% if candidate['qa'].get('critical_warnings') or candidate['qa'].get('blocking') or candidate['qa'].get('status', '')|upper in ['FAIL','BLOCKED','REJECT'] %}
         <p role="alert"><b>Cảnh báo nghiêm trọng:</b> Câu hỏi chưa đủ điều kiện duyệt. Cần xử lý cảnh báo trước.</p>
         {% endif %}
+        <form method="post" action="{{ url_for('championship.rerun_question_candidate_qa', candidate_id=candidate['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button type="submit">Chạy kiểm tra cấu trúc lại</button>
+        </form>
+        {% if candidate['qa'].get('schema_version') == 1 %}
+          <p><b>Kiểm tra cấu trúc:</b> {{ 'Đạt' if candidate['qa'].get('status') == 'PASS' else 'Chưa đạt' }} · Phạm vi: cấu trúc và truy xuất nguồn · Phiên bản đã kiểm tra: {{ candidate['qa'].get('candidate_version', '—') }}</p>
+          <p>{{ candidate['qa'].get('disclaimer', 'Kết quả này không xác minh tính đúng sai của nội dung.') }}</p>
+        {% endif %}
         <details>
           <summary>Chỉnh sửa nội dung và lưu phiên bản mới</summary>
           <form method="post" action="{{ url_for('championship.edit_question_candidate', candidate_id=candidate['id']) }}">
