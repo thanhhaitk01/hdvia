@@ -431,7 +431,8 @@ class ConversationIntelligenceEngine:
             "phố cổ", "hoàng thành", "cố đô", "tháp ", "công viên",
         )
         should_resolve_specific = any(_has_term(q, marker) for marker in specific_place_markers)
-        if q and (not found or should_resolve_specific):
+        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
+        if allow_external_resolution and q and (not found or should_resolve_specific):
             try:
                 resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
                 if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
