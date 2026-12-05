@@ -142,6 +142,24 @@ def _phase(db, value=None):
     return "OPEN" if (value or local_now()) < add_months(_launch_at(db), 6) else "PRO_GUIDE"
 
 
+def _available_questions(db, difficulty, week):
+    """Return verified active questions not already used in this competition week.
+
+    The usage ledger is a weekly rotation marker, not a lifetime exclusion list.
+    This lets a reviewed 200-question bank serve later weeks without repeating
+    a question inside the same week.
+    """
+    c = db()
+    rows = c.execute(
+        "SELECT id FROM championship_questions "
+        "WHERE active=1 AND verified=1 AND difficulty=? "
+        "AND id NOT IN (SELECT question_id FROM championship_question_usage WHERE used_week=?)",
+        (difficulty, week),
+    ).fetchall()
+    c.close()
+    return rows
+
+
 def _safe_question(row):
     return {
         "id": row["id"],
@@ -312,21 +330,17 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
                 return jsonify({"ok": True, "attempt_id": existing["id"], "resumed": True, "deadline_at": existing["deadline_at"]})
             return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
 
-        c = db()
         chosen = []
         for difficulty, needed in WEEKLY_COUNTS.items():
-            rows = c.execute(
-                "SELECT id FROM championship_questions WHERE active=1 AND verified=1 AND difficulty=? AND id NOT IN (SELECT question_id FROM championship_question_usage)",
-                (difficulty,),
-            ).fetchall()
+            rows = _available_questions(db, difficulty, week)
             if len(rows) < needed:
-                c.close()
                 return jsonify({
                     "ok": False,
-                    "error": "Ngân hàng câu hỏi đã xác minh chưa đủ 200 câu theo cơ cấu độ khó. Chưa thể mở lượt thi chính thức.",
+                    "error": "Ngân hàng câu hỏi đã xác minh chưa đủ 200 câu theo cơ cấu độ khó cho tuần này. Chưa thể mở lượt thi chính thức.",
                     "required": WEEKLY_COUNTS,
                 }), 409
             chosen.extend(r["id"] for r in random.SystemRandom().sample(rows, needed))
+        c = db()
         random.SystemRandom().shuffle(chosen)
         started = local_now()
         deadline = started.replace(hour=21, minute=0, second=0, microsecond=0)
@@ -346,7 +360,11 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
                 return jsonify({"ok": True, "attempt_id": persisted_in_tx["id"], "resumed": True, "deadline_at": persisted_in_tx["deadline_at"]})
             return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
         for qid in chosen:
-            c.execute("INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)", (qid, week, _iso(started)))
+            c.execute(
+                "INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?) "
+                "ON CONFLICT(question_id) DO UPDATE SET used_week=excluded.used_week, used_at=excluded.used_at",
+                (qid, week, _iso(started)),
+            )
         c.commit()
         c.close()
         # The shared DB adapter applies ON CONFLICT DO NOTHING to inserts.
