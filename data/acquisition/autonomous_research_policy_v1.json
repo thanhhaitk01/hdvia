@@ -16,8 +16,7 @@
     "HISTORY",
     "CULTURE",
     "FESTIVAL",
-    "FOOD",
-    "RELIGION_BELIEF"
+    "FOOD"
   ],
   "provenance_required": [
     "candidate_id",
@@ -34,14 +33,13 @@
       "HISTORY",
       "CULTURE",
       "FESTIVAL",
-      "FOOD",
-      "RELIGION_BELIEF"
+      "FOOD"
     ],
     "mirrored_or_syndicated_sources_count_as_one": true
   },
   "runtime": {
     "question_limit_per_entity": 20,
-    "max_tasks_per_cycle": 10000,
+    "max_tasks_per_cycle": 300,
     "execute_tasks_per_cycle": 24,
     "source_limit_per_task": 5
   },
