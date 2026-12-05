@@ -10,12 +10,13 @@
     "administrative_tourism_hub": "Tourism hub/locality label from the 2025 administrative catalog; not automatically a POI."
   },
   "counts": {
-    "unique_names": 261,
+    "unique_names": 330,
     "administrative_tourism_hub_records": 104,
     "attraction_or_highlight_records": 60,
     "destination_records": 18,
     "rejected_non_place_labels": 27,
-    "official_source_batch_001": 79
+    "official_source_batch_001": 79,
+    "official_source_batch_002": 69
   },
   "external_100_site_observations": "PARTIAL_OFFICIAL_SOURCE_BATCH_001_ONLY",
   "publication_policy": "Do not merge distinct entities solely by name. Do not promote candidate labels into canonical POI entities without independent evidence and locality/type resolution. Generic descriptive labels are excluded from the place-name candidate list.",
@@ -2127,6 +2128,558 @@
       "category": "tourism_site",
       "origins": [
         "official_source_batch_001"
+      ]
+    },
+    {
+      "name": "Ô Quy Hồ",
+      "normalized_name": "o quy ho",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Điện Biên Phủ - Pá Khoang",
+      "normalized_name": "dien bien phu pa khoang",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hồ Sơn La",
+      "normalized_name": "ho son la",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Cao nguyên Sìn Hồ",
+      "normalized_name": "cao nguyen sin ho",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Thác Bà",
+      "normalized_name": "thac ba",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Công viên Địa chất toàn cầu Non nước Cao Bằng",
+      "normalized_name": "cong vien dia chat toan cau non nuoc cao bang",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Tân Trào",
+      "normalized_name": "tan trao",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Na Hang - Lâm Bình",
+      "normalized_name": "na hang lam binh",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Ba Vì",
+      "normalized_name": "ba vi",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Khu di tích thắng cảnh Hương Sơn",
+      "normalized_name": "khu di tich thang canh huong son",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Khu vực Hồ Hoàn Kiếm và khu phố cổ Hà Nội",
+      "normalized_name": "khu vuc ho hoan kiem va khu pho co ha noi",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Vân Đồn - Cô Tô",
+      "normalized_name": "van don co to",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Yên Tử - Uông Bí",
+      "normalized_name": "yen tu uong bi",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hồ Đại Lải",
+      "normalized_name": "ho dai lai",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Kênh Gà - Vân Trình",
+      "normalized_name": "kenh ga van trinh",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Tam Chúc",
+      "normalized_name": "tam chuc",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Sầm Sơn - Hải Tiến",
+      "normalized_name": "sam son hai tien",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Vinh - Diễn Châu",
+      "normalized_name": "vinh dien chau",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Cửa Việt - Cửa Tùng - Cồn Cỏ",
+      "normalized_name": "cua viet cua tung con co",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Lăng Cô - Cảnh Dương",
+      "normalized_name": "lang co canh duong",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bà Nà",
+      "normalized_name": "ba na",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Cù Lao Chàm",
+      "normalized_name": "cu lao cham",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Mỹ Khê Quảng Ngãi",
+      "normalized_name": "my khe quang ngai",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Phương Mai",
+      "normalized_name": "phuong mai",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Vịnh Xuân Đài",
+      "normalized_name": "vinh xuan dai",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Vịnh Cam Ranh",
+      "normalized_name": "vinh cam ranh",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Vịnh Vân Phong",
+      "normalized_name": "vinh van phong",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Biển Hồ - Chư Đăng Ya",
+      "normalized_name": "bien ho chu dang ya",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hồ Tà Đùng",
+      "normalized_name": "ho ta dung",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Long Hải - Bình Châu",
+      "normalized_name": "long hai binh chau",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bà Rá - Thác Mơ",
+      "normalized_name": "ba ra thac mo",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Thới Sơn",
+      "normalized_name": "thoi son",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Lung Ngọc Hoàng",
+      "normalized_name": "lung ngoc hoang",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Nhà Mát - Bạc Liêu",
+      "normalized_name": "nha mat bac lieu",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Tủa Chùa",
+      "normalized_name": "tua chua",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Làng Văn hóa - Du lịch các dân tộc Việt Nam",
+      "normalized_name": "lang van hoa du lich cac dan toc viet nam",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hồ Đồng Mô",
+      "normalized_name": "ho dong mo",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bến En",
+      "normalized_name": "ben en",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hòn Én",
+      "normalized_name": "hon en",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hòn Bớc",
+      "normalized_name": "hon boc",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Yên Lạc",
+      "normalized_name": "chua yen lac",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Cầm Sơn",
+      "normalized_name": "chua cam son",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chợ cá Cồn Gò",
+      "normalized_name": "cho ca con go",
+      "category": "planned_tourism_destination",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Hồ Khe Chè",
+      "normalized_name": "ho khe che",
+      "category": "lake",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đền An Sinh",
+      "normalized_name": "den an sinh",
+      "category": "temple",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Quỳnh Lâm",
+      "normalized_name": "chua quynh lam",
+      "category": "pagoda",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Ba Vàng",
+      "normalized_name": "chua ba vang",
+      "category": "pagoda",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Thác Lựng Xanh",
+      "normalized_name": "thac lung xanh",
+      "category": "waterfall",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Núi Yên Tử",
+      "normalized_name": "nui yen tu",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Hồ Thiên",
+      "normalized_name": "chua ho thien",
+      "category": "pagoda",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đỉnh Phượng Hoàng",
+      "normalized_name": "dinh phuong hoang",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Núi Đá Chồng",
+      "normalized_name": "nui da chong",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đỉnh Bình Hương",
+      "normalized_name": "dinh binh huong",
+      "category": "mountain",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Tuần Châu",
+      "normalized_name": "tuan chau",
+      "category": "island_tourism_area",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Sun World Hạ Long",
+      "normalized_name": "sun world ha long",
+      "category": "theme_park",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Biển Trà Cổ",
+      "normalized_name": "bien tra co",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Mũi Sa Vĩ",
+      "normalized_name": "mui sa vi",
+      "category": "cape",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bãi biển Quan Lạn",
+      "normalized_name": "bai bien quan lan",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bãi biển Cô Tô",
+      "normalized_name": "bai bien co to",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đảo Titop",
+      "normalized_name": "dao titop",
+      "category": "island",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bảo tàng Quảng Ninh",
+      "normalized_name": "bao tang quang ninh",
+      "category": "museum",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Chùa Cái Bầu",
+      "normalized_name": "chua cai bau",
+      "category": "pagoda",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đảo Vĩnh Thực",
+      "normalized_name": "dao vinh thuc",
+      "category": "island",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Đền Xã Tắc",
+      "normalized_name": "den xa tac",
+      "category": "temple",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bãi đá Cô Tô",
+      "normalized_name": "bai da co to",
+      "category": "geological_site",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bãi tắm Bãi Cháy",
+      "normalized_name": "bai tam bai chay",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Biển Bãi Dài",
+      "normalized_name": "bien bai dai",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Cô Tô Con",
+      "normalized_name": "co to con",
+      "category": "island",
+      "origins": [
+        "official_source_batch_002"
+      ]
+    },
+    {
+      "name": "Bãi tắm Minh Châu",
+      "normalized_name": "bai tam minh chau",
+      "category": "beach",
+      "origins": [
+        "official_source_batch_002"
       ]
     }
   ],
