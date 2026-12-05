@@ -156,3 +156,13 @@ Mỗi việc phải có đủ: commit SHA, test cụ thể, kết quả pass/fai
 - Các test lịch thi, week key, scoring phía server, 1 lượt/user/tuần, payload không lộ answer key/source và trạng thái route trong suite Championship đều PASS trong run `47519408830`; chỉ bài test giao diện nêu trên FAIL.
 - Run `47518937232` (2.1 Self QA) khi kiểm tra còn IN_PROGRESS: compile, smoke, 100 itinerary, weather/risk/route/Plan-B đều PASS; stress matrix đang chạy, answer contract và summary chưa hoàn tất.
 - Việc tiếp theo: (1) kiểm tra luồng evidence/reference phrase và contract thực tế trong API/engine; (2) sửa test để kiểm tra đúng template + JS + hợp đồng evidence, không làm yếu yêu cầu; (3) chạy lại suite 9 test Championship và Data Regression 128 test; (4) tiếp tục kiểm tra toàn bộ 14 mốc, cập nhật trạng thái ở đây.
+
+
+### Cập nhật tiếp theo trong phiên — 05/12/2026
+
+- Đã lưu khung bàn giao 14 mốc vào sổ công việc trong commit `c415bd2d2b3079239bccb2fd7be899a6f22d0b57`.
+- Đã xác minh test thất bại không phải do thiếu hàm dựng kết quả: `renderStructuredResult(result)` tồn tại trong `static/hdvia-journey-chat.js`, không nằm inline trong template. Test cũ chỉ đọc HTML nên kiểm tra sai file.
+- Đã bổ sung hiển thị phần **“Nguồn tham chiếu và căn cứ”** trong kết quả hội thoại có dữ liệu `knowledge_evidence`/nguồn; nội dung dùng text node để tránh render HTML không an toàn, giới hạn số mục hiển thị và ghi rõ tài liệu tham khảo không tự động đồng nghĩa đã xác minh.
+- Đã cập nhật test kiểm tra đúng cặp template + JavaScript và kiểm tra hợp đồng hiển thị evidence. Các commit code: `9c633c303a88f09eb4185214fa33af2e4ed6b66e` (JS), `55b9772cb255f763e92a15ec43700f8db8c44fb5` (test).
+- Workflow mới `47520373441` (Championship QA) đang chạy trên commit JS tại thời điểm kiểm tra; chưa có kết quả cuối. Cần xác minh test commit mới nhất có được CI bao phủ hay không và chạy lại regression đầy đủ.
+- Trạng thái thay đổi: chưa merge PR, chưa deploy Production. DONE chưa được cấp cho mốc nào chỉ dựa trên thay đổi này; cần kết quả CI xanh và kiểm thử UI thực tế.
