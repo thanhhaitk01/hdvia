@@ -7,9 +7,48 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import self_qa_engine
+from conversation_engine import ConversationIntelligenceEngine, _clean_user_answer
+from self_qa_loop import evaluate_case, _domain_aliases
 from smart_knowledge_acquisition import _mapping, _provider_rows
 from research_completion_ledger import ResearchCompletionLedger
 from scripts.refresh_data_manifest import build_manifest
+
+
+class ConversationRoutingRegressionTests(unittest.TestCase):
+    def test_history_formation_question_routes_to_history(self):
+        engine = ConversationIntelligenceEngine()
+        query = "Các mốc hình thành và biến đổi quan trọng của Việt Nam là gì?"
+        intents = engine.detect_intents(query)
+        self.assertIn("HISTORY", intents)
+        self.assertEqual(engine._primary_intent(query, intents), "HISTORY")
+
+    def test_thoi_diem_does_not_false_match_religion_tho(self):
+        engine = ConversationIntelligenceEngine()
+        query = "Du khách nên tham quan Việt Nam vào thời điểm nào?"
+        intents = engine.detect_intents(query)
+        self.assertNotIn("RELIGION", intents)
+
+    def test_public_answer_removes_bare_discovery_term(self):
+        lines = _clean_user_answer([
+            "Danh mục này dùng làm nguồn discovery cho hệ thống.",
+            "Huế nổi bật với Quần thể di tích Cố đô Huế.",
+        ])
+        self.assertEqual(lines, ["Huế nổi bật với Quần thể di tích Cố đô Huế."])
+
+    def test_general_vietnam_answer_may_name_major_cities(self):
+        result = evaluate_case(
+            "Việt Nam là gì?",
+            "GENERAL_QA",
+            {
+                "intent": "GENERAL_QA",
+                "answer": "Việt Nam là một quốc gia có các trung tâm lớn như Hà Nội, Huế và Đà Nẵng.",
+            },
+        )
+        self.assertNotIn("unrelated_context", result["failures"])
+
+    def test_event_and_service_domain_aliases(self):
+        self.assertIn("FESTIVAL", _domain_aliases("EVENT"))
+        self.assertIn("ACCOMMODATION", _domain_aliases("SERVICE"))
 
 
 class ProviderPayloadNormalizationTests(unittest.TestCase):
