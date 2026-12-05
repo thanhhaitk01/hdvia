@@ -18,6 +18,36 @@ class ResearchCompletionLedger:
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_completion_ledger.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._latest = {}
+        self._record_ids = set()
+        self._index_size = -1
+        self._load_index()
+
+    def _load_index(self):
+        latest = {}
+        record_ids = set()
+        try:
+            raw = self.path.read_text(encoding="utf8") if self.path.exists() else ""
+            for line in raw.splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                cid = row.get("completion_id")
+                if cid:
+                    latest[str(cid)] = row
+                rid = row.get("record_id")
+                if rid:
+                    record_ids.add(str(rid))
+            self._index_size = self.path.stat().st_size if self.path.exists() else 0
+        except OSError:
+            self._index_size = -1
+        self._latest = latest
+        self._record_ids = record_ids
 
     def _completion_id(self, task: Dict[str, Any]) -> str:
         identity = "|".join([
@@ -47,22 +77,13 @@ class ResearchCompletionLedger:
     def get(self, task: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Return the latest state for a task, not the first historical transition."""
         cid = self._completion_id(task)
-        latest = None
-        if not self.path.exists():
-            return None
         try:
-            for line in self.path.read_text(encoding="utf8").splitlines():
-                if not line.strip():
-                    continue
-                try:
-                    row = json.loads(line)
-                except Exception:
-                    continue
-                if isinstance(row, dict) and row.get("completion_id") == cid:
-                    latest = row
+            current_size = self.path.stat().st_size if self.path.exists() else 0
         except OSError:
             return None
-        return latest
+        if current_size != self._index_size:
+            self._load_index()
+        return self._latest.get(cid)
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
@@ -98,29 +119,20 @@ class ResearchCompletionLedger:
         with self.path.open("a+", encoding="utf8") as f:
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
             try:
-                f.seek(0)
-                latest = None
-                already_recorded = False
-                for line in f:
-                    if not line.strip():
-                        continue
-                    try:
-                        row = json.loads(line)
-                    except Exception:
-                        continue
-                    if not isinstance(row, dict):
-                        continue
-                    if row.get("completion_id") == cid:
-                        latest = row
-                    if row.get("record_id") == record["record_id"]:
-                        already_recorded = True
-                if already_recorded:
+                current_size = self.path.stat().st_size if self.path.exists() else 0
+                if current_size != self._index_size:
+                    self._load_index()
+                latest = self._latest.get(cid)
+                if record["record_id"] in self._record_ids:
                     prior = latest if latest and latest.get("record_id") == record["record_id"] else record
                     return {**prior, "idempotent": True}
                 f.seek(0, os.SEEK_END)
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+                self._latest[cid] = record
+                self._record_ids.add(record["record_id"])
+                self._index_size = self.path.stat().st_size
                 return record
             finally:
                 fcntl.flock(f.fileno(), fcntl.LOCK_UN)
