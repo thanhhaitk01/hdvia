@@ -66,6 +66,55 @@ class PlaceContextRegressionTests(unittest.TestCase):
         self.assertEqual(place["admin_type"], "thành phố")
         self.assertEqual(place["admin_region"], "Miền Trung")
 
+    def test_hcm_alias_resolves_to_destination_catalog_coordinates(self):
+        places = resolve_known_place("Thành phố Hồ Chí Minh")
+        place = next(item for item in places if item.get("name") == "TP. Hồ Chí Minh")
+        catalog = place.get("catalog") or {}
+        self.assertIsNotNone(catalog.get("lat"))
+        self.assertIsNotNone(catalog.get("lon"))
+        self.assertEqual(place["admin_unit"], "Thành phố Hồ Chí Minh")
+
+    def test_route_place_resolution_preserves_origin_destination_order(self):
+        places = resolve_known_place("Từ Đà Nẵng đến Hội An")
+        self.assertEqual([item["name"] for item in places[:2]], ["Đà Nẵng", "Hội An"])
+
+    def test_geocode_fallback_is_cached_for_places_without_coordinates(self):
+        engine = ConversationIntelligenceEngine()
+        with patch("public_apis.geocode", return_value={
+            "ok": True,
+            "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+        }) as geocode_mock:
+            first = engine._coordinates_for_place({"name": "Quảng Ngãi"})
+            second = engine._coordinates_for_place({"name": "Quảng Ngãi"})
+        self.assertEqual(first, (15.12, 108.80))
+        self.assertEqual(second, first)
+        geocode_mock.assert_called_once()
+
+    def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {
+            "HDVIA_AUTO_ENTITY_RESOLVE": "0",
+            "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0",
+        }):
+            with patch("public_apis.geocode", return_value={
+                "ok": True,
+                "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+            }):
+                with patch("public_apis.weather", return_value={
+                    "ok": True,
+                    "data": {"daily": {
+                        "time": ["2026-12-05"],
+                        "temperature_2m_min": [24],
+                        "temperature_2m_max": [31],
+                        "precipitation_probability_max": [20],
+                        "wind_speed_10m_max": [18],
+                    }},
+                }) as weather_mock:
+                    result = engine.answer("Thời tiết hiện tại và dự báo sắp tới tại Quảng Ngãi thế nào?")
+        self.assertTrue(result["answer"].strip())
+        self.assertIn("31°C", result["answer"])
+        weather_mock.assert_called_once_with(15.12, 108.8, days=7)
+
     def test_generated_questions_always_include_their_place(self):
         questions = QuestionBrain().generate(
             {"name": "Đà Nẵng", "entity_id": "test-danang"},
