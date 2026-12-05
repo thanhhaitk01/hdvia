@@ -2,7 +2,7 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
   push:
-    branches: ["main"]
+    branches: ["main", "release/hdvia-public-launch-2026-12-07"]
     paths:
       - "coordinate_acquisition.py"
       - "autonomous_learning_loop.py"
