@@ -791,8 +791,7 @@ class ConversationIntelligenceEngine:
                 live_weather_lines = []
                 live_weather_ok = False
                 for place in places[:4]:
-                    catalog = place.get("catalog") or place
-                    lat, lon = catalog.get("lat"), catalog.get("lon")
+                    lat, lon = self._coordinates_for_place(place)
                     if lat is None or lon is None:
                         continue
                     payload = live_weather(float(lat), float(lon), days=7)
