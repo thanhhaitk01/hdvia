@@ -136,7 +136,7 @@ def test_coordinate_index_preserves_explicit_coordinates_and_refuses_ambiguous_m
         "records": {
             "huế": {"name": "Huế", "lat": 16.462916, "lon": 107.590899},
             "đà nẵng": {"name": "Đà Nẵng", "lat": 16.06814, "lon": 108.222427},
-            "đà-nẵng": {"name": "Đà-Nẵng", "lat": 15.0, "lon": 108.0},
+            "đà nẵng ": {"name": "Đà Nẵng", "lat": 15.0, "lon": 108.0},
         }
     }, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(loop, "BASE", tmp_path)
