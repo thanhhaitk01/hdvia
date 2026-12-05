@@ -338,6 +338,16 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             c.execute("INSERT INTO championship_question_usage(question_id,used_week,used_at) VALUES(?,?,?)", (qid, week, _iso(started)))
         c.commit()
         c.close()
+        # The shared DB adapter applies ON CONFLICT DO NOTHING to inserts.
+        # Re-read the unique (user, week) row so concurrent starts never return
+        # a phantom attempt ID that was not persisted.
+        persisted = _get_attempt(db, user["id"], week)
+        if not persisted:
+            return jsonify({"ok": False, "error": "Không thể lưu lượt thi. Vui lòng thử lại."}), 503
+        if persisted["id"] != attempt_id:
+            if persisted["status"] == "IN_PROGRESS" and _parse_iso(persisted["deadline_at"]) > local_now():
+                return jsonify({"ok": True, "attempt_id": persisted["id"], "resumed": True, "deadline_at": persisted["deadline_at"]})
+            return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
         return jsonify({"ok": True, "attempt_id": attempt_id, "resumed": False, "deadline_at": _iso(deadline)})
 
     @bp.get("/api/attempt")
