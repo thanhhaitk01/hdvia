@@ -57,6 +57,7 @@ class QuestionBrain:
         chosen = list(domains) if domains else list(DOMAINS)
         existing = {_norm(x) for x in existing_questions}
         out=[]
+        entity_context = {key: entity[key] for key in ("lat", "lon", "latitude", "longitude", "province", "entity_type", "description") if entity.get(key) is not None}
         depth=KnowledgeDepthEngine()
         depth_rows=depth.questions(entity, existing=list(existing), limit=max(1,int(limit)))
         depth_seen=set()
@@ -80,5 +81,5 @@ class QuestionBrain:
                     question = f"{name}: {question}"
                 if _norm(question) in existing: continue
                 freshness = 1.0 if domain in {"WEATHER","CURRENT","FESTIVAL","SERVICE","ROUTE","SAFETY"} else .35
-                out.append({"question_id":qid(entity_id,domain,question),"entity_id":entity_id,"entity":name,"domain":str(domain).upper(),"question":question,"status":"OPEN","freshness_need":freshness,"generated_at":now(),"next_action":"RESEARCH"})
+                out.append({"question_id":qid(entity_id,domain,question),"entity_id":entity_id,"entity":name,"domain":str(domain).upper(),"question":question,"status":"OPEN",**entity_context,"freshness_need":freshness,"generated_at":now(),"next_action":"RESEARCH"})
         return out[:max(1,int(limit))]
