@@ -1,7 +1,7 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-05T11:07:34Z",
+  "updated_at": "2026-12-05T18:43:28Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
@@ -10,102 +10,102 @@
     "response": {
       "count": 19,
       "ok": true,
-      "server_time": "2026-12-05T11:07:34Z",
+      "server_time": "2026-12-05T18:43:27Z",
       "updated": [
         {
           "days": 7,
           "name": "Chùa Hương",
-          "updated_at": "2026-12-05T11:07:31Z"
-        },
-        {
-          "days": 7,
-          "name": "Bà Nà Hills",
-          "updated_at": "2026-12-05T11:07:32Z"
-        },
-        {
-          "days": 7,
-          "name": "Hạ Long",
-          "updated_at": "2026-12-05T11:07:32Z"
-        },
-        {
-          "days": 7,
-          "name": "Thành Phố Bạc Liêu",
-          "updated_at": "2026-12-05T11:07:32Z"
+          "updated_at": "2026-12-05T18:43:26Z"
         },
         {
           "days": 7,
           "name": "Hậu Giang",
-          "updated_at": "2026-12-05T11:07:32Z"
+          "updated_at": "2026-12-05T18:43:26Z"
         },
         {
           "days": 7,
           "name": "Nguyễn Du",
-          "updated_at": "2026-12-05T11:07:32Z"
-        },
-        {
-          "days": 7,
-          "name": "Hà Giang",
-          "updated_at": "2026-12-05T11:07:32Z"
-        },
-        {
-          "days": 7,
-          "name": "Chợ nổi Cái Răng",
-          "updated_at": "2026-12-05T11:07:32Z"
-        },
-        {
-          "days": 7,
-          "name": "Bưu điện Thành phố",
-          "updated_at": "2026-12-05T11:07:32Z"
+          "updated_at": "2026-12-05T18:43:26Z"
         },
         {
           "days": 7,
           "name": "Quảng Ngãi",
-          "updated_at": "2026-12-05T11:07:32Z"
+          "updated_at": "2026-12-05T18:43:26Z"
         },
         {
           "days": 7,
-          "name": "Đà Nẵng",
-          "updated_at": "2026-12-05T11:07:33Z"
+          "name": "Thành Phố Bạc Liêu",
+          "updated_at": "2026-12-05T18:43:26Z"
+        },
+        {
+          "days": 7,
+          "name": "Hạ Long",
+          "updated_at": "2026-12-05T18:43:26Z"
+        },
+        {
+          "days": 7,
+          "name": "Hà Giang",
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Chợ nổi Cái Răng",
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Bà Nà Hills",
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Bưu điện Thành phố",
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
           "name": "Đà Lạt",
-          "updated_at": "2026-12-05T11:07:33Z"
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
-          "name": "Hà Nội",
-          "updated_at": "2026-12-05T11:07:34Z"
-        },
-        {
-          "days": 7,
-          "name": "Cái Răng",
-          "updated_at": "2026-12-05T11:07:34Z"
+          "name": "Đà Nẵng",
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
           "name": "Hải Phòng",
-          "updated_at": "2026-12-05T11:07:34Z"
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
           "name": "Triều Châu",
-          "updated_at": "2026-12-05T11:07:34Z"
-        },
-        {
-          "days": 7,
-          "name": "Hội An",
-          "updated_at": "2026-12-05T11:07:34Z"
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-05T11:07:34Z"
+          "updated_at": "2026-12-05T18:43:27Z"
         },
         {
           "days": 7,
           "name": "Huế",
-          "updated_at": "2026-12-05T11:07:34Z"
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Hà Nội",
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Hội An",
+          "updated_at": "2026-12-05T18:43:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Cái Răng",
+          "updated_at": "2026-12-05T18:43:27Z"
         }
       ]
     }
