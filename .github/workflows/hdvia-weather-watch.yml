@@ -8,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   weather-watch:
@@ -18,10 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Refresh tracked Journey points (resilient)
+      - name: Refresh tracked Journey points using GitHub OIDC
         env:
           HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn
-          HDVIA_WEATHER_WATCH_TOKEN: ${{ secrets.HDVIA_WEATHER_WATCH_TOKEN }}
         run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
       - name: Commit workflow state
         if: always()
