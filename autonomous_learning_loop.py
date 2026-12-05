@@ -121,7 +121,7 @@ def discover_entities():
             "identity_resolution_status": identity_status,
             "source_catalog_category": row.get("source_catalog_category"),
             "primary_place_type_id": place_type or None,
-            "research_domains": research_policy().get("research_domains", ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD", "RELIGION_BELIEF"]),
+            "research_domains": research_policy().get("research_domains", ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD"]),
             "publication_status": row.get("publication_status", "NOT_PUBLISHED"),
             "curator_approved_for_publication": row.get("curator_approved_for_publication") is True,
         })
