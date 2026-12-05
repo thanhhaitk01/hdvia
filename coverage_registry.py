@@ -33,6 +33,7 @@ for p in PROVINCES_2025:
                 "admin_unit": province,
                 "admin_type": p.get("type"),
                 "admin_region": p.get("region"),
+                "tourism_hubs": list(p.get("tourism_hubs") or []),
                 "region": p.get("region"),
                 "kind": "tourism-hub",
             })
