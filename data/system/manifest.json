@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-05T11:25:05Z",
+  "updated_at": "2026-12-05T14:20:08Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -29,7 +29,7 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 148347,
+      "bytes": 148459,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
