@@ -5,69 +5,344 @@
       "key": "smart:Đồng Văn",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "3de990a3ce2f3b1a1524f3ec",
+      "fingerprint": "64b7d9d9d0bc05cffe495720",
       "value": {
         "name": "Đồng Văn",
         "canonical_name": "Đồng Văn",
         "entity_resolution": {
           "input": "Đồng Văn",
-          "normalized": "đồng văn",
+          "normalized": "dong van",
           "canonical_name": "Đồng Văn",
           "confidence": "HIGH",
-          "resolved_by": "hdvia_curated_catalog",
-          "wikidata": null,
-          "queries": []
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q342561",
+            "label": "Đồng Văn",
+            "description": "commune of Tuyen Quang province, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Đồng Văn"
+            }
+          },
+          "queries": [
+            {
+              "query": "Đồng Văn",
+              "reason": "original"
+            }
+          ]
         },
         "coordinates": {
-          "lat": 23.2786,
-          "lon": 105.3617
+          "lat": 21.75,
+          "lon": 105.31667
         },
         "wikipedia": {
-          "vi_extract": "Khu vực Đồng Văn nổi bật với cảnh quan cao nguyên đá, đèo núi và văn hóa cộng đồng vùng cao.",
+          "vi_extract": "",
           "en_extract": ""
         },
-        "knowledge_blocks": [
-          {
-            "domain": "history",
-            "title": "Đồng Văn",
-            "language": "vi",
-            "extract": "Không gian cao nguyên đá có giá trị địa chất, văn hóa và lịch sử cư trú lâu đời.",
-            "source": "HDVIA Curated Destination Catalog"
-          },
-          {
-            "domain": "culture",
-            "title": "Đồng Văn",
-            "language": "vi",
-            "extract": "Đời sống và văn hóa của các cộng đồng dân tộc vùng cao phía Bắc.",
-            "source": "HDVIA Curated Destination Catalog"
-          },
-          {
-            "domain": "food",
-            "title": "Đồng Văn",
-            "language": "vi",
-            "extract": "Ẩm thực vùng cao và các sản phẩm địa phương.",
-            "source": "HDVIA Curated Destination Catalog"
-          }
-        ],
+        "knowledge_blocks": [],
         "related_entities": [],
         "web_sources": [],
         "osm": {
-          "results": []
+          "results": [
+            {
+              "place_id": 243319635,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 7099308,
+              "lat": "23.2406541",
+              "lon": "105.2622990",
+              "category": "boundary",
+              "type": "historic",
+              "place_rank": 25,
+              "importance": 0.36001248335965585,
+              "addresstype": "historic",
+              "name": "Huyện Đồng Văn",
+              "display_name": "Huyện Đồng Văn, Tỉnh Tuyên Quang, Việt Nam",
+              "address": {
+                "historic": "Huyện Đồng Văn",
+                "yes": "Tỉnh Tuyên Quang",
+                "ISO3166-2-lvl4": "VN-07",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "23.0887535",
+                "23.3926918",
+                "105.1194596",
+                "105.4080989"
+              ]
+            },
+            {
+              "place_id": 239982323,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 1274538809,
+              "lat": "20.6390143",
+              "lon": "105.9188582",
+              "category": "railway",
+              "type": "station",
+              "place_rank": 30,
+              "importance": 0.35557074529832616,
+              "addresstype": "railway",
+              "name": "Đồng Văn",
+              "display_name": "Đồng Văn, Đường Đinh Tiên Hoàng, Phường Đồng Văn, Ngọc Động, Tỉnh Ninh Bình, 03513, Việt Nam",
+              "address": {
+                "railway": "Đồng Văn",
+                "road": "Đường Đinh Tiên Hoàng",
+                "suburb": "Phường Đồng Văn",
+                "village": "Ngọc Động",
+                "state": "Tỉnh Ninh Bình",
+                "ISO3166-2-lvl4": "VN-18",
+                "postcode": "03513",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "20.6340143",
+                "20.6440143",
+                "105.9138582",
+                "105.9238582"
+              ]
+            },
+            {
+              "place_id": 238262619,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 19539221,
+              "lat": "20.6460285",
+              "lon": "105.9375092",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 12,
+              "importance": 0.32771111640952466,
+              "addresstype": "suburb",
+              "name": "Phường Đồng Văn",
+              "display_name": "Phường Đồng Văn, Tỉnh Ninh Bình, 03513, Việt Nam",
+              "address": {
+                "suburb": "Phường Đồng Văn",
+                "state": "Tỉnh Ninh Bình",
+                "ISO3166-2-lvl4": "VN-18",
+                "postcode": "03513",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "20.6244564",
+                "20.6819403",
+                "105.9150259",
+                "105.9769742"
+              ]
+            },
+            {
+              "place_id": 237713858,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 19326739,
+              "lat": "23.2782975",
+              "lon": "105.3615214",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 12,
+              "importance": 0.23992860907835414,
+              "addresstype": "town",
+              "name": "Xã Đồng Văn",
+              "display_name": "Xã Đồng Văn, Tỉnh Tuyên Quang, Việt Nam",
+              "address": {
+                "town": "Xã Đồng Văn",
+                "yes": "Tỉnh Tuyên Quang",
+                "ISO3166-2-lvl4": "VN-07",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "23.1941467",
+                "23.3202087",
+                "105.2736390",
+                "105.4187505"
+              ]
+            },
+            {
+              "place_id": 237785047,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 4634561661,
+              "lat": "21.5882827",
+              "lon": "107.5427344",
+              "category": "place",
+              "type": "village",
+              "place_rank": 19,
+              "importance": 0.1773516541617975,
+              "addresstype": "village",
+              "name": "Đồng Văn",
+              "display_name": "Đồng Văn, Thành phố Quảng Ninh, Việt Nam",
+              "address": {
+                "village": "Đồng Văn",
+                "city": "Thành phố Quảng Ninh",
+                "ISO3166-2-lvl4": "VN-13",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "21.5682827",
+                "21.6082827",
+                "107.5227344",
+                "107.5627344"
+              ]
+            },
+            {
+              "place_id": 421417279,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 13967896557,
+              "lat": "21.2712471",
+              "lon": "105.5373224",
+              "category": "place",
+              "type": "town",
+              "place_rank": 18,
+              "importance": 0.16004901274128328,
+              "addresstype": "town",
+              "name": "Đồng Văn",
+              "display_name": "Đồng Văn, Xã Tề Lỗ, Tỉnh Phú Thọ, Việt Nam",
+              "address": {
+                "town": "Đồng Văn",
+                "county": "Xã Tề Lỗ",
+                "state": "Tỉnh Phú Thọ",
+                "ISO3166-2-lvl4": "VN-68",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "21.2312471",
+                "21.3112471",
+                "105.4973224",
+                "105.5773224"
+              ]
+            },
+            {
+              "place_id": 238747741,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 4716873325,
+              "lat": "18.3442230",
+              "lon": "105.6418800",
+              "category": "place",
+              "type": "hamlet",
+              "place_rank": 20,
+              "importance": 0.13337083466849772,
+              "addresstype": "hamlet",
+              "name": "Đồng Văn",
+              "display_name": "Đồng Văn, Xã Hà Linh, Tỉnh Hà Tĩnh, Việt Nam",
+              "address": {
+                "hamlet": "Đồng Văn",
+                "suburb": "Xã Hà Linh",
+                "state": "Tỉnh Hà Tĩnh",
+                "ISO3166-2-lvl4": "VN-23",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "18.3242230",
+                "18.3642230",
+                "105.6218800",
+                "105.6618800"
+              ]
+            },
+            {
+              "place_id": 239004870,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 9833977856,
+              "lat": "19.7843992",
+              "lon": "105.7242510",
+              "category": "place",
+              "type": "village",
+              "place_rank": 19,
+              "importance": 0.2548773901198179,
+              "addresstype": "village",
+              "name": "Đông Văn",
+              "display_name": "Đông Văn, Phường Đông Quang, Tỉnh Thanh Hóa, Việt Nam",
+              "address": {
+                "village": "Đông Văn",
+                "city": "Phường Đông Quang",
+                "state": "Tỉnh Thanh Hóa",
+                "ISO3166-2-lvl4": "VN-21",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "19.7643992",
+                "19.8043992",
+                "105.7042510",
+                "105.7442510"
+              ]
+            }
+          ]
         },
-        "representative_image": null,
-        "source_count": 1,
+        "representative_image": {
+          "ok": true,
+          "name": "Đồng Văn",
+          "image_url": "https://api.openverse.org/v1/images/115a1b5c-65e1-49ca-a4fa-bdfa563a0ee4/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "Mã Pí Lèng pass, Đồng Văn",
+          "source": "openverse",
+          "source_url": "https://www.flickr.com/photos/7997148@N05/16126829796",
+          "entity_id": "Q342561",
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Mã Pí Lèng pass, Đồng Văn"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 4,
+          "provenance": {
+            "source": "openverse",
+            "license": "by",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
         "sources": [
-          "HDVIA Curated Destination Catalog"
+          "Wikidata",
+          "OpenStreetMap",
+          "openverse"
         ],
         "confidence": "MEDIUM",
         "source_assessments": [
           {
-            "score": 0.885,
+            "score": 0.92,
             "status": "HIGH",
-            "source_score": 0.9,
+            "source_score": 0.8,
             "freshness_score": 1.0,
-            "corroboration_count": 1,
-            "assessed_at": "2026-11-29T10:19:21Z"
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:58:03Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:58:03Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:58:03Z"
           }
         ],
         "status": "REFERENCE",
@@ -78,15 +353,13 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-11-29T10:19:21Z",
-        "acquirer_version": "2.0.0-fallback",
-        "fallback": true,
-        "acquisition_error": "AttributeError: 'list' object has no attribute 'get'"
+        "acquired_at": "2026-12-06T04:58:03Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-11-29T10:36:19Z",
-      "changed": false,
+      "observed_at": "2026-12-06T04:58:04Z",
+      "changed": true,
       "previous_fingerprint": "3de990a3ce2f3b1a1524f3ec",
-      "status": "UNCHANGED"
+      "status": "CHANGED"
     },
     "smart:Chợ nổi Cái Răng": {
       "key": "smart:Chợ nổi Cái Răng",
@@ -267,7 +540,7 @@
         "acquired_at": "2026-12-05T01:33:06Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -566,7 +839,7 @@
         "acquired_at": "2026-12-05T08:02:35Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -788,7 +1061,7 @@
         "acquired_at": "2026-12-05T08:02:37Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1024,7 +1297,7 @@
         "acquired_at": "2026-12-05T08:02:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1219,7 +1492,7 @@
         "acquired_at": "2026-12-05T08:02:41Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1356,7 +1629,7 @@
         "acquired_at": "2026-12-05T08:02:43Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1493,7 +1766,7 @@
         "acquired_at": "2026-12-05T08:02:45Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1627,7 +1900,7 @@
         "acquired_at": "2026-12-05T08:02:59Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1720,7 +1993,7 @@
         "acquired_at": "2026-12-05T08:03:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1904,7 +2177,7 @@
         "acquired_at": "2026-12-05T08:36:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2089,7 +2362,7 @@
         "acquired_at": "2026-12-05T08:38:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2273,7 +2546,7 @@
         "acquired_at": "2026-12-05T08:40:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2425,7 +2698,7 @@
         "acquired_at": "2026-12-05T08:43:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2580,7 +2853,7 @@
         "acquired_at": "2026-12-05T09:29:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2775,7 +3048,7 @@
         "acquired_at": "2026-12-05T08:02:26Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "2e5374305b1df880e074778a",
       "status": "UNCHANGED"
@@ -2940,7 +3213,7 @@
         "acquired_at": "2026-12-05T08:02:28Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "11bf528f2b9998e1f82d7a91",
       "status": "UNCHANGED"
@@ -3136,7 +3409,7 @@
         "acquired_at": "2026-12-05T08:02:30Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "e9223a0c0d2ffabb96937241",
       "status": "UNCHANGED"
@@ -3329,7 +3602,7 @@
         "acquired_at": "2026-12-05T08:02:33Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "bc39b06e3fee77020baa4d96",
       "status": "UNCHANGED"
@@ -3484,7 +3757,7 @@
         "acquired_at": "2026-12-05T09:21:40Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "24fac22a8f85819a8198b9cc",
       "status": "UNCHANGED"
@@ -3618,7 +3891,7 @@
         "acquired_at": "2026-12-05T09:24:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:03Z",
       "changed": false,
       "previous_fingerprint": "fbe3a295070287b813d35a80",
       "status": "UNCHANGED"
@@ -3773,7 +4046,7 @@
         "acquired_at": "2026-12-05T09:27:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "45cd2fd396c0e12daba54087",
       "status": "UNCHANGED"
@@ -3930,7 +4203,7 @@
         "acquired_at": "2026-12-05T11:13:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "f6f01f1762bd3cdb48afc5d9",
       "status": "UNCHANGED"
@@ -4174,7 +4447,7 @@
         "acquired_at": "2026-12-05T11:15:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "1301bd25f0e1d1b3f74f0404",
       "status": "UNCHANGED"
@@ -4329,7 +4602,7 @@
         "acquired_at": "2026-12-05T11:18:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "b476ccd88a135035f9b7af50",
       "status": "UNCHANGED"
@@ -4514,7 +4787,7 @@
         "acquired_at": "2026-12-05T11:20:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "61a1fcbcfd7a2620eb6c7ff3",
       "status": "UNCHANGED"
@@ -4669,7 +4942,7 @@
         "acquired_at": "2026-12-05T19:21:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "5ce72d8c3c6cd25a81e3c321",
       "status": "UNCHANGED"
@@ -4837,7 +5110,7 @@
         "acquired_at": "2026-12-05T19:24:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "648ff7bd2e6fd0dfc19eccde",
       "status": "UNCHANGED"
@@ -5027,7 +5300,7 @@
         "acquired_at": "2026-12-05T19:26:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "ddd22cff59d94612e4c17c91",
       "status": "UNCHANGED"
@@ -5242,7 +5515,7 @@
         "acquired_at": "2026-12-05T19:28:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "0a97327ff9fd1134baf992c7",
       "status": "UNCHANGED"
@@ -5398,7 +5671,7 @@
         "acquired_at": "2026-12-05T19:38:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "8538405d5de3560e45a265c9",
       "status": "UNCHANGED"
@@ -5635,7 +5908,7 @@
         "acquired_at": "2026-12-05T19:40:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "7f3b55031b656e89ccc6e889",
       "status": "UNCHANGED"
@@ -5792,7 +6065,7 @@
         "acquired_at": "2026-12-05T19:42:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "71aa53f2e5432da317875833",
       "status": "UNCHANGED"
@@ -6064,7 +6337,7 @@
         "acquired_at": "2026-12-05T19:45:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "0ca18ca4f174d2f62a3788c4",
       "status": "UNCHANGED"
@@ -6220,7 +6493,7 @@
         "acquired_at": "2026-12-06T03:12:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "104f60c5a8cfe33b4cb9c864",
       "status": "UNCHANGED"
@@ -6407,7 +6680,7 @@
         "acquired_at": "2026-12-06T03:15:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "c396eba0d14c7004c3a8672d",
       "status": "UNCHANGED"
@@ -6560,7 +6833,7 @@
         "acquired_at": "2026-12-06T03:17:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "4794780cf7834d9918eed7f8",
       "status": "UNCHANGED"
@@ -6800,7 +7073,7 @@
         "acquired_at": "2026-12-06T03:19:55Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "138b3a395d433a587be34c98",
       "status": "UNCHANGED"
@@ -6955,7 +7228,7 @@
         "acquired_at": "2026-12-06T03:46:55Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "d8c72ce08d53083f9c320ed9",
       "status": "UNCHANGED"
@@ -7110,7 +7383,7 @@
         "acquired_at": "2026-12-06T03:49:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "7f986e05ad25505aee98a2e3",
       "status": "UNCHANGED"
@@ -7355,7 +7628,7 @@
         "acquired_at": "2026-12-06T03:51:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "3df82819c74c179c8a33ce33",
       "status": "UNCHANGED"
@@ -7617,7 +7890,7 @@
         "acquired_at": "2026-12-06T03:53:06Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": "99a061837203e7a503706977",
       "status": "UNCHANGED"
@@ -7804,10 +8077,10 @@
         "acquired_at": "2026-12-06T04:17:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "fcca7849e392ccf292057783",
+      "status": "UNCHANGED"
     },
     "smart:TP. Hồ Chí Minh": {
       "key": "smart:TP. Hồ Chí Minh",
@@ -7938,10 +8211,10 @@
         "acquired_at": "2026-12-06T04:19:38Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "61a1f7c07fa864a5fc96414a",
+      "status": "UNCHANGED"
     },
     "smart:Cần Thơ": {
       "key": "smart:Cần Thơ",
@@ -8075,10 +8348,10 @@
         "acquired_at": "2026-12-06T04:22:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
-      "previous_fingerprint": null,
-      "status": "NEW"
+      "previous_fingerprint": "4815a2fbac9826ee07fa5219",
+      "status": "UNCHANGED"
     },
     "smart:Phú Quốc": {
       "key": "smart:Phú Quốc",
@@ -8264,11 +8537,789 @@
         "acquired_at": "2026-12-06T04:24:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T04:24:01Z",
+      "observed_at": "2026-12-06T04:58:04Z",
+      "changed": false,
+      "previous_fingerprint": "9ba65b35570e8403c93ca9f7",
+      "status": "UNCHANGED"
+    },
+    "smart:Mỹ Sơn": {
+      "key": "smart:Mỹ Sơn",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "d77f5ef6b189716ad2958ee9",
+      "value": {
+        "name": "Mỹ Sơn",
+        "canonical_name": "Mỹ Sơn",
+        "entity_resolution": {
+          "input": "Mỹ Sơn",
+          "normalized": "my son",
+          "canonical_name": "Mỹ Sơn",
+          "confidence": "HIGH",
+          "resolved_by": "provider_search",
+          "wikidata": {
+            "id": "Q391406",
+            "label": "Mỹ Sơn Sanctuary",
+            "description": "Hindu temple complex in Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Mỹ Sơn Sanctuary"
+            }
+          },
+          "queries": [
+            {
+              "query": "Mỹ Sơn",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 15.8,
+          "lon": 108.11667
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 239530933,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 4711317899,
+              "lat": "19.4983560",
+              "lon": "105.6288020",
+              "category": "place",
+              "type": "village",
+              "place_rank": 19,
+              "importance": 0.14670416800183103,
+              "addresstype": "village",
+              "name": "Mỹ Sơn",
+              "display_name": "Mỹ Sơn, Xã Công Chính, Tỉnh Thanh Hóa, Việt Nam",
+              "address": {
+                "village": "Mỹ Sơn",
+                "town": "Xã Công Chính",
+                "state": "Tỉnh Thanh Hóa",
+                "ISO3166-2-lvl4": "VN-21",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "19.4783560",
+                "19.5183560",
+                "105.6088020",
+                "105.6488020"
+              ]
+            },
+            {
+              "place_id": 258756680,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 11917405954,
+              "lat": "11.6718011",
+              "lon": "108.8638338",
+              "category": "place",
+              "type": "village",
+              "place_rank": 19,
+              "importance": 0.14669536659800103,
+              "addresstype": "village",
+              "name": "Mỹ Sơn",
+              "display_name": "Mỹ Sơn, Xã Mỹ Sơn, Tỉnh Khánh Hòa, Việt Nam",
+              "address": {
+                "village": "Mỹ Sơn",
+                "county": "Xã Mỹ Sơn",
+                "state": "Tỉnh Khánh Hòa",
+                "ISO3166-2-lvl4": "VN-34",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "11.6518011",
+                "11.6918011",
+                "108.8438338",
+                "108.8838338"
+              ]
+            },
+            {
+              "place_id": 258643886,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "way",
+              "osm_id": 685376748,
+              "lat": "15.8343312",
+              "lon": "108.2872535",
+              "category": "office",
+              "type": "construction_company",
+              "place_rank": 30,
+              "importance": 4.0000762951049326e-05,
+              "addresstype": "office",
+              "name": "Mỹ Sơn",
+              "display_name": "Mỹ Sơn, Quốc lộ 1, Xã Nam Phước, Thành phố Đà Nẵng, 51506, Việt Nam",
+              "address": {
+                "office": "Mỹ Sơn",
+                "road": "Quốc lộ 1",
+                "town": "Xã Nam Phước",
+                "city": "Thành phố Đà Nẵng",
+                "ISO3166-2-lvl4": "VN-DN",
+                "postcode": "51506",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "15.8341134",
+                "15.8344710",
+                "108.2868211",
+                "108.2874387"
+              ]
+            },
+            {
+              "place_id": 258651630,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 5371463921,
+              "lat": "11.6585418",
+              "lon": "108.8707853",
+              "category": "amenity",
+              "type": "kindergarten",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "amenity",
+              "name": "Mỹ Sơn",
+              "display_name": "Mỹ Sơn, Quốc lộ 27, Mỹ Sơn, Xã Mỹ Sơn, Tỉnh Khánh Hòa, Việt Nam",
+              "address": {
+                "amenity": "Mỹ Sơn",
+                "road": "Quốc lộ 27",
+                "village": "Mỹ Sơn",
+                "county": "Xã Mỹ Sơn",
+                "state": "Tỉnh Khánh Hòa",
+                "ISO3166-2-lvl4": "VN-34",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "11.6584918",
+                "11.6585918",
+                "108.8707353",
+                "108.8708353"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Mỹ Sơn",
+          "image_url": "https://api.openverse.org/v1/images/3cb574eb-59ff-4fc6-9ecb-feabb4ac90f1/thumb/",
+          "confidence": "HIGH",
+          "score": 99.0,
+          "title": "Mỹ Sơn Sanctuary",
+          "source": "openverse",
+          "source_url": "https://www.flickr.com/photos/55648226@N03/24312075128",
+          "entity_id": "Q391406",
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "exact_alias_title",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Mỹ Sơn Sanctuary"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 8,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-nc",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "openverse"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:50:02Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:50:02Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:50:02Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T04:50:02Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T04:58:04Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Bản Giốc": {
+      "key": "smart:Bản Giốc",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "20ad242869ee19a92c24fb28",
+      "value": {
+        "name": "Bản Giốc",
+        "canonical_name": "Bản Giốc",
+        "entity_resolution": {
+          "input": "Bản Giốc",
+          "normalized": "ban gioc",
+          "canonical_name": "Bản Giốc",
+          "confidence": "MEDIUM",
+          "resolved_by": "provider_search",
+          "wikidata": {
+            "id": "Q17164003",
+            "label": "Ban Gioc–Detian Falls",
+            "description": null,
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Ban Gioc–Detian Falls"
+            }
+          },
+          "queries": [
+            {
+              "query": "Bản Giốc",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 22.86667,
+          "lon": 106.7
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 237899168,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 13540875950,
+              "lat": "22.8542722",
+              "lon": "106.7233149",
+              "category": "waterway",
+              "type": "waterfall",
+              "place_rank": 20,
+              "importance": 0.13338564354924848,
+              "addresstype": "waterfall",
+              "name": "Thác Bản Giốc",
+              "display_name": "Thác Bản Giốc, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "waterfall": "Thác Bản Giốc",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8542222",
+                "22.8543222",
+                "106.7232649",
+                "106.7233649"
+              ]
+            },
+            {
+              "place_id": 237551153,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "way",
+              "osm_id": 1372358286,
+              "lat": "22.8540437",
+              "lon": "106.7232957",
+              "category": "natural",
+              "type": "cliff",
+              "place_rank": 22,
+              "importance": 0.1067189768825818,
+              "addresstype": "cliff",
+              "name": "Thác Bản Giốc",
+              "display_name": "Thác Bản Giốc, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "cliff": "Thác Bản Giốc",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8536924",
+                "22.8543956",
+                "106.7232827",
+                "106.7233519"
+              ]
+            },
+            {
+              "place_id": 237586464,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "way",
+              "osm_id": 824596808,
+              "lat": "22.8589174",
+              "lon": "106.6997378",
+              "category": "building",
+              "type": "yes",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "building",
+              "name": "Nhà máy Thuỷ điện Bản Giốc",
+              "display_name": "Nhà máy Thuỷ điện Bản Giốc, Quốc lộ 4A, Cô Mông, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "building": "Nhà máy Thuỷ điện Bản Giốc",
+                "road": "Quốc lộ 4A",
+                "hamlet": "Cô Mông",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8586843",
+                "22.8591504",
+                "106.6995937",
+                "106.6998818"
+              ]
+            },
+            {
+              "place_id": 237546227,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 4330663589,
+              "lat": "22.8499778",
+              "lon": "106.7267091",
+              "category": "tourism",
+              "type": "hotel",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "tourism",
+              "name": "Saigon Ban Gioc Resort",
+              "display_name": "Saigon Ban Gioc Resort, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "tourism": "Saigon Ban Gioc Resort",
+                "road": "Quốc lộ 4A",
+                "village": "Bản Nà Quán",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8499278",
+                "22.8500278",
+                "106.7266591",
+                "106.7267591"
+              ]
+            },
+            {
+              "place_id": 237822366,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 7085645285,
+              "lat": "22.8540867",
+              "lon": "106.7182908",
+              "category": "tourism",
+              "type": "hotel",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "tourism",
+              "name": "Ban Gioc Riverside Hotel",
+              "display_name": "Ban Gioc Riverside Hotel, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "tourism": "Ban Gioc Riverside Hotel",
+                "road": "Quốc lộ 4A",
+                "village": "Bản Nà Quán",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8540367",
+                "22.8541367",
+                "106.7182408",
+                "106.7183408"
+              ]
+            },
+            {
+              "place_id": 237723552,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 4382782690,
+              "lat": "22.8513223",
+              "lon": "106.7192921",
+              "category": "amenity",
+              "type": "restaurant",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "amenity",
+              "name": "Phuong Cuu Thac Ban Gioc",
+              "display_name": "Phuong Cuu Thac Ban Gioc, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "amenity": "Phuong Cuu Thac Ban Gioc",
+                "road": "Quốc lộ 4A",
+                "village": "Bản Nà Quán",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8512723",
+                "22.8513723",
+                "106.7192421",
+                "106.7193421"
+              ]
+            },
+            {
+              "place_id": 237764432,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 13713950501,
+              "lat": "22.8800436",
+              "lon": "106.5352221",
+              "category": "tourism",
+              "type": "guest_house",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "tourism",
+              "name": "Homestay Giốc Rùng",
+              "display_name": "Homestay Giốc Rùng, ĐT.211, Xã Đình Phong, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "tourism": "Homestay Giốc Rùng",
+                "road": "ĐT.211",
+                "town": "Xã Đình Phong",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8799936",
+                "22.8800936",
+                "106.5351721",
+                "106.5352721"
+              ]
+            },
+            {
+              "place_id": 237882237,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 2288792798,
+              "lat": "22.8499185",
+              "lon": "106.7266260",
+              "category": "amenity",
+              "type": "parking",
+              "place_rank": 30,
+              "importance": 3.750133516437045e-05,
+              "addresstype": "amenity",
+              "name": "Ban Gioc car parking",
+              "display_name": "Ban Gioc car parking, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "amenity": "Ban Gioc car parking",
+                "road": "Quốc lộ 4A",
+                "village": "Bản Nà Quán",
+                "town": "Xã Đàm Thủy",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.8498685",
+                "22.8499685",
+                "106.7265760",
+                "106.7266760"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Bản Giốc",
+          "image_url": "https://api.openverse.org/v1/images/8d079b73-7f86-4e4c-9354-d66e4ff925a9/thumb/",
+          "confidence": "HIGH",
+          "score": 99.0,
+          "title": "Ban Gioc – Detian Falls",
+          "source": "openverse",
+          "source_url": "https://www.flickr.com/photos/40451021@N07/10669235605",
+          "entity_id": "Q17164003",
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "exact_alias_title",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Ban Gioc – Detian Falls"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 10,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-nc-nd",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "openverse"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:53:02Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:53:02Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:53:02Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T04:53:02Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T04:58:04Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Pác Bó": {
+      "key": "smart:Pác Bó",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "5c1f94aaadc3f9a7a65c6dea",
+      "value": {
+        "name": "Pác Bó",
+        "canonical_name": "Pác Bó",
+        "entity_resolution": {
+          "input": "Pác Bó",
+          "normalized": "pac bo",
+          "canonical_name": "Pác Bó",
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q32223663",
+            "label": "Pac Bô",
+            "description": "river in Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Pac Bô"
+            }
+          },
+          "queries": [
+            {
+              "query": "Pác Bó",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 22.65,
+          "lon": 105.91667
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 240480514,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "way",
+              "osm_id": 656636754,
+              "lat": "16.4799760",
+              "lon": "107.6009733",
+              "category": "highway",
+              "type": "residential",
+              "place_rank": 26,
+              "importance": 0.05339630960555425,
+              "addresstype": "residential",
+              "name": "Pác Bó",
+              "display_name": "Pác Bó, Tổ dân phố 5, Phường Vỹ Dạ, Hương Thuỷ, Thành phố Huế, 49118, Việt Nam",
+              "address": {
+                "road": "Pác Bó",
+                "neighbourhood": "Tổ dân phố 5",
+                "suburb": "Phường Vỹ Dạ",
+                "city": "Hương Thuỷ",
+                "ISO3166-2-lvl4": "VN-26",
+                "postcode": "49118",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "16.4799432",
+                "16.4799984",
+                "107.6002854",
+                "107.6016616"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Pác Bó",
+          "image_url": "https://api.openverse.org/v1/images/136b2c37-827d-4bec-8d5a-32019b689ea6/thumb/",
+          "confidence": "HIGH",
+          "score": 99.0,
+          "title": "Pác Bó",
+          "source": "openverse",
+          "source_url": "https://commons.wikimedia.org/w/index.php?curid=46714553",
+          "entity_id": "Q32223663",
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "exact_alias_title",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "Pác Bó"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 3,
+          "provenance": {
+            "source": "openverse",
+            "license": "by-sa",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "openverse"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:55:54Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:55:54Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T04:55:54Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T04:55:54Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T04:58:04Z",
       "changed": false,
       "previous_fingerprint": null,
       "status": "NEW"
     }
   },
-  "updated_at": "2026-12-06T04:24:01Z"
+  "updated_at": "2026-12-06T04:58:04Z"
 }

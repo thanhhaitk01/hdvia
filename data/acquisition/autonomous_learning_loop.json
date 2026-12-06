@@ -7,7 +7,7 @@
     "continuous": true
   },
   "questions": {
-    "generated": 10978
+    "generated": 11044
   },
   "research": {
     "generated": 300,
@@ -480,11 +480,11 @@
     "followup_questions": 72,
     "next_research_tasks": 72,
     "knowledge_sync_events": 0,
-    "evidence_records_written": 1,
+    "evidence_records_written": 0,
     "loop_state": "RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH",
     "internet_acquisition": "2.4.1_HARDENED"
   },
-  "entities_scanned": 499,
+  "entities_scanned": 502,
   "poi_candidates_loaded": 446,
   "candidate_research_scope": "ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
 }
