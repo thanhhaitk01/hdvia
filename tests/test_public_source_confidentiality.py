@@ -56,6 +56,24 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
             decorators = [ast.unparse(d) for d in node.decorator_list]
             self.assertTrue(any(isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "role_required" and [ast.literal_eval(a) for a in d.args] == ["ADMIN", "SUPER_ADMIN"] for d in node.decorator_list), name)
 
+    def test_journey_failures_return_generic_messages(self):
+        journey_helper = _function(self.app_tree, "_safe_journey_analyze")
+        helper_source = ast.get_source_segment(self.app_source, journey_helper)
+        self.assertNotIn("type(exc).__name__", helper_source)
+        self.assertNotIn("f\"Journey analysis failed", helper_source)
+        journey_route = _function(self.app_tree, "journey")
+        route_source = ast.get_source_segment(self.app_source, journey_route)
+        self.assertNotIn("type(exc).__name__", route_source)
+        self.assertNotIn("f\"Không thể hoàn tất phân tích hành trình:", route_source)
+        self.assertNotIn("f\"Phân tích thành công nhưng chưa lưu được lịch sử:", route_source)
+
+    def test_public_enrichment_errors_do_not_return_exception_details(self):
+        for name in ("knowledge_enrich_api", "place_image_api"):
+            node = _function(self.app_tree, name)
+            source = ast.get_source_segment(self.app_source, node)
+            self.assertNotIn("str(exc)", source, name)
+            self.assertNotIn('"detail"', source, name)
+
     def test_public_build_info_hides_deployment_topology(self):
         node = _function(self.app_tree, "build_info")
         source = ast.get_source_segment(self.app_source, node)
