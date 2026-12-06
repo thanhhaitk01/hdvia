@@ -2704,7 +2704,7 @@
     "knowledge": [
       {
         "knowledge_id": "kn:auto:bc10d578709d30202bd6eb092181b9d6",
-        "destination_id": null,
+        "destination_id": "dst:ha-noi",
         "admin_id": "adm:01",
         "title": "Hà Nội",
         "place": "Hà Nội",
@@ -2718,7 +2718,7 @@
       },
       {
         "knowledge_id": "kn:auto:cf9d55f09318179163c41a36f8555f0e",
-        "destination_id": null,
+        "destination_id": "dst:ha-noi",
         "admin_id": "adm:01",
         "title": "Đại học Bách khoa Hà Nội",
         "place": "Hà Nội",
@@ -2732,7 +2732,7 @@
       },
       {
         "knowledge_id": "kn:auto:4f850d2d645b799463980c9e6136cecc",
-        "destination_id": null,
+        "destination_id": "dst:ha-noi",
         "admin_id": "adm:01",
         "title": "Hà Nội, Hà Nội",
         "place": "Hà Nội",
@@ -3110,7 +3110,7 @@
       },
       {
         "knowledge_id": "kn:auto:a8607e9f99c146c85c500de636965973",
-        "destination_id": null,
+        "destination_id": "dst:ninh-binh",
         "admin_id": "adm:37",
         "title": "Ninh Bình",
         "place": "Ninh Bình",
@@ -3124,7 +3124,7 @@
       },
       {
         "knowledge_id": "kn:auto:905ad78d65c32b18b7172bfa8255cab1",
-        "destination_id": null,
+        "destination_id": "dst:ninh-binh",
         "admin_id": "adm:37",
         "title": "Bình Sơn, Ninh Bình",
         "place": "Ninh Bình",
@@ -3558,7 +3558,7 @@
       },
       {
         "knowledge_id": "kn:auto:69a0192469c9b8313046cd57290d16db",
-        "destination_id": null,
+        "destination_id": "dst:ho-chi-minh-city",
         "admin_id": "adm:79",
         "title": "Thành phố Hồ Chí Minh",
         "place": "Thành phố Hồ Chí Minh",
@@ -3572,7 +3572,7 @@
       },
       {
         "knowledge_id": "kn:auto:c85a87e35ce4077cb91a4e44e76530d3",
-        "destination_id": null,
+        "destination_id": "dst:ho-chi-minh-city",
         "admin_id": "adm:79",
         "title": "Đường sắt đô thị Thành phố Hồ Chí Minh",
         "place": "Thành phố Hồ Chí Minh",
@@ -3586,7 +3586,7 @@
       },
       {
         "knowledge_id": "kn:auto:3ebeb0b643bd1ea49ce6323ea9b4c904",
-        "destination_id": null,
+        "destination_id": "dst:ho-chi-minh-city",
         "admin_id": "adm:79",
         "title": "Công an Thành phố Hồ Chí Minh",
         "place": "Thành phố Hồ Chí Minh",
@@ -3964,7 +3964,7 @@
       },
       {
         "knowledge_id": "kn:auto:52efef3da6f07253253f06049536f91d",
-        "destination_id": null,
+        "destination_id": "dst:ha-noi",
         "admin_id": "adm:01",
         "title": "Hà Nội, Việt Nam",
         "place": "Hà Nội",
@@ -4300,7 +4300,7 @@
       },
       {
         "knowledge_id": "kn:auto:7117818588a97e3aead37158e935dcab",
-        "destination_id": null,
+        "destination_id": "dst:ninh-binh",
         "admin_id": "adm:37",
         "title": "Ninh Bình",
         "place": "Ninh Bình",
