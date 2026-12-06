@@ -233,10 +233,10 @@ def init_db():
             "destinations": ("destination_id", "slug"),
             "knowledge": ("knowledge_id", "title"),
             "experiences": ("experience_id", "title"),
-            "weather_risk": ("risk_id", "location_code"),
+            "weather_risk": ("risk_id",),
             "journeys": ("journey_id",),
             "market": ("market_id",),
-            "lineage": ("lineage_id", "record_ref"),
+            "lineage": ("lineage_id",),
         }
         for kind in CORE_COLLECTIONS:
             fields = core_identity_fields[kind]
