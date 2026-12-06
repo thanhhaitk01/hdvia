@@ -2658,6 +2658,7 @@ def data_core_audit():
             "content_variants":len({str(row.get("content") or "") for row in matching}),
             "updated_at_values":sorted({str(row.get("updated_at") or "") for row in matching if row.get("updated_at")}),
             "sources":sorted({str(row.get("source") or "") for row in matching if row.get("source")}),
+            "admin_ids":sorted({str(row.get("admin_id") or "") for row in matching if row.get("admin_id")}),
             "destination_ids":sorted({str(row.get("destination_id") or "") for row in matching if row.get("destination_id")}),
             "titles":sorted({str(row.get("title") or "") for row in matching if row.get("title")}),
             "record_refs":sorted({str(row.get("record_ref") or "") for row in matching if row.get("record_ref")})
