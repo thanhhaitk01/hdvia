@@ -19,7 +19,7 @@ from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
-from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
+from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context, graph_integrity_report
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
 from data_core_link_repair import should_skip_legacy_auto_knowledge, reconcile_auto_knowledge_links
@@ -2562,6 +2562,65 @@ def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(kind,)).fetchall(); c.close()
     return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows]})
+
+@app.get("/api/v1/data-core/audit")
+def data_core_audit():
+    """Read-only aggregate audit of the persistent legacy and linked warehouses."""
+    c=db()
+    try:
+        core_records={kind:[] for kind in CORE_COLLECTIONS}
+        core_total={}
+        core_status={}
+        invalid_json={}
+        for kind in CORE_COLLECTIONS:
+            rows=c.execute(
+                "SELECT payload_json,status FROM warehouse_records WHERE kind=? ORDER BY id",
+                (kind,)
+            ).fetchall()
+            core_total[kind]=len(rows)
+            statuses={}
+            bad=0
+            for row in rows:
+                status=str(row["status"] or "UNKNOWN").upper()
+                statuses[status]=statuses.get(status,0)+1
+                try:
+                    payload=json.loads(row["payload_json"])
+                except (TypeError,ValueError,json.JSONDecodeError):
+                    bad+=1
+                    continue
+                if status in {"ACTIVE","PUBLISHED"}:
+                    core_records[kind].append(payload)
+            core_status[kind]=statuses
+            invalid_json[kind]=bad
+        legacy_counts={}
+        for kind in COLLECTIONS:
+            legacy_counts[kind]=c.execute(
+                "SELECT COUNT(*) FROM warehouse_records WHERE kind=?",
+                (kind,)
+            ).fetchone()[0]
+        actor_row=c.execute(
+            "SELECT COUNT(*) FROM users WHERE role IN ('SUPER_ADMIN','ADMIN') AND status='ACTIVE'"
+        ).fetchone()
+        active_admin_actor=bool(actor_row[0] if actor_row else 0)
+    finally:
+        c.close()
+    integrity=graph_integrity_report(core_records)
+    issue_groups={}
+    for issue in integrity.get("issues",[]):
+        key=str(issue.get("kind","unknown"))+":"+str(issue.get("type","unknown"))
+        issue_groups[key]=issue_groups.get(key,0)+1
+    response=jsonify({
+        "ok":True,
+        "read_only":True,
+        "backend":"postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite"),
+        "persistent":bool(database_url()),
+        "core":{"total_counts":core_total,"active_counts":{k:len(v) for k,v in core_records.items()},"status_counts":core_status,"invalid_json":invalid_json},
+        "legacy_total_counts":legacy_counts,
+        "bootstrap":{"active_admin_actor_available":active_admin_actor},
+        "integrity":{"ok":integrity.get("ok",False),"issue_count":len(integrity.get("issues",[])),"duplicate_ids":integrity.get("duplicate_ids",0),"broken_references":integrity.get("broken_references",0),"missing_lineage":integrity.get("missing_lineage",0),"issues_by_kind_type":issue_groups}
+    })
+    response.headers["Cache-Control"]="no-store"
+    return response
 
 @app.get("/api/v1/data-core/context/<journey_id>")
 def data_core_context(journey_id):
