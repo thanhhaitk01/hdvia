@@ -2646,9 +2646,17 @@ def data_core_audit():
         field=CORE_ID_FIELDS[kind]
         matching=[row for row in core_records.get(kind,[]) if str(row.get(field) or "")==rid]
         canonical=[json.dumps(row,ensure_ascii=False,sort_keys=True,separators=(",",":")) for row in matching]
+        all_fields=set().union(*(row.keys() for row in matching)) if matching else set()
+        varying_fields=sorted(
+            field for field in all_fields
+            if len({json.dumps(row.get(field),ensure_ascii=False,sort_keys=True) for row in matching})>1
+        )
         duplicate_groups.append({
             "kind":kind,"id":rid,"row_count":len(matching),
             "distinct_payloads":len(set(canonical)),
+            "varying_fields":varying_fields,
+            "content_variants":len({str(row.get("content") or "") for row in matching}),
+            "updated_at_values":sorted({str(row.get("updated_at") or "") for row in matching if row.get("updated_at")}),
             "sources":sorted({str(row.get("source") or "") for row in matching if row.get("source")}),
             "destination_ids":sorted({str(row.get("destination_id") or "") for row in matching if row.get("destination_id")}),
             "titles":sorted({str(row.get("title") or "") for row in matching if row.get("title")}),
