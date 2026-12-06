@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T03:53:06Z",
+  "updated_at": "2026-12-06T04:24:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -6864,22 +6864,629 @@
       ],
       "acquired_at": "2026-12-06T03:53:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "đà lạt": {
+      "name": "Đà Lạt",
+      "canonical_name": "Đà Lạt",
+      "entity_resolution": {
+        "input": "Đà Lạt",
+        "normalized": "da lat",
+        "canonical_name": "Đà Lạt",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q25281",
+          "label": "Đà Lạt",
+          "description": "former provincial city and capital of Lâm Đồng province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Đà Lạt"
+          }
+        },
+        "queries": [
+          {
+            "query": "Đà Lạt",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 11.94646,
+        "lon": 108.44193
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258034303,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19394120,
+            "lat": "11.9082632",
+            "lon": "108.4572089",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5165129058143839,
+            "addresstype": "historic",
+            "name": "Thành phố Đà Lạt",
+            "display_name": "Thành phố Đà Lạt, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, Việt Nam",
+            "address": {
+              "historic": "Thành phố Đà Lạt",
+              "county": "Phường Xuân Trường - Đà Lạt",
+              "state": "Tỉnh Lâm Đồng",
+              "ISO3166-2-lvl4": "VN-35",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.8079789",
+              "12.0085517",
+              "108.3152058",
+              "108.5946125"
+            ]
+          },
+          {
+            "place_id": 258009201,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369486906,
+            "lat": "11.9402416",
+            "lon": "108.4375758",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.5165129058143839,
+            "addresstype": "city",
+            "name": "Đà Lạt",
+            "display_name": "Đà Lạt, Tỉnh Lâm Đồng, 02633, Việt Nam",
+            "address": {
+              "city": "Đà Lạt",
+              "state": "Tỉnh Lâm Đồng",
+              "ISO3166-2-lvl4": "VN-35",
+              "postcode": "02633",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "11.7802416",
+              "12.1002416",
+              "108.2775758",
+              "108.5975758"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Đà Lạt",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Cathedral_of_Da_Lat_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Cathedral of Da Lat 05.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Cathedral_of_Da_Lat_05.jpg",
+        "entity_id": "Q25281",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present"
+          ],
+          "title": "File:Cathedral of Da Lat 05.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 2,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "Public domain",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:17:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:17:01Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:17:01Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T04:17:01Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "tp. hồ chí minh": {
+      "name": "TP. Hồ Chí Minh",
+      "canonical_name": "TP. Hồ Chí Minh",
+      "entity_resolution": {
+        "input": "TP. Hồ Chí Minh",
+        "normalized": "tp ho chi minh",
+        "canonical_name": "TP. Hồ Chí Minh",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "TP. Hồ Chí Minh",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 259235626,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1973756,
+            "lat": "10.7737261",
+            "lon": "106.7166008",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6722466955683091,
+            "addresstype": "city",
+            "name": "Thành phố Hồ Chí Minh",
+            "display_name": "Thành phố Hồ Chí Minh, Việt Nam",
+            "address": {
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.3456879",
+              "11.5015885",
+              "105.9769387",
+              "108.4311207"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "TP. Hồ Chí Minh",
+        "image_url": "https://api.openverse.org/v1/images/07ea8caa-d19e-4e24-b79c-b4f50be2008e/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Bánh tráng nướng TP. Hồ Chí Minh - street food in Ho Chi Minh City, Vietnam",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=38876374",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Bánh tráng nướng TP. Hồ Chí Minh - street food in Ho Chi Minh City, Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T04:19:38Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T04:19:38Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T04:19:38Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "cần thơ": {
+      "name": "Cần Thơ",
+      "canonical_name": "Cần Thơ",
+      "entity_resolution": {
+        "input": "Cần Thơ",
+        "normalized": "can tho",
+        "canonical_name": "Cần Thơ",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Cần Thơ",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.03711,
+        "lon": 105.78825
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258871089,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1874283,
+            "lat": "10.0362046",
+            "lon": "105.7872656",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5599598531362774,
+            "addresstype": "municipality",
+            "name": "Thành phố Cần Thơ",
+            "display_name": "Thành phố Cần Thơ, Việt Nam",
+            "address": {
+              "municipality": "Thành phố Cần Thơ",
+              "ISO3166-2-lvl4": "VN-CT",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.7025050",
+              "10.3252088",
+              "105.2256784",
+              "106.4538443"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Cần Thơ",
+        "image_url": "https://api.openverse.org/v1/images/f6199c11-0590-4d55-a0b6-01dab72cf1b5/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Chợ Cái Răng, Cần Thơ 4/2013",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/8667604872",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Chợ Cái Răng, Cần Thơ 4/2013"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 6,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T04:22:02Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T04:22:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T04:22:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "phú quốc": {
+      "name": "Phú Quốc",
+      "canonical_name": "Phú Quốc",
+      "entity_resolution": {
+        "input": "Phú Quốc",
+        "normalized": "phu quoc",
+        "canonical_name": "Phú Quốc",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q146695",
+          "label": "Phú Quốc",
+          "description": "Special zone of An Giang province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Phú Quốc"
+          }
+        },
+        "queries": [
+          {
+            "query": "Phú Quốc",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.22409,
+        "lon": 103.97156
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 257356939,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7135978,
+            "lat": "10.2287856",
+            "lon": "104.0143592",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5162417230909017,
+            "addresstype": "historic",
+            "name": "Thành phố Phú Quốc",
+            "display_name": "Thành phố Phú Quốc, Đặc khu Thổ Châu, Tỉnh An Giang, 92515, Việt Nam",
+            "address": {
+              "historic": "Thành phố Phú Quốc",
+              "county": "Đặc khu Thổ Châu",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "92515",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.2542964",
+              "10.4525966",
+              "103.4504313",
+              "104.0984858"
+            ]
+          },
+          {
+            "place_id": 257873442,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 12852607,
+            "lat": "10.2163457",
+            "lon": "103.9587878",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.5162417230909017,
+            "addresstype": "city",
+            "name": "Đặc khu Phú Quốc",
+            "display_name": "Đặc khu Phú Quốc, Tỉnh An Giang, 92516, Việt Nam",
+            "address": {
+              "city": "Đặc khu Phú Quốc",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "92516",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.8016080",
+              "10.4525966",
+              "103.8080897",
+              "104.0984858"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Phú Quốc",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Bai-sao-phu-quoc-tuonglamphotos.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg",
+        "entity_id": "Q146695",
+        "evidence": {
+          "distance_km": 19.811,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_far"
+          ],
+          "title": "File:Bai-sao-phu-quoc-tuonglamphotos.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 1,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 4.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:24:00Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:24:00Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T04:24:00Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T04:24:00Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 6,
-    "next_cursor": 10,
+    "cursor": 10,
+    "next_cursor": 14,
     "targets": [
-      "Huế",
-      "Đà Nẵng",
-      "Hội An",
-      "Nha Trang"
+      "Đà Lạt",
+      "TP. Hồ Chí Minh",
+      "Cần Thơ",
+      "Phú Quốc"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
