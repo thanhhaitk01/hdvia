@@ -358,11 +358,32 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "CI queue validation",
           "independent reference review",
           "frozen review revisions",
           "execution and scoring on approved cases",
           "coverage and accuracy acceptance"
+        ],
+        "diagnostic_baseline": {
+          "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
+          "run_id": 47660822026,
+          "cases": 10000,
+          "recognition_reference_matches": 2000,
+          "cognition_topic_present": 2000,
+          "synthesis_plan_matches": 1500,
+          "guide_plan_matches": 1000,
+          "complex_plan_matches": 500,
+          "typed_evidence_present": 0,
+          "typed_evidence_missing": 2000,
+          "learning_gap_policy_matches": 425,
+          "learning_unsupported": 575,
+          "independent_reviewed": 0,
+          "official_accuracy": null
+        },
+        "findings": [
+          "The 405 original structural mismatches were resolved on the generated corpus; no independent accuracy claim.",
+          "The 2000 typed evidence prompts use provincial administrative IDs; existing destination/person claims are not interchangeable with them.",
+          "Learning simulation is limited to 17 supported topic mappings and does not establish actual runtime reachability or publication.",
+          "Phase 2 and Phase 4 must address the respective coverage and learning findings only after Phase 1 acceptance."
         ]
       },
       {
