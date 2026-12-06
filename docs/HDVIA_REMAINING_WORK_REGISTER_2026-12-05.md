@@ -1371,3 +1371,14 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Commits: `8ec3efb0fadd487134f97b8b0e70340cf3630a69` (route protection), `b36444ac02ff5300113b4e9f987d9c2abe750e03` (tests).
 - Đây là source-level regression guards, chưa thay thế HTTP integration test với Flask client/role fixtures. Cần CI xác nhận trên cùng head và runtime test ADMIN/USER/anonymous; chưa kết luận toàn bộ public data endpoint payloads đều đã loại hết provider metadata.
 - Không thay đổi Production, không merge PR #55.
+
+
+### Mở rộng kiểm soát nguồn và connector nội bộ — 06/12/2026
+
+- Tiếp tục rà soát phát hiện nhóm `/api/v1/external-world/*` trước đó công khai: status có danh sách provider; agent audit có nhật ký vận hành; connect/disconnect, sync pull/push, AI orchestration và agent execute có thể thao tác connector/agent.
+- Đã yêu cầu ADMIN/SUPER_ADMIN cho toàn bộ status, connect, disconnect, agent audit, sync pull/push, AI orchestration và agent execute.
+- Endpoint `/__version` trước đây trả entrypoint, deployment mode và module/phase inventory; nay chỉ trả service + version.
+- Bổ sung thêm 2 source-level tests: ranh giới admin cho 8 endpoint external-world và che giấu deployment topology.
+- Commits: `1bf9ac252ad5c26a8c0008765426bf6873943ed9` (API route permissions + build info); `52ba2970201374e2fd719f5390c965426fb71ec6` (tests).
+- Còn phải kiểm tra các route phụ như external-world response/error bodies, public API adapter payloads và openapi status; kiểm thử HTTP 401/403/200 bằng test client với user roles; không được coi AST tests là bằng chứng runtime authorization.
+- Không merge PR #55, không Production deploy; mọi connector mutation vẫn chỉ dành admin và không chạy thao tác thực tế trong lần rà soát này.
