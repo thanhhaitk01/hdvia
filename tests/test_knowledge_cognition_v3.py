@@ -118,3 +118,25 @@ def test_conflicting_typed_claims_not_selected_arbitrarily(monkeypatch):
     r=ConversationIntelligenceEngine().answer("Dân số Huế năm 2025 là bao nhiêu?")
     assert r["data_status"]=="UNKNOWN" and r["cognition"]["coverage"][0]["status"]=="CONFLICT"
     assert "123.456" not in r["answer"] and "234.567" not in r["answer"]
+
+
+@pytest.mark.parametrize("mode,heading", [("ON_COACH","Lời thuyết minh trên xe"),("ON_SITE","Lời thuyết minh tại điểm")])
+def test_deep_narration_uses_only_reviewed_facts(monkeypatch,mode,heading):
+    import knowledge_cognition as m
+    claim={"entity_id":"dst:hue","topic_id":"topic:09","status":"VERIFIED","value":"Dữ kiện QA đã duyệt.","sources":["https://example.invalid/qa"],"provenance":[{"source":"QA"}],"knowledge_id":"qa:guide"}
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[claim,{**claim,"entity_id":"dst:other","value":"Sai đối tượng QA."}])
+    entity={"entity_id":"dst:hue","name":"Huế","catalog":{"culture":"Văn bản chưa duyệt QA."}}
+    plan={"action":"GUIDE_SCRIPT","guide_mode":mode,"duration_minutes":5,"topics":["topic:09","topic:18"],"scope_mode":"SHARED","jobs":[{"entity":entity,"facet":"topic:09","label":"Lịch sử","strict":False},{"entity":entity,"facet":"topic:18","label":"Văn hóa","strict":False}]}
+    r=m.synthesize(plan)
+    assert heading in r["answer"] and "Dữ kiện QA đã duyệt." in r["answer"]
+    assert "Văn bản chưa duyệt QA." not in r["answer"] and "Sai đối tượng QA." not in r["answer"]
+    assert not r["cognition"]["complete"] and r["data_status"]=="PARTIAL"
+    assert "chưa phải bài thuyết minh đầy đủ 5 phút" in r["answer"]
+    if mode=="ON_COACH":
+        assert "Chưa xác minh thứ tự tuyến" in r["answer"]
+
+def test_deep_narration_modes_from_plan():
+    for mode,phrase in [("ON_COACH","trên xe"),("ON_SITE","tại điểm")]:
+        q="Viết bài thuyết minh lịch sử Huế "+phrase
+        plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+        assert plan and plan["guide_mode"]==mode
