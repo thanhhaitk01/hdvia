@@ -78,3 +78,39 @@ def test_bridge_does_not_guess_duplicate_commune_names_without_province_hint():
     selected=items[0]
     disambiguated=bridge.enrich_journey({"places":[{"name":name,"province_code":selected["province_code"]}]})
     assert selected["admin_id"] in disambiguated["data_core"]["administrative_ids"]
+
+
+def test_destination_alias_collision_requires_parent_context():
+    bridge = DataCoreBridge(lambda: None)
+    records = {
+        "destinations": [
+            {"destination_id": "dst:north", "name": "Bến cổ", "slug": "ben-co", "province_code": "01", "province": "Hà Nội"},
+            {"destination_id": "dst:south", "name": "Bến cổ", "slug": "ben-co-south", "province_code": "79", "province": "TP Hồ Chí Minh"},
+        ]
+    }
+    assert bridge.resolve_destination_ids([{"name": "Bến cổ"}], records) == []
+    assert bridge.resolve_destination_ids(
+        [{"name": "Bến cổ", "province_code": "79"}], records
+    ) == ["dst:south"]
+    assert bridge.resolve_destination_ids(
+        [{"name": "Bến cổ", "province_code": "01", "province": "TP Hồ Chí Minh"}], records
+    ) == []
+
+
+def test_repeated_alias_within_same_admin_record_is_not_false_ambiguity():
+    bridge = DataCoreBridge(lambda: None)
+    records = {
+        "administrative": [
+            {
+                "admin_id": "adm:01",
+                "name": "Phường Trung Tâm",
+                "slug": "phuong-trung-tam",
+                "aliases": ["Phường Trung Tâm", "phuong-trung-tam"],
+                "province_code": "01",
+                "province_name": "Thành phố Hà Nội",
+            }
+        ]
+    }
+    assert bridge.resolve_admin_ids(
+        [{"name": "Phường Trung Tâm", "province_code": "01"}], records
+    ) == ["adm:01"]
