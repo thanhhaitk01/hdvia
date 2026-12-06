@@ -37,6 +37,7 @@ from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
 from tour_reference_store import persist_name_observations, list_name_observations
+from tour_reference_review import suggest_existing_entity_matches
 from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
@@ -2541,6 +2542,52 @@ def tour_reference_observations_list():
         return jsonify({"ok": True, "count": len(rows), "records": rows})
     except (TypeError, ValueError):
         return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+
+
+@app.get("/api/v1/tour-reference/review-preview")
+@login_required
+def tour_reference_review_preview():
+    """Read-only admin preview; suggestions never approve or publish observations."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem đề xuất ghép."}), 403
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 200))
+        c = db()
+        try:
+            observations = list_name_observations(c, limit=limit)
+            core_records = DataCoreBridge(db).load_active()
+        finally:
+            c.close()
+        previews = []
+        for observation in observations:
+            match = suggest_existing_entity_matches(
+                observation.get("place_name") or observation.get("name") or "",
+                destinations=core_records.get("destinations", []),
+                administrative=core_records.get("administrative", []),
+            )
+            previews.append({
+                "observation_id": observation.get("observation_id"),
+                "observed_name": observation.get("place_name") or observation.get("name") or "",
+                "observed_at": observation.get("observed_at"),
+                "source_company_id": observation.get("source_company_id"),
+                "source_url": observation.get("source_url"),
+                "source_verification": "UNVERIFIED_REGISTRY_NOT_IMPLEMENTED",
+                "review_status": "PENDING_HUMAN_REVIEW",
+                "match_suggestion": match,
+                "publishable": False,
+            })
+        return jsonify({
+            "ok": True,
+            "mode": "READ_ONLY_PREVIEW",
+            "count": len(previews),
+            "records": previews,
+            "notice": "Đề xuất không phải quyết định phê duyệt; nguồn chưa được xác minh qua danh mục domain.",
+        })
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+    except Exception:
+        app.logger.exception("Tour-reference review preview failed")
+        return jsonify({"ok": False, "error": "Không thể tạo bản xem trước ghép địa điểm."}), 500
 
 
 @app.get("/api/v1/data-warehouse/<kind>")
