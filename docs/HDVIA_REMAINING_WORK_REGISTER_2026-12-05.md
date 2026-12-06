@@ -1138,3 +1138,42 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Chưa tải/đối chiếu xong toàn bộ bảng Excel chính thức cũ-mới. Chưa có xác nhận đầy đủ cho 3.321 mã xã và lịch sử hình thành.
 
 **Kết luận Đợt 1 tại thời điểm này:** Preview chạy được và PostgreSQL có thể đọc thật; regression 187 tests đạt. Tuy nhiên kho Data Core cấp xã, quan hệ lịch sử, đối chiếu toàn bộ legacy–8 Core, ghi/đọc kiểm thử an toàn, backup/restore/rollback và QA xuyên suốt 14 mốc vẫn chưa nghiệm thu. Đợt 1 tiếp tục IN_PROGRESS; PR #55 vẫn Draft, không merge và không Production.
+
+
+### Cập nhật tiếp tục Đợt 1 — 06/12/2026 (đúng nhánh release)
+
+**Phạm vi và nhánh làm việc**
+- Đã đưa các thay đổi cần thiết về đúng nhánh release/hdvia-public-launch-2026-12-07, PR tích hợp #55. PR #55 vẫn Draft, chưa merge; không thay đổi Production.
+- Head SHA tại lần cập nhật sổ: 76a8a58a25e2590fc053f3d682313b9f1221d9fd.
+- Một nhánh thử riêng/PR #57 đã được tạo nhầm trong quá trình xử lý. Không dùng PR #57 làm nhánh nghiệm thu; phần thay đổi liên quan đã được chuyển chọn lọc sang nhánh release, giữ nguyên phần mã mới hơn ở nhánh release.
+
+**Danh mục hành chính cấp xã — kết quả và chặn an toàn**
+- Đã đưa danh mục tham chiếu 3.321 dòng vào vùng staging với đúng 5 trường: mã xã, tên, loại, mã tỉnh, tên tỉnh. Không đưa mô tả, dân số, diện tích, mã bưu chính, URL từng xã hoặc nội dung trang nguồn vào danh mục.
+- Đã kiểm tra 3.321 mã là duy nhất; 242 nhóm tên trùng gồm 565 đơn vị. Tất cả nhóm tên trùng trong snapshot đều thuộc các tỉnh khác nhau; không xóa/gộp theo tên.
+- Đã bổ sung phân giải tên xã theo tỉnh gợi ý; tên trùng không có tỉnh/mã tỉnh thì không tự đoán. Liên kết cha–con dùng mã định danh.
+- Phát hiện cần xử lý trước khi nhập thật: snapshot CC BY 4.0 hiện có cơ cấu 2.599 xã, 709 phường, 13 đặc khu; trong khi nguồn Quốc hội công bố cơ cấu sau sắp xếp năm 2025 là 2.621 xã, 687 phường, 13 đặc khu. NSO hiện có trang đối chiếu hiển thị 3.321 mục và ngày danh mục 05/12/2026, nhưng chưa có đối chiếu từng dòng giữa snapshot và dữ liệu NSO hiện hành để xác định 22 trường hợp chênh lệch phân loại.
+- Do đó đã đặt verification_status=PENDING_OFFICIAL_RECONCILIATION, cập nhật manifest về commune_level_seeded_records=0, và thêm cổng trong data_core.seed() để không nhập snapshot chưa xác minh vào runtime. Đây là chặn an toàn có chủ đích; không được báo 3.321 bản ghi đã nạp vào PostgreSQL/Production.
+- Nguồn đối chiếu: NSO https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx ; Quốc hội https://quochoi.vn/uybanphapluat/lapphap/Pages/home.aspx?ItemID=591 ; snapshot CC BY 4.0 https://diachiviet.com/du-lieu-mo/.
+
+**Luồng Data Core và bootstrap**
+- Đã bổ sung fallback dùng tài khoản ADMIN/SUPER_ADMIN đang hoạt động làm audit actor nếu thiếu biến cấu hình email quản trị; không tự tạo tài khoản có quyền cao. Nếu không có tài khoản quản trị hợp lệ, seed vẫn được trì hoãn an toàn.
+- Đã bổ sung nhận diện đơn vị cấp xã trong DataCoreBridge, phân biệt tên trùng theo tỉnh, giữ mã cha và phân loại rõ phạm vi tri thức: direct_admin, parent_admin_context, destination_context, global_context. Tri thức tỉnh cha vẫn có thể truy xuất nhưng phải mang nhãn ngữ cảnh cấp tỉnh, không được trình bày như tri thức riêng của xã.
+- Đã thêm regression khóa hành vi tên trùng, ngữ cảnh cha và chặn nhập snapshot chưa được xác minh.
+
+**Bằng chứng CI trên cùng head SHA 76a8a58...**
+- Data Regression run 47601579209: SUCCESS; 192 unittest PASS; 6 Data Core integration pytest PASS; bước kiểm tra snapshot tham chiếu PASS; self-audit PASS.
+- Self-audit self_qa_engine.py v2.4.7: 10 verified knowledge records, 117 research memory records, 0 lỗi, 0 cảnh báo. Ledger kiểm tra 115 mục, 4 lần lặp có chủ đích/được ghi nhận, không có ID trùng.
+- Championship QA run 47601579245: SUCCESS.
+- Vercel Preview check: SUCCESS. Đây là Preview, không phải Production.
+- Lưu ý: script validate_admin_reference.py hiện kiểm tra số dòng/mã và mapping nhưng chưa kiểm tra cơ cấu loại 2.599/709 so với nguồn NSO hiện hành; PASS của script không thay thế đối chiếu loại đơn vị từng dòng.
+
+**Các cổng Đợt 1 còn mở**
+1. Lấy/đối chiếu danh mục NSO hiện hành đủ 3.321 mã, xác định rõ chênh lệch phân loại và cập nhật snapshot names-only sau khi xác minh.
+2. Hoàn tất đối chiếu toàn bộ 10.618 quan hệ xã cũ → xã mới; phân loại toàn bộ whole/partial/remainder/unresolved bằng căn cứ pháp lý, không suy đoán.
+3. Kiểm toán read-only toàn bộ PostgreSQL persistent: counts, natural keys, duplicate IDs, broken references, lineage, provenance, trạng thái và phạm vi dữ liệu.
+4. Hoàn tất đối chiếu Legacy 5 kho với 8 kho Core trên toàn bộ dữ liệu; không chỉ dựa vào mẫu 3 điểm đến.
+5. Migration dry-run trên snapshot/fixture, pre/post counts, checksum, backup/restore và rollback thực thi thành công.
+6. Pipeline candidate → review → approval → publish → retrieval có audit/version/rollback và phân quyền; không tự nâng candidate thành VERIFIED/PUBLISHED.
+7. Full HDVIA 2.1 Self QA trên đúng head mới nhất; browser smoke PC/mobile và pilot tuyến thực tế; đánh giá chi phí, giám sát và khôi phục.
+
+**Trạng thái:** Đợt 1 tiếp tục IN_PROGRESS. Data Regression và Championship QA xanh trên cùng head; danh mục cấp xã vẫn chưa seed runtime do cần xác minh NSO; PostgreSQL audit toàn kho, đối chiếu địa giới, migration/backup/rollback và PC/mobile pilot chưa nghiệm thu. Không chuyển Đợt 2, không bỏ Draft, không merge và không triển khai Production.
