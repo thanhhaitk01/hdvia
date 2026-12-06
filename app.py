@@ -2047,6 +2047,37 @@ def public_api_sources_status():
     # configuration state, failure details, quotas or internal topology.
     return jsonify({"ok": True, "service": "available", "detail": "Thông tin dịch vụ du lịch được cung cấp theo yêu cầu."})
 
+def _public_provider_result(result):
+    """Expose provider data and attribution, never operational diagnostics."""
+    if not isinstance(result, dict):
+        return {"ok": False, "message": "Hiện chưa thể lấy dữ liệu. Vui lòng thử lại sau."}
+    if not result.get("ok"):
+        return {"ok": False, "message": "Nguồn dữ liệu hiện chưa sẵn sàng. Vui lòng thử lại sau."}
+    public = {"ok": True}
+    if "data" in result:
+        public["data"] = result.get("data")
+    if result.get("attribution"):
+        public["attribution"] = result["attribution"]
+    if result.get("fetched_at"):
+        public["updated_at"] = result["fetched_at"]
+    return public
+
+
+def _public_destination_enrichment(result):
+    """Sanitize every nested provider envelope in destination enrichment."""
+    if not isinstance(result, dict) or not result.get("ok"):
+        return {"ok": False, "query": result.get("query") if isinstance(result, dict) else None,
+                "message": "Hiện chưa thể bổ sung dữ liệu địa điểm."}
+    public = {"ok": True, "query": result.get("query")}
+    if isinstance(result.get("coordinates"), dict):
+        public["coordinates"] = result["coordinates"]
+    for key in ("geocode", "weather", "air_quality", "sun", "marine", "osm",
+                "opentripmap", "wikidata", "wikipedia"):
+        if key in result:
+            public[key] = _public_provider_result(result[key])
+    return public
+
+
 def _public_api_coords():
     """Parse and validate geographic query parameters for public data endpoints."""
     try:
@@ -2074,25 +2105,25 @@ def public_api_weather():
         return jsonify({"ok": False, "error": "days không hợp lệ.", "code": "INVALID_DAYS"}), 400
     if not 1 <= days <= 16:
         return jsonify({"ok": False, "error": "days phải từ 1 đến 16.", "code": "INVALID_DAYS"}), 400
-    return jsonify(OPEN_API_ADAPTER.weather(lat, lon, days))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.weather(lat, lon, days)))
 
 @app.get("/api/v1/public-api/geocode")
 def public_api_geocode():
     q, error = _public_api_query("q")
     if error: return error
-    return jsonify(OPEN_API_ADAPTER.geocode(q))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.geocode(q)))
 
 @app.get("/api/v1/public-api/air-quality")
 def public_api_air_quality():
-    return jsonify(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon"))))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon")))))
 
 @app.get("/api/v1/public-api/marine")
 def public_api_marine():
-    return jsonify(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon"))))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon")))))
 
 @app.get("/api/v1/public-api/search-place")
 def public_api_search_place():
-    return jsonify(search_place(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    return jsonify(_public_provider_result(search_place(request.args.get("q", ""), int(request.args.get("limit", 5)))))
 
 @app.get("/api/v1/public-api/route")
 def public_api_route():
@@ -2113,39 +2144,39 @@ def public_api_route():
                 raise ValueError
     except (ValueError, TypeError):
         return jsonify({"ok": False, "error": "coords phải theo dạng lon,lat;lon,lat.", "code": "INVALID_COORDS"}), 400
-    return jsonify(OPEN_API_ADAPTER.route(coords, profile))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.route(coords, profile)))
 
 @app.get("/api/v1/public-api/sun")
 def public_api_sun():
-    return jsonify(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date")))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date"))))
 
 @app.get("/api/v1/public-api/osm")
 def public_api_osm():
-    return jsonify(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5)))))
 
 @app.get("/api/v1/public-api/opentripmap/places")
 def public_api_opentripmap_places():
-    return jsonify(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places")))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places"))))
 
 @app.get("/api/v1/public-api/opentripmap/details")
 def public_api_opentripmap_details():
-    return jsonify(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", "")))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", ""))))
 
 @app.get("/api/v1/public-api/destination/enrich")
 def public_api_destination_enrich():
-    return jsonify(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float)))
+    return jsonify(_public_destination_enrichment(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float))))
 
 @app.get("/api/v1/public-api/wikipedia")
 def public_api_wikipedia():
-    return jsonify(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5))))
+    return jsonify(_public_provider_result(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5)))))
 
 @app.get("/api/v1/public-api/wikidata")
 def public_api_wikidata():
-    return jsonify(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    return jsonify(_public_provider_result(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5)))))
 
 @app.get("/api/v1/public-api/country")
 def public_api_country():
-    return jsonify(country(request.args.get("q", "")))
+    return jsonify(_public_provider_result(country(request.args.get("q", ""))))
 
 @app.get("/api/v1/external-world/status")
 @role_required("ADMIN", "SUPER_ADMIN")
