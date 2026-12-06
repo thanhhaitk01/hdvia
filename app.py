@@ -258,11 +258,14 @@ def init_db():
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
         for _kind in COLLECTIONS:
+            # Autonomous learning records may contain multiple revisions for
+            # the same title/place. Keep their stable IDs distinct; only curated
+            # seed bootstrap uses the composite title/place natural key.
             _groups = {
                 "destinations": (("slug",), ("destination_id",)),
-                "knowledge": (("knowledge_id",), ("title", "place")),
+                "knowledge": (("knowledge_id",),),
                 "guide_scripts": (("title", "place"),),
-                "experiences": (("experience_id",), ("title", "place")),
+                "experiences": (("experience_id",),),
                 "media": (("media_id",),),
             }.get(_kind, (("id",),))
             insert_missing_warehouse_records(
@@ -270,11 +273,13 @@ def init_db():
                 records=auto_legacy.get(_kind, []), admin_id=admin_id, now=now
             )
         for _kind in CORE_COLLECTIONS:
+            # Keep knowledge/experience revisions distinct by stable ID;
+            # temporal risk and lineage rows also remain independently addressable.
             _groups = {
                 "administrative": (("admin_id",), ("code",)),
                 "destinations": (("destination_id",), ("slug",)),
-                "knowledge": (("knowledge_id",), ("title", "place")),
-                "experiences": (("experience_id",), ("title", "place")),
+                "knowledge": (("knowledge_id",),),
+                "experiences": (("experience_id",),),
                 "weather_risk": (("risk_id",),),
                 "journeys": (("journey_id",),),
                 "market": (("market_id",),),
