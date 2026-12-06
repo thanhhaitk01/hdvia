@@ -1281,3 +1281,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Sửa ánh xạ đúng trường `observed_place_name` của observation schema.
 - Commits: `5aba4cfb83cb8eae6ad5551a927a62aaf90b2c5d` (API preview), `bb69243d4af3eaee9fc314b088f5caaad9e68248` (đọc đúng trường tên).
 - **Chưa nghiệm thu:** chưa có kiểm thử tích hợp endpoint/role/DB, chưa chạy CI trên head mới; chưa có route duyệt quyết định, ghi lineage nguyên tử, registry nguồn, audit trail hoặc rollback. Không mở crawler và không coi candidate là dữ liệu dùng được của AI.
+
+
+### Khóa intake khi chưa xác minh nguồn và giữ candidate không xuất bản — 06/12/2026
+
+- Đã khóa `POST /api/v1/tour-reference/observations` bằng HTTP 410 `DISABLED_PENDING_SOURCE_REGISTRY`. Lý do: API trước đó cho phép ADMIN truyền `source_company_id`/URL tùy ý; chưa có registry xác minh domain nên provenance có thể bị giả mạo. Chỉ mở lại khi registry và kiểm tra domain/redirect/ID được triển khai, có test.
+- `list_name_observations()` chỉ đọc trạng thái CANDIDATE/DRAFT; không đọc ACTIVE/PUBLISHED để tránh candidate bị xem như dữ liệu đã duyệt. API preview vẫn read-only và đánh dấu `publishable=false`.
+- Thêm regression test xác nhận observation PUBLISHED không xuất hiện trong danh sách candidate.
+- Commits: `56a6a3e87d228eaa731c227d79102775f26d54eb` (khóa intake), `ef43fd873fb9ca0b3d534d1a409eb303477d57d7` (lọc trạng thái), `44c0b4a036e62e9c9b17e0b9f5214e12b5845607` (test).
+- Chưa chạy CI trên head mới; chưa thay đổi dữ liệu hiện có, chưa mở crawler, chưa có thao tác approve/publish. Đây là biện pháp fail-closed để bảo vệ chất lượng nguồn trong khi hoàn thiện review workflow.
