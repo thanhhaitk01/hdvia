@@ -2384,7 +2384,23 @@
       "content": "Cà Mau là một tỉnh ven biển nằm ở cực nam vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Toàn bộ địa phận tỉnh Cà Mau nằm trên Bán đảo Cà Mau.",
       "confidence": "UNASSESSED",
       "content_digest": "c88762dcf39e87a5aa9830f7a40cb260e365e07f57e4b3a4d69d6fdb63c677fa"
+    },
+    {
+      "candidate_id": "acq:7d97f2efe5fc1c0372a8",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=21.0283334&mlon=105.8540410#map=16/21.0283334/105.8540410",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-06T20:53:16Z",
+      "target": "Hà Nội",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Hà Nội, Việt Nam",
+      "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "7d97f2efe5fc1c0372a82e3e955fe2b51f809cd4a242c9a5a3a6ad294015ff50"
     }
   ],
-  "updated_at": "2026-12-06T12:32:35Z"
+  "updated_at": "2026-12-06T20:53:19Z"
 }

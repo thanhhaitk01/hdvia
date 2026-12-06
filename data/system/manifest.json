@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-06T13:25:59Z",
+  "updated_at": "2026-12-06T21:06:22Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 20278,
+      "bytes": 20297,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -14,8 +14,8 @@
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 213696,
-      "record_count": 149
+      "bytes": 214569,
+      "record_count": 150
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
@@ -29,17 +29,17 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 47466,
+      "bytes": 49380,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 341418,
+      "bytes": 339789,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 107774,
+      "bytes": 111909,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -314,7 +314,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 2578987,
+      "bytes": 2687623,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -409,18 +409,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 105903,
-      "record_count": 187
+      "bytes": 116350,
+      "record_count": 205
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 140584,
-      "record_count": 156
+      "bytes": 166090,
+      "record_count": 184
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 76677,
-      "record_count": 189
+      "bytes": 84662,
+      "record_count": 207
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -444,7 +444,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 304163,
+      "bytes": 302626,
       "record_count": 55
     },
     "data/warehouse/validated_knowledge.jsonl": {

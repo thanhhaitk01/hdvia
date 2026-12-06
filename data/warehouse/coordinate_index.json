@@ -1,6 +1,6 @@
 {
   "version": "2.0-coordinate-engine",
-  "updated_at": "2026-12-06T12:31:38Z",
+  "updated_at": "2026-12-06T20:51:51Z",
   "policy": {
     "overwrite_curated": false,
     "validation": "open-meteo + osm when both available",

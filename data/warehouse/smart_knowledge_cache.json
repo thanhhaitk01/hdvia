@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T12:44:00Z",
+  "updated_at": "2026-12-06T21:04:02Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -2605,7 +2605,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239080369,
+            "place_id": 239484478,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1895630,
@@ -2632,7 +2632,7 @@
             ]
           },
           {
-            "place_id": 238743092,
+            "place_id": 239849720,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19410226,
@@ -2661,72 +2661,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Quảng Trị",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Passing_thru_Quang_Tri_%2812060183574%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-        "confidence": "HIGH",
-        "score": 95,
-        "title": "File:Passing thru Quang Tri (12060183574).jpg",
-        "source": "commons_geosearch",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Passing_thru_Quang_Tri_(12060183574).jpg",
-        "entity_id": "Q10810511",
-        "evidence": {
-          "distance_km": 1.473,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "commons_geosearch",
-            "source_trust_commons_geosearch",
-            "license_metadata_present",
-            "geo_le_3km"
-          ],
-          "title": "File:Passing thru Quang Tri (12060183574).jpg"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 7,
-        "provenance": {
-          "source": "commons_geosearch",
-          "license": "CC BY-SA 2.0",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "commons_geosearch"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:38:05Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T20:58:02Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:38:05Z"
-        },
-        {
-          "score": 0.725,
+          "score": 0.838,
           "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:38:05Z"
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T20:58:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -2737,7 +2694,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:38:05Z",
+      "acquired_at": "2026-12-06T20:58:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng ngãi": {
@@ -2780,7 +2737,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 255557859,
+            "place_id": 257894931,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1890793,
@@ -2807,7 +2764,7 @@
             ]
           },
           {
-            "place_id": 421789021,
+            "place_id": 420855334,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369486914,
@@ -2841,7 +2798,7 @@
         "name": "Quảng Ngãi",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Qu%E1%BA%A3ng_Ng%C3%A3i_fisherman_boat_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92,
+        "score": 92.0,
         "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Quảng_Ngãi_fisherman_boat_(Unsplash).jpg",
@@ -2882,25 +2839,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:40:02Z"
+          "assessed_at": "2026-12-06T21:00:04Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:40:02Z"
+          "assessed_at": "2026-12-06T21:00:04Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:40:02Z"
+          "assessed_at": "2026-12-06T21:00:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -2911,7 +2868,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:40:02Z",
+      "acquired_at": "2026-12-06T21:00:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "gia lai": {
@@ -2951,7 +2908,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 260928603,
+            "place_id": 257995864,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1884018,
@@ -2984,7 +2941,7 @@
         "name": "Gia Lai",
         "image_url": "https://api.openverse.org/v1/images/3a7120ee-dc28-434e-9d34-7bed0a8dbe5f/thumb/",
         "confidence": "HIGH",
-        "score": 99,
+        "score": 99.0,
         "title": "Gia Lai Kon Tum",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=95004357",
@@ -3024,25 +2981,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:43:03Z"
+          "assessed_at": "2026-12-06T21:02:07Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:43:03Z"
+          "assessed_at": "2026-12-06T21:02:07Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:43:03Z"
+          "assessed_at": "2026-12-06T21:02:07Z"
         }
       ],
       "status": "REFERENCE",
@@ -3053,7 +3010,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:43:03Z",
+      "acquired_at": "2026-12-06T21:02:07Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "khánh hòa": {
@@ -3096,7 +3053,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258262369,
+            "place_id": 259391326,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1887959,
@@ -3129,7 +3086,7 @@
         "name": "Khánh Hòa",
         "image_url": "https://api.openverse.org/v1/images/c362faeb-6845-4da0-b03e-b999807cd72e/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/11263349446",
@@ -3150,7 +3107,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 8,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
@@ -3169,25 +3126,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:21:40Z"
+          "assessed_at": "2026-12-06T21:04:02Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:21:40Z"
+          "assessed_at": "2026-12-06T21:04:02Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:21:40Z"
+          "assessed_at": "2026-12-06T21:04:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -3198,7 +3155,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T09:21:40Z",
+      "acquired_at": "2026-12-06T21:04:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đắk lắk": {
@@ -9762,13 +9719,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 34,
-    "next_cursor": 38,
+    "cursor": 38,
+    "next_cursor": 42,
     "targets": [
-      "Hưng Yên",
-      "Thanh Hóa",
-      "Nghệ An",
-      "Hà Tĩnh"
+      "Quảng Trị",
+      "Quảng Ngãi",
+      "Gia Lai",
+      "Khánh Hòa"
     ],
     "error_details": [],
     "partial_profiles": 3
