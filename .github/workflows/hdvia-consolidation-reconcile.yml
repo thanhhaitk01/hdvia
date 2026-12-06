@@ -1,0 +1,119 @@
+name: HDVIA - Doi chieu du lieu hop nhat
+on:
+  push:
+    branches: [release/hdvia-public-launch-2026-12-07]
+    paths: ['.github/workflows/hdvia-consolidation-reconcile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-consolidation-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconcile pinned main snapshot in isolated worktree
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OUT="$RUNNER_TEMP/hdvia-reconcile"
+          mkdir -p "$OUT/resolved"
+          export MAIN_SHA=92e4eba22de7dbb2463384bd20af1b59fb963a77
+          git config user.name "HDVIA reconciliation"
+          git config user.email "audit@example.invalid"
+          git cat-file -e "$MAIN_SHA^{commit}"
+          git merge --no-commit --no-ff "$MAIN_SHA" || {
+            test -n "$(git diff --name-only --diff-filter=U)" || exit 1
+          }
+          python - <<'PY'
+          import json, os, pathlib, subprocess
+          out = pathlib.Path(os.environ["OUT"])
+          missing = object()
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          def equal(a, b):
+              if a is missing or b is missing:
+                  return a is b
+              return type(a) is type(b) and a == b
+          def unique_pairs(pairs):
+              result = {}
+              for k, v in pairs:
+                  if k in result:
+                      raise ValueError("duplicate JSON key")
+                  result[k] = v
+              return result
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=unique_pairs,
+                                parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
+          def merge(base, ours, theirs, path, conflicts):
+              if equal(ours, theirs):
+                  return ours
+              if equal(base, ours):
+                  return theirs
+              if equal(base, theirs):
+                  return ours
+              if all(isinstance(v, dict) for v in (base, ours, theirs)):
+                  result = {}
+                  for k in sorted(set(base) | set(ours) | set(theirs)):
+                      item = merge(base.get(k, missing), ours.get(k, missing),
+                                   theirs.get(k, missing), path + "/" + k.replace("~", "~0").replace("/", "~1"), conflicts)
+                      if item is not missing:
+                          result[k] = item
+                  return result
+              # Arrays and competing scalar edits are deliberately not guessed.
+              conflicts.append(path or "/")
+              return ours
+          assert merge({"a":1},{"a":1,"b":2},{"a":3},"",[]) == {"a":3,"b":2}
+          checks=[]
+          assert merge({"a":[1]},{"a":[2]},{"a":[3]},"",checks)=={"a":[2]} and checks==["/a"]
+          paths = git("diff", "--name-only", "--diff-filter=U", "-z").decode().split("\0")
+          report = {"release":git("rev-parse","HEAD").decode().strip(),
+                    "main":os.environ["MAIN_SHA"], "resolved":[], "blocked":[],
+                    "policy":"Three-way exact JSON object reconciliation; arrays and competing edits fail closed; no push or publication."}
+          for name in filter(None, paths):
+              if not name.startswith("data/") or not name.endswith(".json"):
+                  report["blocked"].append({"file":name,"reason":"outside data JSON scope"})
+                  continue
+              try:
+                  base, ours, theirs = [parse(git("show",f":{stage}:{name}")) for stage in (1,2,3)]
+                  conflicts = []
+                  result = merge(base, ours, theirs, "", conflicts)
+                  if conflicts:
+                      report["blocked"].append({"file":name,"count":len(conflicts),"paths":conflicts})
+                      continue
+                  data = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                  assert parse(data) == result
+                  target = out / "resolved" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_text(data, encoding="utf-8")
+                  pathlib.Path(name).write_text(data, encoding="utf-8")
+                  git("add","--",name)
+                  report["resolved"].append(name)
+              except (ValueError, TypeError, subprocess.CalledProcessError) as exc:
+                  report["blocked"].append({"file":name,"reason":type(exc).__name__})
+          report["remaining"] = [p for p in git("diff","--name-only","--diff-filter=U","-z").decode().split("\0") if p]
+          report["candidate_complete"] = not report["remaining"] and not report["blocked"]
+          if report["candidate_complete"]:
+              for name in filter(None,git("diff","--cached","--name-only","-z").decode().split("\0")):
+                  if name.endswith(".json") and pathlib.Path(name).exists():
+                      parse(pathlib.Path(name).read_bytes())
+              (out/"candidate.patch").write_bytes(git("diff","--cached","--binary","HEAD"))
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("Resolved:",len(report["resolved"]),"Blocked:",len(report["blocked"]))
+          for item in report["blocked"]:
+              print(item["file"],item.get("count",item.get("reason","")))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
+              summary.write(f"Resolved JSON files: {len(report['resolved'])}; blocked: {len(report['blocked'])}. No production writes.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-consolidation-reconcile
+          path: ${{ runner.temp }}/hdvia-reconcile/
+          retention-days: 7
