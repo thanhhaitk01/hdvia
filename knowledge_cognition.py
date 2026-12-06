@@ -110,7 +110,11 @@ def plan_query(query, recognition, primary):
     if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION" for e in subjects):
         return None
     masked=_without_names(query,recognition)
-    facets=_facets(masked)
+    # Explicit trailing exclusions are constraints, not requested topics.
+    exclusion=re.search(r"\b(?:không cần|không đề cập|đừng nói|bỏ qua)\b(.+)$",masked)
+    excluded=_facets(exclusion.group(1)) if exclusion else []
+    if excluded: masked=masked[:exclusion.start()].strip()
+    facets=[f for f in _facets(masked) if f not in excluded]
     nongeo=[e for e in subjects if not e.get("is_geographic")]
     action=recognition.get("purpose","LOOKUP")
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
@@ -119,10 +123,10 @@ def plan_query(query, recognition, primary):
         # A named person/food/belief may be discussed in a place; the place is
         # not a substitute for the subject itself.
         subjects=nongeo
-    if nongeo:
+    if nongeo and not facets:
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])
-            if default and default not in facets: facets.insert(0,default)
+            if default and default not in facets: facets.append(default)
     if script and not facets:
         facets=["overview","topic:09","topic:18"]
     if action=="COMPARE" and not facets:
@@ -134,7 +138,7 @@ def plan_query(query, recognition, primary):
     duration=re.search(r"\b(\d{1,2})\s*phút\b",normalize(query))
     # Leave ordinary one-domain legacy responses unchanged in this first
     # cognition rollout, except quantitative/precise requests and typed entities.
-    if not (len(facets)>1 or script or action=="COMPARE" or nongeo or exact or any(f.startswith(NUMERIC_PREFIX) for f in facets)):
+    if not (len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or any(f.startswith(NUMERIC_PREFIX) for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -143,7 +147,7 @@ def plan_query(query, recognition, primary):
     from knowledge_recognition import recognize
     clauses=re.split(r"(?i)\s+và\s+|[;\n]+",str(query))
     scoped=[]
-    if len(clauses)>1 and not nongeo and action!="COMPARE":
+    if len(clauses)>1 and not excluded and not nongeo and action!="COMPARE":
         for clause in clauses:
             cr=recognize(clause)
             cf=_facets(_without_names(clause,cr))
@@ -156,12 +160,17 @@ def plan_query(query, recognition, primary):
     for e,f in pairs:
         if (e["entity_id"],f) in seen: continue
         seen.add((e["entity_id"],f))
-        jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":exact or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)})
-    return {"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
+        # Do not suppress independent broad facets merely because another
+        # requested facet needs a precise count or origin.
+        specific=any(x.startswith(NUMERIC_PREFIX) or x.endswith("/origin") for x in facets)
+        strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
+        jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
+    return {"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
-    if row.get("status")!="VERIFIED" or not row.get("provenance") or not row.get("sources"): return ""
+    if row.get("status")!="VERIFIED" or not row.get("sources"): return ""
+    if not any(isinstance(p,dict) and p.get("source") for p in row.get("provenance") or []): return ""
     if row.get("valid_to"): return ""  # expired or bounded claims need temporal policy before use
     if year and str(row.get("as_of") or "")[:4]!=year: return ""
     value=row.get("value")
@@ -186,11 +195,11 @@ def synthesize(plan):
     for job in plan["jobs"]:
         entity=job["entity"]; facet=job["facet"]; label=job["label"]; value=""; source=""
         eligible=[r for r in claims if r.get("entity_id")==entity["entity_id"] and r.get("topic_id")==facet]
-        for row in eligible:
-            value=_typed_value(row,job,plan.get("year"))
-            if value:
-                source="HDVIA Verified Knowledge Warehouse";break
-        if not value and not job["strict"] and not plan.get("year"):
+        values=list(dict.fromkeys(v for row in eligible if (v:=_typed_value(row,job,plan.get("year")))))
+        conflict=len(values)>1
+        if len(values)==1:
+            value=values[0];source="HDVIA Verified Knowledge Warehouse"
+        if not value and not conflict and not job["strict"] and not plan.get("year"):
             cat=entity.get("catalog") or {}
             field=BY_ID[facet][3]
             raw=cat.get(field)
@@ -199,14 +208,14 @@ def synthesize(plan):
             elif field=="highlights" and isinstance(raw,list):
                 value="; ".join(x.strip() for x in raw if isinstance(x,str) and x.strip())
             if value: source="HDVIA Destination Catalog"
-        state="AVAILABLE" if value else "MISSING"
+        state="AVAILABLE" if value else "CONFLICT" if conflict else "MISSING"
         coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state})
         if value:
             by_entity[entity["name"]].append((label,value))
             fulfilled+=1
             evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":source,"fact":value[:1200],"confidence":"MEDIUM"})
         else:
-            missing.append((entity["name"],label))
+            missing.append((entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflict else "")))
     lines=[]
     script=plan["action"]=="GUIDE_SCRIPT"
     if script:
@@ -230,4 +239,4 @@ def synthesize(plan):
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if fulfilled else "LOW",
             "data_status":"VERIFIED" if fulfilled==total and total and not script else "PARTIAL" if fulfilled else "UNKNOWN",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
-            "cognition":{"version":VERSION,"action":plan["action"],"topics":plan["topics"],"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":fulfilled==total and total>0 and not script}}
+            "cognition":{"version":VERSION,"action":plan["action"],"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":fulfilled==total and total>0 and not script}}

@@ -94,3 +94,27 @@ def test_origin_and_customs_require_specific_evidence():
     assert r["data_status"]!="VERIFIED"
     r=ConversationIntelligenceEngine().answer("Văn hóa và phong tục Huế")
     assert "topic:18/customs" in r["cognition"]["topics"] and r["data_status"]=="PARTIAL"
+
+def test_explicit_exclusion_is_not_answered():
+    r=ConversationIntelligenceEngine().answer("Lịch sử Huế, không cần nói ẩm thực")
+    assert r["cognition"]["topics"]==["topic:09"]
+    assert r["cognition"]["excluded_topics"]==["topic:26"]
+    assert "Ẩm thực:" not in r["answer"]
+
+def test_precise_count_does_not_block_independent_cultural_facet():
+    r=ConversationIntelligenceEngine().answer("Huế có bao nhiêu dân số và văn hóa có gì đặc sắc?")
+    assert r["data_status"]=="PARTIAL"
+    assert "Văn hóa:" in r["answer"] and "Tổng dân số" in r["answer"]
+
+def test_origin_gap_does_not_block_known_food_overview():
+    r=ConversationIntelligenceEngine().answer("Giới thiệu nguồn gốc và đặc trưng ẩm thực Ninh Bình.")
+    assert r["data_status"]=="PARTIAL" and "Dê núi" in r["answer"]
+    assert "Nguồn gốc ẩm thực" in r["answer"]
+
+def test_conflicting_typed_claims_not_selected_arbitrarily(monkeypatch):
+    import knowledge_cognition as m
+    base={"entity_id":"dst:hue","topic_id":"topic:31/population_total","status":"VERIFIED","value":123456,"provenance":[{"source":"QA"}],"sources":["QA"],"as_of":"2025","scope":"QA"}
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[base,{**base,"value":234567}])
+    r=ConversationIntelligenceEngine().answer("Dân số Huế năm 2025 là bao nhiêu?")
+    assert r["data_status"]=="UNKNOWN" and r["cognition"]["coverage"][0]["status"]=="CONFLICT"
+    assert "123.456" not in r["answer"] and "234.567" not in r["answer"]
