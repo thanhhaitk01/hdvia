@@ -680,9 +680,11 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 007 and 008",
-          "directly review quarantined candidate sources",
-          "expand remaining local facts and evaluate depth independently"
+          "verify batch 007 and 008 regression",
+          "validate bulk acquisition workflow",
+          "review historical heritage candidates before promotion",
+          "build structured statistical and tourism imports",
+          "independent semantic acceptance"
         ],
         "batch_002": {
           "status": "PASSED_DATA_REGRESSION",
@@ -871,6 +873,32 @@
             "Remaining claims based on returned source text, not independent expert approval. Source pages may change; no live service validation.",
             "Historical matrix v2 retained unchanged."
           ]
+        },
+        "bulk_acquisition": {
+          "status": "CI_PENDING",
+          "mode": "SOURCE_FIRST_CANDIDATE_ONLY",
+          "remaining_cells": 1160,
+          "source_bundles": 6,
+          "heritage_snapshot": {
+            "raw_rows": 486,
+            "parsed_unique_rows": 486,
+            "duplicate_rows": 0,
+            "unparsed_rows": 0,
+            "mapped_rows": 481,
+            "rows_with_unresolved_location": 6,
+            "distinct_provinces": 34,
+            "topic_pairs": 118,
+            "missing_pairs_with_candidate_refs": 104
+          },
+          "source_scope": "Historical national intangible cultural heritage register page, returned rows 2012–2023; not a complete current register.",
+          "script": "scripts/phase2_bulk_acquisition.py",
+          "workflow": ".github/workflows/phase2-bulk-research.yml",
+          "limits": [
+            "No automatic source promotion or changes to runtime warehouse.",
+            "Statistics and tourism structured-import adapters still need implementation.",
+            "This workflow builds all research tasks from collected source snapshots; it does not autonomously fetch all 1160 source pages."
+          ],
+          "next": "Validate source-first research plan, then reconcile candidate metadata against dated authoritative decisions and implement structured imports from other sources."
         }
       },
       {
