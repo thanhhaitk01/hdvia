@@ -42,55 +42,79 @@ class DataCoreBridge:
         return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
     def resolve_destination_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
+        """Resolve exact destination names; ambiguous aliases require parent context."""
         records = records or self.load_active()
         destinations = records.get("destinations", [])
-        lookup: Dict[str, str] = {}
-        for d in destinations:
-            did = d.get("destination_id")
-            if not did:
+        lookup: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        for destination in destinations:
+            destination_id = destination.get("destination_id")
+            if not destination_id:
                 continue
-            for value in [d.get("name"), d.get("slug"), *(d.get("aliases") or [])]:
+            for value in [destination.get("name"), destination.get("slug"), *(destination.get("aliases") or [])]:
                 key = self._norm(value)
                 if key:
-                    lookup[key] = did
-        ids=[]
-        for p in places or []:
-            key=self._norm(p.get("name"))
-            did=lookup.get(key)
-            if did and did not in ids:
-                ids.append(did)
-        return ids
+                    lookup.setdefault(key, {})[str(destination_id)] = destination
+        resolved = []
+        for place in places or []:
+            key = self._norm(place.get("name") or place.get("place"))
+            candidates = list(lookup.get(key, {}).values())
+            province_code = str(place.get("province_code") or place.get("ma_tinh") or "")
+            province_hint = self._norm(
+                place.get("province_name") or place.get("province") or place.get("ten_tinh")
+            )
+            if province_code:
+                candidates = [
+                    row for row in candidates
+                    if str(row.get("province_code") or "") == province_code
+                ]
+            if province_hint:
+                candidates = [
+                    row for row in candidates
+                    if self._norm(row.get("province_name") or row.get("province")) == province_hint
+                ]
+            if len(candidates) == 1:
+                destination_id = str(candidates[0].get("destination_id"))
+                if destination_id and destination_id not in resolved:
+                    resolved.append(destination_id)
+        return resolved
 
     def resolve_admin_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
         """Resolve exact administrative names; ambiguous names require a province hint."""
         records = records or self.load_active()
         admins = records.get("administrative", [])
-        lookup: Dict[str, List[Dict[str, Any]]] = {}
+        lookup: Dict[str, Dict[str, Dict[str, Any]]] = {}
         for row in admins:
-            aid = row.get("admin_id")
-            if not aid:
+            admin_id = row.get("admin_id")
+            if not admin_id:
                 continue
             for value in [row.get("name"), row.get("slug"), *(row.get("aliases") or [])]:
                 key = self._norm(value)
                 if key:
-                    lookup.setdefault(key, []).append(row)
-        resolved=[]
+                    lookup.setdefault(key, {})[str(admin_id)] = row
+        resolved = []
         for place in places or []:
-            key=self._norm(place.get("name") or place.get("place"))
-            candidates=list(lookup.get(key, []))
+            key = self._norm(place.get("name") or place.get("place"))
+            candidates = list(lookup.get(key, {}).values())
             # Apply supplied parent hints even when the name currently has a
-            # single match. This prevents stale/conflicting itinerary context from
-            # silently resolving a place to the wrong administrative unit.
-            province_code=str(place.get("province_code") or place.get("ma_tinh") or "")
-            province_hint=self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
+            # single match. Conflicting context must never silently resolve.
+            province_code = str(place.get("province_code") or place.get("ma_tinh") or "")
+            province_hint = self._norm(
+                place.get("province_name") or place.get("province") or place.get("ten_tinh")
+            )
             if province_code:
-                candidates=[r for r in candidates if str(r.get("province_code") or "")==province_code]
+                candidates = [
+                    row for row in candidates
+                    if str(row.get("province_code") or "") == province_code
+                ]
             if province_hint:
-                candidates=[r for r in candidates if self._norm(r.get("province_name"))==province_hint]
-            if len(candidates)==1:
-                aid=str(candidates[0].get("admin_id"))
-                if aid and aid not in resolved:
-                    resolved.append(aid)
+                candidates = [
+                    row for row in candidates
+                    if self._norm(row.get("province_name")) == province_hint
+                ]
+            if len(candidates) == 1:
+                admin_id = str(candidates[0].get("admin_id"))
+                if admin_id and admin_id not in resolved:
+                    resolved.append(admin_id)
         return resolved
 
     def journey_context(self, journey_result: Dict[str, Any]) -> Dict[str, Any]:
