@@ -92,9 +92,9 @@ def _sovereignty_subjects(query: str) -> List[str]:
     normalized = "".join(ch for ch in raw if unicodedata.category(ch) != "Mn").replace("đ", "d")
     normalized = " ".join(re.findall(r"[a-z0-9]+", normalized))
     subjects = []
-    if re.search(r"(?<!\\w)(hoang sa|paracel(?: islands)?)(?!\\w)", normalized):
+    if re.search(r"(?<!\w)(hoang sa|paracel(?: islands)?)(?!\w)", normalized):
         subjects.append("Hoàng Sa")
-    if re.search(r"(?<!\\w)(truong sa|spratly(?: islands)?)(?!\\w)", normalized):
+    if re.search(r"(?<!\w)(truong sa|spratly(?: islands)?)(?!\w)", normalized):
         subjects.append("Trường Sa")
     return subjects
 
