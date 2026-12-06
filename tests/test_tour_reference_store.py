@@ -35,7 +35,6 @@ class TourReferenceStoreTests(unittest.TestCase):
             created_by=7,
             source_url="https://example.vn/tour/a?tracking=1#top",
             place_names=["Bà Nà Hills", "Phố cổ Hội An"],
-            created_by=7,
             observed_at="2026-12-06T00:00:00Z",
         )
         self.assertEqual(result, {"received": 2, "inserted": 2, "duplicates": 0})
