@@ -77,11 +77,46 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertIn("hdvia21_orchestrator.health(health_records)", block)
 
 
+    def test_auto_seed_uses_one_idempotent_helper_for_both_warehouse_families(self):
+        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count("insert_missing_warehouse_records("), 2)
+        self.assertIn("records=auto_legacy.get(_kind, [])", source)
+        self.assertIn("records=auto_core.get(_kind, [])", source)
+
+    def test_seed_batch_deduplicates_ids_and_is_idempotent(self):
+        import sqlite3
+        from warehouse_bootstrap import insert_missing_warehouse_records
+
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
+            "created_by INTEGER, created_at TEXT, updated_at TEXT)"
+        )
+        batch = [
+            {"knowledge_id": "kn:repeat", "content": "first"},
+            {"knowledge_id": "kn:repeat", "content": "duplicate"},
+            {"knowledge_id": "kn:unique", "content": "second"},
+            {"content": "missing stable id"},
+        ]
+        now = lambda: "2026-12-06T00:00:00Z"
+        inserted = insert_missing_warehouse_records(
+            connection, kind="knowledge", id_field="knowledge_id",
+            records=batch, admin_id=1, now=now
+        )
+        self.assertEqual(inserted, 2)
+        stored = connection.execute(
+            "SELECT payload_json FROM warehouse_records WHERE kind='knowledge'"
+        ).fetchall()
+        self.assertEqual(len(stored), 2)
+        self.assertEqual(
+            insert_missing_warehouse_records(
+                connection, kind="knowledge", id_field="knowledge_id",
+                records=batch, admin_id=1, now=now
+            ),
+            0,
+        )
+        connection.close()
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-    def test_auto_seed_tracks_ids_within_each_import_batch(self):
-        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        assert source.count("_existing.add(_rid)") == 2
-        assert source.count("if _rid and _rid not in _existing:") == 2
