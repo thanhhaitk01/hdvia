@@ -43,3 +43,40 @@ def test_postgres_sql_translation_maps_sqlite_table_info():
     sql = connection._sql("PRAGMA table_info(users)")
     assert "information_schema.columns" in sql
     assert "table_name='users'" in sql
+
+
+def test_schema_migrations_add_columns_once_and_record_version():
+    from db_migrations import apply_migrations
+
+    connection = PersistentConnection(":memory:", backend="sqlite")
+    connection.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    now = lambda: "2026-12-06T00:00:00Z"
+    assert apply_migrations(connection, now=now) == ["20261206_001"]
+    columns = {
+        row["name"]
+        for row in connection.execute("PRAGMA table_info(users)").fetchall()
+    }
+    assert {"terms_accepted_at", "terms_version", "session_version"} <= columns
+    assert apply_migrations(connection, now=now) == []
+    versions = connection.execute("SELECT version FROM schema_migrations").fetchall()
+    assert [row["version"] for row in versions] == ["20261206_001"]
+    connection.close()
+
+
+def test_schema_migration_preserves_existing_user_columns():
+    from db_migrations import apply_migrations
+
+    connection = PersistentConnection(":memory:", backend="sqlite")
+    connection.execute(
+        "CREATE TABLE users(id INTEGER PRIMARY KEY, terms_accepted_at TEXT, "
+        "terms_version TEXT, session_version INTEGER NOT NULL DEFAULT 1)"
+    )
+    assert apply_migrations(connection, now=lambda: "2026-12-06T00:00:00Z") == ["20261206_001"]
+    columns = [
+        row["name"]
+        for row in connection.execute("PRAGMA table_info(users)").fetchall()
+    ]
+    assert columns.count("terms_accepted_at") == 1
+    assert columns.count("terms_version") == 1
+    assert columns.count("session_version") == 1
+    connection.close()
