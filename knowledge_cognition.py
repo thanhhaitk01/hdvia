@@ -22,7 +22,7 @@ FACETS=(
  ("topic:06","Biển, đảo và bán đảo",("biển đảo","hệ thống đảo"),"marine_geography"),
  ("topic:07","Tài nguyên thiên nhiên",("tài nguyên thiên nhiên","khoáng sản"),"natural_resources"),
  ("topic:08","Hệ sinh thái",("hệ sinh thái","đa dạng sinh học"),"ecology"),
- ("topic:09","Lịch sử",("lịch sử","lịch sử hình thành","quá trình hình thành"),"history"),
+ ("topic:09","Lịch sử",("lịch sử","lịch sử hình thành","quá trình hình thành","trở thành kinh đô","được chọn làm kinh đô","đặt kinh đô"),"history"),
  ("topic:10","Nguồn gốc tên gọi",("nguồn gốc tên","tên gọi","tên gọi bắt nguồn"),"name_origin"),
  ("topic:11","Triều đại",("triều đại","thời kỳ lịch sử"),"dynasties"),
  ("topic:12","Sự kiện lịch sử",("sự kiện lịch sử","mốc lịch sử"),"historical_events"),
@@ -174,6 +174,11 @@ def plan_query(query, recognition, primary):
         # A named person/food/belief may be discussed in a place; the place is
         # not a substitute for the subject itself.
         subjects=nongeo
+    # General history of a named dynasty belongs to its own chronological
+    # facet, not a geographic history record. Keep explicit narrower requests
+    # and mixed geographic comparisons separate.
+    if subjects and all(e.get("entity_type")=="DYNASTY" for e in subjects) and facets==["topic:09"] and "topic:11" not in excluded:
+        facets=["topic:11"]
     if nongeo and not facets:
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])
