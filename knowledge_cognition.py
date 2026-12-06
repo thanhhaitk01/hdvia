@@ -94,6 +94,18 @@ def _phrase(text,term):
 def _facets(text):
     context=_phrase_context(text)
     rows=[row[0] for row in FACETS if any(_phrase_in(context,k) for k in row[2])]
+    # A broad history keyword embedded in a named narrower facet is not
+    # an additional request. Remove only those token spans before checking
+    # whether the user independently asked for general history.
+    if "topic:09" in rows and any(x in rows for x in ("topic:11","topic:12","topic:13","topic:15","topic:16")):
+        remaining=context[0]
+        specific_history=("thời kỳ lịch sử","sự kiện lịch sử","mốc lịch sử","lịch sử cách mạng","nhân vật lịch sử","di sản lịch sử")
+        for term in specific_history:
+            exact,folded=_term_forms(term)
+            remaining=remaining.replace(folded if context[1] else exact," ")
+        if not any(_phrase_in((remaining,context[1]),k) for k in BY_ID["topic:09"][2]):
+            rows=[x for x in rows if x!="topic:09"]
+
     if any(x.startswith(NUMERIC_PREFIX) for x in rows):
         rows=[x for x in rows if x!="topic:31"]
     if any(x in rows for x in ("topic:31/population_density","topic:31/urban_rural","topic:31/growth")):
