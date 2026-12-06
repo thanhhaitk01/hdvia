@@ -74,6 +74,29 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
             self.assertNotIn("str(exc)", source, name)
             self.assertNotIn('"detail"', source, name)
 
+
+    def test_public_knowledge_enrichment_uses_allowlisted_profile(self):
+        route = _function(self.app_tree, "knowledge_enrich_api")
+        route_source = ast.get_source_segment(self.app_source, route)
+        self.assertIn("_public_knowledge_profile", route_source)
+        helper = _function(self.app_tree, "_public_knowledge_profile")
+        helper_source = ast.get_source_segment(self.app_source, helper)
+        for internal_field in ('"entity_resolution"', '"related_entities"', '"web_sources"',
+                               '"source_assessments"', '"domains_researched"', '"acquirer_version"'):
+            self.assertNotIn(internal_field, helper_source)
+
+    def test_public_image_payload_strips_resolution_internals(self):
+        route = _function(self.app_tree, "place_image_api")
+        route_source = ast.get_source_segment(self.app_source, route)
+        self.assertIn("_public_image_payload", route_source)
+        helper = _function(self.app_tree, "_public_image_payload")
+        helper_source = ast.get_source_segment(self.app_source, helper)
+        for internal_field in ('"entity_id"', '"evidence"', '"visual_verification"',
+                               '"resolver_version"', '"candidates_considered"'):
+            self.assertNotIn(internal_field, helper_source)
+        self.assertIn('"license"', helper_source)
+        self.assertIn('"source_url"', helper_source)
+
     def test_public_build_info_hides_deployment_topology(self):
         node = _function(self.app_tree, "build_info")
         source = ast.get_source_segment(self.app_source, node)
