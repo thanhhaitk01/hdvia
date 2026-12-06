@@ -50,6 +50,10 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run focused regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Install pytest for function-style Data Core regressions
+        run: python -m pip install pytest
+      - name: Run Data Core integration regressions
+        run: python -m pytest -q tests/test_data_core_integration.py
       - name: Validate pinned administrative reference snapshot
         run: python scripts/validate_admin_reference.py
       - name: Run actual warehouse self-audit
