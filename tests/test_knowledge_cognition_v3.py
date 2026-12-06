@@ -199,3 +199,18 @@ def test_spoken_coverage_distinguishes_duration_omission():
     _,report=m.build_guide_narrative({"duration_minutes":1,"guide_audience":"INTERNATIONAL"},sections)
     assert report["supported_facets"]==2 and report["spoken_facets"]==1
     assert report["coverage_ratio"]==0.5 and not report["accepted"]
+
+
+@pytest.mark.parametrize("phrase,topic",[
+    ("thời kỳ lịch sử, triều đại","topic:11"),
+    ("sự kiện lịch sử","topic:12"),
+    ("lịch sử cách mạng","topic:13"),
+    ("danh nhân, nhân vật lịch sử","topic:15"),
+    ("di tích, di sản lịch sử","topic:16"),
+    ("di tich, di san lich su","topic:16"),
+])
+def test_specialized_history_does_not_expand_general_history(phrase,topic):
+    from knowledge_cognition import _facets
+    assert set(_facets(phrase))=={topic}
+    prefix="lich su va " if phrase.isascii() else "lịch sử và "
+    assert set(_facets(prefix+phrase))=={"topic:09",topic}
