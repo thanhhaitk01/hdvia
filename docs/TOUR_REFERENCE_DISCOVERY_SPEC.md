@@ -83,3 +83,19 @@ This is a safe observation-record foundation, not a completed crawler, 100-domai
 - Header `Cache-Control: no-store` trong `app.py` chỉ áp dụng response của HDVIA; không chứng minh response body của website bên ngoài không bị lưu bởi caller/proxy.
 - Dependencies hiện có không chứa thư viện NER chuyên dụng hoặc mô hình nhận diện địa danh offline. Vì vậy chưa thể tuyên bố đã có extractor tự động chính xác. Không gửi toàn văn trang sang dịch vụ AI bên ngoài hoặc API tính phí để bù thiếu này.
 - Trạng thái audit: xác định được các đường lưu nội dung cần tránh; chưa hoàn tất kiểm tra log ở hạ tầng hosting; chưa có extractor transient và persistence name-only. Pilot crawler vẫn BLOCKED cho tới khi có extractor nội bộ/được duyệt, kiểm tra robots/điều khoản và test chứng minh body không thoát khỏi bộ nhớ xử lý.
+
+
+## Quy tắc xử lý candidate trong HDVIA hiện tại — 06/12/2026
+
+Đây là quy tắc an toàn cho giai đoạn tích hợp; không đồng nghĩa pipeline duyệt đã được triển khai.
+
+1. Observation chỉ là bằng chứng rằng một tên xuất hiện trên một trang tham khảo. Nó không chứng minh POI tồn tại, tên là tên chính thức, vị trí, loại hình, tình trạng hoạt động hoặc đơn vị hành chính trực thuộc.
+2. Không tạo bản ghi `destinations` mới chỉ từ `observed_place_name`: hợp đồng Core destinations bắt buộc `destination_id`, `slug`, `name`, `admin_id`, `province_code`, `type`, `overview`; observation tên-only không có đủ căn cứ để điền các trường này.
+3. Khi có giao diện duyệt, chỉ cho phép người duyệt đối chiếu observation với bản ghi destination/admin đã tồn tại. Tự động gợi ý chỉ được dùng nếu tên chuẩn/alias khớp duy nhất trong tập bản ghi ACTIVE/PUBLISHED; mọi trường hợp 0 hoặc nhiều kết quả phải chuyển UNRESOLVED, không chọn theo thứ tự truy vấn.
+4. Người duyệt phải xem tên quan sát, tên chuẩn, mã định danh, tỉnh/thành, nguồn tham chiếu và các kết quả trùng tên; quyết định APPROVE_MATCH / REJECT / NEEDS_REVIEW phải có actor, thời gian, lý do và phiên bản. Duyệt match chỉ bổ sung lineage/corroboration cho entity hiện hữu; không tự thêm mô tả, tọa độ, overview hoặc claim kiến thức.
+5. Chỉ lineage được tạo sau quyết định duyệt mới có thể mang trạng thái ACTIVE/PUBLISHED. Observation gốc được giữ như lịch sử candidate; không đổi trạng thái bằng payload do client gửi. Cần transaction nguyên tử và audit bất biến để tránh entity được xác nhận nhưng thiếu lineage hoặc ngược lại.
+6. Nguồn phải được xác thực với registry domain đã duyệt: source_company_id phải ánh xạ đúng domain; URL chỉ giữ scheme/host/path, bỏ query/fragment; từ chối domain không có trong registry, redirect ra domain ngoài danh sách và URL có credentials. Chưa có registry được xác minh thì không bật crawler/pilot.
+7. Candidate observation không được đưa vào `DataCoreBridge.load_active()`, API data-warehouse công khai, tìm kiếm Hành Trình AI hoặc bất kỳ retrieval path nào trước khi có lineage hợp lệ và trạng thái publish.
+8. Không lưu hoặc log body, title, snippet, itinerary, giá, ảnh, review, fingerprint hay nội dung trang. Nếu hosting/proxy telemetry chưa chứng minh không lưu body, tiếp tục giữ fetcher ở trạng thái tắt.
+
+**Trạng thái:** Quy tắc quyết định đã được xác định từ schema Core và các luồng hiện có; route duyệt, registry xác minh domain, lineage promotion và kiểm thử end-to-end vẫn NOT IMPLEMENTED / NOT VERIFIED.
