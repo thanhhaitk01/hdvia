@@ -199,6 +199,15 @@ def init_db():
             admin_id=c.execute("SELECT id FROM users WHERE email=?",(admin_email,)).fetchone()[0]
         else:
             admin_id=row[0]
+    # Commit schema/admin setup, then serialize all seed writers. Vercel may start
+    # several cold instances at once; a SELECT-then-INSERT without a database lock
+    # allowed the same stable IDs to be inserted twice during overlapping starts.
+    c.commit()
+    if getattr(c, "backend", "sqlite") == "postgres":
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 1)")
+    else:
+        c.execute("BEGIN IMMEDIATE")
+
     # Bootstrap the first curated warehouse seed once on a fresh runtime database.
     # Existing records are never overwritten. This keeps the demo data available
     # after deployment while preserving any data already entered by an admin.
@@ -327,7 +336,6 @@ def init_db():
                 c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
                 _existing.add(_rid)
                 _existing_payloads[_rid] = (-1, _payload)
-        c.commit()
 
     # Additive identity/permission defaults. Existing users and content are preserved.
     default_roles = {
