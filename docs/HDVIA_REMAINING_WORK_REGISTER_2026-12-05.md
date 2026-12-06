@@ -1487,3 +1487,26 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Việc đối chiếu 22 đơn vị giữa hai cách phân loại vẫn mở `PARTIAL`: cần xuất/đọc đầy đủ danh mục chính thức 3.321 dòng và so sánh theo mã đơn vị, tên, cấp, mã tỉnh và nghị quyết hiệu lực; không sửa dữ liệu bằng phép bù trừ số lượng.
 - Cổng nghị quyết chính thức: [Nghị quyết 202/2025/QH15 về sắp xếp đơn vị hành chính cấp tỉnh](https://vanban.chinhphu.vn/?classid=0&docid=213930&pageid=27160); [Nghị quyết 1659/NQ-UBTVQH15 về sắp xếp cấp xã thành phố Đà Nẵng](https://vanban.chinhphu.vn/?classid=2&docid=213991&pageid=27160). Danh sách nghị quyết cấp xã tương ứng được liệt kê tại [cổng danh mục Nghị định/Nghị quyết](https://danhmuchanhchinh.nso.gov.vn/NghiDinh.aspx).
 - Trạng thái: xác nhận nguồn chính thức và tổng số `LOCKED_DONE`; xác minh phân loại từng dòng vẫn `PARTIAL`. Không seed Production.
+
+
+### Cập nhật triển khai tiếp theo — 06/12/2026
+
+#### Nhóm 1 — Bổ sung trả lời chủ quyền trong hội thoại (đã khóa)
+
+- Root cause: trước thay đổi, quy tắc Hoàng Sa/Trường Sa chỉ nằm trong image_entity_resolution.py để hỗ trợ xác minh ảnh; không có nhánh trả lời riêng trong ConversationIntelligenceEngine.answer(). Vì vậy câu hỏi hội thoại thông thường không được bảo đảm trả lời nhất quán.
+- Đã bổ sung nhận diện tên đầy đủ có dấu/không dấu và tên tiếng Anh Paracel/Spratly; câu trả lời trực tiếp nêu rõ đây là lập trường chính thức của Việt Nam và phân biệt lập trường Việt Nam với quan điểm các bên liên quan.
+- Kết quả không được gắn nhãn VERIFIED như một hồ sơ pháp lý đã thẩm định; response dùng data_status=REFERENCE, confidence=MEDIUM.
+- Bổ sung deterministic unittest cho 5 dạng câu hỏi và kiểm tra không nhầm Sa Pa với Trường Sa.
+- Commit code: 105885a4984ee4d26514f8555314dde9a165ec7a; sửa ranh giới từ nguyên: abfbeec9c92ca146bd55120567cb38639eca90e0; test: 530fde96269e4218064ca159a28b8159a2a36c84.
+- Root cause CI: workflow Data Regression không trigger theo thay đổi conversation_engine.py; đồng thời test suite có nhiều hàm pytest-style nhưng job chỉ chạy unittest discovery và một file pytest cụ thể. Đã thêm các file lõi hội thoại/ảnh/tri thức/tuyến vào trigger path; chuyển test chủ quyền thành unittest deterministic, không gọi API ngoài.
+- Commit cập nhật CI trigger: db1acdbb7cdd6c9d4ab15f182bdbc3e703af6472; commit điều chỉnh test/CI tránh chạy live external calls trong unit job: b284c811a66932567500c77941ac0dc3ec5c3fc4.
+- Data Regression run 47619654926 — SUCCESS; 216 tests PASS; Data Core integration PASS; pinned administrative snapshot PASS; warehouse self-audit PASS, failure_count=0, warning_count=0. Đây là bằng chứng trên head b284c811a66932567500c77941ac0dc3ec5c3fc4.
+- Championship QA run 47619654925 — SUCCESS trên cùng head.
+- 2.1 Self QA run 47619654970 tại thời điểm cập nhật: bounded stress matrix đang chạy; chưa khóa Self QA trên head này cho tới khi answer contract và release summary kết thúc.
+- Trạng thái: câu trả lời chủ quyền trong engine + deterministic regression LOCKED_DONE trên head nêu trên; các thay đổi sau này vào hội thoại phải chạy lại bộ test liên quan.
+
+#### Kiểm soát nghiệm thu / hợp nhất
+
+- PR #55 hiện có mergeable=false, mergeable_state=dirty, 399 commits, 113 changed files; so sánh main SHA 92e4eba22de7dbb2463384bd20af1b59fb963a77 với release head cho thấy main ahead 8 và release ahead 399 kể từ merge base 8ae0079c7ebe87def80386e8b70f5188cc9d8b5a.
+- Tám commit phía main chủ yếu là state JSON do workflow tự động ghi. Các file state tương tự cũng nằm trong PR với thay đổi rất lớn. Không merge/rebase mù, không chọn một phía rồi bỏ dữ liệu. Cần kế hoạch reconcile state snapshots có backup/checksum và review từng nhóm trước khi giải quyết trạng thái dirty.
+- Chưa có thay đổi Production, DB migration, OAuth credentials, crawler/intake, hoặc tự động xuất bản VERIFIED/PUBLISHED.
