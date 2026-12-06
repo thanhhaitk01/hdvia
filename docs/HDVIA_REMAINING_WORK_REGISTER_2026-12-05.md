@@ -1177,3 +1177,28 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 7. Full HDVIA 2.1 Self QA trên đúng head mới nhất; browser smoke PC/mobile và pilot tuyến thực tế; đánh giá chi phí, giám sát và khôi phục.
 
 **Trạng thái:** Đợt 1 tiếp tục IN_PROGRESS. Data Regression và Championship QA xanh trên cùng head; danh mục cấp xã vẫn chưa seed runtime do cần xác minh NSO; PostgreSQL audit toàn kho, đối chiếu địa giới, migration/backup/rollback và PC/mobile pilot chưa nghiệm thu. Không chuyển Đợt 2, không bỏ Draft, không merge và không triển khai Production.
+
+
+### Bổ sung bằng chứng PostgreSQL và xử lý trùng — 06/12/2026
+
+**Audit read-only trên Preview đang dùng PostgreSQL**
+- Đã thêm endpoint chỉ đọc /api/v1/data-core/audit, chỉ trả tổng số và nhóm lỗi; không trả nội dung tài khoản, không ghi dữ liệu.
+- Backend xác nhận postgres/persistent=true; có audit actor ADMIN/SUPER_ADMIN đang hoạt động.
+- Số bản ghi Core hợp lệ đang hoạt động: administrative 34; destinations 3; experiences 2; journeys 1; knowledge 147; lineage 190; market 2; weather_risk 2. Cấp xã vẫn là 0.
+- 9 dòng không có Core ID được phân loại lại đúng là dữ liệu tương thích Legacy: 3 destinations (slug), 3 experiences (title), 3 knowledge (title). Không xóa chúng và không tính nhầm thành bản ghi Core lỗi.
+- Lỗi thật còn lại: 17 nhóm knowledge trùng ID và 16 nhóm lineage trùng ID. 17 nhóm knowledge đều có một nội dung thống nhất; khác nhau ở liên kết admin_id (riêng Huế còn khác destination_id), một bản cũ chưa gắn liên kết và một bản đã gắn. 16 nhóm lineage có payload giống hệt nhau. Không có broken reference; không thiếu lineage.
+- Đã xác nhận context API cho ba điểm đến chạy được: Đà Nẵng 1 hành chính/1 điểm đến/4 tri thức/10 lineage; Hội An 1/1/4/8; Huế 1/1/7/9. Sau khi đi qua DataCoreBridge mới, context Huế không còn lặp knowledge_id hoặc lineage_id.
+
+**Sửa luồng, chưa sửa dữ liệu DB**
+- Đã thêm khóa giao dịch PostgreSQL advisory lock để tuần tự hóa bootstrap, ngăn các instance Vercel khởi động đồng thời cùng chèn một stable ID. SQLite dùng BEGIN IMMEDIATE; đã bỏ commit giữa chừng trong khối seed để giữ tính nguyên tử.
+- DataCoreBridge giờ bỏ qua các dòng Legacy không có Core ID; chỉ gộp trùng trong bộ nhớ khi mọi trường có giá trị đều nhất quán. Nếu trùng nhưng nội dung xung đột thì giữ nguyên để kiểm tra, không tự chọn.
+- Hai API context đã chuyển qua DataCoreBridge để dùng cùng quy tắc làm sạch khi truy xuất. Audit vẫn đọc dữ liệu gốc và tiếp tục báo 33 nhóm trùng để không che khuất lỗi DB.
+- Chưa xóa/gộp 33 nhóm trùng trong PostgreSQL. Vercel Preview và Production cùng dùng các biến kết nối Neon có target Preview + Production; vì vậy mọi thao tác ghi từ Preview có thể tác động DB Production. Không chạy migration/repair trực tiếp trước khi có DB staging riêng và backup/restore đã kiểm chứng.
+
+**CI trên head SHA c1d05e3dac0bb29c7139d50e9ff01f5816ffc825**
+- Data Regression run 47602520551: SUCCESS; 192 unittest PASS, 8 pytest PASS; snapshot validator PASS; self-audit PASS.
+- Self-audit v2.4.7: 10 verified knowledge, 117 research memory, 0 failure, 0 warning.
+- Championship QA run 47602520549: SUCCESS.
+- Vercel Preview deployment: READY; chưa phải Production. PR #55 vẫn Draft, chưa merge.
+
+**Trạng thái Đợt 1:** IN_PROGRESS. Đã có audit thật và khóa bootstrap; còn phải chuẩn hóa/khôi phục 33 nhóm trùng bằng migration có backup trên staging, đối chiếu 3.321 đơn vị với NSO hiện hành, audit 10.618 mapping cũ→mới, kiểm tra toàn bộ Legacy/Core, dry-run/backup/restore/rollback, và chạy full 2.1 Self QA + browser smoke PC/mobile. Không chuyển Đợt 2.
