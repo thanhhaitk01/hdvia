@@ -36,6 +36,10 @@ def seed():
     catalog=load(COMMUNE_CATALOG,None)
     if not isinstance(catalog,dict):
         raise ValueError("Danh mục xã/phường/đặc khu bị thiếu hoặc không đọc được")
+    # A non-official snapshot is retained for audit only. Never seed it into runtime
+    # until every row has been reconciled against the official NSO list.
+    if catalog.get("verification_status") != "OFFICIAL_VERIFIED":
+        return data
     units=catalog.get("units")
     expected=int(catalog.get("count") or 0)
     if not isinstance(units,list) or expected!=3321 or len(units)!=expected:
@@ -90,7 +94,7 @@ def seed():
             "confidence":"SOURCE_COMPILED_REFERENCE","license":str(catalog.get("license") or "CC BY 4.0"),
             "status":"ACTIVE","notes":"Chỉ lưu mã, tên, loại và tỉnh trực thuộc; không nhập nội dung mô tả."
         })
-    if len(seen)!=expected or type_counts!={"xã":2599,"phường":709,"đặc khu":13}:
+    if len(seen)!=expected or type_counts!={"xã":2621,"phường":687,"đặc khu":13}:
         raise ValueError("Tổng số hoặc cơ cấu loại đơn vị cấp xã không khớp danh mục đã kiểm tra")
     administrative.extend(new_records)
     lineage=data.setdefault("lineage",[])
