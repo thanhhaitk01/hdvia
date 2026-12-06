@@ -1323,3 +1323,11 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Đã đưa cả hai test vào đúng lớp `TourReferenceReviewTests` trong commit `4ef2cb34769937cd55e2acc19f75400fddb04318`.
 - Chạy lại trên commit này: **HDVIA Data Regression Tests #395 SUCCESS** và **HDVIA Championship QA #488 SUCCESS**.
 - Kết quả này xác nhận hai workflow trên đúng commit `4ef2cb3`; chưa thay thế các cổng kiểm thử còn lại của Phase 1 (2.1 Self QA, migration/backup/restore/rollback, PostgreSQL audit, route pilot, PC/mobile).
+
+
+### Rà soát vòng đời kết nối API quan sát — 06/12/2026
+
+- Kiểm tra toàn luồng read-only: route `/api/v1/tour-reference/observations` đã đóng kết nối khi thành công nhưng không có `finally`; lỗi truy vấn có thể làm rò kết nối.
+- Đã thêm đóng kết nối trong `finally`, phản hồi lỗi 500 an toàn và log nội bộ; không thay đổi quyền, dữ liệu hay khả năng publish.
+- Commit code: `f6b1731bbd48c72c1eed21e8801406a35e15e706`.
+- Cần chạy lại Data Regression/Championship QA trên commit code và kiểm thử HTTP với các vai trò USER/ADMIN. Chưa xác nhận runtime test tại thời điểm ghi nhận.
