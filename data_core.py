@@ -176,7 +176,7 @@ def index_records(records: Iterable[Dict[str,Any]], kind: str):
     return {str(r.get(field)):r for r in records if r.get(field)}
 
 def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_id=None, destination_id=None, admin_id=None, admin_ids=None):
-    """Resolve explicit administrative and destination links without guessing."""
+    """Resolve exact administrative and destination links without expanding sibling destinations."""
     out={k:[] for k in COLLECTIONS}
     idx={k:index_records(records_by_kind.get(k,[]),k) for k in COLLECTIONS}
     j=idx["journeys"].get(journey_id) if journey_id else None
@@ -189,12 +189,12 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     explicit_admin_ids={str(x) for x in (admin_ids or []) if x}
     if admin_id:
         explicit_admin_ids.add(str(admin_id))
-    # Destination-linked communes are direct context; destination-linked provinces
+    # Destination-linked communes are direct context; province-linked destinations
     # are parent context only. Never expand every sibling destination in that province.
     destination_admin_ids=set()
     parent_admin_ids=set()
-    for d in destinations:
-        aid=str(d.get("admin_id") or "")
+    for destination in destinations:
+        aid=str(destination.get("admin_id") or "")
         admin=idx["administrative"].get(aid)
         if not aid:
             continue
@@ -212,19 +212,17 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     all_admin_ids=direct_admin_ids|parent_admin_ids
     admins=[idx["administrative"][aid] for aid in sorted(all_admin_ids) if aid in idx["administrative"]]
     level_order={"province":0,"district":1,"commune":2,"special_zone":2}
-    admins.sort(key=lambda r:(level_order.get(str(r.get("admin_level") or "province"),1),str(r.get("code") or "")))
+    admins.sort(key=lambda row:(level_order.get(str(row.get("admin_level") or "province"),1),str(row.get("code") or "")))
     out["destinations"]=destinations
     out["administrative"]=admins
     destset=set(destination_ids)
-    # Preserve explicitly linked parent-level context, but label its scope so callers
-    # cannot present a province fact as a commune-specific fact.
+    # Parent-level records remain available but are explicitly marked as context.
     def scoped_records(kind):
         selected=[]
         for row in records_by_kind.get(kind,[]):
             admin_ref=str(row.get("admin_id") or "")
             destination_ref=str(row.get("destination_id") or "")
             if destination_ref:
-                # A record attached to another destination must not leak through a shared province.
                 if destination_ref not in destset:
                     continue
                 scope="destination_context"
@@ -244,8 +242,8 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     out["experiences"]=scoped_records("experiences")
     out["weather_risk"]=scoped_records("weather_risk")
     out["market"]=scoped_records("market")
-    refs={f"{k}:{r.get(ID_FIELDS[k])}" for k,rows in out.items() for r in rows if r.get(ID_FIELDS[k]) and k!="lineage"}
-    out["lineage"]=[r for r in records_by_kind.get("lineage",[]) if str(r.get("record_ref")) in refs]
+    refs={f"{kind}:{row.get(ID_FIELDS[kind])}" for kind,rows in out.items() for row in rows if row.get(ID_FIELDS[kind]) and kind!="lineage"}
+    out["lineage"]=[row for row in records_by_kind.get("lineage",[]) if str(row.get("record_ref")) in refs]
     return out
 
 class LearningPipeline:
