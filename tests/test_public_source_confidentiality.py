@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _function(tree, name):
-    return next(node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name)
+    return next(node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name)
 
 
 class PublicSourceConfidentialityTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
     def test_live_connectivity_probe_is_admin_only(self):
         node = _function(self.app_tree, "public_api_connectivity")
         decorators = [ast.unparse(d) for d in node.decorator_list]
-        self.assertTrue(any('role_required("ADMIN", "SUPER_ADMIN")' in d for d in decorators))
+        self.assertTrue(any(isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "role_required" and [ast.literal_eval(a) for a in d.args] == ["ADMIN", "SUPER_ADMIN"] for d in node.decorator_list))
         source = ast.get_source_segment(self.app_source, node)
         self.assertIn("probe_connectivity", source)
 
@@ -54,7 +54,7 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
         for name in protected:
             node = _function(self.app_tree, name)
             decorators = [ast.unparse(d) for d in node.decorator_list]
-            self.assertTrue(any('role_required("ADMIN", "SUPER_ADMIN")' in d for d in decorators), name)
+            self.assertTrue(any(isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "role_required" and [ast.literal_eval(a) for a in d.args] == ["ADMIN", "SUPER_ADMIN"] for d in node.decorator_list), name)
 
     def test_public_build_info_hides_deployment_topology(self):
         node = _function(self.app_tree, "build_info")
