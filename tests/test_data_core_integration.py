@@ -33,3 +33,57 @@ def test_bridge_does_not_invent_destination_links():
     result=b.enrich_journey({"places":[{"name":"Một điểm chưa có trong kho"}]})
     assert result["data_core"]["linked"] is False
     assert all(v==0 for v in result["data_core"]["counts"].values())
+
+
+def test_pending_commune_snapshot_is_not_seeded_into_runtime():
+    import json
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    catalog=json.loads((root/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+    graph=seed()
+    assert catalog["verification_status"]=="PENDING_OFFICIAL_RECONCILIATION"
+    assert catalog["type_counts"]=={"Phường":709,"Xã":2599,"Đặc khu":13}
+    assert len([r for r in graph["administrative"] if r.get("admin_level") in {"commune","special_zone"}])==0
+
+
+def test_duplicate_commune_names_require_province_disambiguation():
+    import json
+    from collections import defaultdict
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    catalog=json.loads((root/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+    grouped=defaultdict(list)
+    for row in catalog["units"]:
+        grouped[row["name"]].append(row)
+    duplicates=[(name,rows) for name,rows in grouped.items() if len(rows)>1]
+    assert duplicates
+    assert all(len({r["province_code"] for r in rows})==len(rows) for _,rows in duplicates)
+    name,rows=duplicates[0]
+    records={"administrative":[
+        {"admin_id":"adm:"+r["code"],"admin_level":"commune","name":r["name"],
+         "slug":"xa-"+r["code"],"province_code":r["province_code"],
+         "province_name":r["province_name"]}
+        for r in rows
+    ]}
+    bridge=DataCoreBridge(lambda:None)
+    assert bridge.resolve_admin_ids([{"name":name}],records)==[]
+    chosen=rows[0]
+    assert bridge.resolve_admin_ids(
+        [{"name":name,"province_code":chosen["province_code"]}],records
+    )==["adm:"+chosen["code"]]
+
+
+def test_commune_context_displays_parent_but_does_not_inherit_parent_facts():
+    from data_core import COLLECTIONS, resolve_context
+    records={kind:[] for kind in COLLECTIONS}
+    records["administrative"]=[
+        {"admin_id":"adm:01","code":"01","name":"Thành phố Hà Nội","admin_level":"province"},
+        {"admin_id":"adm:00004","code":"00004","name":"Phường Ba Đình","admin_level":"commune","parent_admin_id":"adm:01"},
+    ]
+    records["knowledge"]=[
+        {"knowledge_id":"kn:province","admin_id":"adm:01","title":"Tri thức cấp tỉnh"},
+        {"knowledge_id":"kn:commune","admin_id":"adm:00004","title":"Tri thức cấp phường"},
+    ]
+    graph=resolve_context(records,admin_ids=["adm:00004"])
+    assert {r["admin_id"] for r in graph["administrative"]}=={"adm:01","adm:00004"}
+    assert [r["knowledge_id"] for r in graph["knowledge"]]==["kn:commune"]
