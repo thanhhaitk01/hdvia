@@ -108,3 +108,11 @@ def test_pending_admin_is_not_presented_as_verified():
     e=ConversationIntelligenceEngine()
     r=e.answer("Phường Ba Đình thuộc tỉnh nào?")
     assert r["data_status"]=="UNKNOWN" and "đối chiếu" in r["answer"]
+
+
+def test_religious_category_enumeration_is_not_an_unknown_landmark():
+    r=recognize("Giới thiệu đình, đền, chùa, miếu, phủ, nhà thờ của Thành phố Huế.")
+    assert r["status"]=="RECOGNIZED"
+    assert "topic:21" in r["topics"]
+    assert not r["unresolved_specific"]
+    assert recognize("Đình, đền, chùa, miếu, phủ, nhà thờ; chùa QA chưa xác minh Hà Nội")["status"]=="UNRESOLVED_SPECIFIC"
