@@ -10,6 +10,9 @@
     <a href="#journey-map">⌖ Bản đồ tuyến</a>
     <a href="#journey-knowledge">▣ Thuyết minh &amp; tri thức</a>
     <a href="#journey-analysis">☁ Phân tích &amp; hỗ trợ</a>
+    <a href="#thoi-tiet">Thời tiết 7 ngày</a>
+    <a href="#canh-bao">Cảnh báo</a>
+    <a href="#du-phong">Phương án dự phòng</a>
     <a href="/kinh-nghiem">Kho tri thức du lịch</a>
     <a href="/profile">Tài khoản</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">Quản trị</a>{% endif %}
@@ -47,24 +50,7 @@
         {% endfor %}
       </div>
 
-      {% if result.get('destination_context') and not result.get('days') %}
-      <div class="ai-knowledge-results">
-        {% for d in result.get('destination_context',[]) %}
-        <article class="ai-knowledge-item">
-          <div class="ai-knowledge-item-title">📍 {{d.get('name')}}</div>
-          {% if d.get('region') %}<span class="ai-knowledge-region">{{d.get('region')}}</span>{% endif %}
-          {% if d.get('overview') %}<p>{{d.get('overview')}}</p>{% endif %}
-          {% if d.get('highlights') %}<div><b>Điểm nổi bật:</b> {{d.get('highlights')|join(' · ')}}</div>{% endif %}
-          {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
-          {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
-          {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
-          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}" data-place-fallback="{{d.get('name','')|e}}">
-            <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% endif %}
+
     </article>
 
     {% if result.get('predicted_questions') %}
@@ -108,7 +94,7 @@
     {% set weather_map = result.weather if result.weather is mapping else {} %}
     {% set destination_context = result.get('destination_context',[]) %}
     <section class="analysis-result ai-itinerary-details ai-conversation-context">
-      <div class="journey-overview-card">
+      <div class="journey-overview-card" id="tong-quan">
         <div class="journey-overview-head">
           <div>
             <div class="eyebrow cyan">✦ HÀNH TRÌNH AI</div>
@@ -254,13 +240,53 @@
     </section>
     <section id="journey-knowledge" class="workspace-a-panel">
       <h2>Tri thức và thuyết minh</h2>
+      <div id="workspace-knowledge-content">
+      {% if result %}
+      {% if result.get('destination_context') and not result.get('days') %}
+      <div class="ai-knowledge-results">
+        {% for d in result.get('destination_context',[]) %}
+        <article class="ai-knowledge-item">
+          <div class="ai-knowledge-item-title">📍 {{d.get('name')}}</div>
+          {% if d.get('region') %}<span class="ai-knowledge-region">{{d.get('region')}}</span>{% endif %}
+          {% if d.get('overview') %}<p>{{d.get('overview')}}</p>{% endif %}
+          {% if d.get('highlights') %}<div><b>Điểm nổi bật:</b> {{d.get('highlights')|join(' · ')}}</div>{% endif %}
+          {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
+          {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
+          {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
+          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}" data-place-fallback="{{d.get('name','')|e}}">
+            <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endif %}
       <p>Thuyết minh theo từng điểm được giữ trong lịch trình; câu trả lời chuyên đề được hiển thị trong vùng trợ lý AI.</p>
+      </div>
       <a href="#journey-assistant">Xem câu trả lời AI</a> · <a href="/kinh-nghiem">Mở kho tri thức</a>
+    </section>
+    <section class="workspace-a-panel" id="journey-feedback" hidden>
+      <h2>Đánh giá kết quả</h2>
+      <form id="workspace-feedback-form" action="/api/v1/journey/feedback" method="post">
+        <label for="workspace-score">Mức độ hữu ích</label>
+        <select id="workspace-score" required><option value="">Chọn đánh giá</option><option value="5">5 – Rất hữu ích</option><option value="4">4 – Hữu ích</option><option value="3">3 – Bình thường</option><option value="2">2 – Cần cải thiện</option><option value="1">1 – Chưa hữu ích</option></select>
+        <label for="workspace-comment">Góp ý (không nhập thông tin cá nhân)</label>
+        <textarea id="workspace-comment" maxlength="2000" rows="3"></textarea>
+        <button type="submit" class="btn primary">Gửi đánh giá</button>
+        <p id="workspace-feedback-status" role="status"></p>
+      </form>
     </section>
   </div>
   <aside id="journey-analysis" class="workspace-a-analysis" aria-labelledby="journey-analysis-title">
     <h2 id="journey-analysis-title">Phân tích &amp; hỗ trợ</h2>
-    <div id="workspace-analysis-content" aria-live="polite"><p>Thời tiết 7 ngày, cảnh báo, gió và sóng, khoảng cách, phương án dự phòng sẽ xuất hiện khi có dữ liệu phù hợp.</p></div>
+    <div id="workspace-analysis-content" aria-live="polite">
+      <section id="thoi-tiet"><h3>Thời tiết 7 ngày theo điểm</h3><p>Chưa có dự báo.</p></section>
+      <section id="canh-bao"><h3>Cảnh báo an toàn</h3><p>Chưa có đánh giá rủi ro; không đồng nghĩa với an toàn.</p></section>
+      <section id="gio-song"><h3>Gió và sóng</h3><p>Chưa có dữ liệu.</p></section>
+      <section id="lo-trinh"><h3>Khoảng cách và di chuyển</h3><p>Chưa có hành trình.</p></section>
+      <section id="du-phong"><h3>Phương án dự phòng</h3><p>Chưa có phương án đề xuất.</p></section>
+      <section id="kinh-nghiem-hdv"><h3>Gợi ý trải nghiệm HDV</h3><p>Chưa có gợi ý phù hợp.</p></section>
+    </div>
   </aside>
 </section>
 {% if workspace_data %}<script type="application/json" id="workspace-initial-data">{{ workspace_data|tojson }}</script>{% endif %}
@@ -272,6 +298,6 @@
 </nav>
 {% endblock %}
 {% block scripts %}
-<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261206a" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261206a" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261206b" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261206b" defer></script>
 {% endblock %}
