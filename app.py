@@ -268,6 +268,7 @@ def init_db():
                 _rid = str(_payload.get(_id_field) or "")
                 if _rid and _rid not in _existing:
                     c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                    _existing.add(_rid)
         for _kind in CORE_COLLECTIONS:
             _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
             _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
