@@ -13579,6 +13579,1296 @@
       "revision": 1,
       "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:08",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Hà Nội gồm ví dụ: Ba Vì (vườn quốc gia); K9 - Lăng Hồ Chí Minh (khu bảo vệ cảnh quan); Chùa Thầy (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 70.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 83.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 84.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:08",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Cao Bằng gồm ví dụ: Phia oắc - Phia Đén (vườn quốc gia); Bản Giốc (khu bảo vệ cảnh quan); Lam Sơn (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 4.; VÙNG ĐÔNG BẮC mục 34.; VÙNG ĐÔNG BẮC mục 38.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:08",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Tuyên Quang gồm ví dụ: Du Già - Cao nguyên đá Đồng Văn (vườn quốc gia); Tam Đảo (vườn quốc gia); Bắc Mê (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 3.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 69.; VÙNG ĐÔNG BẮC mục 9.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:08",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Lai Châu gồm ví dụ: Hoàng Liên (vườn quốc gia); Mường Tè (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 6.; VÙNG TÂY BẮC mục 65.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:08",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Sơn La gồm ví dụ: Sốp Cộp (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG TÂY BẮC mục 61.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:08",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Lào Cai gồm ví dụ: Hoàng Liên (vườn quốc gia); Nà Hẩu (khu dự trữ thiên nhiên); Mù Cang Chải (khu bảo tồn loài – sinh cảnh). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 6.; VÙNG ĐÔNG BẮC mục 20.; VÙNG ĐÔNG BẮC mục 25.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:08",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Thái Nguyên gồm ví dụ: Ba Bể (vườn quốc gia); Tam Đảo (vườn quốc gia); Kim Hỷ (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 1.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 69.; VÙNG ĐÔNG BẮC mục 13.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:08",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Lạng Sơn gồm ví dụ: Hữu Liên (khu dự trữ thiên nhiên); Mẫu Sơn (khu bảo tồn loài – sinh cảnh); Bắc Sơn (khu bảo tồn loài – sinh cảnh). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 12.; VÙNG ĐÔNG BẮC mục 26.; VÙNG ĐÔNG BẮC mục 27.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:08",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Quảng Ninh gồm ví dụ: Bái Tử Long (vườn quốc gia); Đồng Sơn - Kỳ Thượng (khu dự trữ thiên nhiên); Yên Lập (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 2.; VÙNG ĐÔNG BẮC mục 11.; VÙNG ĐÔNG BẮC mục 51.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:08",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Phú Thọ gồm ví dụ: Xuân Sơn (vườn quốc gia); Tam Đảo (vườn quốc gia); Ba Vì (vườn quốc gia). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG BẮC mục 5.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 69.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 70.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:08",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Hải Phòng gồm ví dụ: Cát Bà (vườn quốc gia); Bạch Long Vĩ (khu dự trữ thiên nhiên); Côn Sơn Kiếp Bạc (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 72.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 74.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 85.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:08",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Hưng Yên gồm ví dụ: Thái Thụy (khu dự trữ thiên nhiên); Tiền Hải (khu bảo tồn loài – sinh cảnh). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 75.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 76.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:08",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Ninh Bình gồm ví dụ: Cúc Phương (vườn quốc gia); Xuân Thủy (vườn quốc gia). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 71.; VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 73.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:08",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Thanh Hóa gồm ví dụ: Cúc Phương (vườn quốc gia); Bến En (vườn quốc gia); Pù Hu (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG HỒNG mục 71.; VÙNG BẮC TRUNG BỘ mục 92.; VÙNG BẮC TRUNG BỘ mục 103.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:08",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Nghệ An gồm ví dụ: Pù Mát (vườn quốc gia); Pù Hoạt (khu dự trữ thiên nhiên); Pù Huống (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG BẮC TRUNG BỘ mục 94.; VÙNG BẮC TRUNG BỘ mục 101.; VÙNG BẮC TRUNG BỘ mục 102.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:08",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Hà Tĩnh gồm ví dụ: Vũ Quang (vườn quốc gia); Kẻ Gỗ (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG BẮC TRUNG BỘ mục 95.; VÙNG BẮC TRUNG BỘ mục 96.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:08",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Huế gồm ví dụ: Bạch Mã (vườn quốc gia); Phong Điền (khu dự trữ thiên nhiên); Tam Giang - Cầu Hai (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG BẮC TRUNG BỘ mục 91.; VÙNG BẮC TRUNG BỘ mục 100.; VÙNG BẮC TRUNG BỘ mục 106.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:08",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Đà Nẵng gồm ví dụ: Bạch Mã (vườn quốc gia); Bà Nà - Núi Chúa (khu dự trữ thiên nhiên); Bà Nà - Núi Chúa (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG BẮC TRUNG BỘ mục 91.; VÙNG NAM TRUNG BỘ mục 136.; VÙNG NAM TRUNG BỘ mục 137.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:08",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Quảng Ngãi gồm ví dụ: Chư Mom Rây (vườn quốc gia); Lý Sơn (khu dự trữ thiên nhiên); Đắk Uy (khu bảo tồn loài – sinh cảnh). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG TÂY NGUYÊN mục 171.; VÙNG NAM TRUNG BỘ mục 141.; VÙNG TÂY NGUYÊN mục 184.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:08",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Gia Lai gồm ví dụ: Kon Ka Kinh (vườn quốc gia); Vườn cam Nguyễn Huệ (khu bảo vệ cảnh quan); Quy Hòa - Ghềnh Răng (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG TÂY NGUYÊN mục 173.; VÙNG NAM TRUNG BỘ mục 163.; VÙNG NAM TRUNG BỘ mục 167.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:08",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Khánh Hòa gồm ví dụ: Núi Chúa (vườn quốc gia); Phước Bình (vườn quốc gia); Vịnh Nha Trang (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG NAM TRUNG BỘ mục 130.; VÙNG NAM TRUNG BỘ mục 131.; VÙNG NAM TRUNG BỘ mục 142.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:08",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Đắk Lắk gồm ví dụ: Chư Yang Sin (vườn quốc gia); Yok Đôn (vườn quốc gia); Krông Trai (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG TÂY NGUYÊN mục 172.; VÙNG TÂY NGUYÊN mục 175.; VÙNG NAM TRUNG BỘ mục 139.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:08",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Lâm Đồng gồm ví dụ: Tà Đùng (vườn quốc gia); Yok Đôn (vườn quốc gia); Núi Ông (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG TÂY NGUYÊN mục 174.; VÙNG TÂY NGUYÊN mục 175.; VÙNG NAM TRUNG BỘ mục 134.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:08",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Đồng Nai gồm ví dụ: Bù Gia Mập (vườn quốc gia); Núi Bà Rá (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG NAM BỘ mục 192.; VÙNG ĐÔNG NAM BỘ mục 201.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:08",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Thành phố Hồ Chí Minh gồm ví dụ: Côn Đảo (vườn quốc gia); Bình Châu Phước Bửu (khu dự trữ thiên nhiên). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG NAM BỘ mục 193.; VÙNG ĐÔNG NAM BỘ mục 195.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:08",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Tây Ninh gồm ví dụ: Lò Gò Xa Mát (vườn quốc gia); Căn cứ Châu Thành (khu bảo vệ cảnh quan); Căn cứ Đồng Rùm (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐÔNG NAM BỘ mục 194.; VÙNG ĐÔNG NAM BỘ mục 198.; VÙNG ĐÔNG NAM BỘ mục 199.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:08",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Đồng Tháp gồm ví dụ: Tràm Chim (vườn quốc gia); Gò Tháp (khu bảo vệ cảnh quan); Xẻo Quýt (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 204.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 228.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 231.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:08",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Vĩnh Long gồm ví dụ: Long Khánh (khu dự trữ thiên nhiên); Thạnh Phú (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 213.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 232.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:08",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh An Giang gồm ví dụ: U Minh Thượng (vườn quốc gia); Tức Dụp (khu bảo vệ cảnh quan); Rừng tràm Trà Sư (khu bảo vệ cảnh quan). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 206.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 227.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 229.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:08",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:08",
+      "value": "Theo Phụ lục I Quyết định 1352/QĐ-TTg ngày 08/11/2024 về quy hoạch bảo tồn đa dạng sinh học, các khu bảo tồn được ghi nhận chuyển tiếp tại địa bàn nay thuộc Tỉnh Cà Mau gồm ví dụ: U Minh Hạ (vườn quốc gia); Ấp Canh Điền (khu bảo tồn loài – sinh cảnh); Sân Chim Đầm Dơi (khu bảo tồn loài – sinh cảnh). Đây là dữ kiện quy hoạch bảo tồn tại mốc 2024, không phải kiểm kê đầy đủ hệ sinh thái hoặc xác nhận hiện trạng, diện tích, loài hay điều kiện tham quan hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+        "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-thoi-ky-2021-2030-tam-nhin-den-nam-2050-102241108145830079.htm",
+          "locator": "Quyết định 1352/QĐ-TTg, ngày 08/11/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác nhận số, ngày và phạm vi quy hoạch."
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Tai-nguyen-Moi-truong/Quyet-dinh-1352-QD-TTg-2024-phe-duyet-Quy-hoach-bao-ton-da-dang-sinh-hoc-quoc-gia-2021-2030-631053.aspx",
+          "locator": "Phụ lục I: VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 205.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 215.; VÙNG ĐỒNG BẰNG SÔNG CỬU LONG mục 216.",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tên, phân hạng và trạng thái chuyển tiếp; không dùng đề xuất thành lập mới hoặc chuyển hạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu địa bàn tỉnh trước sắp xếp."
+        }
+      ],
+      "as_of": "2024-11-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
+      "human_approved": false
     }
   ]
 }

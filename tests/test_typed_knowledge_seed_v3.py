@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT","DATED_HERITAGE_REGISTER_METADATA","DATED_STATISTICAL_INDICATOR","DATED_SPECIAL_MONUMENT_REGISTER_METADATA","DATED_TOURISM_POTENTIAL_PLAN"}
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT","DATED_HERITAGE_REGISTER_METADATA","DATED_STATISTICAL_INDICATOR","DATED_SPECIAL_MONUMENT_REGISTER_METADATA","DATED_TOURISM_POTENTIAL_PLAN","DATED_CONSERVATION_PLAN_METADATA"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -382,4 +382,23 @@ def test_phase2_tourism_plan_and_statistical_quarantine():
         assert "không xác nhận đã được công nhận" in r["value"]
         assert not _typed_value(r,{"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]},"2026")
     assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==962
+    assert report["coverage"]["accepted"]==0
+
+
+def test_phase2_conservation_plan_preserves_dated_transition_scope():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v7.json").read_text(encoding="utf-8"))
+    live={r["knowledge_id"]:r for r in load_typed_claims()}
+    assert len(report["records"])==len({(r["entity_id"],r["topic_id"]) for r in report["records"]})==1360
+    assert len(report["batch_added"])==30
+    for cell in report["conservation_snapshot"]["selected"]:
+        r=live[cell["knowledge_id"]]
+        assert r["coverage_scope"]=="DATED_CONSERVATION_PLAN_METADATA"
+        assert r["human_approved"] is False
+        assert "không phải kiểm kê đầy đủ" in r["value"]
+        assert all(e["status"]=="Chuyển tiếp" and not e["unresolved"] and r["entity_id"] in e["entity_ids"] for e in cell["entries"])
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        assert _typed_value(r,job,"2024")
+        assert not _typed_value(r,job,"2026")
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==932
     assert report["coverage"]["accepted"]==0

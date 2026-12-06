@@ -680,10 +680,9 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify bulk workflow and data regression",
-          "retrieve complete yearbook appendix and current tourism sources",
-          "continue all remaining cells",
-          "evaluate depth independently"
+          "verify latest conservation import",
+          "continue source research for remaining cells",
+          "independent depth and semantic acceptance"
         ],
         "batch_002": {
           "status": "PASSED_DATA_REGRESSION",
@@ -794,19 +793,20 @@
         },
         "coverage": {
           "province_count": 34,
-          "province_topic_rows": 398,
+          "province_topic_rows": 428,
           "distinct_base_topics": 40,
-          "base_topic_pairs": 398,
+          "base_topic_pairs": 428,
           "full_province_topic_coverage": false,
           "classification": {
             "total": 1360,
-            "NEEDS_SOURCE_RESEARCH": 962,
-            "REGIONAL_CONTEXT_ONLY": 33,
-            "SUBTOPIC_EVIDENCE_ONLY": 24,
+            "NEEDS_SOURCE_RESEARCH": 932,
+            "DATED_CONSERVATION_PLAN_ONLY": 30,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 143,
             "HISTORICAL_REGISTER_METADATA_ONLY": 134,
             "DATED_STATISTICAL_INDICATOR_ONLY": 33,
+            "REGIONAL_CONTEXT_ONLY": 33,
             "DATED_TOURISM_PLAN_ONLY": 31,
-            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 143,
+            "SUBTOPIC_EVIDENCE_ONLY": 24,
             "accepted": 0
           }
         },
@@ -877,9 +877,9 @@
           ]
         },
         "bulk_acquisition": {
-          "status": "TOURISM_PLAN_IMPORT_CI_PENDING",
+          "status": "CONSERVATION_IMPORT_CI_PENDING",
           "mode": "SOURCE_FIRST_CANDIDATE_ONLY",
-          "remaining_cells": 962,
+          "remaining_cells": 932,
           "source_bundles": 6,
           "heritage_snapshot": {
             "raw_rows": 486,
@@ -900,7 +900,7 @@
             "Statistics and tourism structured-import adapters still need implementation.",
             "This workflow builds all research tasks from collected source snapshots; it does not autonomously fetch all 1160 source pages."
           ],
-          "next": "Acquire actual official yearbook appendix and current tourism records; verify unresolved source labels.",
+          "next": "Continue structured official imports; do not replace substantive local facts with general plans.",
           "plan_run_id": 47669008349,
           "heritage_reconciliation": {
             "rows_added": 103,
@@ -911,11 +911,12 @@
             "report": "data/qa/phase2_coverage_v4.json"
           },
           "latest_import": {
-            "tourism_rows": 31,
-            "source_points": 61,
-            "population_candidates": 11,
-            "report": "data/qa/phase2_coverage_v6.json"
-          }
+            "conservation_rows": 30,
+            "source_table_rows": 239,
+            "eligible_transition_rows": 137,
+            "report": "data/qa/phase2_coverage_v7.json"
+          },
+          "previous_verified_run": 47669405675
         }
       },
       {
