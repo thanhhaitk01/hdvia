@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-05T19:45:02Z",
+  "updated_at": "2026-12-06T03:19:55Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -5391,22 +5391,718 @@
       ],
       "acquired_at": "2026-12-05T19:45:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "ninh bình": {
+      "name": "Ninh Bình",
+      "canonical_name": "Ninh Bình",
+      "entity_resolution": {
+        "input": "Ninh Bình",
+        "normalized": "ninh binh",
+        "canonical_name": "Ninh Bình",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q33929",
+          "label": "Ninh Bình",
+          "description": "dissolved municipality of Ninh Bình province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Ninh Bình"
+          }
+        },
+        "queries": [
+          {
+            "query": "Ninh Bình",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 15.7,
+        "lon": 108.01667
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 239414019,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19539208,
+            "lat": "20.2572484",
+            "lon": "105.9718894",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.47072350692939346,
+            "addresstype": "city",
+            "name": "Phường Hoa Lư",
+            "display_name": "Phường Hoa Lư, Tỉnh Ninh Bình, Việt Nam",
+            "address": {
+              "city": "Phường Hoa Lư",
+              "state": "Tỉnh Ninh Bình",
+              "ISO3166-2-lvl4": "VN-18",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.2232143",
+              "20.3111079",
+              "105.9013039",
+              "106.0102588"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Ninh Bình",
+        "image_url": "https://api.openverse.org/v1/images/df64fe20-b822-4e75-9d84-828d6c16936e/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Ninh Bình",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=3804463",
+        "entity_id": "Q33929",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Ninh Bình"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 8,
+        "provenance": {
+          "source": "openverse",
+          "license": "by",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:12:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:12:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:12:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:12:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "sa pa": {
+      "name": "Sa Pa",
+      "canonical_name": "Sa Pa",
+      "entity_resolution": {
+        "input": "Sa Pa",
+        "normalized": "sa pa",
+        "canonical_name": "Sa Pa",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q1000140",
+          "label": "Sa Pa",
+          "description": "ward of Lào Cai province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Sa Pa"
+          }
+        },
+        "queries": [
+          {
+            "query": "Sa Pa",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 22.34023,
+        "lon": 103.84415
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 241042461,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7097141,
+            "lat": "22.3153883",
+            "lon": "103.8399788",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.41240105293225454,
+            "addresstype": "historic",
+            "name": "Thị xã Sa Pa",
+            "display_name": "Thị xã Sa Pa, Xã Tả Van, Tỉnh Lào Cai, Việt Nam",
+            "address": {
+              "historic": "Thị xã Sa Pa",
+              "county": "Xã Tả Van",
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.1374235",
+              "22.4933446",
+              "103.7286454",
+              "104.0835929"
+            ]
+          },
+          {
+            "place_id": 240892651,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19428217,
+            "lat": "22.3333676",
+            "lon": "103.8426607",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24632300460320036,
+            "addresstype": "city",
+            "name": "Phường Sa Pa",
+            "display_name": "Phường Sa Pa, Tỉnh Lào Cai, 31706, Việt Nam",
+            "address": {
+              "city": "Phường Sa Pa",
+              "state": "Tỉnh Lào Cai",
+              "ISO3166-2-lvl4": "VN-02",
+              "postcode": "31706",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.3073182",
+              "22.3799342",
+              "103.7664604",
+              "103.8979626"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Sa Pa",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Road_and_paddy_fields_in_Sa_Pa%2C_Vietnam%2C_20240126_1202_3586.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 92.0,
+        "title": "File:Road and paddy fields in Sa Pa, Vietnam, 20240126 1202 3586.jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Road_and_paddy_fields_in_Sa_Pa,_Vietnam,_20240126_1202_3586.jpg",
+        "entity_id": "Q1000140",
+        "evidence": {
+          "distance_km": 1.723,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_3km"
+          ],
+          "title": "File:Road and paddy fields in Sa Pa, Vietnam, 20240126 1202 3586.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
+        "provenance": {
+          "source": "commons_search",
+          "license": "CC BY 4.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "commons_search"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:15:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:15:01Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:15:01Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:15:01Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "phong nha – kẻ bàng": {
+      "name": "Phong Nha – Kẻ Bàng",
+      "canonical_name": "Phong Nha – Kẻ Bàng",
+      "entity_resolution": {
+        "input": "Phong Nha – Kẻ Bàng",
+        "normalized": "phong nha ke bang",
+        "canonical_name": "Phong Nha – Kẻ Bàng",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q23513",
+          "label": "Phong Nha–Kẻ Bàng National Park",
+          "description": "national park in Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Phong Nha – Ke Bang"
+          }
+        },
+        "queries": [
+          {
+            "query": "Phong Nha – Kẻ Bàng",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238789133,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7039289,
+            "lat": "17.5552645",
+            "lon": "106.1123041",
+            "category": "boundary",
+            "type": "national_park",
+            "place_rank": 25,
+            "importance": 0.4521300955016488,
+            "addresstype": "national_park",
+            "name": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+            "display_name": "Vườn quốc gia Phong Nha - Kẻ Bàng, Tỉnh Quảng Trị, Việt Nam",
+            "address": {
+              "national_park": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+              "state": "Tỉnh Quảng Trị",
+              "ISO3166-2-lvl4": "VN-25",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "17.3713374",
+              "17.7390486",
+              "105.7814588",
+              "106.3904581"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Phong Nha – Kẻ Bàng",
+        "image_url": "https://api.openverse.org/v1/images/11525abf-14eb-4ea7-b17b-ca41bb4ad21c/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Đồng Hới & Phong Nha-Kẻ Bàng National Park, Vietnam",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/96107271@N08/14551605857",
+        "entity_id": "Q23513",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Đồng Hới & Phong Nha-Kẻ Bàng National Park, Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:17:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:17:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:17:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:17:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "quảng bình": {
+      "name": "Quảng Bình",
+      "canonical_name": "Quảng Bình",
+      "entity_resolution": {
+        "input": "Quảng Bình",
+        "normalized": "quang binh",
+        "canonical_name": "Quảng Bình",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10837967",
+          "label": "Quang Bình",
+          "description": "commune of Tuyen Quang province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Quang Bình"
+          }
+        },
+        "queries": [
+          {
+            "query": "Quảng Bình",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 10.12824,
+        "lon": 106.15898
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238836345,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1896050,
+            "lat": "17.5157162",
+            "lon": "106.6225405",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5407975790932471,
+            "addresstype": "historic",
+            "name": "Tỉnh Quảng Bình",
+            "display_name": "Tỉnh Quảng Bình, Việt Nam",
+            "address": {
+              "historic": "Tỉnh Quảng Bình",
+              "ISO3166-2-lvl4": "VN-24",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "16.9210249",
+              "18.1315832",
+              "105.6076748",
+              "107.2961151"
+            ]
+          },
+          {
+            "place_id": 239140010,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19521111,
+            "lat": "19.6650601",
+            "lon": "105.8223272",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2400350019073777,
+            "addresstype": "town",
+            "name": "Xã Quảng Bình",
+            "display_name": "Xã Quảng Bình, Tỉnh Thanh Hóa, Việt Nam",
+            "address": {
+              "town": "Xã Quảng Bình",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.6453941",
+              "19.6968495",
+              "105.7732910",
+              "105.8459575"
+            ]
+          },
+          {
+            "place_id": 220643759,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 5674424,
+            "lat": "36.4824087",
+            "lon": "114.9390742",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.46097369385693177,
+            "addresstype": "city",
+            "name": "广平县",
+            "display_name": "广平县, 邯郸市, 河北省, 057600, 中国",
+            "address": {
+              "city": "广平县",
+              "state": "河北省",
+              "ISO3166-2-lvl4": "CN-HE",
+              "postcode": "057600",
+              "country": "中国",
+              "country_code": "cn"
+            },
+            "boundingbox": [
+              "36.3703661",
+              "36.6192690",
+              "114.8216000",
+              "115.1777351"
+            ]
+          },
+          {
+            "place_id": 237760211,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19333757,
+            "lat": "22.4106345",
+            "lon": "104.5809892",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.19938740066310082,
+            "addresstype": "town",
+            "name": "Xã Quang Bình",
+            "display_name": "Xã Quang Bình, Tỉnh Tuyên Quang, Việt Nam",
+            "address": {
+              "town": "Xã Quang Bình",
+              "yes": "Tỉnh Tuyên Quang",
+              "ISO3166-2-lvl4": "VN-07",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.3534193",
+              "22.5426652",
+              "104.5247200",
+              "104.6557120"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Quảng Bình",
+        "image_url": "https://api.openverse.org/v1/images/142382a7-bb8e-4179-93c4-8b10ec351f2d/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Chợ Ba Đồn, Quảng Bình",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=92997818",
+        "entity_id": "Q10837967",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Chợ Ba Đồn, Quảng Bình"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:19:55Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:19:55Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:19:55Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:19:55Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 53,
-    "next_cursor": 2,
+    "cursor": 2,
+    "next_cursor": 6,
     "targets": [
-      "Lăng Khải Định",
-      "Bà Nà Hills",
-      "Hà Nội",
-      "Hạ Long"
+      "Ninh Bình",
+      "Sa Pa",
+      "Phong Nha – Kẻ Bàng",
+      "Quảng Bình"
     ],
     "error_details": [],
-    "partial_profiles": 2
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
