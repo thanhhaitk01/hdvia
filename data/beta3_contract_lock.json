@@ -358,9 +358,9 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "independent reviewer assessment of source-backed references (0/10000 approved)",
-          "score actual answers against frozen approved references (0/10000 scored)",
-          "human acceptance decision"
+          "complete spelling reconciliation and dated reference checks",
+          "source-based review and actual answer scoring for remaining groups",
+          "independent acceptance decision"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -453,7 +453,40 @@
           "pytest_passed": 166,
           "limitations": "Technical checks and source-derived markers are not independent semantic accuracy. Evidence depth and learning limitations remain recorded for later phases."
         },
-        "next_action": "Use exported 200-question packets for independent review; collect reviewer evidence and frozen revisions before scoring. Do not repeat unchanged diagnostic runs as a substitute for independent approval. Preserve the six-phase sequence."
+        "next_action": "AI-assisted bulk review preferred; user should not have to manually read 10000 questions. Preserve separate human approval gate, never relabel AI as human approval.",
+        "bulk_ai_review": {
+          "status": "PARTIAL_SOURCE_COMPARISON",
+          "catalog_reference_file": "data/qa/beta3_ai_bulk_admin_reference_2025.json",
+          "catalog_reference_commit": "bfe9908848aa2de18ee27f18a165851e75df44fe",
+          "catalog_total": 3321,
+          "catalog_exact_matches": 3286,
+          "catalog_differences": 35,
+          "recognition_queue_total": 2000,
+          "recognition_2025_exact_matches": 1976,
+          "recognition_dong_nai_2026_changes": 7,
+          "recognition_bac_ninh_2026_changes": 8,
+          "recognition_spelling_differences": 9,
+          "amendment_sources": [
+            {
+              "resolution": "237/NQ-UBTVQH16",
+              "effective": "2026-04-30",
+              "url": "https://xaydungchinhsach.chinhphu.vn/thanh-lap-10-phuong-thuoc-tinh-dong-nai-119260421072221129.htm"
+            },
+            {
+              "resolution": "388/NQ-UBTVQH16",
+              "effective": "2026-09-20",
+              "url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160"
+            }
+          ],
+          "artifact_id": 15993226067,
+          "queue_diagnostic_rows_verified": 10000,
+          "queue_diagnostic_ids_unique": 10000,
+          "queue_ids_complete": true,
+          "remaining_semantic_review": 8000,
+          "human_approved": 0,
+          "official_accuracy": null,
+          "limitations": "2025 reference is a third-party transcription of official Annex II. Amendment differences have source support; spelling differences require normalization review. No claim of full 2026 legal coverage or semantic acceptance."
+        }
       },
       {
         "id": 2,
