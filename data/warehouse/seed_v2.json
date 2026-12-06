@@ -172,8 +172,8 @@
     {
       "code": "22",
       "slug": "quang-ninh",
-      "name": "Tỉnh Quảng Ninh",
-      "type": "tỉnh",
+      "name": "Thành phố Quảng Ninh",
+      "type": "thành phố",
       "region": "Đông Bắc",
       "aliases": [
         "Quảng Ninh",
@@ -182,17 +182,18 @@
       "formed_from": [
         "Quảng Ninh"
       ],
-      "effective_from": "2025-07-01",
+      "effective_from": "2026-09-01",
       "status": "ACTIVE",
-      "source": "Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-      "updated_at": "2025-07-01T00:00:00Z",
-      "admin_id": "adm:22"
+      "source": "Nghị quyết 36/2026/QH16; Cục Thống kê – Danh mục đơn vị hành chính 05/12/2026",
+      "updated_at": "2026-12-06T00:00:00Z",
+      "admin_id": "adm:22",
+      "effective_date_basis": "resolution_effective_date"
     },
     {
       "code": "24",
       "slug": "bac-ninh",
-      "name": "Tỉnh Bắc Ninh",
-      "type": "tỉnh",
+      "name": "Thành phố Bắc Ninh",
+      "type": "thành phố",
       "region": "Đồng bằng Bắc Bộ",
       "aliases": [
         "Bắc Ninh",
@@ -202,11 +203,12 @@
         "Bắc Ninh",
         "Bắc Giang"
       ],
-      "effective_from": "2025-07-01",
+      "effective_from": "2026-09-20",
       "status": "ACTIVE",
-      "source": "Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-      "updated_at": "2025-07-01T00:00:00Z",
-      "admin_id": "adm:24"
+      "source": "Nghị quyết 39/2026/QH16; Cục Thống kê – Danh mục đơn vị hành chính 05/12/2026",
+      "updated_at": "2026-12-06T00:00:00Z",
+      "admin_id": "adm:24",
+      "effective_date_basis": "resolution_effective_date"
     },
     {
       "code": "25",
@@ -522,8 +524,8 @@
     {
       "code": "75",
       "slug": "dong-nai",
-      "name": "Tỉnh Đồng Nai",
-      "type": "tỉnh",
+      "name": "Thành phố Đồng Nai",
+      "type": "thành phố",
       "region": "Đông Nam Bộ",
       "aliases": [
         "Đồng Nai",
@@ -533,11 +535,12 @@
         "Đồng Nai",
         "Bình Phước"
       ],
-      "effective_from": "2025-07-01",
+      "effective_from": "2026-04-30",
       "status": "ACTIVE",
-      "source": "Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-      "updated_at": "2025-07-01T00:00:00Z",
-      "admin_id": "adm:75"
+      "source": "Nghị quyết 30/2026/QH16; Cục Thống kê – Danh mục đơn vị hành chính 05/12/2026",
+      "updated_at": "2026-12-06T00:00:00Z",
+      "admin_id": "adm:75",
+      "effective_date_basis": "resolution_effective_date"
     },
     {
       "code": "79",
