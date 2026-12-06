@@ -1,5 +1,5 @@
 {
-  "version": "phase2-source-bundles-001",
+  "version": "phase2-source-bundles-002",
   "policy": "Discovery and factual candidate metadata only. Never mark a cell verified from a source URL, listing name or matching keyword; respect publisher access and reuse conditions.",
   "sources": [
     {
@@ -128,6 +128,24 @@
       ],
       "kind": "OFFICIAL_NEWS_DIRECTORY",
       "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "statistics_pxweb_34_population",
+      "url": "https://pxweb.nso.gov.vn/pxweb/vi/PLV02D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/PLV02D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/PL.V02.02-04.px/",
+      "topics": [
+        "31"
+      ],
+      "kind": "OFFICIAL_AGENCY_STATISTICAL_QUERY",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT",
+      "matrix": "PL.V02.02-04",
+      "publisher": "Cục Thống kê",
+      "table_label": "Dân số trung bình phân theo địa phương, giới tính và thành thị nông thôn",
+      "updated_at": "2026-08-21",
+      "unit": "Nghìn người",
+      "reference_page": "https://www.nso.gov.vn/default/2026/07/nien-giam-thong-ke-2025/",
+      "reviewed_on": "2026-12-06",
+      "review_note": "Đã đọc trang chọn biến của ma trận phụ lục; chưa lấy ô dữ liệu. Thông tin ma trận ghi Thống kê chính thức: Không; không suy ra trạng thái công bố hoặc mức độ xác minh chỉ từ tên cơ quan. Đối chiếu năm, đơn vị, địa giới, chỉ tiêu tổng và phạm vi trước khi nhập. Dân số trung bình không đồng nhất quy mô dân số theo nghị quyết hành chính.",
+      "publication_authorized": false
     }
   ]
 }
