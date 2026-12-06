@@ -2,37 +2,40 @@ import json
 import sqlite3
 import unittest
 
-from tour_reference_store import (
-    ensure_schema,
-    list_name_observations,
-    persist_name_observations,
-)
+from tour_reference_store import list_name_observations, persist_name_observations, KIND
+
 
 
 class TourReferenceStoreTests(unittest.TestCase):
     def setUp(self):
         self.connection = sqlite3.connect(":memory:")
         self.connection.row_factory = sqlite3.Row
+        self.connection.execute("""CREATE TABLE warehouse_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,
+            payload_json TEXT NOT NULL, status TEXT NOT NULL,
+            created_by INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        )""")
 
     def tearDown(self):
         self.connection.close()
 
-    def test_schema_creation_is_idempotent(self):
-        ensure_schema(self.connection)
-        ensure_schema(self.connection)
+    def test_reuses_existing_warehouse_without_creating_parallel_table(self):
         names = {
             row["name"] for row in self.connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        self.assertIn("tour_reference_observations", names)
+        self.assertIn("warehouse_records", names)
+        self.assertNotIn("tour_reference_observations", names)
 
     def test_persists_only_name_and_system_provenance(self):
         result = persist_name_observations(
             self.connection,
             source_company_id="company-01",
+            created_by=7,
             source_url="https://example.vn/tour/a?tracking=1#top",
             place_names=["Bà Nà Hills", "Phố cổ Hội An"],
+            created_by=7,
             observed_at="2026-12-06T00:00:00Z",
         )
         self.assertEqual(result, {"received": 2, "inserted": 2, "duplicates": 0})
@@ -53,6 +56,7 @@ class TourReferenceStoreTests(unittest.TestCase):
             "source_url": "https://example.vn/tour/a",
             "place_names": ["Hội An", "Huế"],
             "observed_at": "2026-12-06T00:00:00Z",
+            "created_by": 7,
         }
         first = persist_name_observations(self.connection, **args)
         second = persist_name_observations(self.connection, **args)
@@ -65,6 +69,7 @@ class TourReferenceStoreTests(unittest.TestCase):
         common = {
             "source_company_id": "company-01",
             "place_names": ["Suối Tiên"],
+            "created_by": 7,
             "observed_at": "2026-12-06T00:00:00Z",
         }
         persist_name_observations(
