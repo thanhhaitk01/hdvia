@@ -1,8 +1,8 @@
 """Name-only tour-reference observations stored in the existing warehouse.
 
 This module deliberately creates no table. It writes candidate records to the
-existing warehouse_records collection, preserving actor attribution and the
-existing review/governance path. Legacy tour_reference_observations tables, if
+existing warehouse_records collection with actor attribution. The generic
+review/approval workflow is not yet wired for this custom candidate kind. Legacy tour_reference_observations tables, if
 present in older databases, are left untouched and are not read or modified.
 """
 from __future__ import annotations
