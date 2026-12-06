@@ -73,7 +73,7 @@ def test_duplicate_commune_names_require_province_disambiguation():
     )==["adm:"+chosen["code"]]
 
 
-def test_commune_context_displays_parent_but_does_not_inherit_parent_facts():
+def test_commune_context_displays_parent_and_labels_parent_facts():
     from data_core import COLLECTIONS, resolve_context
     records={kind:[] for kind in COLLECTIONS}
     records["administrative"]=[
@@ -86,7 +86,8 @@ def test_commune_context_displays_parent_but_does_not_inherit_parent_facts():
     ]
     graph=resolve_context(records,admin_ids=["adm:00004"])
     assert {r["admin_id"] for r in graph["administrative"]}=={"adm:01","adm:00004"}
-    assert [r["knowledge_id"] for r in graph["knowledge"]]==["kn:commune"]
+    scopes={r["knowledge_id"]:r["_context_scope"] for r in graph["knowledge"]}
+    assert scopes=={"kn:province":"parent_admin_context","kn:commune":"direct_admin"}
 
 def test_parent_knowledge_is_available_with_explicit_parent_scope():
     from data_core import COLLECTIONS, resolve_context
