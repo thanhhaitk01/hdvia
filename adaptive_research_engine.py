@@ -21,5 +21,5 @@ class AdaptiveResearchEngine:
         qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
             for i,q in enumerate(qs[:max_questions]):
-                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),**({"topic_id":task.get("topic_id"),"typed_research_review_required":True,"province":task.get("province")} if task.get("typed_research_review_required") is True else {}),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
         return out
