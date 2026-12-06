@@ -320,7 +320,7 @@ class ConversationIntelligenceEngine:
         self._geocode_cache[key] = coords
         return coords
 
-    def detect_intents(self, query: str) -> List[str]:
+    def detect_intents(self, query: str, *, resolved_places=None) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
         scores: Dict[str, int] = {}
@@ -345,7 +345,8 @@ class ConversationIntelligenceEngine:
         # explicit words "lịch trình" or "hành trình". Treat duration +
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
-        place_count = len(self.resolve_places(query))
+        places = self.resolve_places(query) if resolved_places is None else resolved_places
+        place_count = len(places)
         if duration_match and place_count >= 2:
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
@@ -353,7 +354,7 @@ class ConversationIntelligenceEngine:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
-        if self.resolve_places(query) and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
+        if places and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
             ranked.append("DESTINATION")
         return ranked[:4]
 
@@ -545,7 +546,7 @@ class ConversationIntelligenceEngine:
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
         intents = intents or self.detect_intents(query)
-        places = places or self.resolve_places(query)
+        places = self.resolve_places(query) if places is None else places
         place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
         out=[]
         for intent in intents:
@@ -594,10 +595,11 @@ class ConversationIntelligenceEngine:
             "no_unrelated_expansion": True,
         }
 
-    def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def answer(self, query: str, *, journey: Dict[str, Any] | None = None, resolved_places=None, detected_intents=None) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
-        intents=self.detect_intents(q)
+        places = self.resolve_places(q) if resolved_places is None else resolved_places
+        intents = self.detect_intents(q, resolved_places=places) if detected_intents is None else detected_intents
         sovereignty_subjects = _sovereignty_subjects(q)
         if sovereignty_subjects:
             subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)
@@ -631,7 +633,6 @@ class ConversationIntelligenceEngine:
                              "retrieval": "intent-aware multi-signal ranking",
                              "point_intelligence": "enabled"},
             }
-        places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
         # Primary intent is selected by the evidence-ranked router above.
@@ -1018,25 +1019,6 @@ class ConversationIntelligenceEngine:
             lines.extend(pending_domain_boundary)
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
-        # Self-healing knowledge loop: when the curated warehouse is sparse,
-        # HDVIA automatically acquires reference evidence for the detected place
-        # and uses it in this answer immediately. It never promotes it to
-        # VERIFIED/PUBLISHED automatically.
-        auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
-        self_heal = None
-        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
-            try:
-                target_place = places[0].get("name") or ""
-                self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
-                if self_heal.get("ok"):
-                    # Newly acquired material is quarantined as internal reference evidence.
-                    # It can inform a later reviewed knowledge update, never this live answer.
-                    sources.append("HDVIA Internal Reference Review")
-                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
-                        data_status = "REFERENCE"
-            except Exception:
-                self_heal = None
-
         if not lines and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             # Preserve every resolved place in a multi-destination question.
             answered=0
@@ -1059,6 +1041,29 @@ class ConversationIntelligenceEngine:
                     answered += 1
             if answered:
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
+
+        # Self-healing knowledge loop: when the curated warehouse is sparse,
+        # Acquire reference evidence only for unresolved domain coverage.
+        # Curated or verified answers must not wait for optional deep research.
+        # Newly acquired evidence remains quarantined.
+        auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
+        self_heal = None
+        covered = {_norm(h.get("destination") or h.get("place") or (h.get("catalog") or {}).get("name")) for h in used_verified}
+        if data_status == "VERIFIED":
+            covered.update(_norm(p.get("name")) for p in places if _knowledge_fact_for_domain({"catalog":p.get("catalog") or {}}, primary))
+        missing = [p for p in places if _norm(p.get("name")) not in covered]
+        if auto_heal and missing and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
+            try:
+                target_place = missing[0].get("name") or ""
+                self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
+                if self_heal.get("ok"):
+                    # Newly acquired material is quarantined as internal reference evidence.
+                    # It can inform a later reviewed knowledge update, never this live answer.
+                    sources.append("HDVIA Internal Reference Review")
+                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
+                        data_status = "REFERENCE"
+            except Exception:
+                self_heal = None
 
         if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
             labels = {

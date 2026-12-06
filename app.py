@@ -1355,7 +1355,7 @@ def _trusted_representative_media(destination):
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
 
-def _destination_context_for_places(places):
+def _destination_context_for_places(places, *, live_research=True):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
@@ -1366,10 +1366,11 @@ def _destination_context_for_places(places):
         name=(place.get("name") if isinstance(place, dict) else str(place)).strip()
         if not name: continue
         d=BY_NAME.get(name.lower())
-        if not d:
+        if not d and live_research:
             d=next((x for x in DESTINATIONS if x["name"].lower() in name.lower() or name.lower() in x["name"].lower()), None)
         if d:
-            media=_trusted_representative_media(d)
+            # Knowledge-only answers load verified imagery via the existing lazy image endpoint.
+            media=_trusted_representative_media(d) if live_research else {}
             card={"slug":d["slug"],"name":d["name"],"region":d["region"],"type":d["type"],"overview":d["overview"],
                   "highlights":d.get("highlights",[]),"culture":d.get("culture",""),"history":d.get("history",""),"food":d.get("food",""),
                   "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media.get("image_url"),
@@ -1382,7 +1383,7 @@ def _destination_context_for_places(places):
                   "culture":"","history":"","food":"","best_for":"","image_query":name+" Vietnam","image_url":None,
                   "image_source_url":"","image_license":"","image_artist":"","knowledge_status":"PENDING_RESEARCH"}
         deep_research=os.getenv("HDVIA_JOURNEY_DEEP_RESEARCH", "1").strip().lower() in {"1","true","yes","on"}
-        if deep_research and smart and smart_used < smart_max:
+        if live_research and deep_research and smart and smart_used < smart_max:
             try:
                 live=smart.acquire(name, depth="bounded", question=name)
                 prof=live.get("profile") if live.get("ok") else None
@@ -1540,8 +1541,11 @@ def _ai_query_analyze(query):
     if not q:
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
-    intents = conversation_engine.detect_intents(q)
     places = conversation_engine.resolve_places(q)
+    intents = conversation_engine.detect_intents(q, resolved_places=places)
+    primary = conversation_engine._primary_intent(q, intents)
+    def answer(journey=None):
+        return conversation_engine.answer(q, journey=journey, resolved_places=places, detected_intents=intents)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
     # This is intentionally planning-only here; live collection remains owned
@@ -1563,12 +1567,18 @@ def _ai_query_analyze(query):
         if _m:
             start_date = _m.group(1)
             break
-    weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
+    weather_intent = primary in ("WEATHER", "CURRENT_STATUS")
     def _attach_cns(payload):
         if isinstance(payload, dict):
             payload["central_nervous_system"] = cns
         return payload
-    journey_like = any(x in intents for x in ("ITINERARY", "ROUTE", "RISK", "PLAN_B"))
+    journey_like = primary in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
+    # Explicit multi-day tour briefs retain the full engine even if a supporting
+    # knowledge/weather phrase is ranked first.
+    explicit_tour = "ITINERARY" in intents and bool(re.search(r"(?:lập|phân tích|tối ưu|kiểm tra)\s+(?:lịch trình|hành trình)|\b\d{1,2}\s*ngày\b", q.lower()))
+    if explicit_tour and (not weather_intent or len(places)>1):
+        journey_like = True
+        weather_intent = False
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
 
     # Journey Memory: when a follow-up omits the place name (e.g.
@@ -1590,7 +1600,7 @@ def _ai_query_analyze(query):
         result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, answer(result)
             )
             result["intent"] = "WEATHER"
             if not result.get("destination_context") and places:
@@ -1608,7 +1618,7 @@ def _ai_query_analyze(query):
                 result, error = _safe_journey_analyze(title, mutation["itinerary"])
                 if result is not None:
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
-                    result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
+                    result = _merge_conversation_result(result, answer(result))
                     # _safe_journey_analyze already resolved destination context.
                 return _attach_cns(result), error
         except Exception:
@@ -1619,7 +1629,7 @@ def _ai_query_analyze(query):
         result, error = _safe_journey_analyze(title, q, start_date=start_date)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, answer(result)
             )
             # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
@@ -1628,7 +1638,7 @@ def _ai_query_analyze(query):
     # This keeps the conversation anchored to the active tour instead of falling
     # back to generic knowledge search.
     if remembered_journey:
-        result = conversation_engine.answer(q, journey=remembered_journey)
+        result = answer(remembered_journey)
         result = _merge_conversation_result(remembered_journey, result)
         result["query"] = q
         result["title"] = remembered_journey.get("title") or "Hành Trình AI"
@@ -1637,25 +1647,10 @@ def _ai_query_analyze(query):
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
 
-    # Knowledge / destination / natural-language question path. We still enrich
-    # the response with a small Journey result when a recognized place exists,
-    # so the same screen can show weather/risk context without forcing an itinerary.
-    journey_context = None
-    if places:
-        context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
-        place_title = " – ".join(p["name"] for p in places[:3])
-        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
-    result = conversation_engine.answer(q, journey=journey_context)
-    if journey_context:
-        # Keep the existing Journey Intelligence contract while replacing only
-        # conversational fields. Do not overwrite route/weather/risk/Plan B.
-        journey_context = _merge_conversation_result(journey_context, result)
-        journey_context["title"] = journey_context.get("title") or places[0]["name"]
-        journey_context["query"] = q
-        # _safe_journey_analyze already resolved destination context; do not repeat live research.
-        journey_context["unified_intelligence"] = build_unified_view(journey_context, q)
-        _queue_knowledge_update(journey_context)
-        return _attach_cns(journey_context), None
+    # Knowledge / destination questions use their requested domain directly.
+    # Never manufacture a one-day itinerary or call weather/route/fusion for
+    # unrelated history, culture, food or other specialist knowledge.
+    result = answer()
     _queue_knowledge_update(result)
     result = _journey_ui_labels(result)
     result["title"] = "Hành Trình AI"
@@ -1664,7 +1659,7 @@ def _ai_query_analyze(query):
     result["risk_map"] = {}
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
-    result["destination_context"] = _destination_context_for_places(result.get("places") or [])
+    result["destination_context"] = _destination_context_for_places(result.get("places") or [], live_research=False)
     brain_places = result.get("places") or places
     brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
     brain_profile = {
