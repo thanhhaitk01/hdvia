@@ -7,14 +7,176 @@
     "continuous": true
   },
   "questions": {
-    "generated": 11110
+    "generated": 11088
   },
   "research": {
     "generated": 300,
     "queued": 300,
     "skipped_completed": 0,
-    "total_tasks": 300,
+    "total_tasks": 318,
     "task_preview": [
+      {
+        "task_id": "r:bf03be5fe820cf3731ca",
+        "candidate_id": "poi-name-official-001-khu-du-lich-ho-da-teh",
+        "entity_id": "poi-name-official-001-khu-du-lich-ho-da-teh",
+        "entity": "Khu du lịch Hồ Đạ Tẻh",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Khu du lịch Hồ Đạ Tẻh là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:747a180bb1c7d5de24c8",
+        "candidate_id": "poi-name:a-lat",
+        "entity_id": "poi-name:a-lat",
+        "entity": "Đà Lạt",
+        "domain": "GEOGRAPHY",
+        "question": "Đà Lạt nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:eccb73669e14e29dfcb9",
+        "candidate_id": "poi-name:khu-du-lich-thac-bao-dai",
+        "entity_id": "poi-name:khu-du-lich-thac-bao-dai",
+        "entity": "Khu du lịch Thác Bảo Đại",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Khu du lịch Thác Bảo Đại?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:f2ea8131d83df1d3efc9",
+        "candidate_id": "poi-name-official-002-001-o-quy-ho",
+        "entity_id": "poi-name-official-002-001-o-quy-ho",
+        "entity": "Ô Quy Hồ",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Ô Quy Hồ là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:a900c3ba338d2e5b0890",
+        "candidate_id": "poi-name:a-nang",
+        "entity_id": "poi-name:a-nang",
+        "entity": "Đà Nẵng",
+        "domain": "GEOGRAPHY",
+        "question": "Đà Nẵng nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:87a8a4c7380d47394ccc",
+        "candidate_id": "poi-name:khu-du-lich-va-san-golf-tam-dao",
+        "entity_id": "poi-name:khu-du-lich-va-san-golf-tam-dao",
+        "entity": "Khu du lịch và sân golf Tam Đảo",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Khu du lịch và sân golf Tam Đảo?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:b0ff81c8cd71e800c741",
+        "candidate_id": "poi-name-official-002-002-dien-bien-phu-pa-khoang",
+        "entity_id": "poi-name-official-002-002-dien-bien-phu-pa-khoang",
+        "entity": "Điện Biên Phủ - Pá Khoang",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Điện Biên Phủ - Pá Khoang là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:e98e1d306c182bc0cd7f",
+        "candidate_id": "poi-name:ai-noi",
+        "entity_id": "poi-name:ai-noi",
+        "entity": "Đại Nội",
+        "domain": "GEOGRAPHY",
+        "question": "Đại Nội nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:259383ac0f4de7659cdd",
+        "candidate_id": "poi-name:kim-lien",
+        "entity_id": "poi-name:kim-lien",
+        "entity": "Kim Liên",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Kim Liên?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:1855ea6719da186434bd",
+        "candidate_id": "poi-name-official-002-003-ho-son-la",
+        "entity_id": "poi-name-official-002-003-ho-son-la",
+        "entity": "Hồ Sơn La",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Hồ Sơn La là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:e18a18f59bd11af70207",
+        "candidate_id": "poi-name:am-thuc-mien-tay",
+        "entity_id": "poi-name:am-thuc-mien-tay",
+        "entity": "Ẩm thực miền Tây",
+        "domain": "GEOGRAPHY",
+        "question": "Ẩm thực miền Tây nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:f14e14d07a269c6f3d03",
+        "candidate_id": "poi-name:kinh-do-hoa-lu",
+        "entity_id": "poi-name:kinh-do-hoa-lu",
+        "entity": "Kinh đô Hoa Lư",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Kinh đô Hoa Lư?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:7a4678c278c79d9d1499",
+        "candidate_id": "poi-name-official-002-004-cao-nguyen-sin-ho",
+        "entity_id": "poi-name-official-002-004-cao-nguyen-sin-ho",
+        "entity": "Cao nguyên Sìn Hồ",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Cao nguyên Sìn Hồ là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:e20fddf0a031300988a6",
+        "candidate_id": "poi-name:ao-cat-ba",
+        "entity_id": "poi-name:ao-cat-ba",
+        "entity": "Đảo Cát Bà",
+        "domain": "GEOGRAPHY",
+        "question": "Đảo Cát Bà nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:b5deac2c6febac5a43f3",
+        "candidate_id": "poi-name:kon-tum",
+        "entity_id": "poi-name:kon-tum",
+        "entity": "Kon Tum",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Kon Tum?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:e9a242cca3ac737cc99a",
+        "candidate_id": "poi-name-official-002-005-thac-ba",
+        "entity_id": "poi-name-official-002-005-thac-ba",
+        "entity": "Thác Bà",
+        "domain": "GEOGRAPHY",
+        "question": "Tên chính thức, tên khác và loại thực thể của Thác Bà là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:c3a5ef1027e0e29a8823",
+        "candidate_id": "poi-name:ao-ti-top",
+        "entity_id": "poi-name:ao-ti-top",
+        "entity": "Đảo Ti Tốp",
+        "domain": "GEOGRAPHY",
+        "question": "Đảo Ti Tốp nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:d16bac752ec6c0590603",
+        "candidate_id": "poi-name:ky-co",
+        "entity_id": "poi-name:ky-co",
+        "entity": "Kỳ Co",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Kỳ Co?",
+        "status": "QUEUED"
+      },
       {
         "task_id": "r:4b9a7ae9ed18fb97481b",
         "candidate_id": "poi-name:atk-inh-hoa",
@@ -302,168 +464,6 @@
         "domain": "EVENT",
         "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Bảo Lộc?",
         "status": "QUEUED"
-      },
-      {
-        "task_id": "r:e2d0727f4906141013e4",
-        "candidate_id": "poi-name:bac-ha",
-        "entity_id": "poi-name:bac-ha",
-        "entity": "Bắc Hà",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Bắc Hà?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:e5c6cdd4fd8e8b405e76",
-        "candidate_id": "poi-name:bien-hoa",
-        "entity_id": "poi-name:bien-hoa",
-        "entity": "Biên Hòa",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Biên Hòa?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:15deb2cd8e3eed10a57c",
-        "candidate_id": "poi-name:bien-ho",
-        "entity_id": "poi-name:bien-ho",
-        "entity": "Biển Hồ",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Biển Hồ?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:2db375fe67e1ae52add8",
-        "candidate_id": "poi-name:bo-a",
-        "entity_id": "poi-name:bo-a",
-        "entity": "Bổ Đà",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Bổ Đà?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:252d0e08c45f47ac13ca",
-        "candidate_id": "poi-name:bu-gia-map",
-        "entity_id": "poi-name:bu-gia-map",
-        "entity": "Bù Gia Mập",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Bù Gia Mập?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:a8cc79d5fc54e9a1ce6e",
-        "candidate_id": "poi-name:buon-ma-thuot",
-        "entity_id": "poi-name:buon-ma-thuot",
-        "entity": "Buôn Ma Thuột",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Buôn Ma Thuột?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:b8666b7a7dcef80778b7",
-        "candidate_id": "poi-name:cai-be",
-        "entity_id": "poi-name:cai-be",
-        "entity": "Cái Bè",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cái Bè?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:a858c5643d9bb5bcfc0e",
-        "candidate_id": "poi-name:cai-rang",
-        "entity_id": "poi-name:cai-rang",
-        "entity": "Cái Răng",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cái Răng?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:308df0f6f364e4a9af21",
-        "candidate_id": "poi-name:cam-ranh",
-        "entity_id": "poi-name:cam-ranh",
-        "entity": "Cam Ranh",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cam Ranh?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:d01998e96a326e5e476b",
-        "candidate_id": "poi-name:can-gio",
-        "entity_id": "poi-name:can-gio",
-        "entity": "Cần Giờ",
-        "domain": "EVENT",
-        "question": "Những sự kiện hoặc lễ hội quan trọng nào từng hoặc đang gắn với Cần Giờ?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:39cc41a3695adc4d84da",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "GEOGRAPHY",
-        "question": "Vị trí chính xác, đơn vị hành chính và các tên gọi khác của ATK Định Hóa là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:03fdab875f4639b4b83c",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "HISTORY",
-        "question": "Các mốc hình thành và biến đổi quan trọng của ATK Định Hóa là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:f5fbd7f9406163fd383a",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "CULTURE",
-        "question": "Giá trị văn hóa, tín ngưỡng và tập quán gắn với ATK Định Hóa là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:3f13c0798cde3616833d",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "PEOPLE",
-        "question": "Những nhân vật hoặc cộng đồng quan trọng nào gắn với ATK Định Hóa?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:afdbb0e864253c99eb9e",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "RELATIONSHIPS",
-        "question": "ATK Định Hóa liên hệ với những địa điểm, nhân vật, sự kiện và di sản nào?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:f6ddc846b8d6882d706d",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "ARCHITECTURE",
-        "question": "Những đặc điểm kiến trúc/cảnh quan đáng chú ý của ATK Định Hóa là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:214bae06e1516df3a26e",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "FOOD",
-        "question": "Đặc sản, món ăn và sản vật nào gắn trực tiếp với ATK Định Hóa?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:85bc14f4bd82841a113d",
-        "candidate_id": "poi-name:atk-inh-hoa",
-        "entity_id": "poi-name:atk-inh-hoa",
-        "entity": "ATK Định Hóa",
-        "domain": "TOURISM",
-        "question": "Du khách nên trải nghiệm ATK Định Hóa như thế nào và điểm nào đáng ưu tiên?",
-        "status": "QUEUED"
       }
     ],
     "tasks_truncated": true
@@ -480,11 +480,42 @@
     "followup_questions": 72,
     "next_research_tasks": 72,
     "knowledge_sync_events": 0,
-    "evidence_records_written": 0,
+    "evidence_records_written": 27,
     "loop_state": "RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH",
     "internet_acquisition": "2.4.1_HARDENED"
   },
-  "entities_scanned": 505,
-  "poi_candidates_loaded": 446,
+  "poi_review_queue": {
+    "total_candidates": 446,
+    "counts": {
+      "WAITING_RESEARCH": 427,
+      "RESEARCH_IN_PROGRESS": 18,
+      "HOLD_IDENTITY_REVIEW": 1
+    },
+    "lane_counts": {
+      "IDENTITY": {
+        "WAITING_RESEARCH": 439,
+        "EVIDENCE_COLLECTED": 6,
+        "HOLD_IDENTITY_REVIEW": 1
+      },
+      "ADMIN": {
+        "WAITING_RESEARCH": 439,
+        "EVIDENCE_COLLECTED": 6,
+        "HOLD_IDENTITY_REVIEW": 1
+      },
+      "INDEPENDENT": {
+        "WAITING_RESEARCH": 439,
+        "EVIDENCE_COLLECTED": 6,
+        "HOLD_IDENTITY_REVIEW": 1
+      }
+    },
+    "cursors": {
+      "IDENTITY": "poi-name-official-002-005-thac-ba",
+      "ADMIN": "poi-name:ao-ti-top",
+      "INDEPENDENT": "poi-name:ky-co"
+    },
+    "next_lane": 0
+  },
+  "entities_scanned": 504,
+  "poi_candidates_loaded": 445,
   "candidate_research_scope": "ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
 }

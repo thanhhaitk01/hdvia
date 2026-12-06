@@ -356,7 +356,7 @@
         "acquired_at": "2026-12-06T04:58:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -513,9 +513,9 @@
         "acquired_at": "2026-12-06T09:48:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "d3d411f64ddeed14cd444af4",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Tháp Bà Ponagar": {
@@ -628,7 +628,7 @@
         "acquired_at": "2026-12-06T09:50:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -784,9 +784,9 @@
         "acquired_at": "2026-12-06T09:52:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "c9147baa5dcbeb6d48c2248e",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Cát Bà": {
@@ -944,9 +944,9 @@
         "acquired_at": "2026-12-06T09:54:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "4de7665eb59ad27ea334f9d3",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Lạng Sơn": {
@@ -1069,7 +1069,7 @@
         "acquired_at": "2026-12-05T08:02:35Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1291,7 +1291,7 @@
         "acquired_at": "2026-12-05T08:02:37Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1527,7 +1527,7 @@
         "acquired_at": "2026-12-05T08:02:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1722,7 +1722,7 @@
         "acquired_at": "2026-12-05T08:02:41Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1859,7 +1859,7 @@
         "acquired_at": "2026-12-05T08:02:43Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1996,7 +1996,7 @@
         "acquired_at": "2026-12-05T08:02:45Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2130,7 +2130,7 @@
         "acquired_at": "2026-12-05T08:02:59Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2223,7 +2223,7 @@
         "acquired_at": "2026-12-05T08:03:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2407,7 +2407,7 @@
         "acquired_at": "2026-12-05T08:36:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2592,7 +2592,7 @@
         "acquired_at": "2026-12-05T08:38:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2776,7 +2776,7 @@
         "acquired_at": "2026-12-05T08:40:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2928,7 +2928,7 @@
         "acquired_at": "2026-12-05T08:43:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3083,7 +3083,7 @@
         "acquired_at": "2026-12-05T09:29:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3092,7 +3092,7 @@
       "key": "smart:Lai Châu",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "2982b58aea2380176dd754c5",
+      "fingerprint": "cadb2bdc1400f50af60b37b8",
       "value": {
         "name": "Lai Châu",
         "canonical_name": "Lai Châu",
@@ -3100,9 +3100,18 @@
           "input": "Lai Châu",
           "normalized": "lai chau",
           "canonical_name": "Lai Châu",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q2428273",
+            "label": "Lai Châu",
+            "description": "the former provincial capital of Lai Chau province, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Lai Châu"
+            }
+          },
           "queries": [
             {
               "query": "Lai Châu",
@@ -3124,7 +3133,7 @@
         "osm": {
           "results": [
             {
-              "place_id": 240673259,
+              "place_id": 240038863,
               "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
               "osm_type": "relation",
               "osm_id": 1903322,
@@ -3151,7 +3160,7 @@
               ]
             },
             {
-              "place_id": 240636029,
+              "place_id": 240096919,
               "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
               "osm_type": "node",
               "osm_id": 369487061,
@@ -3180,7 +3189,7 @@
               ]
             },
             {
-              "place_id": 222287570,
+              "place_id": 221234602,
               "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
               "osm_type": "relation",
               "osm_id": 5654336,
@@ -3213,58 +3222,68 @@
         "representative_image": {
           "ok": true,
           "name": "Lai Châu",
-          "image_url": "https://api.openverse.org/v1/images/144d3858-e0ad-4adb-90a5-11b695d19779/thumb/",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Quy%E1%BA%BFt_Th%E1%BA%AFng%2C_tp._Lai_Ch%C3%A2u%2C_Lai_Ch%C3%A2u%2C_Vietnam_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
           "confidence": "HIGH",
-          "score": 89,
-          "title": "Children With Bamboo Fishing Poles, Lai Châu Vietnam",
-          "source": "openverse",
-          "source_url": "https://commons.wikimedia.org/wiki/Children_With_Bamboo_Fishing_Poles,_Lai_Châu_Vietnam",
-          "entity_id": null,
+          "score": 92.0,
+          "title": "File:Quyết Thắng, tp. Lai Châu, Lai Châu, Vietnam - panoramio.jpg",
+          "source": "commons_search",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Quyết_Thắng,_tp._Lai_Châu,_Lai_Châu,_Vietnam_-_panoramio.jpg",
+          "entity_id": "Q2428273",
           "evidence": {
-            "distance_km": null,
+            "distance_km": 1.611,
             "reasons": [
               "strong_alias_title_match",
               "title_token_match",
               "metadata_token_match",
-              "source_trust_openverse",
-              "license_metadata_present"
+              "source_trust_commons_search",
+              "license_metadata_present",
+              "geo_le_3km"
             ],
-            "title": "Children With Bamboo Fishing Poles, Lai Châu Vietnam"
+            "title": "File:Quyết Thắng, tp. Lai Châu, Lai Châu, Vietnam - panoramio.jpg"
           },
           "visual_verification": {
             "status": "DISABLED"
           },
           "sovereignty_context": "",
           "resolver_version": "1.32.0-image-truth-gateway",
-          "candidates_considered": 5,
+          "candidates_considered": 3,
           "provenance": {
-            "source": "openverse",
-            "license": "by-nc-nd",
+            "source": "commons_search",
+            "license": "CC BY-SA 3.0",
             "retrieved_at": null
           }
         },
-        "source_count": 2,
+        "source_count": 3,
         "sources": [
+          "Wikidata",
           "OpenStreetMap",
-          "openverse"
+          "commons_search"
         ],
         "confidence": "MEDIUM",
         "source_assessments": [
           {
-            "score": 0.838,
-            "status": "MEDIUM",
-            "source_score": 0.75,
-            "freshness_score": 1,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-05T08:02:26Z"
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:28:00Z"
           },
           {
-            "score": 0.675,
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:28:00Z"
+          },
+          {
+            "score": 0.725,
             "status": "MEDIUM",
             "source_score": 0.5,
-            "freshness_score": 1,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-05T08:02:26Z"
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:28:00Z"
           }
         ],
         "status": "REFERENCE",
@@ -3275,12 +3294,12 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-05T08:02:26Z",
+        "acquired_at": "2026-12-06T10:28:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "2e5374305b1df880e074778a",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Sơn La": {
@@ -3443,9 +3462,9 @@
         "acquired_at": "2026-12-05T08:02:28Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "11bf528f2b9998e1f82d7a91",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Lào Cai": {
@@ -3639,9 +3658,9 @@
         "acquired_at": "2026-12-05T08:02:30Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "e9223a0c0d2ffabb96937241",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Thái Nguyên": {
@@ -3832,9 +3851,9 @@
         "acquired_at": "2026-12-05T08:02:33Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:04Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "bc39b06e3fee77020baa4d96",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Khánh Hòa": {
@@ -3987,9 +4006,9 @@
         "acquired_at": "2026-12-05T09:21:40Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "24fac22a8f85819a8198b9cc",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Đắk Lắk": {
@@ -4121,9 +4140,9 @@
         "acquired_at": "2026-12-05T09:24:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "fbe3a295070287b813d35a80",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Lâm Đồng": {
@@ -4276,9 +4295,9 @@
         "acquired_at": "2026-12-05T09:27:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "45cd2fd396c0e12daba54087",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Thành phố Hồ Chí Minh": {
@@ -4433,9 +4452,9 @@
         "acquired_at": "2026-12-05T11:13:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "f6f01f1762bd3cdb48afc5d9",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Tây Ninh": {
@@ -4677,9 +4696,9 @@
         "acquired_at": "2026-12-05T11:15:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "1301bd25f0e1d1b3f74f0404",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Đồng Tháp": {
@@ -4832,9 +4851,9 @@
         "acquired_at": "2026-12-05T11:18:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "b476ccd88a135035f9b7af50",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Vĩnh Long": {
@@ -5017,9 +5036,9 @@
         "acquired_at": "2026-12-05T11:20:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "61a1fcbcfd7a2620eb6c7ff3",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:An Giang": {
@@ -5172,9 +5191,9 @@
         "acquired_at": "2026-12-05T19:21:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "5ce72d8c3c6cd25a81e3c321",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Cà Mau": {
@@ -5340,9 +5359,9 @@
         "acquired_at": "2026-12-05T19:24:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "648ff7bd2e6fd0dfc19eccde",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Phong Nha": {
@@ -5530,9 +5549,9 @@
         "acquired_at": "2026-12-05T19:26:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "ddd22cff59d94612e4c17c91",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Sơn Trà": {
@@ -5745,9 +5764,9 @@
         "acquired_at": "2026-12-05T19:28:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "0a97327ff9fd1134baf992c7",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Lăng Khải Định": {
@@ -5901,9 +5920,9 @@
         "acquired_at": "2026-12-05T19:38:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "8538405d5de3560e45a265c9",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Bà Nà Hills": {
@@ -6138,9 +6157,9 @@
         "acquired_at": "2026-12-05T22:54:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "7f3b55031b656e89ccc6e889",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hà Nội": {
@@ -6295,9 +6314,9 @@
         "acquired_at": "2026-12-05T22:56:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "71aa53f2e5432da317875833",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hạ Long": {
@@ -6567,9 +6586,9 @@
         "acquired_at": "2026-12-05T19:45:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "0ca18ca4f174d2f62a3788c4",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Ninh Bình": {
@@ -6723,9 +6742,9 @@
         "acquired_at": "2026-12-06T03:12:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "104f60c5a8cfe33b4cb9c864",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Sa Pa": {
@@ -6910,9 +6929,9 @@
         "acquired_at": "2026-12-06T03:15:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "c396eba0d14c7004c3a8672d",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Phong Nha – Kẻ Bàng": {
@@ -7063,9 +7082,9 @@
         "acquired_at": "2026-12-06T03:17:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "4794780cf7834d9918eed7f8",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Quảng Bình": {
@@ -7303,9 +7322,9 @@
         "acquired_at": "2026-12-06T03:19:55Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "138b3a395d433a587be34c98",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Huế": {
@@ -7458,9 +7477,9 @@
         "acquired_at": "2026-12-06T03:46:55Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "d8c72ce08d53083f9c320ed9",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Đà Nẵng": {
@@ -7613,9 +7632,9 @@
         "acquired_at": "2026-12-06T03:49:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "7f986e05ad25505aee98a2e3",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Hội An": {
@@ -7858,9 +7877,9 @@
         "acquired_at": "2026-12-06T03:51:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "3df82819c74c179c8a33ce33",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Nha Trang": {
@@ -8120,9 +8139,9 @@
         "acquired_at": "2026-12-06T03:53:06Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "99a061837203e7a503706977",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Đà Lạt": {
@@ -8307,9 +8326,9 @@
         "acquired_at": "2026-12-06T04:17:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "fcca7849e392ccf292057783",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:TP. Hồ Chí Minh": {
@@ -8441,9 +8460,9 @@
         "acquired_at": "2026-12-06T04:19:38Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "61a1f7c07fa864a5fc96414a",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Cần Thơ": {
@@ -8578,9 +8597,9 @@
         "acquired_at": "2026-12-06T04:22:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "4815a2fbac9826ee07fa5219",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Phú Quốc": {
@@ -8767,9 +8786,9 @@
         "acquired_at": "2026-12-06T04:24:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "9ba65b35570e8403c93ca9f7",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Mỹ Sơn": {
@@ -9015,9 +9034,9 @@
         "acquired_at": "2026-12-06T04:50:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "d77f5ef6b189716ad2958ee9",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Bản Giốc": {
@@ -9386,9 +9405,9 @@
         "acquired_at": "2026-12-06T04:53:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "20ad242869ee19a92c24fb28",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
     },
     "smart:Pác Bó": {
@@ -9545,11 +9564,536 @@
         "acquired_at": "2026-12-06T04:55:54Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-06T09:54:05Z",
+      "observed_at": "2026-12-06T10:28:01Z",
       "changed": true,
-      "previous_fingerprint": "5c1f94aaadc3f9a7a65c6dea",
+      "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
+    },
+    "smart:Cao Bằng": {
+      "key": "smart:Cao Bằng",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "86ad70d8df227f6f86bcfee2",
+      "value": {
+        "name": "Cao Bằng",
+        "canonical_name": "Cao Bằng",
+        "entity_resolution": {
+          "input": "Cao Bằng",
+          "normalized": "cao bang",
+          "canonical_name": "Cao Bằng",
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q1034096",
+            "label": "Cao Bằng",
+            "description": "former provincial capital city of Cao Bằng province, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Cao Bằng"
+            }
+          },
+          "queries": [
+            {
+              "query": "Cao Bằng",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 22.66568,
+          "lon": 106.25786
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 237838950,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1844412,
+              "lat": "22.7426936",
+              "lon": "106.1060926",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.533437399761279,
+              "addresstype": "state",
+              "name": "Tỉnh Cao Bằng",
+              "display_name": "Tỉnh Cao Bằng, Việt Nam",
+              "address": {
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.3569233",
+                "23.1187947",
+                "105.2667130",
+                "106.8376464"
+              ]
+            },
+            {
+              "place_id": 428704069,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 369486922,
+              "lat": "22.6657810",
+              "lon": "106.2587824",
+              "category": "place",
+              "type": "city",
+              "place_rank": 16,
+              "importance": 0.44402070718209324,
+              "addresstype": "city",
+              "name": "Cao Bằng",
+              "display_name": "Cao Bằng, Tỉnh Cao Bằng, 27000, Việt Nam",
+              "address": {
+                "city": "Cao Bằng",
+                "state": "Tỉnh Cao Bằng",
+                "ISO3166-2-lvl4": "VN-04",
+                "postcode": "27000",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "22.5057810",
+                "22.8257810",
+                "106.0987824",
+                "106.4187824"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Cao Bằng",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Cao_B%E1%BA%B1ng_skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "confidence": "HIGH",
+          "score": 100.0,
+          "title": "File:Cao Bằng skyline.jpg",
+          "source": "wikidata_p18",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Cao_Bằng_skyline.jpg",
+          "entity_id": "Q1034096",
+          "evidence": {
+            "distance_km": 0.927,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "wikidata_p18",
+              "source_trust_wikidata_p18",
+              "license_metadata_present",
+              "geo_le_1km"
+            ],
+            "title": "File:Cao Bằng skyline.jpg"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 1,
+          "provenance": {
+            "source": "wikidata_p18",
+            "license": "CC BY-SA 3.0",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "wikidata_p18"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:20:01Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:20:01Z"
+          },
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:20:01Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T10:20:01Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T10:28:01Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Tuyên Quang": {
+      "key": "smart:Tuyên Quang",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "963dec23a3d7c43a99bed6e8",
+      "value": {
+        "name": "Tuyên Quang",
+        "canonical_name": "Tuyên Quang",
+        "entity_resolution": {
+          "input": "Tuyên Quang",
+          "normalized": "tuyen quang",
+          "canonical_name": "Tuyên Quang",
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q2332060",
+            "label": "Tuyên Quang",
+            "description": "province of Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Tuyên Quang"
+            }
+          },
+          "queries": [
+            {
+              "query": "Tuyên Quang",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 21.82356,
+          "lon": 105.21424
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 238471937,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1903418,
+              "lat": "22.3382057",
+              "lon": "105.0715846",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5355130765095503,
+              "addresstype": "yes",
+              "name": "Tỉnh Tuyên Quang",
+              "display_name": "Tỉnh Tuyên Quang, Việt Nam",
+              "address": {
+                "yes": "Tỉnh Tuyên Quang",
+                "ISO3166-2-lvl4": "VN-07",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "21.4975892",
+                "23.3926918",
+                "104.3343417",
+                "105.5983084"
+              ]
+            },
+            {
+              "place_id": 427910751,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "node",
+              "osm_id": 14109370853,
+              "lat": "21.8199783",
+              "lon": "105.2174827",
+              "category": "place",
+              "type": "city",
+              "place_rank": 16,
+              "importance": 0.4352756649539807,
+              "addresstype": "city",
+              "name": "Tuyên Quang",
+              "display_name": "Tuyên Quang, Tỉnh Tuyên Quang, Việt Nam",
+              "address": {
+                "city": "Tuyên Quang",
+                "yes": "Tỉnh Tuyên Quang",
+                "ISO3166-2-lvl4": "VN-07",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "21.6599783",
+                "21.9799783",
+                "105.0574827",
+                "105.3774827"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Tuyên Quang",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Phan_Thi%E1%BA%BFt%2C_tp._Tuy%C3%AAn_Quang%2C_Tuy%C3%AAn_Quang%2C_Vietnam_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "confidence": "HIGH",
+          "score": 100.0,
+          "title": "File:Phan Thiết, tp. Tuyên Quang, Tuyên Quang, Vietnam - panoramio.jpg",
+          "source": "commons_search",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Phan_Thiết,_tp._Tuyên_Quang,_Tuyên_Quang,_Vietnam_-_panoramio.jpg",
+          "entity_id": "Q2332060",
+          "evidence": {
+            "distance_km": 0.761,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_commons_search",
+              "license_metadata_present",
+              "geo_le_1km"
+            ],
+            "title": "File:Phan Thiết, tp. Tuyên Quang, Tuyên Quang, Vietnam - panoramio.jpg"
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 3,
+          "provenance": {
+            "source": "commons_search",
+            "license": "CC BY 3.0",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "commons_search"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:23:01Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:23:01Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:23:01Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T10:23:01Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T10:28:01Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
+    },
+    "smart:Điện Biên": {
+      "key": "smart:Điện Biên",
+      "topic": "DESTINATION",
+      "source": "smart_knowledge",
+      "fingerprint": "6d0ab1be43bf766949941433",
+      "value": {
+        "name": "Điện Biên",
+        "canonical_name": "Điện Biên",
+        "entity_resolution": {
+          "input": "Điện Biên",
+          "normalized": "dien bien",
+          "canonical_name": "Điện Biên",
+          "confidence": "HIGH",
+          "resolved_by": "original",
+          "wikidata": {
+            "id": "Q10840222",
+            "label": "Điện Biên",
+            "description": "ward of Ba Đình district, Hanoi, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Điện Biên"
+            }
+          },
+          "queries": [
+            {
+              "query": "Điện Biên",
+              "reason": "original"
+            }
+          ]
+        },
+        "coordinates": {
+          "lat": 21.38602,
+          "lon": 103.02301
+        },
+        "wikipedia": {
+          "vi_extract": "",
+          "en_extract": ""
+        },
+        "knowledge_blocks": [],
+        "related_entities": [],
+        "web_sources": [],
+        "osm": {
+          "results": [
+            {
+              "place_id": 240454591,
+              "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+              "osm_type": "relation",
+              "osm_id": 1903340,
+              "lat": "21.6546566",
+              "lon": "103.2168632",
+              "category": "boundary",
+              "type": "administrative",
+              "place_rank": 8,
+              "importance": 0.5152209413912147,
+              "addresstype": "state",
+              "name": "Tỉnh Điện Biên",
+              "display_name": "Tỉnh Điện Biên, Việt Nam",
+              "address": {
+                "state": "Tỉnh Điện Biên",
+                "ISO3166-2-lvl4": "VN-71",
+                "country": "Việt Nam",
+                "country_code": "vn"
+              },
+              "boundingbox": [
+                "20.8926915",
+                "22.5479246",
+                "102.1438643",
+                "103.5987948"
+              ]
+            }
+          ]
+        },
+        "representative_image": {
+          "ok": true,
+          "name": "Điện Biên",
+          "image_url": "https://api.openverse.org/v1/images/0d479c6b-98f0-4e3d-a344-fa8d56331e73/thumb/",
+          "confidence": "HIGH",
+          "score": 89.0,
+          "title": "French M24 Chaffee Vietnam. M24 chaffee của Pháp đang được triển khai trong trận Điện Biên Phủ.",
+          "source": "openverse",
+          "source_url": "https://www.flickr.com/photos/97930879@N02/12363928223",
+          "entity_id": "Q10840222",
+          "evidence": {
+            "distance_km": null,
+            "reasons": [
+              "strong_alias_title_match",
+              "title_token_match",
+              "metadata_token_match",
+              "source_trust_openverse",
+              "license_metadata_present"
+            ],
+            "title": "French M24 Chaffee Vietnam. M24 chaffee của Pháp đang được triển khai trong trận Điện Biên Phủ."
+          },
+          "visual_verification": {
+            "status": "DISABLED"
+          },
+          "sovereignty_context": "",
+          "resolver_version": "1.32.0-image-truth-gateway",
+          "candidates_considered": 6,
+          "provenance": {
+            "source": "openverse",
+            "license": "by",
+            "retrieved_at": null
+          }
+        },
+        "source_count": 3,
+        "sources": [
+          "Wikidata",
+          "OpenStreetMap",
+          "openverse"
+        ],
+        "confidence": "MEDIUM",
+        "source_assessments": [
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:25:01Z"
+          },
+          {
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:25:01Z"
+          },
+          {
+            "score": 0.725,
+            "status": "MEDIUM",
+            "source_score": 0.5,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-06T10:25:01Z"
+          }
+        ],
+        "status": "REFERENCE",
+        "research_depth": "BOUNDED",
+        "domains_researched": [
+          "history",
+          "culture",
+          "food",
+          "tourism"
+        ],
+        "acquired_at": "2026-12-06T10:25:01Z",
+        "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+      },
+      "observed_at": "2026-12-06T10:28:01Z",
+      "changed": false,
+      "previous_fingerprint": null,
+      "status": "NEW"
     }
   },
-  "updated_at": "2026-12-06T09:54:05Z"
+  "updated_at": "2026-12-06T10:28:01Z"
 }
