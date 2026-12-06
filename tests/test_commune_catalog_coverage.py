@@ -71,7 +71,7 @@ def test_conflicting_province_hint_never_resolves_even_for_unique_name():
 def test_commune_parent_names_match_canonical_34_province_catalog():
     root=Path(__file__).resolve().parents[1]
     catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
-    provinces=json.loads((root/"data"/"province_catalog_2025.json").read_text(encoding="utf-8"))["provinces"]
+    provinces=json.loads((root/"data"/"province_catalog_2026.json").read_text(encoding="utf-8"))["provinces"]
     names={str(p["code"]):p["name"] for p in provinces}
     assert all(row["province_name"]==names.get(str(row["province_code"]))
                for row in catalog["units"])
