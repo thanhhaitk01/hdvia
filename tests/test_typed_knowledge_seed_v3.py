@@ -143,3 +143,24 @@ def test_phase2_dated_population_actual_answer(name,expected,monkeypatch):
     r=ConversationIntelligenceEngine().answer(f"Dân số của {name} năm 2025 là bao nhiêu?")
     assert expected in r["answer"] and "2025-06-12" in r["answer"],r
     assert "không phải số dân hiện tại" in r["answer"]
+
+
+@pytest.mark.parametrize("question,entity,marker",[
+    ("Giới thiệu di tích của Tỉnh Thanh Hóa.","adm:38","2011"),
+    ("Giới thiệu kiến trúc của Tỉnh Thanh Hóa.","adm:38","phong thủy"),
+    ("Giới thiệu lịch sử của Thành phố Hà Nội.","adm:01","thế kỷ XI"),
+    ("Giới thiệu di tích của Thành phố Hà Nội.","adm:01","2010"),
+    ("Giới thiệu địa chất của Tỉnh Quảng Trị.","adm:44","400 triệu"),
+    ("Giới thiệu di tích của Tỉnh Quảng Trị.","adm:44","Hin Nam No"),
+    ("Giới thiệu địa chất của Thành phố Quảng Ninh.","adm:22","karst"),
+    ("Giới thiệu di tích của Thành phố Quảng Ninh.","adm:22","1994"),
+    ("Giới thiệu biển đảo của Thành phố Hải Phòng.","adm:31","Cát Bà"),
+    ("Giới thiệu di tích của Thành phố Hải Phòng.","adm:31","2023"),
+])
+def test_phase2_batch003_scoped_heritage_answer(question,entity,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    r=ConversationIntelligenceEngine().answer(question)
+    assert marker in r["answer"],r
+    assert r["knowledge_evidence"]
+    assert all(e["entity_id"]==entity for e in r["knowledge_evidence"])

@@ -2706,6 +2706,402 @@
       "topic_id": "topic:31/population_total",
       "value": 4952238,
       "scope": "Quy mô dân số của tỉnh An Giang sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:09",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:09",
+      "value": "Thành Nhà Hồ được xây dựng vào thế kỷ XIV; di tích phản ánh bối cảnh phát triển Tân Nho giáo cuối thế kỷ XIV. Đây là một lát cắt lịch sử tại Thanh Hóa.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1358/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1358/",
+          "locator": "Description; English paragraph",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:16",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:16",
+      "value": "Thành Nhà Hồ được ghi vào Danh mục Di sản thế giới năm 2011, theo tiêu chí văn hóa (ii) và (iv).",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1358/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1358/",
+          "locator": "Date of Inscription; Criteria",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:27",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:27",
+      "value": "Bố cục Thành Nhà Hồ vận dụng quan niệm phong thủy, liên hệ trục núi Tượng Sơn và Đốn Sơn với đồng bằng giữa sông Mã và sông Bưởi.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1358/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1358/",
+          "locator": "Description; siting and feng shui",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:09",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:09",
+      "value": "Hoàng thành Thăng Long được xây dựng dưới triều Lý vào thế kỷ XI, trên nền một thành lũy có từ thế kỷ VII. Di tích minh chứng cho lịch sử trung tâm quyền lực tại Thăng Long.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1328/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1328/",
+          "locator": "Description; English paragraph",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:16",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:16",
+      "value": "Khu trung tâm Hoàng thành Thăng Long – Hà Nội được UNESCO ghi danh năm 2010 theo các tiêu chí văn hóa (ii), (iii), (vi). Khu khảo cổ 18 Hoàng Diệu là một thành phần quan trọng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1328/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1328/",
+          "locator": "Description; Date of Inscription; Criteria",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:27",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:27",
+      "value": "Các công trình và dấu tích khảo cổ ở Hoàng thành Thăng Long, đặc biệt tại 18 Hoàng Diệu, phản ánh văn hóa vùng hạ lưu sông Hồng với giao lưu từ phương Bắc và Chăm Pa.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1328/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1328/",
+          "locator": "Description; archaeological remains",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:02",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:02",
+      "value": "Khu vực Phong Nha – Kẻ Bàng thuộc địa bàn Quảng Bình trước sáp nhập năm 2025 là một phần của hệ karst đá vôi xuyên biên giới Việt Nam – Lào. Hồ sơ UNESCO mô tả quá trình hình thành karst của vùng bắt đầu khoảng 400 triệu năm trước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/951/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/951/",
+          "locator": "Description; geological history",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:05",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:05",
+      "value": "Phong Nha – Kẻ Bàng là một phần của di sản xuyên biên giới có hệ hang động, vực sụt và sông ngầm phát triển trong đá vôi. Không lấy tổng chiều dài hang của cả di sản xuyên biên giới làm số liệu riêng cho phần thuộc Quảng Trị.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/951/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/951/",
+          "locator": "Description; subterranean waterways",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:08",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:08",
+      "value": "Hệ sinh thái khu di sản Phong Nha – Kẻ Bàng và Hin Nam No gồm rừng karst vùng cao và rừng ẩm vùng thấp, có nhiều loài quý hiếm. Nhận định này nói về toàn vùng di sản, không phải một kiểm kê riêng của tỉnh Quảng Trị.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/951/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/951/",
+          "locator": "Description; ecosystems and biodiversity",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:16",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:16",
+      "value": "Phong Nha – Kẻ Bàng được ghi danh lần đầu năm 2003; ranh giới di sản được điều chỉnh năm 2015 và năm 2025 mở rộng xuyên biên giới cùng Vườn quốc gia Hin Nam No của Lào.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/951/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/951/",
+          "locator": "Date of Inscription; Significant modifications to the boundaries",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:02",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:02",
+      "value": "Vịnh Hạ Long có địa hình karst tháp đá vôi bị biển xâm nhập, với các khối núi dạng cụm đỉnh nón và tháp riêng lẻ. Dữ kiện giới hạn ở cảnh quan di sản, không phải địa chất toàn Quảng Ninh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/672/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/672/",
+          "locator": "Description; fengcong and fenglin karst",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:16",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:16",
+      "value": "Vịnh Hạ Long được UNESCO ghi danh lần đầu năm 1994, bổ sung giá trị địa chất năm 2000; năm 2023 phạm vi di sản mở rộng tới quần đảo Cát Bà ở Hải Phòng. Đây là các mốc ghi danh lịch sử.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/672/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/672/",
+          "locator": "Date of Inscription; modifications; protection and management",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:06",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:06",
+      "value": "Quần đảo Cát Bà thuộc Hải Phòng là một phần của cảnh quan biển đảo đá vôi liên kết với vịnh Hạ Long. Không quy toàn bộ số đảo của di sản chung cho riêng Hải Phòng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/672/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/672/",
+          "locator": "Description; location and limestone islands",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:16",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:16",
+      "value": "Quần đảo Cát Bà được công nhận là khu dự trữ sinh quyển UNESCO năm 2004, sau đó được bổ sung vào di sản thế giới vịnh Hạ Long thông qua mở rộng ranh giới năm 2023.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/672/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/672/",
+          "locator": "Protection and management requirements; 2023 modification",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn về địa điểm hoặc di sản; không phải nghiệm thu chuyên gia hoặc mô tả toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }

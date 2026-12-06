@@ -680,13 +680,13 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 002 and date boundaries",
-          "expand knowledge beyond administrative statistics into 40 topics",
-          "resolve remaining gaps using exact entity-topic references",
-          "evaluate actual content depth and independent accuracy"
+          "verify batch 002 full-run results and batch 003 regression",
+          "expand exact provincial entity-topic pairs across remaining groups",
+          "assess depth and source coverage beyond selected heritage examples",
+          "semantic acceptance and production validation remain pending"
         ],
         "batch_002": {
-          "status": "CI_PENDING",
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
           "new_claims": 46,
           "seed_total": 98,
           "province_count": 23,
@@ -697,6 +697,37 @@
           "source": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
           "source_date": "2025-06-12",
           "scope": "Historical legal snapshot; not current population or final area; no inference for 11 unaffected provinces.",
+          "human_approved": 0,
+          "run_id": 47665363196
+        },
+        "batch_003": {
+          "status": "CI_PENDING",
+          "new_claims": 14,
+          "seed_total": 112,
+          "province_codes": [
+            "38",
+            "01",
+            "44",
+            "22",
+            "31"
+          ],
+          "topics": [
+            "topic:09",
+            "topic:16",
+            "topic:27",
+            "topic:02",
+            "topic:05",
+            "topic:08",
+            "topic:06"
+          ],
+          "source_urls": [
+            "https://whc.unesco.org/en/list/1358/",
+            "https://whc.unesco.org/en/list/1328/",
+            "https://whc.unesco.org/en/list/951/",
+            "https://whc.unesco.org/en/list/672/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+          ],
+          "scope": "Scoped heritage evidence and dated inscription milestones; no whole-province extrapolation or live travel details.",
           "human_approved": 0
         }
       },
