@@ -189,16 +189,27 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     explicit_admin_ids={str(x) for x in (admin_ids or []) if x}
     if admin_id:
         explicit_admin_ids.add(str(admin_id))
-    # A destination admin_id identifies its parent province, not every record in that province.
-    destination_parent_ids={str(d.get("admin_id")) for d in destinations if d.get("admin_id")}
-    parent_admin_ids=set(destination_parent_ids)
-    for aid in explicit_admin_ids:
+    # Destination-linked communes are direct context; destination-linked provinces
+    # are parent context only. Never expand every sibling destination in that province.
+    destination_admin_ids=set()
+    parent_admin_ids=set()
+    for d in destinations:
+        aid=str(d.get("admin_id") or "")
+        admin=idx["administrative"].get(aid)
+        if not aid:
+            continue
+        if admin and str(admin.get("admin_level") or "") in {"commune","special_zone"}:
+            destination_admin_ids.add(aid)
+        else:
+            parent_admin_ids.add(aid)
+    for aid in explicit_admin_ids|destination_admin_ids:
         admin=idx["administrative"].get(aid)
         parent_id=admin.get("parent_admin_id") if admin else None
         if parent_id:
             parent_admin_ids.add(str(parent_id))
-    parent_admin_ids.difference_update(explicit_admin_ids)
-    all_admin_ids=explicit_admin_ids|parent_admin_ids
+    parent_admin_ids.difference_update(explicit_admin_ids|destination_admin_ids)
+    direct_admin_ids=explicit_admin_ids|destination_admin_ids
+    all_admin_ids=direct_admin_ids|parent_admin_ids
     admins=[idx["administrative"][aid] for aid in sorted(all_admin_ids) if aid in idx["administrative"]]
     level_order={"province":0,"district":1,"commune":2,"special_zone":2}
     admins.sort(key=lambda r:(level_order.get(str(r.get("admin_level") or "province"),1),str(r.get("code") or "")))
@@ -217,7 +228,7 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
                 if destination_ref not in destset:
                     continue
                 scope="destination_context"
-            elif admin_ref in explicit_admin_ids:
+            elif admin_ref in direct_admin_ids:
                 scope="direct_admin"
             elif admin_ref in parent_admin_ids:
                 scope="parent_admin_context"
