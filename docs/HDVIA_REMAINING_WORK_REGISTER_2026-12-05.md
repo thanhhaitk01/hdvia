@@ -1216,3 +1216,23 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Đây mới là phân loại snapshot CC BY 4.0, chưa phải xác nhận pháp lý chính thức; 10.618 dòng vẫn phải đối chiếu nguồn NSO/văn bản có hiệu lực trước khi publish.
 
 **Trạng thái:** Đợt 1 vẫn IN_PROGRESS. Đã có phân loại đủ 10.618 quan hệ và khóa kiểm thử; chưa xác minh pháp lý 132 ghi chú phạm vi và 32 dòng thiếu mã cũ; chưa xử lý 33 nhóm ID trùng trong DB; danh mục xã chưa nạp; migration/backup/restore trên staging và full 2.1 + PC/mobile pilot vẫn còn.
+
+
+### Rà soát nguyên nhân gốc luồng tham chiếu tour — 06/12/2026
+
+**Phát hiện từ mã nguồn trên nhánh release**
+- `app.py:init_db()` gọi `ensure_tour_reference_schema(c)`; hàm này tạo bảng `tour_reference_observations` trong PostgreSQL/SQLite. Đây là bảng lưu trữ chuyên biệt, không phải vùng candidate/governance dùng chung của Data Core/warehouse.
+- Endpoint quản trị `/api/v1/tour-reference/collect` gọi `collect_names_from_reference_page()`; hàm này gọi `fetch_url()` để nhận toàn bộ HTML vào bộ nhớ rồi mới trích tên. Sau đó tên được ghi vào bảng chuyên biệt. Endpoint ingest khác cũng ghi thẳng vào cùng bảng.
+- Các test hiện có chứng minh payload quan sát chỉ chứa tên và metadata HDVIA, không chứa nội dung trang; nhưng chưa chứng minh reverse proxy, hosting telemetry, exception reporting và log hạ tầng không lưu request/response body.
+- `candidate_from_web()` và `SmartKnowledgeAcquirer._web_topic()` là hai luồng khác: chúng chủ động trích title/snippet/extract và ghi nội dung vào candidate/cache. Không được dùng chúng cho nguồn tham chiếu tour 10.10.
+- Tài liệu `TOUR_REFERENCE_DISCOVERY_SPEC.md` hiện mô tả bảng quan sát chuyên biệt, trong khi chỉ đạo triển khai mới hơn yêu cầu tái sử dụng kho/pipeline hiện hữu, không tạo kho riêng. Đây là xung đột thiết kế cần chuẩn hóa trước khi viết tiếp; không được tự chọn một kiến trúc trái sổ công việc.
+- Chưa có registry được duyệt đủ 100 domain, chưa có crawler bounded, chưa có xác minh robots/điều khoản theo từng domain, chưa có pilot và chưa có bằng chứng body không rời khỏi vùng xử lý tạm thời.
+
+**Kết luận và hành động an toàn**
+1. Đánh dấu crawler/pilot 100 domain là BLOCKED; không gọi endpoint collect và không mở rộng ghi dữ liệu.
+2. Trước khi sửa code, thống nhất observation lifecycle với kiến trúc hiện hữu: dùng đúng vùng candidate/lineage hiện có, phân quyền review/approval, audit/version/rollback; không thêm bảng/kho thứ hai.
+3. Rà soát và test toàn tuyến logging/cache/proxy/telemetry. Nếu không chứng minh được body không bị lưu, không bật fetcher; ưu tiên extractor chỉ nhận nội dung do môi trường kiểm thử cung cấp hoặc nguồn có feed/structured data phù hợp.
+4. Tách luồng tham chiếu tour khỏi `candidate_from_web()` và `SmartKnowledgeAcquirer._web_topic()` bằng test kiến trúc cấm gọi/cấm chuyển tiếp nội dung.
+5. Chỉ sau khi có kiến trúc đã duyệt và kiểm thử bảo mật mới triển khai pilot nhỏ; sau pilot mới mở rộng đến 100 domain.
+
+**Trạng thái:** Đã xác định được điểm tạo kho riêng và các đường code có nguy cơ đưa nội dung trang vào candidate/cache. Chưa sửa runtime, chưa ghi thêm observation, chưa chạy crawler. Đợt 1 vẫn IN_PROGRESS; PR #55 tiếp tục Draft, không merge, không Production.
