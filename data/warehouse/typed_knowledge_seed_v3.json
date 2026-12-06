@@ -3102,6 +3102,374 @@
       "revision": 1,
       "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:22",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:22",
+      "value": "Dân ca Quan họ của vùng Kinh Bắc (Bắc Ninh và Bắc Giang trước sắp xếp) là hình thức hát đối đáp nam nữ. Năm 2009, UNESCO ghi danh Dân ca Quan họ Bắc Ninh vào danh sách di sản văn hóa phi vật thể đại diện của nhân loại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/hai-thu-tuong-viet-nam-trung-quoc-thuong-lam-dan-ca-quan-ho-tranh-dan-gian-dong-ho-102241013195549943.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/hai-thu-tuong-viet-nam-trung-quoc-thuong-lam-dan-ca-quan-ho-tranh-dan-gian-dong-ho-102241013195549943.htm",
+          "locator": "Các đoạn giới thiệu Quan họ, dòng 190–193",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:25",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:25",
+      "value": "Nghề làm tranh Đông Hồ ở vùng Thuận Thành, Bắc Ninh, là nghề in tranh dân gian bằng bản khắc gỗ. Trước đây, tranh được tiêu thụ nhiều vào dịp Tết Nguyên đán. Đây là một nghề cụ thể, không phải danh mục toàn bộ làng nghề.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/hai-thu-tuong-viet-nam-trung-quoc-thuong-lam-dan-ca-quan-ho-tranh-dan-gian-dong-ho-102241013195549943.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/hai-thu-tuong-viet-nam-trung-quoc-thuong-lam-dan-ca-quan-ho-tranh-dan-gian-dong-ho-102241013195549943.htm",
+          "locator": "Các đoạn giới thiệu tranh Đông Hồ, dòng 198–210",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:22",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:22",
+      "value": "Hát Xoan Phú Thọ từng thuộc danh sách di sản cần bảo vệ khẩn cấp; ngày 8/12/2017, UNESCO chuyển di sản này sang danh sách di sản văn hóa phi vật thể đại diện của nhân loại sau các nỗ lực bảo tồn.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/hat-xoan-phu-tho-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102231465.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/hat-xoan-phu-tho-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102231465.htm",
+          "locator": "Đoạn mở đầu và quyết định tại kỳ họp 12, dòng 175–182",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:20",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:20",
+      "value": "Tín ngưỡng thờ cúng Hùng Vương ở Phú Thọ thể hiện sự tri ân tổ tiên; UNESCO ghi danh di sản này vào danh sách đại diện của nhân loại ngày 6/12/2012. Cần phân biệt tín ngưỡng với việc xác định niên đại lịch sử của từng vua Hùng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/tin-nguong-tho-vua-hung-tro-thanh-di-san-nhan-loai-102135537.htm",
+        "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/tin-nguong-tho-vua-hung-tro-thanh-di-san-nhan-loai-102135537.htm",
+          "locator": "Tin công nhận ngày 6/12/2012",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm",
+          "locator": "Phỏng vấn về truyền thống thờ cúng Hùng Vương",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:19",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:19",
+      "value": "Giỗ Tổ Hùng Vương gắn với ngày mùng 10 tháng 3 âm lịch. Khi lập lịch tham quan Đền Hùng cần kiểm tra chương trình lễ hội cụ thể từng năm; không suy ra lịch hoạt động chi tiết từ ngày giỗ.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm",
+          "locator": "Đoạn mở đầu về Giỗ Tổ Hùng Vương 10/3 âm lịch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:19",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:19",
+      "value": "Lễ hội Vía Bà Chúa Xứ núi Sam ở Châu Đốc, An Giang được UNESCO ghi danh năm 2024. Theo hồ sơ được công bố, thời gian truyền thống là từ ngày 22 đến 27 tháng 4 âm lịch; lịch tổ chức từng năm cần xác minh riêng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm",
+          "locator": "Các đoạn 185 và 201, ngày công bố 4/12/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:20",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:20",
+      "value": "Lễ hội Vía Bà Chúa Xứ núi Sam thể hiện lòng biết ơn đối với Mẹ Xứ sở và sự gắn kết của nhiều cộng đồng cư dân tại Châu Đốc. Đây là một thực hành tín ngưỡng cụ thể tại An Giang, không phải thống kê tôn giáo toàn tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm",
+          "locator": "Các đoạn 185–189 về ý nghĩa và cộng đồng tổ chức",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:21",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:21",
+      "value": "Miếu Bà Chúa Xứ núi Sam và khu vực bệ đá thờ Bà trên núi Sam là không gian nghi lễ của lễ hội Vía Bà. Dữ kiện này xác định địa điểm thực hành tín ngưỡng; không xác định giờ mở cửa hoặc điều kiện tiếp cận hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/di-san-le-hoi-via-ba-chua-xu-nui-sam-la-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-102241204205502686.htm",
+          "locator": "Dòng 185 về không gian nghi lễ",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:25",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:25",
+      "value": "Bàu Trúc thuộc Ninh Thuận trước sắp xếp, nay trong phạm vi Khánh Hòa, là một cộng đồng tham gia kiểm kê nghệ thuật làm gốm Chăm. Người thợ tạo dáng bằng cách di chuyển quanh sản phẩm thay vì dùng bàn xoay. UNESCO ghi danh nghệ thuật này năm 2022 vào danh sách cần bảo vệ khẩn cấp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghe-thuat-lam-gom-cua-nguoi-cham-duoc-unesco-dua-vao-danh-sach-bao-ve-khan-cap-102221130105223659.htm",
+        "https://ich.unesco.org/en/USL/art-of-pottery-making-of-chm-people-01574?USL=01574",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghe-thuat-lam-gom-cua-nguoi-cham-duoc-unesco-dua-vao-danh-sach-bao-ve-khan-cap-102221130105223659.htm",
+          "locator": "Đoạn về cộng đồng Bàu Trúc và Bình Đức, dòng 191",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/USL/art-of-pottery-making-of-chm-people-01574?USL=01574",
+          "locator": "Mô tả kỹ thuật và ghi danh, dòng 186–190",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 1, sắp xếp Khánh Hòa và Ninh Thuận",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:25",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:25",
+      "value": "Bình Đức thuộc Bình Thuận trước sắp xếp, nay trong phạm vi Lâm Đồng, là một cộng đồng tham gia hồ sơ kiểm kê nghệ thuật làm gốm Chăm. Việc truyền nghề trong gia đình và nguy cơ suy giảm nguồn nguyên liệu là những nội dung bảo tồn được UNESCO nêu trong hồ sơ năm 2022.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghe-thuat-lam-gom-cua-nguoi-cham-duoc-unesco-dua-vao-danh-sach-bao-ve-khan-cap-102221130105223659.htm",
+        "https://ich.unesco.org/en/USL/art-of-pottery-making-of-chm-people-01574?USL=01574",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghe-thuat-lam-gom-cua-nguoi-cham-duoc-unesco-dua-vao-danh-sach-bao-ve-khan-cap-102221130105223659.htm",
+          "locator": "Đoạn về kiểm kê tại Bình Đức, dòng 191",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/USL/art-of-pottery-making-of-chm-people-01574?USL=01574",
+          "locator": "Mô tả truyền nghề và nguy cơ, dòng 190–191",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 1, sắp xếp Lâm Đồng, Đắk Nông và Bình Thuận",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:22",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:22",
+      "value": "Dân ca Ví, Giặm Nghệ Tĩnh được thực hành tại các cộng đồng ở Nghệ An và Hà Tĩnh, được UNESCO ghi danh năm 2014. Hoạt động truyền dạy và các nhóm hát tại cộng đồng góp phần duy trì di sản. Đây là di sản chung của hai tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://ich.unesco.org/en/RL/vi-and-gim-folk-songs-of-ngh-tnh-01008",
+        "https://ich.unesco.org/en/decisions/9.COM/10.46"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/RL/vi-and-gim-folk-songs-of-ngh-tnh-01008",
+          "locator": "Mô tả địa bàn và truyền dạy trong chỉ mục nguồn",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/decisions/9.COM/10.46",
+          "locator": "Quyết định 9.COM 10.46, phần ghi danh",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:22",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:22",
+      "value": "Hà Tĩnh cùng Nghệ An là địa bàn thực hành dân ca Ví, Giặm Nghệ Tĩnh. UNESCO ghi danh di sản năm 2014; các nghệ nhân và sinh hoạt diễn xướng địa phương có vai trò truyền lại vốn dân ca. Không quy di sản này riêng cho Hà Tĩnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://ich.unesco.org/en/RL/vi-and-gim-folk-songs-of-ngh-tnh-01008",
+        "https://ich.unesco.org/en/decisions/9.COM/10.46"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/RL/vi-and-gim-folk-songs-of-ngh-tnh-01008",
+          "locator": "Mô tả địa bàn và truyền dạy trong chỉ mục nguồn",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/decisions/9.COM/10.46",
+          "locator": "Quyết định 9.COM 10.46, phần ghi danh",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn, không phải nghiệm thu chuyên gia; một số trang UNESCO chỉ có đoạn trích lập chỉ mục do hạn chế truy cập."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }

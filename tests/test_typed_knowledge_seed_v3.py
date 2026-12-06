@@ -164,3 +164,25 @@ def test_phase2_batch003_scoped_heritage_answer(question,entity,marker,monkeypat
     assert marker in r["answer"],r
     assert r["knowledge_evidence"]
     assert all(e["entity_id"]==entity for e in r["knowledge_evidence"])
+
+
+@pytest.mark.parametrize("question,entity,marker",[
+    ("Giới thiệu âm nhạc của Thành phố Bắc Ninh.","adm:24","Quan họ"),
+    ("Giới thiệu làng nghề của Thành phố Bắc Ninh.","adm:24","Đông Hồ"),
+    ("Giới thiệu âm nhạc của Tỉnh Phú Thọ.","adm:25","2017"),
+    ("Giới thiệu tín ngưỡng của Tỉnh Phú Thọ.","adm:25","2012"),
+    ("Giới thiệu lễ hội của Tỉnh Phú Thọ.","adm:25","Giỗ Tổ"),
+    ("Giới thiệu lễ hội của Tỉnh An Giang.","adm:91","2024"),
+    ("Giới thiệu tín ngưỡng của Tỉnh An Giang.","adm:91","Bà Chúa Xứ"),
+    ("Giới thiệu làng nghề của Tỉnh Khánh Hòa.","adm:56","Bàu Trúc"),
+    ("Giới thiệu làng nghề của Tỉnh Lâm Đồng.","adm:68","Bình Đức"),
+    ("Giới thiệu âm nhạc của Tỉnh Nghệ An.","adm:40","2014"),
+    ("Giới thiệu âm nhạc của Tỉnh Hà Tĩnh.","adm:42","Ví, Giặm"),
+])
+def test_phase2_batch004_living_heritage(question,entity,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    r=ConversationIntelligenceEngine().answer(question)
+    assert marker in r["answer"],r
+    assert r["knowledge_evidence"]
+    assert all(e["entity_id"]==entity for e in r["knowledge_evidence"])

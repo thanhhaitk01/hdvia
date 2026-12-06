@@ -680,13 +680,13 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 002 full-run results and batch 003 regression",
-          "expand exact provincial entity-topic pairs across remaining groups",
-          "assess depth and source coverage beyond selected heritage examples",
-          "semantic acceptance and production validation remain pending"
+          "verify batch 003 and 004",
+          "expand other topics including source-backed cuisine and craft examples",
+          "verify dated scope and substantive depth",
+          "independent semantic acceptance"
         ],
         "batch_002": {
-          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
+          "status": "PASSED_DATA_REGRESSION",
           "new_claims": 46,
           "seed_total": 98,
           "province_count": 23,
@@ -698,10 +698,14 @@
           "source_date": "2025-06-12",
           "scope": "Historical legal snapshot; not current population or final area; no inference for 11 unaffected provinces.",
           "human_approved": 0,
-          "run_id": 47665363196
+          "run_id": 47665363196,
+          "verified_commit": "1f4a7e0ab68a2f357b263e30422ff1ed5919c909",
+          "unittest": 265,
+          "pytest": 204,
+          "artifact_id": 15993892570
         },
         "batch_003": {
-          "status": "CI_PENDING",
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
           "new_claims": 14,
           "seed_total": 112,
           "province_codes": [
@@ -728,7 +732,34 @@
             "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
           ],
           "scope": "Scoped heritage evidence and dated inscription milestones; no whole-province extrapolation or live travel details.",
-          "human_approved": 0
+          "human_approved": 0,
+          "run_id": 47665612573
+        },
+        "batch_004": {
+          "status": "CI_PENDING",
+          "new_claims": 12,
+          "seed_total": 124,
+          "province_codes": [
+            "24",
+            "25",
+            "91",
+            "56",
+            "68",
+            "40",
+            "42"
+          ],
+          "topics": [
+            "topic:22",
+            "topic:25",
+            "topic:20",
+            "topic:19",
+            "topic:21"
+          ],
+          "human_approved": 0,
+          "limitations": [
+            "Some UNESCO item pages blocked direct access; Ví Giặm claims limited to indexed UNESCO descriptions and decision; other claims supported by readable government sources and accessible pottery dossier.",
+            "Selected examples only, not full provincial coverage or current event schedule."
+          ]
         }
       },
       {
