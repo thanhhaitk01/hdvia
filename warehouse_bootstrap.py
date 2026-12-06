@@ -5,36 +5,38 @@ def insert_missing_warehouse_records(
     connection, *, kind, id_field, records, admin_id, now,
     identity_fields=None, identity_groups=None, default_status="ACTIVE",
 ):
-    """Insert missing rows by stable ID, using natural keys only as a legacy fallback.
+    """Insert missing rows by stable identifiers with natural-key fallback.
 
-    When both existing and incoming records have stable IDs, distinct IDs are
-    distinct revisions even if title/place match. Natural keys prevent duplicate
-    rows only when at least one side lacks the stable ID.
+    Single-field identity groups are stable identifiers (aliases are allowed).
+    Composite groups are natural keys. Distinct stable IDs remain distinct
+    revisions even when their natural key is the same; natural keys suppress a
+    duplicate only when one side lacks stable identifiers.
     """
     if identity_groups is not None:
         groups = tuple(tuple(group) for group in identity_groups)
     else:
         groups = tuple((field,) for field in (identity_fields or (id_field,)))
     groups = tuple(group for group in groups if group)
-    primary_group = next(
-        (group for group in groups if len(group) == 1 and group[0] == id_field),
-        None,
-    )
+    stable_fields = tuple(group[0] for group in groups if len(group) == 1)
+    natural_groups = tuple(group for group in groups if len(group) > 1)
 
-    def natural_keys(payload):
-        keys = []
-        for group in groups:
-            if group == primary_group:
-                continue
+    def identities(payload):
+        stable = {
+            (field, str(payload.get(field) or "").strip().casefold())
+            for field in stable_fields
+            if str(payload.get(field) or "").strip()
+        }
+        natural = set()
+        for group in natural_groups:
             values = tuple(
                 str(payload.get(field) or "").strip().casefold()
                 for field in group
             )
             if all(values):
-                keys.append((group, values))
-        return keys
+                natural.add((group, values))
+        return stable, natural
 
-    existing_primary = set()
+    existing_stable = set()
     natural_all = set()
     natural_idless = set()
     stored = connection.execute(
@@ -47,32 +49,21 @@ def insert_missing_warehouse_records(
             continue
         if not isinstance(payload, dict):
             continue
-        primary_value = (
-            str(payload.get(id_field) or "").strip().casefold()
-            if primary_group else ""
-        )
-        if primary_value:
-            existing_primary.add(primary_value)
-        keys = natural_keys(payload)
-        natural_all.update(keys)
-        if not primary_value:
-            natural_idless.update(keys)
+        stable, natural = identities(payload)
+        existing_stable.update(stable)
+        natural_all.update(natural)
+        if not stable:
+            natural_idless.update(natural)
 
     inserted = 0
     for payload in records if isinstance(records, list) else []:
         if not isinstance(payload, dict):
             continue
-        primary_value = (
-            str(payload.get(id_field) or "").strip().casefold()
-            if primary_group else ""
-        )
-        keys = natural_keys(payload)
-        if primary_value:
-            if primary_value in existing_primary or any(
-                key in natural_idless for key in keys
-            ):
+        stable, natural = identities(payload)
+        if stable:
+            if stable.intersection(existing_stable) or natural.intersection(natural_idless):
                 continue
-        elif not keys or any(key in natural_all for key in keys):
+        elif not natural or natural.intersection(natural_all):
             continue
 
         timestamp = now()
@@ -87,10 +78,9 @@ def insert_missing_warehouse_records(
                 payload.get("updated_at", timestamp),
             ),
         )
-        if primary_value:
-            existing_primary.add(primary_value)
-        natural_all.update(keys)
-        if not primary_value:
-            natural_idless.update(keys)
+        existing_stable.update(stable)
+        natural_all.update(natural)
+        if not stable:
+            natural_idless.update(natural)
         inserted += 1
     return inserted
