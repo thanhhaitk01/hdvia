@@ -50,6 +50,7 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
+from warehouse_bootstrap import insert_missing_warehouse_records
 from github_actions_oidc import verify_weather_watch_oidc
 from github_actions_oidc import verify_weather_watch_oidc
 
@@ -263,20 +264,16 @@ def init_db():
         auto_core = auto_seed_data.get("core", {})
         for _kind in COLLECTIONS:
             _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
-            for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
-                _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
-                    _existing.add(_rid)
+            insert_missing_warehouse_records(
+                c, kind=_kind, id_field=_id_field,
+                records=auto_legacy.get(_kind, []), admin_id=admin_id, now=now
+            )
         for _kind in CORE_COLLECTIONS:
-            _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
-            for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
-                _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
-                    _existing.add(_rid)
+            _id_field = CORE_ID_FIELDS[_kind]
+            insert_missing_warehouse_records(
+                c, kind=_kind, id_field=_id_field,
+                records=auto_core.get(_kind, []), admin_id=admin_id, now=now
+            )
         c.commit()
 
     # Additive identity/permission defaults. Existing users and content are preserved.
