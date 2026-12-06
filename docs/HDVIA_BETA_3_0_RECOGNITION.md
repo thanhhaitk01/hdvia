@@ -10,3 +10,5 @@ Status: foundation, NOT release-ready.
 - Existing specialist and research engines are retained. Next: authoritative typed evidence/identity reconciliation, multi-topic synthesis, durable research handoff, provider time budgets, sequential live QA. This foundation does not complete all six recognition layers, the full 40-domain knowledge warehouse, or Beta 3.0.
 
 No production changes until regression and live acceptance pass.
+
+Search-only aliases use the prior identity review decisions, not canonical publication. Explicit unresolved religious/historical site names do not inherit parent-city knowledge; pending commune records remain marked pending. The index is built from a snapshot and does not yet synchronize PostgreSQL or new verified records automatically.

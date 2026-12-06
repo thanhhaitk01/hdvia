@@ -79,3 +79,29 @@ def test_same_name_communes_remain_ambiguous():
     assert names
     r=recognize(names[0])
     assert r["status"]=="AMBIGUOUS" and not r["entities"]
+
+def test_reviewed_aliases_share_identity_and_son_tra_stays_distinct():
+    for a,b in [("Dinh Độc Lập","Dinh Thống Nhất"),("Đảo Ti Tốp","Đảo Titop")]:
+        assert recognize(a)["entities"][0]["entity_id"]==recognize(b)["entities"][0]["entity_id"]
+    assert recognize("Phường Sơn Trà")["entities"][0]["entity_id"]!=recognize("Bán đảo Sơn Trà")["entities"][0]["entity_id"]
+    assert recognize("Sơn Trà")["status"]=="AMBIGUOUS"
+
+def test_unknown_named_site_cannot_inherit_parent_province(monkeypatch):
+    import conversation_engine as m
+    spy=Mock(side_effect=AssertionError("unresolved site must not use province evidence"))
+    monkeypatch.setattr(m,"search_knowledge",spy)
+    e=ConversationIntelligenceEngine()
+    q="Giới thiệu lịch sử chùa QA chưa xác minh Hà Nội"
+    assert recognize(q)["status"]=="UNRESOLVED_SPECIFIC"
+    assert e.resolve_places(q)==[]
+    r=e.answer(q)
+    assert r["data_status"]=="UNKNOWN" and not r["places"]
+    spy.assert_not_called()
+
+def test_generic_temple_question_keeps_province():
+    assert recognize("Huế có những chùa nào")["status"]=="RECOGNIZED"
+
+def test_pending_admin_is_not_presented_as_verified():
+    e=ConversationIntelligenceEngine()
+    r=e.answer("Phường Ba Đình thuộc tỉnh nào?")
+    assert r["data_status"]=="UNKNOWN" and "đối chiếu" in r["answer"]

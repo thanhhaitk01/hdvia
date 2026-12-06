@@ -459,7 +459,7 @@ class ConversationIntelligenceEngine:
         # and catalogued landmarks while preserving the distinction between a
         # recognized name and a place for which detailed facts are actually curated.
         recognition = recognize(query)
-        if recognition["ambiguities"]:
+        if recognition["ambiguities"] or recognition["unresolved_specific"]:
             return []
         for item in recognition["entities"]:
             if not item.get("is_geographic"):
@@ -652,10 +652,16 @@ class ConversationIntelligenceEngine:
         # non-geographic or ambiguous subjects fail closed, before retrieval.
         recognition = recognize(q)
         non_geo = [e for e in recognition["entities"] if not e.get("is_geographic")]
-        if recognition["ambiguities"] or non_geo:
+        pending_admin = [e for e in recognition["entities"] if e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"]
+        if recognition["ambiguities"] or recognition["unresolved_specific"] or non_geo or pending_admin:
             if recognition["ambiguities"]:
                 names = ", ".join(dict.fromkeys(c["name"] for a in recognition["ambiguities"] for c in a["candidates"]))
                 answer = "Tên đối tượng có nhiều khả năng trùng nhau: " + names + ". Vui lòng bổ sung địa phương hoặc loại đối tượng để xác định đúng."
+            elif recognition["unresolved_specific"]:
+                answer = "HDVIA chưa xác định được đúng công trình được hỏi. Vui lòng bổ sung tên đầy đủ hoặc địa phương để tránh nhầm với thông tin của tỉnh/thành."
+            elif pending_admin:
+                names = ", ".join(e["name"] for e in pending_admin)
+                answer = "HDVIA nhận diện tên tham chiếu " + names + ", nhưng hồ sơ hành chính vẫn đang chờ đối chiếu chính thức."
             else:
                 names = ", ".join(e["name"] for e in non_geo)
                 answer = "HDVIA đã nhận diện " + names + ", nhưng hiện chưa có đủ tri thức đã kiểm chứng về đúng đối tượng để trả lời chi tiết."
