@@ -16687,6 +16687,393 @@
       "revision": 1,
       "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:04",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Hà Nội trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:04",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Thái Nguyên trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:04",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Quảng Ninh trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:04",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Bắc Ninh và Bắc Giang trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:04",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Hải Phòng và Hải Dương trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:04",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Hưng Yên và Thái Bình trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:04",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 429/QĐ-TTg năm 2023, địa bàn Ninh Bình, Hà Nam và Nam Định trước sắp xếp nằm trong phạm vi quy hoạch phòng chống lũ và đê điều của hệ thống sông Hồng – Thái Bình. Đây là bối cảnh thủy văn liên vùng, không phải danh mục đầy đủ sông hồ, không xác định riêng từng con sông chảy qua toàn địa phương và không phản ánh hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thuc-day-phat-trien-kinh-te-ven-song-hong-song-thai-binh-102230426165518817.htm",
+          "locator": "Quyết định 429/QĐ-TTg ngày 21/04/2023, phạm vi quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-hong-thai-binh-102230210210234894.htm",
+          "locator": "Quyết định 50/QĐ-TTg, quy hoạch tổng hợp lưu vực",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2023-04-21",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:04",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:04",
+      "value": "Một phần địa bàn Gia Lai thuộc lưu vực Srêpốk; Ủy ban sông Mê Công Việt Nam mô tả các nhánh Ea H’Leo, Ea Lốp và Ea Đrăng bắt nguồn từ vùng núi Hàm Rồng. Tài liệu quản lý nguồn nước năm 2026 cũng xác nhận Gia Lai nằm trong phạm vi lưu vực. Đây không phải danh mục đầy đủ sông hồ hoặc thông tin hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dwrm.mae.gov.vn/bo-nong-nghiep-va-moi-truong-cong-bo-kich-ban-nguon-nuoc-luu-vuc-song-srepok-mua-can-nam-2026-16211.htm",
+        "https://vnmc.gov.vn/?page_id=1977",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Quản lý tài nguyên nước",
+          "url": "https://dwrm.mae.gov.vn/bo-nong-nghiep-va-moi-truong-cong-bo-kich-ban-nguon-nuoc-luu-vuc-song-srepok-mua-can-nam-2026-16211.htm",
+          "locator": "Quyết định 243/QĐ-BNNMT ngày 20/01/2026, phạm vi các tỉnh liên quan",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Ủy ban sông Mê Công Việt Nam",
+          "url": "https://vnmc.gov.vn/?page_id=1977",
+          "locator": "Giới thiệu lưu vực Srêpốk, phạm vi địa lý",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2026-01-20",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:04",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:04",
+      "value": "Một phần địa bàn Đắk Lắk nằm trong lưu vực Srêpốk, được Ủy ban sông Mê Công Việt Nam mô tả trong phạm vi địa giới trước sắp xếp. Bộ Nông nghiệp và Môi trường tiếp tục xác định Đắk Lắk là địa phương liên quan đến lưu vực trong tài liệu năm 2026. Đây là bối cảnh địa lý lưu vực, không phải danh mục đầy đủ sông hồ hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dwrm.mae.gov.vn/bo-nong-nghiep-va-moi-truong-cong-bo-kich-ban-nguon-nuoc-luu-vuc-song-srepok-mua-can-nam-2026-16211.htm",
+        "https://vnmc.gov.vn/?page_id=1977",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Quản lý tài nguyên nước",
+          "url": "https://dwrm.mae.gov.vn/bo-nong-nghiep-va-moi-truong-cong-bo-kich-ban-nguon-nuoc-luu-vuc-song-srepok-mua-can-nam-2026-16211.htm",
+          "locator": "Quyết định 243/QĐ-BNNMT ngày 20/01/2026, phạm vi các tỉnh liên quan",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Ủy ban sông Mê Công Việt Nam",
+          "url": "https://vnmc.gov.vn/?page_id=1977",
+          "locator": "Giới thiệu lưu vực Srêpốk, phạm vi địa lý",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phạm vi địa lý công khai, không suy diễn hiện trạng hoặc nội dung vận hành."
+        }
+      ],
+      "as_of": "2026-01-20",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
     }
   ]
 }

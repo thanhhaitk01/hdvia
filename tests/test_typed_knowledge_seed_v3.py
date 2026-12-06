@@ -427,13 +427,13 @@ def test_phase2_conservation_plan_preserves_dated_transition_scope():
 def test_phase2_entire_review_queue_partitions_coverage_and_resolves_population():
     from scripts.phase2_bulk_acquisition import build_plan
     plan=build_plan()
-    report=json.loads((ROOT/"data/qa/phase2_coverage_v10.json").read_text(encoding="utf-8"))
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v11.json").read_text(encoding="utf-8"))
     population=json.loads((ROOT/"data/qa/phase2_coverage_v6.json").read_text(encoding="utf-8"))["population_candidates"]
     key=lambda r:(r["entity_id"],r["topic_id"])
     gaps={key(r) for r in plan["tasks"]}
     depth={key(r) for r in plan["depth_review_tasks"]}
-    assert len(gaps)==len(plan["tasks"])==899
-    assert len(depth)==len(plan["depth_review_tasks"])==461
+    assert len(gaps)==len(plan["tasks"])==890
+    assert len(depth)==len(plan["depth_review_tasks"])==470
     assert not gaps & depth
     assert gaps | depth == {key(r) for r in report["records"]}
     assert plan["total_review_queue"]==1360
@@ -488,3 +488,19 @@ def test_phase2_geopark_scoped_evidence():
         assert r["coverage_scope"]=="SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE"
         assert r["human_approved"] is False and "không đại diện toàn tỉnh" in r["value"]
         assert any(s.startswith("https://www.unesco.org/") for s in r["sources"])
+
+
+def test_phase2_additional_basin_context_is_dated_and_bounded():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v11.json").read_text(encoding="utf-8"))
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    assert len(report["batch_added"])==9
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==890
+    assert report["coverage"]["accepted"]==0
+    for kid in report["batch_added"]:
+        r=current[kid]
+        assert r["coverage_scope"]=="DATED_REGIONAL_PLAN_CONTEXT"
+        assert r["topic_id"]=="topic:04" and r["human_approved"] is False
+        assert "không phải danh mục đầy đủ" in r["value"]
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        assert _typed_value(r,job,r["as_of"][:4]) and not _typed_value(r,job,"2025")

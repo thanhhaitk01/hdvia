@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def read(root, name):
     return json.loads((root / name).read_text(encoding="utf-8"))
 
-def build_plan(root=ROOT, coverage_path="data/qa/phase2_coverage_v10.json"):
+def build_plan(root=ROOT, coverage_path="data/qa/phase2_coverage_v11.json"):
     matrix = read(root, coverage_path)["records"]
     provinces = { "adm:"+p["code"]:p for p in read(root,"data/province_catalog_2026.json")["provinces"] }
     topics = {t["id"]:t for t in read(root,"data/knowledge_taxonomy_v3.json")["topics"]}

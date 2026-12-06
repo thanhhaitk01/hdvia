@@ -14,6 +14,7 @@ on:
       - 'data/qa/phase2_coverage_v8.json'
       - 'data/qa/phase2_coverage_v9.json'
       - 'data/qa/phase2_coverage_v10.json'
+      - 'data/qa/phase2_coverage_v11.json'
   workflow_dispatch:
 permissions:
   contents: read
