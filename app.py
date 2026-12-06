@@ -19,7 +19,7 @@ from province_data import PROVINCES_2025, PROVINCES_CURRENT, PROVINCE_CATALOG_CU
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
-from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
+from data_core import COLLECTIONS as CORE_COLLECTIONS, schema as core_schema, seed as core_seed, resolve_context
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
 from copilot import CopilotEngine
