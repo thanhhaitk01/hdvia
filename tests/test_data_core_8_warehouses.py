@@ -20,11 +20,17 @@ def test_pipeline_does_not_auto_publish():
     assert p.validate(item)['status']=='VALIDATED'
     assert item['status']!='PUBLISHED'
 
-def test_34_provinces_seeded():
+def test_34_provinces_and_3321_communes_seeded():
+    from collections import Counter
     from data_core import seed
     rows=seed()['administrative']
-    assert len(rows)==34
-    assert len({r['code'] for r in rows})==34
+    provinces=[r for r in rows if r.get('level')=='province' or len(str(r.get('code') or ''))==2]
+    communes=[r for r in rows if r.get('level')=='commune']
+    assert len(provinces)==34
+    assert len({r['code'] for r in provinces})==34
+    assert len(communes)==3321
+    assert len({r['code'] for r in communes})==3321
+    assert Counter(r['type'] for r in communes)=={'xã':2599,'phường':709,'đặc khu':13}
 
 
 def test_core_schema_declares_the_correct_stable_id_field_for_every_domain():
