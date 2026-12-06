@@ -224,6 +224,11 @@ def validate_payloads(
     }
 
 
+def _project_fields(rows: list[dict[str, Any]], fields: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Keep only administrative names, identifiers, types and mapping scope."""
+    return [{field: row.get(field, "") for field in fields} for row in rows]
+
+
 def build_candidate(
     provinces_payload: dict[str, Any],
     communes_payload: dict[str, Any],
@@ -250,9 +255,20 @@ def build_candidate(
                 "Source snapshot may lag the current NSO administrative-history site.",
             ],
         },
-        "provinces": provinces_payload.get("dong", []),
-        "communes": communes_payload.get("dong", []),
-        "legacy_mapping": mapping_payload.get("dong", []),
+        "provinces": _project_fields(
+            provinces_payload.get("dong", []),
+            ("ma_tinh", "ten_day_du", "loai"),
+        ),
+        "communes": _project_fields(
+            communes_payload.get("dong", []),
+            ("ma_xa", "ten", "loai", "ma_tinh", "ten_tinh"),
+        ),
+        "legacy_mapping": _project_fields(
+            mapping_payload.get("dong", []),
+            ("ma_xa_cu", "ten_xa_cu", "quan_huyen_cu", "tinh_cu",
+             "ma_xa_moi", "ten_xa_moi", "ma_tinh", "ten_tinh",
+             "pham_vi", "ten_danh_muc_cu"),
+        ),
     }
 
 
