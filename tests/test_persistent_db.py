@@ -80,3 +80,22 @@ def test_schema_migration_preserves_existing_user_columns():
     assert columns.count("terms_version") == 1
     assert columns.count("session_version") == 1
     connection.close()
+
+
+def test_connect_uses_sqlite_fallback_when_no_postgres_url_is_configured(monkeypatch, tmp_path):
+    from persistent_db import connect
+
+    for key in (
+        "NEON_DATABASE_URL", "NEON_POSTGRES_URL", "NEON_DATABASE_URL_UNPOOLED",
+        "DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    database_path = tmp_path / "hdvia-fallback.sqlite"
+    connection = connect(str(database_path))
+    assert connection.backend == "sqlite"
+    connection.execute("CREATE TABLE fallback_check(value TEXT)")
+    connection.execute("INSERT INTO fallback_check(value) VALUES(?)", ("ok",))
+    connection.commit()
+    assert connection.execute("SELECT value FROM fallback_check").fetchone()["value"] == "ok"
+    connection.close()
+    assert database_path.exists()
