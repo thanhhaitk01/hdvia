@@ -1331,3 +1331,13 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Đã thêm đóng kết nối trong `finally`, phản hồi lỗi 500 an toàn và log nội bộ; không thay đổi quyền, dữ liệu hay khả năng publish.
 - Commit code: `f6b1731bbd48c72c1eed21e8801406a35e15e706`.
 - Cần chạy lại Data Regression/Championship QA trên commit code và kiểm thử HTTP với các vai trò USER/ADMIN. Chưa xác nhận runtime test tại thời điểm ghi nhận.
+
+
+### Rà soát tiếp các cổng 2.1 Self QA và PostgreSQL — 06/12/2026
+
+- Đối chiếu lại bằng chứng trong mục 2 và 6.4 của sổ: 2.1 Self QA từng SUCCESS trên head cũ `e3e7875...` / code head `fa7b2b7...`; không được suy rộng thành PASS trên head hiện tại `55b165ab6c17e3a33f3fed9414b5906c6018e49e`.
+- Trên head hiện tại, workflow quan sát được là Championship QA #492 SUCCESS. Data Regression #396 và Championship QA #491 đã SUCCESS trên code commit `f6b1731bbd48c72c1eed21e8801406a35e15e706`; commit sau đó chỉ cập nhật tài liệu nghiệm thu.
+- Kiểm tra lại `persistent_db.py` và bằng chứng audit: code ưu tiên biến Neon, nhưng không đọc secret; tài liệu vẫn xác nhận chưa có truy vấn read-only đã xác thực/đối soát số liệu trên PostgreSQL thực tế. Vì vậy DB audit vẫn NOT VERIFIED.
+- Không chạy migration, không tạo backup giả định, không thực hiện restore/rollback trên Production. Các việc này cần snapshot/backup được xác định rõ và môi trường an toàn để kiểm thử.
+- Rà soát quyền API tour-reference: các endpoint danh sách/xem trước/nạp đều yêu cầu đăng nhập và ADMIN/SUPER_ADMIN; intake/collector trả 410 fail-closed; preview chỉ trả đề xuất `publishable=false`. Endpoint danh sách vừa được bổ sung `finally` để đóng kết nối. Tuy nhiên chưa có HTTP integration tests với USER/ADMIN/anonymous trên app fixture, nên kiểm tra quyền ở mức đọc code, chưa phải runtime verification.
+- Trạng thái Đợt 1 giữ nguyên IN PROGRESS; không merge PR #55 và không triển khai Production.
