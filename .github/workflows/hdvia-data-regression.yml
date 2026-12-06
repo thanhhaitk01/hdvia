@@ -108,6 +108,8 @@ jobs:
         run: python scripts/build_beta3_question_review_queue.py
       - name: Diagnose Phase 1 recognition against external reference
         run: python scripts/beta3_recognition_diagnostic.py --reference beta3-admin-reference.json
+      - name: Diagnose Phase 1 structural planning cases
+        run: python scripts/beta3_structural_diagnostic.py
       - name: Retain Phase 1 review queue
         uses: actions/upload-artifact@v4
         with:
@@ -116,6 +118,7 @@ jobs:
             beta3-question-review-queue.jsonl
             beta3-question-review-report.json
             beta3-recognition-diagnostic.json
+            beta3-structural-diagnostic.json
           retention-days: 14
       - name: Measure offline Beta 3 conversation latency
         run: |
