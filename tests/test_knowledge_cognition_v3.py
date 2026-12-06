@@ -171,3 +171,31 @@ def test_guide_catalog_not_counted_as_verified_coverage(monkeypatch):
     assert r["data_status"]=="UNKNOWN" and r["cognition"]["fulfilled"]==0
     assert r["cognition"]["guide_quality"]["supported_facets"]==0
     assert not r["knowledge_evidence"] and "Nội dung chưa duyệt." not in r["answer"]
+
+
+@pytest.mark.parametrize("q",["Lịch sử Huế và ẩm thực Hội An","lich su hue va am thuc hoi an","Lịch sử Hue","mật độ dân số","nguon goc ten","Văn hóa và phong tục",""])
+def test_optimized_phrase_matching_preserves_original_contract(q):
+    import knowledge_cognition as m
+    from knowledge_recognition import normalize
+    def previous(text,term):
+        normal=normalize(text)
+        padded=" "+normal+" "
+        return " "+normalize(term)+" " in padded or (normal==normalize(text,fold=True) and " "+normalize(term,fold=True)+" " in padded)
+    ctx=m._phrase_context(q)
+    for _,_,keywords,_ in m.FACETS:
+        for term in keywords:
+            assert m._phrase_in(ctx,term)==previous(q,term)
+    import knowledge_recognition as r
+    exact=" "+normalize(q)+" ";folded=" "+normalize(q,fold=True)+" "
+    expected=[t["id"] for t in r.taxonomy() if any(" "+normalize(k)+" " in exact or " "+normalize(k,fold=True)+" " in folded for k in t["keywords"])]
+    assert r.classify_topics(q)==expected
+
+def test_spoken_coverage_distinguishes_duration_omission():
+    import knowledge_cognition as m
+    def fact(value):
+        return {"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.invalid/qa"],"value":value,"event_year":None}
+    sections=[{"entity_id":"qa","subject":"QA","facet":"topic:09","label":"Lịch sử","facts":[fact("Dữ kiện QA.")]},
+              {"entity_id":"qa","subject":"QA","facet":"topic:18","label":"Văn hóa","facts":[fact(" ".join(["QA"]*200))]}]
+    _,report=m.build_guide_narrative({"duration_minutes":1,"guide_audience":"INTERNATIONAL"},sections)
+    assert report["supported_facets"]==2 and report["spoken_facets"]==1
+    assert report["coverage_ratio"]==0.5 and not report["accepted"]
