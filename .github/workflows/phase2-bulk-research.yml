@@ -9,6 +9,7 @@ on:
       - 'data/qa/phase2_coverage_v3.json'
       - 'data/qa/phase2_coverage_v4.json'
       - 'data/qa/phase2_coverage_v5.json'
+      - 'data/qa/phase2_coverage_v6.json'
   workflow_dispatch:
 permissions:
   contents: read

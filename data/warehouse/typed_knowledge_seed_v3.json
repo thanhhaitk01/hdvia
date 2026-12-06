@@ -12246,6 +12246,1339 @@
       "as_of": "2018-12-24",
       "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:40",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Tuyên Quang: Công viên địa chất toàn cầu Cao nguyên đá Đồng Văn (Hà Giang); Tân Trào (Tuyên Quang); Na Hang - Lâm Bình (Tuyên Quang). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.1, I.11, I.12",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:40",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Lai Châu: Ô Quy Hồ (Lai Châu); Cao nguyên Sìn Hồ (Lai Châu). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.2, I.5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:40",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Điện Biên: Điện Biên Phủ - Pá Khoang (Điện Biên). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:40",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Sơn La: Hồ Sơn La (Sơn La). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:40",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Lào Cai: Mù Cang Chải (Yên Bái). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.7",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:40",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Phú Thọ: Hồ Hòa Bình (Hòa Bình); Vườn quốc gia Xuân Sơn (Phú Thọ); Hồ Đại Lải (Vĩnh Phúc). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.8, I.15, II.7",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:40",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Cao Bằng: Công viên địa chất toàn cầu Non nước Cao Bằng (Cao Bằng). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:40",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Thái Nguyên: Ba Bể (Bắc Kạn); Núi Cốc (Thái Nguyên). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.10, I.14",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:40",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Lạng Sơn: Mẫu Sơn (Lạng Sơn). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục I.13",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:40",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Hà Nội: Ba Vì (TP. Hà Nội); Khu di tích thắng cảnh Hương Sơn (TP. Hà Nội); Khu vực Hồ Hoàn Kiếm - phụ cận và khu phố cổ Hà Nội (TP. Hà Nội). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục II.1, II.2, II.3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:40",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Hải Phòng: Cát Bà (TP. Hải Phòng); Côn Sơn - Kiếp Bạc (Hải Dương). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục II.4, II.8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:40",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Quảng Ninh: Vân Đồn - Cô Tô (Quảng Ninh); Yên Tử - Uông Bí (Quảng Ninh). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục II.5, II.6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:40",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Ninh Bình: Tràng An (Ninh Bình); Kênh Gà - Vân Trình (Ninh Bình); Tam Chúc (Hà Nam). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục II.9, II.10, II.11",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:40",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Thanh Hóa: Sầm Sơn - Hải Tiến (Thanh Hóa). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:40",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Nghệ An: Kim Liên (Nghệ An); Vinh - Diễn Châu (Nghệ An). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.2, III.3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:40",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Hà Tĩnh: Thiên Cầm (Hà Tĩnh). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:40",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Quảng Trị: Phong Nha - Kẻ Bàng (Quảng Bình); Cửa Việt - Cửa Tùng - Cồn Cỏ (Quảng Trị). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.5, III.6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:40",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Đà Nẵng: Sơn Trà (TP. Đà Nẵng); Bà Nà (TP. Đà Nẵng); Cù Lao Chàm (Quảng Nam). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.8, III.9, III.10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:40",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Quảng Ngãi: Lý Sơn (Quảng Ngãi); Mỹ Khê (Quảng Ngãi); Măng Đen (Kon Tum). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.11, III.12, IV.1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:40",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Gia Lai: Phương Mai (Bình Định); Biển Hồ - Chư Đăng Ya (Gia Lai). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.13, IV.2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:40",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Đắk Lắk: Vịnh Xuân Đài (Phú Yên); Yok Don (Đắk Lắk). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.14, IV.3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:40",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Khánh Hòa: Vịnh Cam Ranh (Khánh Hòa); Vịnh Vân Phong (Khánh Hòa); Ninh Chữ (Ninh Thuận). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục III.15, III.16, III.17",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:40",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Lâm Đồng: Hồ Tà Đùng (thuộc Công viên ĐCTC Đắk Nông) (Đắk Nông); Đan Kia - Suối Vàng (Lâm Đồng). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục IV.4, IV.5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:40",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Hồ Chí Minh: Cần Giờ (TP. Hồ Chí Minh); Long Hải - Bình Châu (Bà Rịa - Vũng Tàu). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục V.1, V.2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:40",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Đồng Nai: Hồ Trị An (Đồng Nai); Bà Rá - Thác Mơ (Bình Phước). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục V.3, V.5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:40",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Tây Ninh: Núi Bà Đen (Tây Ninh). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục V.4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:40",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Thành phố Cần Thơ: Ninh Kiều (TP. Cần Thơ); Lung Ngọc Hoàng (Hậu Giang). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục VI.1, VI.4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:40",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Đồng Tháp: Thới Sơn (Tiền Giang); Tràm Chim (Đồng Tháp). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục VI.2, VI.5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:40",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Vĩnh Long: Mang Thít (Vĩnh Long). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục VI.3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:40",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh An Giang: Hà Tiên (Kiên Giang). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục VI.6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:40",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:40",
+      "value": "Phụ lục I Quyết định 509/QĐ-TTg ngày 13/06/2024 đưa vào danh mục địa điểm tiềm năng phát triển khu du lịch quốc gia tại địa bàn nay thuộc Tỉnh Cà Mau: Nhà Mát - Bạc Liêu (Bạc Liêu); Mũi Cà Mau (Cà Mau). Đây là quy hoạch tại mốc năm 2024, không xác nhận đã được công nhận là khu du lịch quốc gia, chưa phải tuyến du lịch đã kiểm tra và không xác nhận tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+        "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng Văn bản Chính phủ",
+          "url": "https://vanban.chinhphu.vn/?classid=0&docid=210416&pageid=27160",
+          "locator": "Quyết định 509/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu số và ngày quyết định"
+        },
+        {
+          "source": "Thư Viện Pháp Luật, bản đăng lại văn bản",
+          "url": "https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Quyet-dinh-509-Q%C3%90-TTg-2024-phe-duyet-Quy-hoach-he-thong-du-lich-thoi-ky-2021-2030-613477.aspx",
+          "locator": "Phụ lục I, mục VI.7, VI.8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên điểm và địa bàn tại mốc 2024; loại trừ dòng không khớp địa danh"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15 Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Quy chiếu cấp tỉnh, không xác nhận địa chỉ cấp xã"
+        }
+      ],
+      "as_of": "2024-06-13",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_TOURISM_POTENTIAL_PLAN",
+      "human_approved": false
     }
   ]
 }
