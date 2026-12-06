@@ -87,3 +87,18 @@ def test_commune_context_displays_parent_but_does_not_inherit_parent_facts():
     graph=resolve_context(records,admin_ids=["adm:00004"])
     assert {r["admin_id"] for r in graph["administrative"]}=={"adm:01","adm:00004"}
     assert [r["knowledge_id"] for r in graph["knowledge"]]==["kn:commune"]
+
+def test_parent_knowledge_is_available_with_explicit_parent_scope():
+    from data_core import COLLECTIONS, resolve_context
+    records={kind:[] for kind in COLLECTIONS}
+    records["administrative"]=[
+        {"admin_id":"adm:01","code":"01","name":"Thành phố Hà Nội","admin_level":"province"},
+        {"admin_id":"adm:00004","code":"00004","name":"Phường Ba Đình","admin_level":"commune","parent_admin_id":"adm:01"},
+    ]
+    records["knowledge"]=[
+        {"knowledge_id":"kn:province","admin_id":"adm:01","title":"Tri thức cấp tỉnh"},
+        {"knowledge_id":"kn:commune","admin_id":"adm:00004","title":"Tri thức cấp phường"},
+    ]
+    graph=resolve_context(records,admin_ids=["adm:00004"])
+    scopes={r["knowledge_id"]:r["_context_scope"] for r in graph["knowledge"]}
+    assert scopes=={"kn:province":"parent_admin_context","kn:commune":"direct_admin"}
