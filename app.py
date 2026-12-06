@@ -2561,13 +2561,13 @@ def tour_reference_review_preview():
         previews = []
         for observation in observations:
             match = suggest_existing_entity_matches(
-                observation.get("place_name") or observation.get("name") or "",
+                observation.get("observed_place_name") or "",
                 destinations=core_records.get("destinations", []),
                 administrative=core_records.get("administrative", []),
             )
             previews.append({
                 "observation_id": observation.get("observation_id"),
-                "observed_name": observation.get("place_name") or observation.get("name") or "",
+                "observed_name": observation.get("observed_place_name") or "",
                 "observed_at": observation.get("observed_at"),
                 "source_company_id": observation.get("source_company_id"),
                 "source_url": observation.get("source_url"),
