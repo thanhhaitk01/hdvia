@@ -2706,16 +2706,14 @@ def data_core_audit():
 @app.get("/api/v1/data-core/context/<journey_id>")
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
-    c=db()
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}
-    c.close()
+    records=DataCoreBridge(db).load_active()
     graph=resolve_context(records, journey_id=journey_id)
     return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
 
 @app.get("/api/v1/data-core/context/destination/<destination_id>")
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
-    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    records=DataCoreBridge(db).load_active()
     graph=resolve_context(records, destination_id=destination_id)
     return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
 
