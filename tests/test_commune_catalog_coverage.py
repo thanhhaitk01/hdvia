@@ -75,3 +75,30 @@ def test_commune_parent_names_match_canonical_34_province_catalog():
     names={str(p["code"]):p["name"] for p in provinces}
     assert all(row["province_name"]==names.get(str(row["province_code"]))
                for row in catalog["units"])
+
+
+def test_candidate_old_to_current_crosswalk_is_complete_scoped_and_not_authoritative():
+    root=Path(__file__).resolve().parents[1]
+    index=json.loads((root/"data"/"warehouse"/"admin_crosswalk_candidates"/"index.json").read_text(encoding="utf-8"))
+    catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
+    current_codes={str(row["code"]) for row in catalog["units"]}
+    assert index["verification_status"]=="candidate_unverified_against_official_row_level_crosswalk"
+    assert "không dùng làm căn cứ pháp lý" in index["usage_policy"]
+    assert len(index["files"])==34
+    records=[]
+    for item in index["files"]:
+        path=root/item["path"]
+        payload=json.loads(path.read_text(encoding="utf-8"))
+        assert payload["new_province_code"]==item["new_province_code"]
+        assert len(payload["records"])==item["rows"]
+        records.extend(payload["records"])
+    assert len(records)==10618
+    assert all(str(row["new_code"]) in current_codes for row in records)
+    assert all(row["scope"] in {"whole","part","remainder","unknown"} for row in records)
+    assert all(set(row)=={
+        "old_code","old_name","old_district","old_province",
+        "new_code","new_name","new_province_code","new_province_name","scope"
+    } for row in records)
+    assert sum(not row["old_code"] for row in records)==32
+    assert sum(row["scope"]=="unknown" for row in records)==22
+    assert index["counts"]["rows"]==len(records)
