@@ -1533,3 +1533,11 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Preview URL: https://hdvia-pr6kj0thp-thanhhaitk01.vercel.app
 - Đây chỉ là build Preview; không chứng minh luồng trình duyệt PC/mobile, OAuth, persistent DB, quyền thực tế hoặc Production đã đạt.
 - Browser smoke trên Preview vẫn NOT_VERIFIED do chưa có phiên browser QA được thực hiện; không tiêu hao thêm công cụ browser có tính phí trong lần này.
+
+
+### Đối chiếu Preview và Production — 06/12/2026
+
+- Preview release hiện READY trên head b7843da38137e854d8c9210c2fd14b1ccf7a221d: https://hdvia-n0i03h380-thanhhaitk01.vercel.app.
+- Production hiện READY trên nhánh main, commit 92e4eba22de7dbb2463384bd20af1b59fb963a77: https://hdvia-f65bdu6pr-thanhhaitk01.vercel.app.
+- Hai deployment là hai môi trường/commit khác nhau. Không được gọi Preview READY là Production đã cập nhật.
+- Không triển khai Production; giữ nguyên cho tới khi PR #55 hết trạng thái dirty, Self QA hoàn tất, browser/pilot/DB/backup/restore và các release gates còn lại có bằng chứng.
