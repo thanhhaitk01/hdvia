@@ -237,7 +237,10 @@ def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
                 except (ValueError,TypeError): pass
             if observed is not None and observed.tzinfo is not None and now-observed<timedelta(hours=24):
                 cooled+=1;continue
-            if prior and prior.get("status")=="COMPLETED": continue
+            # Candidate review is a separate pending gate, not a published
+            # fact. Hold collected evidence for a curator; retry genuinely
+            # unresolved or revoked published topics after the cooldown.
+            if prior and prior.get("status")=="COMPLETED" and prior.get("evidence_status")=="CANDIDATE_REVIEW": continue
             questions.append((observed or datetime.min.replace(tzinfo=timezone.utc),q))
     # Fairness: never attempted first, then oldest attempt, then stable IDs.
     questions.sort(key=lambda item:(item[0],item[1]["question_id"]))
