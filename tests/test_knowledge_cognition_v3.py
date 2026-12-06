@@ -187,7 +187,7 @@ def test_optimized_phrase_matching_preserves_original_contract(q):
             assert m._phrase_in(ctx,term)==previous(q,term)
     import knowledge_recognition as r
     exact=" "+normalize(q)+" ";folded=" "+normalize(q,fold=True)+" "
-    expected=[t["id"] for t in r.taxonomy() if any(" "+normalize(k)+" " in exact or " "+normalize(k,fold=True)+" " in folded for k in t["keywords"])]
+    expected=[t["id"] for t in r.taxonomy() if any(" "+normalize(k)+" " in exact or " "+normalize(k,fold=True)+" " in exact for k in t["keywords"])]
     assert r.classify_topics(q)==expected
 
 def test_spoken_coverage_distinguishes_duration_omission():

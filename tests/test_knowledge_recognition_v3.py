@@ -116,3 +116,29 @@ def test_religious_category_enumeration_is_not_an_unknown_landmark():
     assert "topic:21" in r["topics"]
     assert not r["unresolved_specific"]
     assert recognize("Đình, đền, chùa, miếu, phủ, nhà thờ; chùa QA chưa xác minh Hà Nội")["status"]=="UNRESOLVED_SPECIFIC"
+
+
+@pytest.mark.parametrize("question,unwanted",[
+    ("Giới thiệu lịch sử của Tỉnh Điện Biên.","topic:06"),
+    ("Giới thiệu ẩm thực của Tỉnh Phú Thọ.","topic:21"),
+    ("Giới thiệu văn hóa của Thành phố Hồ Chí Minh.","topic:04"),
+    ("Giới thiệu lịch sử Huế, không đề cập số liệu chưa kiểm chứng.","topic:21"),
+    ("Giới thiệu kinh tế và biên giới của Tỉnh Cao Bằng.","topic:06"),
+])
+def test_proper_names_and_accented_homographs_are_not_requested_topics(question,unwanted):
+    assert unwanted not in recognize(question)["topics"]
+
+def test_explicit_accented_and_unaccented_topics_still_recognized():
+    from knowledge_recognition import classify_topics
+    assert "topic:06" in classify_topics("biển đảo")
+    assert "topic:06" in classify_topics("bien dao")
+    assert "topic:21" in classify_topics("chùa")
+    assert "topic:21" not in classify_topics("chưa kiểm chứng")
+
+@pytest.mark.parametrize("name,province",[("Hoàng Sa","Thành phố Đà Nẵng"),("Trường Sa","Tỉnh Khánh Hòa")])
+def test_special_zone_admin_lookup_is_not_replaced_by_sovereignty(name,province):
+    engine=ConversationIntelligenceEngine()
+    answer=engine.answer(f"Xác định đúng đơn vị hành chính Đặc khu {name}, thuộc {province}.")
+    assert answer["intent"]!="SOVEREIGNTY"
+    assert name in answer["answer"]
+    assert engine.answer(f"Chủ quyền quần đảo {name}")["intent"]=="SOVEREIGNTY"

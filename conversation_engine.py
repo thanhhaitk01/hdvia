@@ -615,7 +615,13 @@ class ConversationIntelligenceEngine:
         places = self.resolve_places(q) if resolved_places is None else resolved_places
         intents = self.detect_intents(q, resolved_places=places) if detected_intents is None else detected_intents
         sovereignty_subjects = _sovereignty_subjects(q)
-        if sovereignty_subjects:
+        # An explicit administrative lookup of a special zone is not the
+        # same question as the sovereignty of an archipelago. Preserve the
+        # sovereignty branch for an explicit sovereignty query or bare name.
+        admin_zone_lookup = (_has_term(qn,"đặc khu")
+            and any(_has_term(qn,t) for t in ("đơn vị hành chính","thuộc tỉnh","thuộc thành phố","thuộc địa phương","mã hành chính"))
+            and not any(_has_term(qn,t) for t in ("chủ quyền","tranh chấp","quần đảo")))
+        if sovereignty_subjects and not admin_zone_lookup:
             subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)
             answer = (
                 f"Theo lập trường chính thức của Việt Nam, {subject_text} thuộc chủ quyền Việt Nam. "

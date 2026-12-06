@@ -36,9 +36,10 @@ def _keyword_forms(keyword):
 
 def classify_topics(query):
     q=" "+normalize(query)+" "
-    f=" "+normalize(query,fold=True)+" "
+    # An unaccented keyword may match genuinely unaccented input, but
+    # never fold an already accented word into a different Vietnamese word.
     return [t["id"] for t in taxonomy()
-            if any(exact in q or folded in f
+            if any(exact in q or folded in q
                    for exact,folded in map(_keyword_forms,t["keywords"]))]
 
 def _id(prefix,*parts):
@@ -156,7 +157,17 @@ def recognize(query):
             if row["entity_id"] not in seen:
                 mentions.append(dict(row));seen.add(row["entity_id"])
         i+=n
-    topics=classify_topics(query)
+    # Administrative proper names describe the subject, not requested facets.
+    # Keep geographic/site name cues elsewhere for backwards compatibility.
+    admin_ids={m["entity_id"] for m in mentions if m["entity_type"] in {"PROVINCE","COMMUNE"}}
+    topic_words=words[:]
+    for span in mention_spans:
+        if span["entity_id"] in admin_ids:
+            for pos in range(span["start"],span["end"]):
+                topic_words[pos]="__subject__"
+    topics=classify_topics(" ".join(topic_words))
+    if admin_ids and not topics:
+        topics=["topic:14"]
     for m in mentions:
         topics.extend(m.get("topics",[]))
     q=normalize(query,fold=True)

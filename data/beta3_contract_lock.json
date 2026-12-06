@@ -358,9 +358,9 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "verify provincial religion scope repair",
-          "review raw recognition extra-topic flags and administrative response depth",
-          "source-based semantic review and independent acceptance decision"
+          "verify eight religion regression cases and full offline re-run",
+          "verify homograph and administrative-zone scope repairs",
+          "complete source-supported semantic evaluation and acceptance decision"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -545,7 +545,23 @@
             "complex": 500,
             "guide": 216
           },
-          "finding": "Accented homographs and entity names can trigger unrelated taxonomy keywords. Review separately from final plan matches; some extra topics are contextual rather than errors."
+          "finding": "Accented homographs and entity names can trigger unrelated taxonomy keywords. Review separately from final plan matches; some extra topics are contextual rather than errors.",
+          "repair": {
+            "status": "CI_PENDING",
+            "change": "Do not fold accented words into different words; mask administrative entity spans for topic classification, retaining exact and unaccented cues.",
+            "examples": [
+              "Điện Biên / biển",
+              "Phú Thọ / thờ",
+              "Hồ Chí Minh / hồ",
+              "chưa / chùa"
+            ]
+          }
+        },
+        "admin_zone_scope_repair": {
+          "status": "CI_PENDING",
+          "cases": 2,
+          "baseline_run": 47663390078,
+          "change": "Explicit administrative special-zone lookup does not get replaced by sovereignty-only response; sovereignty requests unchanged."
         }
       },
       {
