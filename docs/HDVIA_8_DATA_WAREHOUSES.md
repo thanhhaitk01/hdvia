@@ -25,3 +25,17 @@ Learning flow: CANDIDATE -> VALIDATED -> REVIEWED -> PUBLISHED. Automated collec
 - Every new target code is present in the current 3,321-unit catalogue.
 
 This is a third-party CC BY 4.0 reference dataset, not an official row-level confirmation. The official NSO comparison interface is the authoritative review surface. Candidate rows must remain non-authoritative and must not drive automatic address conversion until row-level verification against the official comparison table and relevant resolutions is complete.
+
+
+## Legacy/Core reconciliation – Phase 1
+
+The repository has two schema contracts, not thirteen independent physical databases:
+
+- Legacy contract: 5 collections — `destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`.
+- Linked Core contract: 8 domains — `administrative`, `destinations`, `knowledge`, `experiences`, `weather_risk`, `journeys`, `market`, `lineage`.
+- The three overlapping kind names are `destinations`, `knowledge`, and `experiences`. The union is 10 distinct kind namespaces.
+- Runtime persistence currently stores both families in the shared `warehouse_records` table. Legacy compatibility remains; the eight-domain graph is additive.
+
+The root cause of duplicate logical rows was that seed paths used different ID fields for the same overlapping kinds (for example, legacy `slug` versus Core `destination_id`, and legacy `title` versus Core `knowledge_id`). Bootstrap now routes curated and autonomous seed batches through one idempotent helper that checks shared natural identity aliases for the overlapping kinds. Existing records are not overwritten; first-seen curated content is retained. Regression coverage includes a legacy/Core duplicate destination and repeated seed execution.
+
+This reconciles bootstrap identity handling; it does not yet prove that every historical production row has been deduplicated. A live database inventory and row-level comparison remain required before the Legacy/Core migration gate can be accepted.
