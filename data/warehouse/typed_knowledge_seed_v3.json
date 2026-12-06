@@ -1,0 +1,1014 @@
+{
+  "version": "3.0-knowledge-batch-001",
+  "policy": "Limited independently readable authoritative claims manually checked against cited public sources. VERIFIED means support for the individual claim, not complete subject coverage, independent source-family verification, or legal/administrative reconciliation. Source excerpts are paraphrased. No current population or ethnic counts without statistical year/scope. No automatic promotion.",
+  "records": [
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:overview",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "overview",
+      "value": "Phố cổ Hội An là một đô thị thương cảng lịch sử được bảo tồn, ghi danh Di sản thế giới năm 1999. Giá trị nổi bật nằm ở cảnh quan đô thị và sự giao lưu văn hóa qua hoạt động thương mại.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; description and brief synthesis, lines 53–62, 110",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:09",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:09",
+      "value": "Từ thế kỷ XV đến XIX, phố cổ Hội An phát triển như một thương cảng trao đổi hàng hóa với nhiều khu vực châu Á và thế giới. Sự suy giảm thương mại vào cuối thế kỷ XIX góp phần giữ lại cấu trúc phố cổ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; description and brief synthesis, lines 53–62, 110",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:18",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:18",
+      "value": "Các lớp ảnh hưởng bản địa, Hoa, Nhật và về sau là châu Âu cùng tạo nên bản sắc đô thị Hội An. Giá trị văn hóa được thể hiện qua kiến trúc và di sản sinh hoạt của cộng đồng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; description and brief synthesis, lines 53–62, 110",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:27",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:27",
+      "value": "Nhà phố truyền thống có khung gỗ, mái ngói và bố cục liên hệ với sông. Các trục phố song song và vuông góc bờ sông phản ánh nhu cầu giao thương của thương cảng xưa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; description and brief synthesis, lines 53–62, 110",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:09",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:09",
+      "value": "Thánh địa Mỹ Sơn ghi dấu lịch sử vương quốc Chăm Pa. Hệ thống đền tháp được hình thành và phát triển trong khoảng mười thế kỷ, phản ánh đời sống tôn giáo và chính trị của vương quốc.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; lines 54–63",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:27",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:27",
+      "value": "Đền tháp Mỹ Sơn sử dụng gạch nung, bộ phận bằng đá và các phù điêu sa thạch. Bố cục cùng biểu tượng kiến trúc liên hệ với núi Meru trong quan niệm Hindu, thể hiện kỹ nghệ và tư duy tạo hình Chăm Pa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; lines 54–63",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:18",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:18",
+      "value": "Mỹ Sơn thể hiện quá trình tiếp nhận nghệ thuật và tư tưởng Hindu từ tiểu lục địa Ấn Độ rồi phát triển thành những biểu đạt văn hóa riêng trong xã hội Chăm Pa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; lines 54–63",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:20",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:20",
+      "value": "Nhiều công trình tại Mỹ Sơn gắn với tín ngưỡng Hindu, đặc biệt là thần Shiva. Hồ sơ di sản cũng ghi nhận ảnh hưởng của Phật giáo trong lịch sử văn hóa Chăm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; lines 54–63",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:overview",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "entity": "Vịnh Hạ Long",
+      "topic_id": "overview",
+      "value": "Vịnh Hạ Long có cảnh quan biển với nhiều đảo đá vôi, hang động và dấu tích tác động của biển lên địa hình. Vịnh là một phần của di sản thế giới mở rộng Hạ Long – Quần đảo Cát Bà.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/decisions/8383"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Committee",
+          "url": "https://whc.unesco.org/en/decisions/8383",
+          "locator": "Decision 45 COM 8B.3; criteria vii, viii and history of inscription",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:02",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "entity": "Vịnh Hạ Long",
+      "topic_id": "topic:02",
+      "value": "Các tháp đá vôi ở Vịnh Hạ Long thuộc hệ địa hình karst nhiệt đới ẩm đã trải qua quá trình biến đổi do biển. Địa hình tháp đá, hang và vết xâm thực ven bờ là những đặc điểm tiêu biểu của cảnh quan địa chất.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/decisions/8383"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Committee",
+          "url": "https://whc.unesco.org/en/decisions/8383",
+          "locator": "Decision 45 COM 8B.3; criteria vii, viii and history of inscription",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:16",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "entity": "Vịnh Hạ Long",
+      "topic_id": "topic:16",
+      "value": "Vịnh Hạ Long được ghi danh Di sản thiên nhiên thế giới vào các năm 1994 và 2000; năm 2023 phạm vi di sản được mở rộng sang Quần đảo Cát Bà.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/decisions/8383"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Committee",
+          "url": "https://whc.unesco.org/en/decisions/8383",
+          "locator": "Decision 45 COM 8B.3; criteria vii, viii and history of inscription",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:overview",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "overview",
+      "value": "Quần thể danh thắng Tràng An là di sản hỗn hợp văn hóa và thiên nhiên tại Ninh Bình, bao gồm cảnh quan núi đá vôi, thung lũng, hang động và các khu vực gắn với lịch sử Hoa Lư.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; lines 30–41",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:02",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "topic:02",
+      "value": "Tràng An có địa hình karst đá vôi nhiệt đới với tháp, nón đá và các vùng trũng nối nhau bằng hệ thống hang và dòng nước ngầm; một số đoạn có thể đi bằng thuyền nhỏ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; lines 30–41",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:09",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "topic:09",
+      "value": "Các nghiên cứu khảo cổ ở hang động Tràng An cho thấy dấu vết hoạt động của con người kéo dài hơn 30.000 năm, ghi nhận cách cư dân thích nghi khi điều kiện môi trường thay đổi.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; lines 30–41",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:overview",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "entity": "Chùa Thiên Mụ",
+      "topic_id": "overview",
+      "value": "Chùa Thiên Mụ là một địa điểm tôn giáo quan trọng gắn với quần thể di tích Cố đô Huế và đời sống tinh thần của vùng kinh đô triều Nguyễn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:09",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "entity": "Chùa Thiên Mụ",
+      "topic_id": "topic:09",
+      "value": "Mốc năm 1601 gắn với việc chúa Nguyễn Hoàng trùng hưng chùa Thiên Mụ, một dấu mốc trong quá trình phát triển không gian Phật giáo tại Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://svhttdl.hue.gov.vn/tin-trong-tinh/tiep-va-lam-viec-voi-doan-cong-tac-cua-uy-ban-quoc-gia-unesco-viet-nam.html"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa và Thể thao Huế",
+          "url": "https://svhttdl.hue.gov.vn/tin-trong-tinh/tiep-va-lam-viec-voi-doan-cong-tac-cua-uy-ban-quoc-gia-unesco-viet-nam.html",
+          "locator": "Trích đoạn công khai về mốc 1601 và quốc tự",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:20",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "entity": "Chùa Thiên Mụ",
+      "topic_id": "topic:20",
+      "value": "Thiên Mụ là một trong những địa điểm nghi lễ quan trọng ngoài khu vực kinh thành được nêu trong hồ sơ di sản Cố đô Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:09",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "entity": "Văn Miếu – Quốc Tử Giám",
+      "topic_id": "topic:09",
+      "value": "Văn Miếu được dựng năm 1070 dưới thời Lý Thánh Tông. Quốc Tử Giám được lập năm 1076, sau đó trải qua nhiều lần thay đổi tên gọi và tổ chức trong các triều đại.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+        "https://vanmieu.gov.vn/en/introduction/site-history"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+          "locator": "Hồ sơ xếp hạng di tích; lịch sử, kiến trúc, bia tiến sĩ",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "Trung tâm hoạt động Văn hóa Khoa học Văn Miếu – Quốc Tử Giám",
+          "url": "https://vanmieu.gov.vn/en/introduction/site-history",
+          "locator": "Niên biểu 1070 và 1076",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:18",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "entity": "Văn Miếu – Quốc Tử Giám",
+      "topic_id": "topic:18",
+      "value": "Di tích Văn Miếu – Quốc Tử Giám gắn với truyền thống học tập và trọng dụng nhân tài. Hệ thống 82 bia tiến sĩ là tư liệu quan trọng về nền khoa cử và được UNESCO ghi danh trong chương trình Ký ức thế giới.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+          "locator": "Hồ sơ xếp hạng di tích; lịch sử, kiến trúc, bia tiến sĩ",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:27",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "entity": "Văn Miếu – Quốc Tử Giám",
+      "topic_id": "topic:27",
+      "value": "Quần thể có nhiều lớp kiến trúc gắn với hoạt động học tập và thờ tự. Nhà Thái học được dựng lại giai đoạn 1998–2000; trong khu di tích còn có điện Đại Thành và các công trình phụ trợ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+          "locator": "Hồ sơ xếp hạng di tích; lịch sử, kiến trúc, bia tiến sĩ",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:09",
+      "entity_id": "poi:local:dinh-bang",
+      "entity": "Đình Đình Bảng",
+      "topic_id": "topic:09",
+      "value": "Đình Đình Bảng được xây dựng quy mô lớn từ năm 1700 và hoàn thành năm 1736. Vợ chồng Nguyễn Thạc Lượng có công đóng góp gỗ lim cho việc dựng đình.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Bắc Ninh",
+          "url": "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703",
+          "locator": "Đình Đình Bảng; nội dung về lịch sử, vật liệu và thờ tự",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:27",
+      "entity_id": "poi:local:dinh-bang",
+      "entity": "Đình Đình Bảng",
+      "topic_id": "topic:27",
+      "value": "Ngôi đình là một công trình kiến trúc gỗ truyền thống tiêu biểu; nguồn tư liệu địa phương ghi nhận gỗ lim được cung tiến để xây dựng. Đình được xếp hạng di tích quốc gia đặc biệt năm 2024.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703",
+        "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Bắc Ninh",
+          "url": "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703",
+          "locator": "Đình Đình Bảng; nội dung về lịch sử, vật liệu và thờ tự",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+          "locator": "Danh sách di tích quốc gia đặc biệt 2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:20",
+      "entity_id": "poi:local:dinh-bang",
+      "entity": "Đình Đình Bảng",
+      "topic_id": "topic:20",
+      "value": "Đình thờ ba vị thành hoàng gắn với núi, nước và nghề trồng trọt; ngoài ra còn phối thờ sáu vị có công lập lại làng trong thế kỷ XV.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Bắc Ninh",
+          "url": "https://tuson.bacninh.gov.vn/news/-/details/51508/-inh-inh-bang-2865703",
+          "locator": "Đình Đình Bảng; nội dung về lịch sử, vật liệu và thờ tự",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:09",
+      "entity_id": "poi:local:den-hung",
+      "entity": "Đền Hùng",
+      "topic_id": "topic:09",
+      "value": "Khu di tích Đền Hùng tọa lạc tại núi Hùng, gắn với vùng đất Phong Châu và ký ức về cội nguồn Văn Lang. Những công trình hiện còn được xây dựng, tu bổ qua các thời kỳ; di tích được xếp hạng quốc gia đặc biệt năm 2009.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939",
+          "locator": "Hồ sơ xếp hạng; vị trí, ý nghĩa tín ngưỡng, quyết định 1272/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:18",
+      "entity_id": "poi:local:den-hung",
+      "entity": "Đền Hùng",
+      "topic_id": "topic:18",
+      "value": "Đền Hùng là không gian tưởng nhớ tổ tiên, gắn với tín ngưỡng thờ cúng Hùng Vương và sự gắn kết cộng đồng. Cần phân biệt ý nghĩa truyền thống, truyền thuyết với dữ kiện lịch sử được chứng minh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939",
+          "locator": "Hồ sơ xếp hạng; vị trí, ý nghĩa tín ngưỡng, quyết định 1272/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:20",
+      "entity_id": "poi:local:den-hung",
+      "entity": "Đền Hùng",
+      "topic_id": "topic:20",
+      "value": "Tín ngưỡng thờ cúng Hùng Vương là trọng tâm văn hóa tâm linh của khu di tích, gắn với lễ hội và việc tưởng nhớ cội nguồn dân tộc.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-den-hung-2939",
+          "locator": "Hồ sơ xếp hạng; vị trí, ý nghĩa tín ngưỡng, quyết định 1272/QĐ-TTg",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:15",
+      "entity_id": "person:nguyen-du",
+      "entity": "Nguyễn Du",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Du, tên chữ Tố Như, hiệu Thanh Hiên, là nhà thơ lớn của Việt Nam, quê gốc Tiên Điền. Ông có thời gian làm quan và đi sứ dưới triều Nguyễn, mất tại Huế năm 1820. Di sản sáng tác bằng chữ Hán và chữ Nôm của ông có giá trị đặc biệt đối với văn học Việt Nam.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025",
+        "https://hatinh.gov.vn/vi/bai-viet/nhung-tu-lieu-quy-ve-dai-thi-hao-nguyen-du-qua-moc-ban-trieu-nguyen"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Hà Tĩnh",
+          "url": "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025",
+          "locator": "Thân thế, sự nghiệp và đóng góp văn học",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "Cổng thông tin điện tử Hà Tĩnh",
+          "url": "https://hatinh.gov.vn/vi/bai-viet/nhung-tu-lieu-quy-ve-dai-thi-hao-nguyen-du-qua-moc-ban-trieu-nguyen",
+          "locator": "Tư liệu mộc bản triều Nguyễn; trích đoạn công khai",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:23",
+      "entity_id": "person:nguyen-du",
+      "entity": "Nguyễn Du",
+      "topic_id": "topic:23",
+      "value": "Truyện Kiều (Đoạn trường tân thanh) là tác phẩm nổi bật của Nguyễn Du, gồm 3.254 câu thơ lục bát. Ông còn để lại các tập thơ chữ Hán như Thanh Hiên thi tập, Nam Trung tạp ngâm và Bắc hành tạp lục.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Hà Tĩnh",
+          "url": "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025",
+          "locator": "Thân thế, sự nghiệp và đóng góp văn học",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:15",
+      "entity_id": "person:nguyen-trai",
+      "entity": "Nguyễn Trãi",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Trãi (1380–1442), hiệu Ức Trai, thi đỗ Thái học sinh năm 1400. Ông góp phần vào sự nghiệp của Lê Lợi và là nhà tư tưởng, nhà văn có ảnh hưởng lớn trong lịch sử Việt Nam.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html",
+          "locator": "Thân thế, hoạt động lịch sử và trước tác, lines 16–27",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:18",
+      "entity_id": "person:nguyen-trai",
+      "entity": "Nguyễn Trãi",
+      "topic_id": "topic:18",
+      "value": "Đóng góp văn hóa của Nguyễn Trãi thể hiện trong tư tưởng yêu nước, thương dân và di sản trước tác chữ Hán, chữ Nôm. Văn chương của ông góp phần làm phong phú đời sống tư tưởng và văn học thời Hậu Lê.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html",
+          "locator": "Thân thế, hoạt động lịch sử và trước tác, lines 16–27",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:23",
+      "entity_id": "person:nguyen-trai",
+      "entity": "Nguyễn Trãi",
+      "topic_id": "topic:23",
+      "value": "Các tác phẩm tiêu biểu gắn với Nguyễn Trãi gồm Bình Ngô đại cáo, Quân trung từ mệnh tập và nhiều sáng tác thơ văn khác. Bảo tàng Lịch sử quốc gia ghi nhận di sản trước tác của ông trải rộng qua văn học, lịch sử và nhiều lĩnh vực.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html",
+          "locator": "Thân thế, hoạt động lịch sử và trước tác, lines 16–27",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:event:giong-soc-son:topic:19",
+      "entity_id": "event:giong-soc-son",
+      "entity": "Lễ hội Gióng ở Sóc Sơn",
+      "topic_id": "topic:19",
+      "value": "Hội Gióng tại đền Sóc gắn với việc tưởng nhớ Thánh Gióng trong truyền thống dân gian. Hồ sơ Cục Di sản văn hóa ghi nhận hội vào đầu tháng Giêng âm lịch. Hội Gióng ở đền Phù Đổng và đền Sóc được UNESCO ghi danh năm 2010; lịch tổ chức từng năm cần kiểm tra riêng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264",
+        "https://ich.unesco.org/en/RL/giong-festival-of-phu-djong-and-soc-temples-00443"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264",
+          "locator": "Hội đền Sóc và ghi danh UNESCO, lines 103–105",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/RL/giong-festival-of-phu-djong-and-soc-temples-00443",
+          "locator": "Tên di sản và ghi danh, trích đoạn công khai",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:belief:tho-mau-tam-phu:topic:20",
+      "entity_id": "belief:tho-mau-tam-phu",
+      "entity": "Tín ngưỡng thờ Mẫu Tam phủ",
+      "topic_id": "topic:20",
+      "value": "Thực hành tín ngưỡng thờ Mẫu Tam phủ của người Việt được UNESCO ghi danh năm 2016. Đây là di sản thực hành văn hóa tâm linh có mặt ở nhiều vùng, thể hiện sự kết hợp các lớp tín ngưỡng và đời sống cộng đồng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268",
+        "https://ich.unesco.org/en/state/viet-nam-VN?info=elements-on-the-lists"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268",
+          "locator": "Thông báo ghi danh 2016, mô tả thực hành và phân bố",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/state/viet-nam-VN?info=elements-on-the-lists",
+          "locator": "Danh sách di sản của Việt Nam",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:mieu-ba-chua-xu-nui-sam:topic:20",
+      "entity_id": "poi:local:mieu-ba-chua-xu-nui-sam",
+      "entity": "Miếu Bà Chúa Xứ Núi Sam",
+      "topic_id": "topic:20",
+      "value": "Miếu Bà Chúa Xứ Núi Sam gắn với truyền thống tín ngưỡng được thể hiện qua lễ hội Bà Chúa Xứ Núi Sam. Chính lễ hội này được UNESCO ghi danh vào Danh sách di sản văn hóa phi vật thể đại diện của nhân loại năm 2024, không phải công trình miếu được ghi danh Di sản thế giới.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://ich.unesco.org/en/state/viet-nam-VN?info=elements-on-the-lists"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO Intangible Cultural Heritage",
+          "url": "https://ich.unesco.org/en/state/viet-nam-VN?info=elements-on-the-lists",
+          "locator": "Danh sách di sản, mục Festival of Bà Chúa Xứ Goddess at Sam Mountain, 2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:overview",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "entity": "Đại Nội",
+      "topic_id": "overview",
+      "value": "Đại Nội là khu vực hoàng cung nằm trong Kinh thành Huế, gồm Hoàng thành, Tử Cấm thành và các cung điện liên quan; là bộ phận quan trọng của quần thể di tích Cố đô Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://whc.unesco.org/en/list/678/maps/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        },
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678/maps/",
+          "locator": "Component 678-001, Citadel including Imperial City",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:09",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "entity": "Đại Nội",
+      "topic_id": "topic:09",
+      "value": "Đại Nội gắn với trung tâm cung đình của nhà Nguyễn tại Huế. Việc tổ chức kinh đô từ đầu thế kỷ XIX phản ánh hệ thống quản trị và đời sống của triều đình qua thời Nguyễn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:27",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "entity": "Đại Nội",
+      "topic_id": "topic:27",
+      "value": "Kiến trúc khu cung đình nằm trong tổng thể quy hoạch kinh đô có quan hệ với cảnh quan tự nhiên và nguyên lý biểu tượng phương Đông. Cần phân biệt Hoàng thành với Tử Cấm thành và toàn bộ Kinh thành.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:09",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:09",
+      "value": "Huế trở thành kinh đô của Việt Nam thống nhất vào năm 1802 và giữ vai trò trung tâm của triều Nguyễn đến năm 1945. Quần thể di tích phản ánh quá trình tổ chức kinh đô đầu thế kỷ XIX.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:18",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:18",
+      "value": "Văn hóa Huế gắn với dấu ấn cung đình và đời sống tôn giáo dưới triều Nguyễn; hệ thống cung điện, công trình nghi lễ và lăng tẩm là những biểu hiện vật thể của di sản này.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-nguyen:topic:11",
+      "entity_id": "dynasty:nha-nguyen",
+      "entity": "Nhà Nguyễn",
+      "topic_id": "topic:11",
+      "value": "Nhà Nguyễn là triều đại quân chủ cuối cùng trong lịch sử Việt Nam, từ năm 1802 đến năm 1945, với kinh đô đặt tại Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value; lines 51–61",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Supports limited paraphrased claim; no blanket verification of subject"
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1
+    }
+  ]
+}

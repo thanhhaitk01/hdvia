@@ -15,3 +15,6 @@ Search-only aliases use the prior identity review decisions, not canonical publi
 
 ## Cognition foundation
 - Separate purpose from topic facets; multi-topic and comparison jobs, clause-specific assignment when explicit, subject-linked evidence and explicit per-topic gaps. Typed claims must carry exact entity_id/topic_id, verification and provenance; demographic counts also require period/scope. Existing untyped ledger remains legacy-only; no new factual claims published. Scripts are labelled outlines until fully generated. Operational routes remain on specialist engines. This is a bounded deterministic first step, not complete NLU or a full 40-topic knowledge corpus.
+
+## Knowledge expansion batch 001
+40 explicitly typed claims for 16 recognized entities from official heritage, government and museum sources. Manual source-scoped review (not universal independent corroboration). Reviewed seed consumed by cognition even for single topics. Every claim has entity/topic IDs, source URLs and locators. No statistical figures for demography until territorial scope and period are reconciled. Not a full corpus; scripts remain incomplete and pending research remains open.

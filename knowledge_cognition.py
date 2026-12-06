@@ -131,6 +131,12 @@ def plan_query(query, recognition, primary):
         facets=["overview","topic:09","topic:18"]
     if action=="COMPARE" and not facets:
         facets=["overview"]
+    # Typed evidence is preferred even for one-domain requests. This is the
+    # bridge from a published source-reviewed claim to the actual answer path.
+    subject_ids={e["entity_id"] for e in subjects}
+    typed_subjects={r.get("entity_id") for r in load_typed_claims()} & subject_ids
+    if not facets and typed_subjects:
+        facets=["overview"]
     exact=any(_phrase(masked,p) for p in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm"))
     # Specific origin and numerical subtopics need their own evidence.
     if "topic:26" in facets and _phrase(masked,"nguồn gốc") and "topic:26/origin" not in facets:
@@ -138,7 +144,7 @@ def plan_query(query, recognition, primary):
     duration=re.search(r"\b(\d{1,2})\s*phút\b",normalize(query))
     # Leave ordinary one-domain legacy responses unchanged in this first
     # cognition rollout, except quantitative/precise requests and typed entities.
-    if not (len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or any(f.startswith(NUMERIC_PREFIX) for f in facets)):
+    if not (len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or any(f.startswith(NUMERIC_PREFIX) for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -190,11 +196,14 @@ def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
     to unrelated place facts or claim that an incomplete response is complete."""
     claims=load_typed_claims()
+    claim_index=defaultdict(list)
+    for row in claims:
+        claim_index[(row.get("entity_id"),row.get("topic_id"))].append(row)
     by_entity=defaultdict(list)
     evidence=[]; coverage=[]; missing=[]; fulfilled=0
     for job in plan["jobs"]:
         entity=job["entity"]; facet=job["facet"]; label=job["label"]; value=""; source=""
-        eligible=[r for r in claims if r.get("entity_id")==entity["entity_id"] and r.get("topic_id")==facet]
+        eligible=claim_index[(entity["entity_id"],facet)]
         values=list(dict.fromkeys(v for row in eligible if (v:=_typed_value(row,job,plan.get("year")))))
         conflict=len(values)>1
         if len(values)==1:

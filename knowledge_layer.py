@@ -15,6 +15,7 @@ BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
 VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
+TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
 
 
 @lru_cache(maxsize=1)
@@ -25,6 +26,17 @@ def load_typed_claims():
     reader is the strict path for the 3.0 cognition planner.
     """
     latest={}
+    # Reviewed source-backed claims are shipped as a separate versioned seed.
+    # Later ledger revisions can replace/revoke the same ID; no fallback to
+    # an earlier verified revision if the latest record is revoked.
+    try:
+        with open(TYPED_SEED_FILE, encoding="utf-8") as stream:
+            seed=json.load(stream)
+        for row in seed.get("records",[]):
+            if isinstance(row,dict) and row.get("knowledge_id"):
+                latest[row["knowledge_id"]]=row
+    except (OSError,ValueError,TypeError):
+        pass
     try:
         with open(VERIFIED_KNOWLEDGE_FILE, encoding="utf-8") as stream:
             for line in stream:
@@ -33,7 +45,7 @@ def load_typed_claims():
                 if isinstance(row,dict) and row.get("knowledge_id"):
                     latest[row["knowledge_id"]]=row
     except OSError:
-        return ()
+        pass
     return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
 
 

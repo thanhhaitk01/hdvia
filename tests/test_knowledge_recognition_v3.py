@@ -53,6 +53,9 @@ def test_person_never_uses_unrelated_destination_facts(monkeypatch):
     import conversation_engine as m
     spy=Mock(return_value=[{"destination":"Hội An","title":"Hội An","category":"văn hóa","summary":"sai đối tượng","status":"VERIFIED"}])
     monkeypatch.setattr(m,"search_knowledge",spy)
+    # Test the missing-claim boundary independently of shipped reviewed content.
+    import knowledge_cognition
+    monkeypatch.setattr(knowledge_cognition,"load_typed_claims",lambda:[])
     e=ConversationIntelligenceEngine()
     r=e.answer("Giới thiệu cuộc đời và sự nghiệp Nguyễn Du")
     assert "Nguyễn Du" in r["answer"] and "Hội An" not in r["answer"]
