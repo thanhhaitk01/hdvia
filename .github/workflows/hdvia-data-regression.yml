@@ -118,6 +118,12 @@ jobs:
         run: python scripts/beta3_official_province_check.py
       - name: Check source-derived factual answer probes
         run: python scripts/beta3_factual_probes.py
+      - name: Prepare independent review packets and evaluate acceptance gate
+        run: |
+          python -m scripts.beta3_phase1_review_handoff --queue beta3-question-review-queue.jsonl export --output beta3-review-packets --batch-size 200
+          touch beta3-approved-reviews.jsonl beta3-scored-outcomes.jsonl
+          python -m scripts.beta3_phase1_review_handoff --queue beta3-question-review-queue.jsonl gate --reviews beta3-approved-reviews.jsonl --outcomes beta3-scored-outcomes.jsonl > beta3-phase1-acceptance.json
+          cat beta3-phase1-acceptance.json
       - name: Retain Phase 1 review queue
         uses: actions/upload-artifact@v4
         with:
@@ -132,6 +138,8 @@ jobs:
             beta3-phase1-answer-sample.json
             beta3-official-province-check.json
             beta3-factual-probes.json
+            beta3-review-packets/
+            beta3-phase1-acceptance.json
           retention-days: 14
       - name: Measure offline Beta 3 conversation latency
         run: |
