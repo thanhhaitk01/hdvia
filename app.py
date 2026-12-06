@@ -2528,14 +2528,14 @@ def tour_reference_review_preview():
     """Read-only admin preview; suggestions never approve or publish observations."""
     if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
         return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem đề xuất ghép."}), 403
+    c = None
     try:
         limit = max(1, min(int(request.args.get("limit", 100)), 200))
         c = db()
-        try:
-            observations = list_name_observations(c, limit=limit)
-            core_records = DataCoreBridge(db).load_active()
-        finally:
-            c.close()
+        observations = list_name_observations(c, limit=limit)
+        c.close()
+        c = None
+        core_records = DataCoreBridge(db).load_active()
         previews = []
         for observation in observations:
             match = suggest_existing_entity_matches(
@@ -2566,6 +2566,9 @@ def tour_reference_review_preview():
     except Exception:
         app.logger.exception("Tour-reference review preview failed")
         return jsonify({"ok": False, "error": "Không thể tạo bản xem trước ghép địa điểm."}), 500
+    finally:
+        if c is not None:
+            c.close()
 
 
 @app.get("/api/v1/data-warehouse/<kind>")
