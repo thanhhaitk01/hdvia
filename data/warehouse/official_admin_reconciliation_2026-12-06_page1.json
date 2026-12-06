@@ -1,0 +1,140 @@
+{
+  "source": "https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx",
+  "date": "2026-12-06",
+  "page": 1,
+  "total_rows": 3321,
+  "rows_checked": 800,
+  "exact_matches": 791,
+  "differences": [
+    [
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "00385",
+        "Xã Trung Giã"
+      ],
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "00385",
+        "Xã Trung Giã"
+      ]
+    ],
+    [
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "09784",
+        "Xã Đan Phượng"
+      ],
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "09784",
+        "Xã Đan Phượng"
+      ]
+    ],
+    [
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "09931",
+        "Xã Hưng Đạo"
+      ],
+      [
+        "01",
+        "Thành phố Hà Nội",
+        "09931",
+        "Xã Hưng Đạo"
+      ]
+    ],
+    [
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "00922",
+        "Xã Thuận Hoà"
+      ],
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "00922",
+        "Xã Thuận Hòa"
+      ]
+    ],
+    [
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02287",
+        "Xã Chiêm Hoá"
+      ],
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02287",
+        "Xã Chiêm Hóa"
+      ]
+    ],
+    [
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02353",
+        "Xã Hoà An"
+      ],
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02353",
+        "Xã Hòa An"
+      ]
+    ],
+    [
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02419",
+        "Xã Thái Hoà"
+      ],
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02419",
+        "Xã Thái Hòa"
+      ]
+    ],
+    [
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02620",
+        "Xã Sơn Thuỷ"
+      ],
+      [
+        "08",
+        "Tỉnh Tuyên Quang",
+        "02620",
+        "Xã Sơn Thủy"
+      ]
+    ],
+    [
+      [
+        "20",
+        "Tỉnh Lạng Sơn",
+        "06325",
+        "xã Bắc Sơn"
+      ],
+      [
+        "20",
+        "Tỉnh Lạng Sơn",
+        "06325",
+        "Xã Bắc Sơn"
+      ]
+    ]
+  ],
+  "response_sha256": "88b0b6a5874db5a8c5bde7d97adf4e6608cb6a73b6059b57deca1f41602149eb",
+  "matched_codes_count": 791,
+  "verification_status": "PARTIAL_OFFICIAL_RECONCILIATION",
+  "remaining_rows": 2521
+}
