@@ -2160,7 +2160,23 @@
       "content": "{\"lat\": \"22.7426936\", \"lon\": \"106.1060926\", \"type\": \"administrative\", \"class\": null, \"address\": {\"state\": \"Tỉnh Cao Bằng\", \"ISO3166-2-lvl4\": \"VN-04\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "15f89a1797aba4e535a9b005856e4cf53c7c69fe02d407f7d0b806a1a2e74a09"
+    },
+    {
+      "candidate_id": "acq:de57987877633ab83957",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Ph%C3%BA_Qu%E1%BB%91c",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-06T03:33:41Z",
+      "target": "An Giang",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Phú Quốc",
+      "content": "Phú Quốc là một đặc khu thuộc tỉnh An Giang, Việt Nam. Tên đặc khu được kế thừa từ thành phố Phú Quốc, tỉnh Kiên Giang trước đây.\nĐặc khu Phú Quốc cùng với đặc khu Thổ Châu hợp thành đô thị Phú Quốc – đô thị loại II thuộc tỉnh An Giang.",
+      "confidence": "UNASSESSED",
+      "content_digest": "de57987877633ab839574074cb9de794691bc535b9f1c5ec8579531b2c28248f"
     }
   ],
-  "updated_at": "2026-12-05T22:47:55Z"
+  "updated_at": "2026-12-06T03:33:56Z"
 }
