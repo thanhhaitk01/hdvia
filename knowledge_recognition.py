@@ -171,8 +171,14 @@ def recognize(query):
     unresolved_specific=[]
     prefixes=(("chua",),("dinh",),("den",),("mieu",),("nha","tho"),("bao","tang"),("dia","dao"),("lang",))
     generic={"nao","gi","co","va","hay","o","tai","trong","noi","thanh","cua","viet","tho","chua","dinh","den","mieu","cac","nhung"}
+    # The full religious-site category list is a topic, not an unknown
+    # proper name. Ignore its internal nouns only; a later actual site
+    # mention must still be evaluated by the unresolved-name guard.
+    category_words=normalize("đình, đền, chùa, miếu, phủ, nhà thờ",fold=True).split()
+    category_spans=[(j,j+len(category_words)) for j in range(len(folded_words))
+                    if folded_words[j:j+len(category_words)]==category_words]
     for pos in range(len(folded_words)):
-        if any(a<=pos<b for a,b in spans): continue
+        if any(a<=pos<b for a,b in spans) or any(a<=pos<b for a,b in category_spans): continue
         for prefix in prefixes:
             end=pos+len(prefix)
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
