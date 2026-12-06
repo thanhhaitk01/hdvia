@@ -17,6 +17,7 @@ from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
+from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
@@ -1144,11 +1145,10 @@ def partner_apply():
 def knowledge():
     q=request.args.get("q","").strip()[:100]
     c=db()
-    if q:
-        rows=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.status='PUBLISHED' AND (k.title LIKE ? OR k.content LIKE ? OR k.place LIKE ?) ORDER BY k.id DESC LIMIT 100",(f"%{q}%",f"%{q}%",f"%{q}%")).fetchall()
-    else:
-        rows=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.status='PUBLISHED' ORDER BY k.id DESC LIMIT 100").fetchall()
-    c.close()
+    try:
+        rows=community_posts(c,current_user()["role"],q)
+    finally:
+        c.close()
     return render_template("knowledge.html",rows=rows,q=q)
 
 @app.route("/kinh-nghiem/viet",methods=["GET","POST"])
@@ -1173,7 +1173,11 @@ def knowledge_write():
 @login_required
 @permission_required("knowledge.read")
 def knowledge_detail(post_id):
-    c=db(); row=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.id=? AND k.status='PUBLISHED'",(post_id,)).fetchone(); c.close()
+    c=db()
+    try:
+        row=community_posts(c,current_user()["role"],post_id=post_id)
+    finally:
+        c.close()
     if not row:return "Không tìm thấy bài viết",404
     return render_template("knowledge_detail.html",post=row)
 
@@ -1779,7 +1783,7 @@ def conversation_api():
                 # Chat response remains available if optional history persistence fails.
                 pass
         try:
-            log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, message[:240])
+            log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, "message_processed")
         except Exception:
             pass
         return jsonify({
