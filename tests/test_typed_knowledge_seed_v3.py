@@ -288,3 +288,35 @@ def test_phase2_region_plan_actual_answer_is_not_realized_achievement(name,code,
     assert "không phải kết quả" in result["answer"]
     assert result["knowledge_evidence"]
     assert all(e["entity_id"]=="adm:"+code for e in result["knowledge_evidence"])
+
+
+def test_phase2_batch008_source_scope_and_candidate_quarantine():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v3.json").read_text(encoding="utf-8"))
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    assert len(report["records"])==1360
+    assert len({(r["entity_id"],r["topic_id"]) for r in report["records"]})==1360
+    assert len(report["batch_added"])==15
+    for kid in report["batch_added"]:
+        row=current[kid]
+        assert row["human_approved"] is False
+        assert _typed_value(row,{"entity":{"entity_id":row["entity_id"]},"facet":row["topic_id"]},None)
+    assert len(report["candidate_records"])==3
+    assert all(r["status"]=="CANDIDATE_REVIEW" and r["knowledge_id"] not in current for r in report["candidate_records"])
+    assert report["coverage"]["accepted"]==0
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==1160
+
+@pytest.mark.parametrize("question,entity,marker",[
+    ("Giới thiệu kiến trúc của Tỉnh Tuyên Quang.","adm:08","Sà Phìn"),
+    ("Giới thiệu điểm du lịch của Tỉnh Lào Cai.","adm:15","Fansipan"),
+    ("Giới thiệu kiến trúc của Tỉnh Lâm Đồng.","adm:68","Đà Lạt"),
+    ("Giới thiệu ẩm thực của Thành phố Cần Thơ.","adm:92","Bánh cống"),
+    ("Giới thiệu hệ sinh thái của Thành phố Cần Thơ.","adm:92","Lung Ngọc Hoàng"),
+])
+def test_phase2_batch008_actual_answers(question,entity,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    result=ConversationIntelligenceEngine().answer(question)
+    assert marker in result["answer"],result
+    assert result["knowledge_evidence"]
+    assert all(e["entity_id"]==entity for e in result["knowledge_evidence"])

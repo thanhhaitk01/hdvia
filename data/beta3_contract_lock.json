@@ -680,9 +680,9 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 006 full-run and batch 007 regression",
-          "collect province-specific evidence in empty cells, strengthen regional-context and subtopic cells",
-          "independent semantic acceptance"
+          "verify batch 007 and 008",
+          "directly review quarantined candidate sources",
+          "expand remaining local facts and evaluate depth independently"
         ],
         "batch_002": {
           "status": "PASSED_DATA_REGRESSION",
@@ -793,16 +793,16 @@
         },
         "coverage": {
           "province_count": 34,
-          "province_topic_rows": 185,
+          "province_topic_rows": 200,
           "distinct_base_topics": 40,
-          "base_topic_pairs": 185,
+          "base_topic_pairs": 200,
           "full_province_topic_coverage": false,
           "classification": {
             "total": 1360,
-            "NEEDS_SOURCE_RESEARCH": 1175,
+            "NEEDS_SOURCE_RESEARCH": 1160,
             "REGIONAL_CONTEXT_ONLY": 33,
             "SUBTOPIC_EVIDENCE_ONLY": 24,
-            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 128,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 143,
             "accepted": 0
           }
         },
@@ -828,7 +828,7 @@
           "run_id": 47666790875
         },
         "batch_007": {
-          "status": "CI_PENDING",
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
           "scope": "REGIONAL_CONTEXT_AND_SOURCE_RECONCILIATION",
           "new_claims": 33,
           "seed_total": 225,
@@ -847,6 +847,29 @@
           "limitations": [
             "33 records are regional context only; not province-specific depth.",
             "No independent semantic acceptance."
+          ],
+          "run_id": 47667131677
+        },
+        "batch_008": {
+          "status": "CI_PENDING",
+          "new_verified_label_records": 15,
+          "candidate_records": 3,
+          "seed_total": 240,
+          "coverage_file": "data/qa/phase2_coverage_v3.json",
+          "source_urls": [
+            "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+            "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+            "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+            "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+            "https://vietnam.travel/place-to-go/mekong-delta/dong-thap/",
+            "https://vietnam.travel/place-to-go/mekong-delta/ca-mau/",
+            "https://vietnam.travel/place-to-go/mekong-delta/an-giang/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+          ],
+          "limitations": [
+            "Three source pages returned indexed excerpts only; candidate records kept outside runtime seed.",
+            "Remaining claims based on returned source text, not independent expert approval. Source pages may change; no live service validation.",
+            "Historical matrix v2 retained unchanged."
           ]
         }
       },

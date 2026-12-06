@@ -6211,6 +6211,460 @@
       "as_of": "2026-04-04",
       "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:05",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:05",
+      "value": "Mã Pí Lèng là một địa điểm tiêu biểu về địa hình đèo núi của khu vực Hà Giang trước sáp nhập. Cảnh quan tại đây gắn với thung lũng sông Nho Quế và cao nguyên đá Đồng Văn. Dữ kiện giới hạn ở địa điểm, không mô tả toàn tỉnh Tuyên Quang.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+          "locator": "Drive Ma Pi Leng Pass; Get lost in the hills",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:27",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:27",
+      "value": "Tại Sà Phìn thuộc địa bàn Hà Giang trước sắp xếp, dinh thự họ Vương có kết cấu gỗ và ảnh hưởng kiến trúc Trung Hoa. Đây là một ví dụ kiến trúc địa phương, không khẳng định mọi công trình trong tỉnh cùng phong cách.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+          "locator": "Visit the Sa Phin H'Mong Palace",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:36",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:36",
+      "value": "Những địa danh được cổng du lịch quốc gia giới thiệu tại khu vực Hà Giang gồm cao nguyên đá Đồng Văn, Quản Bạ và dinh thự Sà Phìn. Việc sử dụng các điểm này trong hành trình phải đối chiếu điều kiện thực tế.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+          "locator": "Get lost in the hills; Visit the Sa Phin H'Mong Palace",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:03",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:03",
+      "value": "Khí hậu tại vùng Sa Pa có thời kỳ lạnh vào khoảng tháng 11 đến tháng 3; tháng 4–5 thường thuận lợi về thời tiết theo giới thiệu du lịch. Đây là mô tả mùa tại Sa Pa, không phải dự báo hoặc khí hậu của toàn bộ Lào Cai.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+          "locator": "Sapa Weather",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:05",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:05",
+      "value": "Đỉnh Fansipan và các sườn núi quanh Sa Pa là đặc điểm cảnh quan vùng núi cao của Lào Cai. Cổng du lịch mô tả độ cao đỉnh Fansipan khoảng 3.143 m; không suy ra khả năng tiếp cận hoặc điều kiện thời tiết từ độ cao này.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+          "locator": "Summit Mount Fansipan",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:17",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:17",
+      "value": "Ruộng bậc thang ở vùng Sa Pa vẫn gắn với sinh hoạt canh tác của cư dân. Chợ Bắc Hà là một ví dụ về hoạt động trao đổi hàng hóa và gặp gỡ cộng đồng tại địa phương; thời gian họp chợ cần xác nhận khi lập tour.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+          "locator": "Introduction; Visit an ethnic minority market",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:36",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:36",
+      "value": "Fansipan, Cát Cát và Tả Phìn là những điểm được cổng du lịch quốc gia giới thiệu trong khu vực Sa Pa. Dữ kiện nhận diện điểm đến không xác nhận giờ mở cửa, giá vé hoặc điều kiện tiếp cận hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+          "locator": "Summit Mount Fansipan; Go trekking in the hills",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:03",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:03",
+      "value": "Đà Lạt có khí hậu cao nguyên mát mẻ, đêm lạnh và mùa mưa thường kéo dài từ tháng 5 đến tháng 10 theo cổng du lịch quốc gia. Dữ kiện chỉ áp dụng cho khu vực Đà Lạt, không suy rộng đến vùng ven biển của Lâm Đồng sau sáp nhập.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+          "locator": "Climate & Weather",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:27",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:27",
+      "value": "Đà Lạt từng là nơi nghỉ dưỡng mùa hè thời Pháp thuộc; dấu ấn kiến trúc chịu ảnh hưởng châu Âu còn hiện diện trong đô thị. Đây là một lớp kiến trúc tại Đà Lạt, không đại diện cho toàn bộ Lâm Đồng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+          "locator": "Introduction",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:04",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:04",
+      "value": "Hồ Xuân Hương nằm ở trung tâm không gian đô thị Đà Lạt; cảnh quan hồ gắn với sinh hoạt và tham quan thành phố. Đây là ví dụ về cảnh quan mặt nước, không phải thống kê toàn bộ hồ của tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+          "locator": "Tour the city's landmarks",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:17",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:17",
+      "value": "Chợ nổi Cái Răng phản ánh sinh hoạt buôn bán trên sông tại Cần Thơ; vườn cây ăn trái và kênh rạch là những không gian sinh kế địa phương. Không khái quát các nét này cho mọi cư dân thành phố.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+          "locator": "Top spots to visit: Cai Rang Floating Market; Orchards and waterways",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:21",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:21",
+      "value": "Chùa Dơi và chùa Kh'leang ở khu vực Sóc Trăng trước sắp xếp là các ví dụ công trình Phật giáo Khmer trong phạm vi Cần Thơ mới. Cần xác minh quy định tham quan và sinh hoạt nghi lễ tại từng chùa.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+          "locator": "Top spots to visit: Doi Pagoda and Khleang Pagoda",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:26",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:26",
+      "value": "Bánh cống Sóc Trăng là món chiên mặn, với lớp bột gạo và đậu, phần nhân tôm cùng thịt băm. Tên món gắn với địa phương Sóc Trăng trước sắp xếp, nay thuộc phạm vi Cần Thơ.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+          "locator": "Must-try Flavours: Soc Trang Banh Cong",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:36",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:36",
+      "value": "Chợ nổi Cái Răng, bến Ninh Kiều, chùa Dơi và khu bảo tồn Lung Ngọc Hoàng là các địa điểm được giới thiệu trong hướng dẫn du lịch Cần Thơ sau sắp xếp. Đây là danh sách chọn lọc, không phải lịch trình đã xác minh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+          "locator": "Top spots to visit",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:08",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:08",
+      "value": "Lung Ngọc Hoàng tại khu vực Hậu Giang trước sắp xếp là một khu bảo tồn gắn với hệ sinh thái đất ngập nước và đa dạng sinh học. Dữ kiện không khẳng định số lượng loài hoặc tình trạng bảo tồn hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin du lịch Việt Nam",
+          "url": "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+          "locator": "Top spots to visit: Lung Ngoc Hoang Nature Reserve",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu phần văn bản trả về trong kết quả tìm kiếm; không suy rộng địa điểm ra toàn tỉnh hoặc xác nhận điều kiện hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Xác định phạm vi tỉnh mới, không xác minh nội dung du lịch."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }
