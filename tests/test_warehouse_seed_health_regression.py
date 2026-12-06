@@ -220,10 +220,6 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         connection.close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_active_open_source_reference_is_not_scored_as_verified(self):
         rows = [{
             "kind": "knowledge",
@@ -253,3 +249,7 @@ if __name__ == "__main__":
             "updated_at": "2024-01-01T00:00:00Z",
         }
         self.assertEqual(KnowledgeHealth._freshness_score(record), 0.55)
+
+
+if __name__ == "__main__":
+    unittest.main()
