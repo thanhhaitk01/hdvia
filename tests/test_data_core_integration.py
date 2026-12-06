@@ -122,3 +122,38 @@ def test_destination_context_does_not_leak_sibling_destination_records():
     assert [r["knowledge_id"] for r in graph["knowledge"]]==["kn:danang","kn:province"]
     scopes={r["knowledge_id"]:r["_context_scope"] for r in graph["knowledge"]}
     assert scopes=={"kn:danang":"destination_context","kn:province":"parent_admin_context"}
+
+def test_bridge_filters_legacy_rows_and_merges_only_compatible_duplicates():
+    import json
+    from data_core import COLLECTIONS
+    records={kind:[] for kind in COLLECTIONS}
+    records["destinations"]=[
+        {"destination_id":"dst:one","name":"Điểm Một","admin_id":"adm:01"},
+        {"slug":"legacy-one","name":"Điểm cũ không có core ID"},
+    ]
+    records["knowledge"]=[
+        {"knowledge_id":"kn:one","title":"Tri thức Một","admin_id":None,"content":"same fact"},
+        {"knowledge_id":"kn:one","title":"Tri thức Một","admin_id":"adm:01","content":"same fact"},
+        {"knowledge_id":"kn:conflict","title":"Bản A","content":"nội dung A"},
+        {"knowledge_id":"kn:conflict","title":"Bản B","content":"nội dung B"},
+    ]
+    records["lineage"]=[
+        {"lineage_id":"lin:one","record_ref":"knowledge:kn:one","source":"source-a"},
+        {"lineage_id":"lin:one","record_ref":"knowledge:kn:one","source":"source-a"},
+    ]
+    class FakeConnection:
+        def execute(self, query, params):
+            rows=[{"payload_json":json.dumps(x,ensure_ascii=False)} for x in records[params[0]]]
+            class Result:
+                def fetchall(self): return rows
+            return Result()
+        def close(self): pass
+    graph=DataCoreBridge(lambda:FakeConnection()).load_active()
+    assert len(graph["destinations"])==1
+    assert graph["destinations"][0]["destination_id"]=="dst:one"
+    compatible=[r for r in graph["knowledge"] if r["knowledge_id"]=="kn:one"]
+    assert len(compatible)==1
+    assert compatible[0]["admin_id"]=="adm:01"
+    conflicting=[r for r in graph["knowledge"] if r["knowledge_id"]=="kn:conflict"]
+    assert len(conflicting)==2
+    assert len(graph["lineage"])==1
