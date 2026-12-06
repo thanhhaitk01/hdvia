@@ -79,6 +79,26 @@ class TourReferenceStoreTests(unittest.TestCase):
         )
         self.assertEqual(len(list_name_observations(self.connection)), 2)
 
+    def test_listing_never_promotes_active_or_published_observations(self):
+        self.connection.execute(
+            "INSERT INTO warehouse_records (kind, payload_json, status, created_by, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            ("tour_reference_observations", json.dumps({"observation_id": "tro:published", "observed_place_name": "Không được hiện"}),
+             "PUBLISHED", 7, "2026-12-06T00:00:00Z", "2026-12-06T00:00:00Z"),
+        )
+        persist_name_observations(
+            self.connection,
+            source_company_id="company-01",
+            source_url="https://example.vn/tour/a",
+            place_names=["Hội An"],
+            created_by=7,
+            observed_at="2026-12-06T00:00:00Z",
+        )
+        rows = list_name_observations(self.connection)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["observed_place_name"], "Hội An")
+        self.assertNotIn("tro:published", {row["observation_id"] for row in rows})
+
     def test_rejects_page_content_objects_before_any_write(self):
         with self.assertRaisesRegex(ValueError, "Chỉ chấp nhận chuỗi"):
             persist_name_observations(
