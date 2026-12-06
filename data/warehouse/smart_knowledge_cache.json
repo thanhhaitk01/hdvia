@@ -75,7 +75,7 @@
         "name": "Đồng Nai",
         "image_url": "https://api.openverse.org/v1/images/7e9592f0-09c3-4c60-952d-c3d5b167389e/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/9944296003",
@@ -115,7 +115,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:29:01Z"
         },
@@ -123,7 +123,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:29:01Z"
         },
@@ -131,7 +131,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:29:01Z"
         }
@@ -180,7 +180,7 @@
         "name": "Tháp Bà Ponagar",
         "image_url": "https://api.openverse.org/v1/images/3563c63a-7098-49b4-af12-58acfe1b2010/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Tháp bà Ponagar",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
@@ -218,7 +218,7 @@
           "score": 0.625,
           "status": "LOW",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 1,
           "assessed_at": "2026-12-05T01:33:06Z"
         }
@@ -356,7 +356,7 @@
         "name": "Lai Châu",
         "image_url": "https://api.openverse.org/v1/images/144d3858-e0ad-4adb-90a5-11b695d19779/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Children With Bamboo Fishing Poles, Lai Châu Vietnam",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Children_With_Bamboo_Fishing_Poles,_Lai_Châu_Vietnam",
@@ -395,7 +395,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:26Z"
         },
@@ -403,7 +403,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:26Z"
         }
@@ -511,7 +511,7 @@
         "name": "Sơn La",
         "image_url": "https://api.openverse.org/v1/images/2172e1be-f96e-4da2-83ee-fac25e4be804/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Child Under Umbrella on Bike, Sơn La Vietnam",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Child_Under_Umbrella_on_Bike,_Sơn_La_Vietnam",
@@ -550,7 +550,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:28Z"
         },
@@ -558,7 +558,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:28Z"
         }
@@ -697,7 +697,7 @@
         "name": "Lào Cai",
         "image_url": "https://api.openverse.org/v1/images/4ee3ace4-f212-4a7d-adee-3afd6dd4d68a/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Baguette_&_Chocolat,_Sa_Pa,_Lào_Cai_Province,_Vietnam",
@@ -736,7 +736,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:30Z"
         },
@@ -744,7 +744,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:30Z"
         }
@@ -880,7 +880,7 @@
         "name": "Thái Nguyên",
         "image_url": "https://api.openverse.org/v1/images/6cc400ae-5c98-4fdd-87ad-a3739cacf846/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Một góc phường Đồng Quang, thành phố Thái Nguyên",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Một_góc_phường_Đồng_Quang,_thành_phố_Thái_Nguyên",
@@ -919,7 +919,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:33Z"
         },
@@ -927,7 +927,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:33Z"
         }
@@ -1042,7 +1042,7 @@
           "score": 0.788,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 1,
           "assessed_at": "2026-12-05T08:02:35Z"
         }
@@ -1207,7 +1207,7 @@
         "name": "Quảng Ninh",
         "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Quảng Ninh VN - Hạ Long Bay 10",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Quảng_Ninh_VN_-_Hạ_Long_Bay_10",
@@ -1246,7 +1246,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:37Z"
         },
@@ -1254,7 +1254,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:37Z"
         }
@@ -1374,7 +1374,7 @@
             "category": "information",
             "type": "guidepost",
             "place_rank": 30,
-            "importance": 2.9588006408743685e-05,
+            "importance": 0.000029588006408743685,
             "addresstype": "information",
             "name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
             "display_name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385, Đường tỉnh 385, Cát Bé, Đại Đồng, 17607, Việt Nam",
@@ -1404,7 +1404,7 @@
             "category": "information",
             "type": "guidepost",
             "place_rank": 30,
-            "importance": 2.9588006408743685e-05,
+            "importance": 0.000029588006408743685,
             "addresstype": "information",
             "name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
             "display_name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh, Đường tỉnh 385, Thôn Nghĩa Lộ, Dốc Nghĩa, Nghĩa Lộ, Đại Đồng, 17607, Việt Nam",
@@ -1433,7 +1433,7 @@
         "name": "Bắc Ninh",
         "image_url": "https://api.openverse.org/v1/images/231fb51a-2387-4cdc-b1e4-47255c5a498a/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam.",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Column_engraved_with_dragons_from_Dam_Pagoda,_<a_href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province'_class='extiw'_title='w:Bắc_Ninh_Province'>Bắc_Ninh_Province</a>,_Vietnam.",
@@ -1472,7 +1472,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:39Z"
         },
@@ -1480,7 +1480,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:39Z"
         }
@@ -1618,7 +1618,7 @@
         "name": "Phú Thọ",
         "image_url": "https://api.openverse.org/v1/images/85964a09-9f5b-48ab-9278-831a91136930/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Cổng đền Hùng (Phú Thọ)",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Cổng_đền_Hùng_(Phú_Thọ)",
@@ -1657,7 +1657,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:41Z"
         },
@@ -1665,7 +1665,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:41Z"
         }
@@ -1745,7 +1745,7 @@
         "name": "Hải Phòng",
         "image_url": "https://api.openverse.org/v1/images/eba82c3c-0553-436b-8522-c914cd7ec1ba/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Bánh đa cua Hải Phòng (27.2 (1)",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Bánh_đa_cua_Hải_Phòng_(27.2_(1)",
@@ -1784,7 +1784,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:43Z"
         },
@@ -1792,7 +1792,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:43Z"
         }
@@ -1872,7 +1872,7 @@
         "name": "Hưng Yên",
         "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Khu_Công_Nghiệp_Phố_Nói_A-_Hưng_Yên",
@@ -1911,7 +1911,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:45Z"
         },
@@ -1919,7 +1919,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:45Z"
         }
@@ -1996,7 +1996,7 @@
         "name": "Thanh Hóa",
         "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/wiki/Chợ_Đò_Lèn,_Hà_Trung,_Thanh_Hóa",
@@ -2035,7 +2035,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:59Z"
         },
@@ -2043,7 +2043,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T08:02:59Z"
         }
@@ -2126,7 +2126,7 @@
           "score": 0.788,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 1,
           "assessed_at": "2026-12-05T08:03:02Z"
         }
@@ -2244,7 +2244,7 @@
         "name": "Hà Tĩnh",
         "image_url": "https://api.openverse.org/v1/images/4da3f840-daad-407b-a481-bca3232c3403/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Hà Tĩnh Province scenery",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=38619801",
@@ -2284,7 +2284,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:36:02Z"
         },
@@ -2292,7 +2292,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:36:02Z"
         },
@@ -2300,7 +2300,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:36:02Z"
         }
@@ -2417,7 +2417,7 @@
         "name": "Quảng Trị",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Passing_thru_Quang_Tri_%2812060183574%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 95.0,
+        "score": 95,
         "title": "File:Passing thru Quang Tri (12060183574).jpg",
         "source": "commons_geosearch",
         "source_url": "https://commons.wikimedia.org/wiki/File:Passing_thru_Quang_Tri_(12060183574).jpg",
@@ -2459,7 +2459,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:38:05Z"
         },
@@ -2467,7 +2467,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:38:05Z"
         },
@@ -2475,7 +2475,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:38:05Z"
         }
@@ -2592,7 +2592,7 @@
         "name": "Quảng Ngãi",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Qu%E1%BA%A3ng_Ng%C3%A3i_fisherman_boat_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92.0,
+        "score": 92,
         "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Quảng_Ngãi_fisherman_boat_(Unsplash).jpg",
@@ -2633,7 +2633,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:40:02Z"
         },
@@ -2641,7 +2641,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:40:02Z"
         },
@@ -2649,7 +2649,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:40:02Z"
         }
@@ -2735,7 +2735,7 @@
         "name": "Gia Lai",
         "image_url": "https://api.openverse.org/v1/images/3a7120ee-dc28-434e-9d34-7bed0a8dbe5f/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Gia Lai Kon Tum",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=95004357",
@@ -2775,7 +2775,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:43:03Z"
         },
@@ -2783,7 +2783,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:43:03Z"
         },
@@ -2791,7 +2791,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T08:43:03Z"
         }
@@ -2880,7 +2880,7 @@
         "name": "Khánh Hòa",
         "image_url": "https://api.openverse.org/v1/images/c362faeb-6845-4da0-b03e-b999807cd72e/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/11263349446",
@@ -2920,7 +2920,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:21:40Z"
         },
@@ -2928,7 +2928,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:21:40Z"
         },
@@ -2936,7 +2936,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:21:40Z"
         }
@@ -3013,7 +3013,7 @@
         "name": "Đắk Lắk",
         "image_url": "https://api.openverse.org/v1/images/51bafd02-46d8-4a03-adc4-87e5b7055989/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Cầu Sêrêpôk - Ban Mê Thuột (Đắk Lắk)1969 - Photo by Larry Pyrzynski",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/30982621600",
@@ -3052,7 +3052,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T09:24:02Z"
         },
@@ -3060,7 +3060,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T09:24:02Z"
         }
@@ -3149,7 +3149,7 @@
         "name": "Lâm Đồng",
         "image_url": "https://api.openverse.org/v1/images/84468233-bfe9-4382-96b6-bc19f9697f6d/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Chloris monguilloti, Gung Ré, Di Linh, Lâm Đồng, Vietnam 01",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=112143915",
@@ -3189,7 +3189,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:27:02Z"
         },
@@ -3197,7 +3197,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:27:02Z"
         },
@@ -3205,7 +3205,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T09:27:02Z"
         }
@@ -3294,7 +3294,7 @@
         "name": "Thành phố Hồ Chí Minh",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/95/Ho_Chi_Minh_City_Skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Ho Chi Minh City Skyline.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_Skyline.jpg",
@@ -3336,7 +3336,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:13:03Z"
         },
@@ -3344,7 +3344,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:13:03Z"
         },
@@ -3352,7 +3352,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:13:03Z"
         }
@@ -3530,7 +3530,7 @@
         "name": "Tây Ninh",
         "image_url": "https://api.openverse.org/v1/images/206cd780-e319-4c94-8170-502647ca3cff/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Núi Bà Đen (Black Virgin Mountain) & Tây Ninh Aerial 1967-68 - Photo by D Hillard",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/9783793314",
@@ -3570,7 +3570,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:15:02Z"
         },
@@ -3578,7 +3578,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:15:02Z"
         },
@@ -3586,7 +3586,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:15:02Z"
         }
@@ -3675,7 +3675,7 @@
         "name": "Đồng Tháp",
         "image_url": "https://api.openverse.org/v1/images/f12f64f0-f3af-4128-aabd-fbba05682933/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Gáo Giồng, Đồng Tháp",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/8633741942",
@@ -3715,7 +3715,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:18:01Z"
         },
@@ -3723,7 +3723,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:18:01Z"
         },
@@ -3731,7 +3731,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:18:01Z"
         }
@@ -3849,7 +3849,7 @@
         "name": "Vĩnh Long",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Trung_t%C3%A2m_H%C3%A0nh_ch%C3%ADnh_t%E1%BB%89nh_V%C4%A9nh_Long.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Trung tâm Hành chính tỉnh Vĩnh Long.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Trung_tâm_Hành_chính_tỉnh_Vĩnh_Long.jpg",
@@ -3890,7 +3890,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:20:03Z"
         },
@@ -3898,7 +3898,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:20:03Z"
         },
@@ -3906,7 +3906,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T11:20:03Z"
         }
@@ -3995,7 +3995,7 @@
         "name": "An Giang",
         "image_url": "https://api.openverse.org/v1/images/6a69def1-0391-4d6b-8564-2ad493e8386e/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "An Giang in Viet Nam",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=169451408",
@@ -4035,7 +4035,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:21:39Z"
         },
@@ -4043,7 +4043,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:21:39Z"
         },
@@ -4051,7 +4051,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:21:39Z"
         }
@@ -4161,7 +4161,7 @@
         "name": "Cà Mau",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/C%C3%A0_Mau_city_center.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Cà Mau city center.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Cà_Mau_city_center.jpg",
@@ -4201,7 +4201,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T19:24:03Z"
         },
@@ -4209,7 +4209,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-05T19:24:03Z"
         }
@@ -4332,7 +4332,7 @@
         "name": "Phong Nha",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Phong_Nha_village.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92.0,
+        "score": 92,
         "title": "File:Phong Nha village.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Phong_Nha_village.jpg",
@@ -4373,7 +4373,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:26:00Z"
         },
@@ -4381,7 +4381,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:26:00Z"
         },
@@ -4389,7 +4389,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:26:00Z"
         }
@@ -4538,7 +4538,7 @@
         "name": "Sơn Trà",
         "image_url": "https://api.openverse.org/v1/images/6b45041a-9439-459c-bddb-8a96f2765b18/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Day 3: Sơn Trà banyan tree",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/85473033@N00/16454852615",
@@ -4578,7 +4578,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:28:02Z"
         },
@@ -4586,7 +4586,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:28:02Z"
         },
@@ -4594,7 +4594,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:28:02Z"
         }
@@ -4656,7 +4656,7 @@
             "category": "historic",
             "type": "tomb",
             "place_rank": 30,
-            "importance": 6.297627222090512e-05,
+            "importance": 0.00006297627222090512,
             "addresstype": "historic",
             "name": "Lăng Khải Định",
             "display_name": "Lăng Khải Định, Đại Nam, Tổ dân phố 3, Phường Thủy Xuân, Hương Thuỷ, Thành phố Huế, Việt Nam",
@@ -4724,7 +4724,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:38:04Z"
         },
@@ -4732,7 +4732,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:38:04Z"
         },
@@ -4740,7 +4740,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:38:04Z"
         }
@@ -4801,7 +4801,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 308619620,
+            "place_id": 307293686,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 382339959,
@@ -4810,7 +4810,7 @@
             "category": "building",
             "type": "yes",
             "place_rank": 30,
-            "importance": 6.819180590519596e-05,
+            "importance": 0.00006819180590519596,
             "addresstype": "building",
             "name": "Hills",
             "display_name": "Hills, Calle Ovigildo Herrera Marcucci, Villa Lilla, San Francisco, Distrito de Panamá, Provincia de Panamá, 0816, Panamá",
@@ -4835,7 +4835,7 @@
             ]
           },
           {
-            "place_id": 421985669,
+            "place_id": 422545010,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13988332976,
@@ -4844,7 +4844,7 @@
             "category": "railway",
             "type": "tram_stop",
             "place_rank": 30,
-            "importance": 5.648813611042981e-05,
+            "importance": 0.00005648813611042981,
             "addresstype": "railway",
             "name": "Hills",
             "display_name": "Hills, Butmirska cesta, Butmir, Ilidža, Općina Ilidža, Kanton Sarajevo, Federacija Bosne i Hercegovine, 71210, Bosna i Hercegovina / Босна и Херцеговина",
@@ -4870,7 +4870,7 @@
             ]
           },
           {
-            "place_id": 421985668,
+            "place_id": 422545009,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13988332975,
@@ -4879,7 +4879,7 @@
             "category": "railway",
             "type": "tram_stop",
             "place_rank": 30,
-            "importance": 5.648813611042981e-05,
+            "importance": 0.00005648813611042981,
             "addresstype": "railway",
             "name": "Hills",
             "display_name": "Hills, Butmirska cesta, Pejton, Ilidža, Općina Ilidža, Kanton Sarajevo, Federacija Bosne i Hercegovine, 71210, Bosna i Hercegovina / Босна и Херцеговина",
@@ -4911,7 +4911,7 @@
         "name": "Bà Nà Hills",
         "image_url": "https://api.openverse.org/v1/images/ee2e5f56-5e8d-400f-a8ca-e2dbb3142331/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Ba Na Hills",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/25777909@N00/9642472549",
@@ -4951,25 +4951,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:40:01Z"
+          "assessed_at": "2026-12-05T22:54:01Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:40:01Z"
+          "assessed_at": "2026-12-05T22:54:01Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:40:01Z"
+          "assessed_at": "2026-12-05T22:54:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -4980,7 +4980,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T19:40:01Z",
+      "acquired_at": "2026-12-05T22:54:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hà nội": {
@@ -5023,7 +5023,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238529713,
+            "place_id": 238217543,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903516,
@@ -5056,7 +5056,7 @@
         "name": "Hà Nội",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Hanoi_Opera_House%2C_24_December_2016.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Hanoi Opera House, 24 December 2016.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Opera_House,_24_December_2016.jpg",
@@ -5098,25 +5098,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:42:04Z"
+          "assessed_at": "2026-12-05T22:56:03Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:42:04Z"
+          "assessed_at": "2026-12-05T22:56:03Z"
         },
         {
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:42:04Z"
+          "assessed_at": "2026-12-05T22:56:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -5127,7 +5127,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T19:42:04Z",
+      "acquired_at": "2026-12-05T22:56:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hạ long": {
@@ -5319,7 +5319,7 @@
         "name": "Hạ Long",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Bai_Chay_beach%2C_Ha_Long%2C_Vietnam%2C_20240129_0915_3958.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92.0,
+        "score": 92,
         "title": "File:Bai Chay beach, Ha Long, Vietnam, 20240129 0915 3958.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Bai_Chay_beach,_Ha_Long,_Vietnam,_20240129_0915_3958.jpg",
@@ -5360,7 +5360,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:45:02Z"
         },
@@ -5368,7 +5368,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:45:02Z"
         },
@@ -5376,7 +5376,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-05T19:45:02Z"
         }
@@ -5466,7 +5466,7 @@
         "name": "Ninh Bình",
         "image_url": "https://api.openverse.org/v1/images/df64fe20-b822-4e75-9d84-828d6c16936e/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Ninh Bình",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=3804463",
@@ -5506,7 +5506,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:12:02Z"
         },
@@ -5514,7 +5514,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:12:02Z"
         },
@@ -5522,7 +5522,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:12:02Z"
         }
@@ -5642,7 +5642,7 @@
         "name": "Sa Pa",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Road_and_paddy_fields_in_Sa_Pa%2C_Vietnam%2C_20240126_1202_3586.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92.0,
+        "score": 92,
         "title": "File:Road and paddy fields in Sa Pa, Vietnam, 20240126 1202 3586.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Road_and_paddy_fields_in_Sa_Pa,_Vietnam,_20240126_1202_3586.jpg",
@@ -5683,7 +5683,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:15:01Z"
         },
@@ -5691,7 +5691,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:15:01Z"
         },
@@ -5699,7 +5699,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:15:01Z"
         }
@@ -5786,7 +5786,7 @@
         "name": "Phong Nha – Kẻ Bàng",
         "image_url": "https://api.openverse.org/v1/images/11525abf-14eb-4ea7-b17b-ca41bb4ad21c/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Đồng Hới & Phong Nha-Kẻ Bàng National Park, Vietnam",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/96107271@N08/14551605857",
@@ -5826,7 +5826,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:17:02Z"
         },
@@ -5834,7 +5834,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:17:02Z"
         },
@@ -5842,7 +5842,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:17:02Z"
         }
@@ -6016,7 +6016,7 @@
         "name": "Quảng Bình",
         "image_url": "https://api.openverse.org/v1/images/142382a7-bb8e-4179-93c4-8b10ec351f2d/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Chợ Ba Đồn, Quảng Bình",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=92997818",
@@ -6056,7 +6056,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:19:55Z"
         },
@@ -6064,7 +6064,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:19:55Z"
         },
@@ -6072,7 +6072,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:19:55Z"
         }
@@ -6161,7 +6161,7 @@
         "name": "Huế",
         "image_url": "https://api.openverse.org/v1/images/4d6c1619-e619-4dc9-9b2a-460362e2c46d/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Huế",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/70209763@N00/2333928010",
@@ -6201,7 +6201,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:46:55Z"
         },
@@ -6209,7 +6209,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:46:55Z"
         },
@@ -6217,7 +6217,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:46:55Z"
         }
@@ -6306,7 +6306,7 @@
         "name": "Đà Nẵng",
         "image_url": "https://api.openverse.org/v1/images/594e53db-8e05-48be-b953-de830250693e/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/40143737@N02/3924642459",
@@ -6346,7 +6346,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:49:01Z"
         },
@@ -6354,7 +6354,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:49:01Z"
         },
@@ -6362,7 +6362,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:49:01Z"
         }
@@ -6540,7 +6540,7 @@
         "name": "Hội An",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/H%E1%BB%99i_An%2C_Ancient_Town%2C_2020-01_CN-06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Hội An, Ancient Town, 2020-01 CN-06.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Hội_An,_Ancient_Town,_2020-01_CN-06.jpg",
@@ -6581,7 +6581,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:51:03Z"
         },
@@ -6589,7 +6589,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:51:03Z"
         },
@@ -6597,7 +6597,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T03:51:03Z"
         }
@@ -6801,7 +6801,7 @@
         "name": "Nha Trang",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/84/Ave_Maria_Square%2C_Nha_Trang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Ave Maria Square, Nha Trang.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Ave_Maria_Square,_Nha_Trang.jpg",
@@ -6841,7 +6841,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T03:53:06Z"
         },
@@ -6849,7 +6849,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T03:53:06Z"
         }
@@ -6969,7 +6969,7 @@
         "name": "Đà Lạt",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Cathedral_of_Da_Lat_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Cathedral of Da Lat 05.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Cathedral_of_Da_Lat_05.jpg",
@@ -7010,7 +7010,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:17:01Z"
         },
@@ -7018,7 +7018,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:17:01Z"
         },
@@ -7026,7 +7026,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:17:01Z"
         }
@@ -7103,7 +7103,7 @@
         "name": "TP. Hồ Chí Minh",
         "image_url": "https://api.openverse.org/v1/images/07ea8caa-d19e-4e24-b79c-b4f50be2008e/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Bánh tráng nướng TP. Hồ Chí Minh - street food in Ho Chi Minh City, Vietnam",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=38876374",
@@ -7142,7 +7142,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T04:19:38Z"
         },
@@ -7150,7 +7150,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T04:19:38Z"
         }
@@ -7230,7 +7230,7 @@
         "name": "Cần Thơ",
         "image_url": "https://api.openverse.org/v1/images/f6199c11-0590-4d55-a0b6-01dab72cf1b5/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Chợ Cái Răng, Cần Thơ 4/2013",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/8667604872",
@@ -7269,7 +7269,7 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T04:22:02Z"
         },
@@ -7277,7 +7277,7 @@
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 2,
           "assessed_at": "2026-12-06T04:22:02Z"
         }
@@ -7398,7 +7398,7 @@
         "name": "Phú Quốc",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100.0,
+        "score": 100,
         "title": "File:Bai-sao-phu-quoc-tuonglamphotos.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg",
@@ -7440,7 +7440,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:24:00Z"
         },
@@ -7448,7 +7448,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:24:00Z"
         },
@@ -7456,7 +7456,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:24:00Z"
         }
@@ -7579,7 +7579,7 @@
             "category": "office",
             "type": "construction_company",
             "place_rank": 30,
-            "importance": 4.0000762951049326e-05,
+            "importance": 0.000040000762951049326,
             "addresstype": "office",
             "name": "Mỹ Sơn",
             "display_name": "Mỹ Sơn, Quốc lộ 1, Xã Nam Phước, Thành phố Đà Nẵng, 51506, Việt Nam",
@@ -7610,7 +7610,7 @@
             "category": "amenity",
             "type": "kindergarten",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "amenity",
             "name": "Mỹ Sơn",
             "display_name": "Mỹ Sơn, Quốc lộ 27, Mỹ Sơn, Xã Mỹ Sơn, Tỉnh Khánh Hòa, Việt Nam",
@@ -7638,7 +7638,7 @@
         "name": "Mỹ Sơn",
         "image_url": "https://api.openverse.org/v1/images/3cb574eb-59ff-4fc6-9ecb-feabb4ac90f1/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Mỹ Sơn Sanctuary",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/55648226@N03/24312075128",
@@ -7678,7 +7678,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:50:02Z"
         },
@@ -7686,7 +7686,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:50:02Z"
         },
@@ -7694,7 +7694,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:50:02Z"
         }
@@ -7817,7 +7817,7 @@
             "category": "building",
             "type": "yes",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "building",
             "name": "Nhà máy Thuỷ điện Bản Giốc",
             "display_name": "Nhà máy Thuỷ điện Bản Giốc, Quốc lộ 4A, Cô Mông, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7848,7 +7848,7 @@
             "category": "tourism",
             "type": "hotel",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "tourism",
             "name": "Saigon Ban Gioc Resort",
             "display_name": "Saigon Ban Gioc Resort, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7879,7 +7879,7 @@
             "category": "tourism",
             "type": "hotel",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "tourism",
             "name": "Ban Gioc Riverside Hotel",
             "display_name": "Ban Gioc Riverside Hotel, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7910,7 +7910,7 @@
             "category": "amenity",
             "type": "restaurant",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "amenity",
             "name": "Phuong Cuu Thac Ban Gioc",
             "display_name": "Phuong Cuu Thac Ban Gioc, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7941,7 +7941,7 @@
             "category": "tourism",
             "type": "guest_house",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "tourism",
             "name": "Homestay Giốc Rùng",
             "display_name": "Homestay Giốc Rùng, ĐT.211, Xã Đình Phong, Tỉnh Cao Bằng, Việt Nam",
@@ -7971,7 +7971,7 @@
             "category": "amenity",
             "type": "parking",
             "place_rank": 30,
-            "importance": 3.750133516437045e-05,
+            "importance": 0.00003750133516437045,
             "addresstype": "amenity",
             "name": "Ban Gioc car parking",
             "display_name": "Ban Gioc car parking, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7999,7 +7999,7 @@
         "name": "Bản Giốc",
         "image_url": "https://api.openverse.org/v1/images/8d079b73-7f86-4e4c-9354-d66e4ff925a9/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Ban Gioc – Detian Falls",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/40451021@N07/10669235605",
@@ -8039,7 +8039,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:53:02Z"
         },
@@ -8047,7 +8047,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:53:02Z"
         },
@@ -8055,7 +8055,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:53:02Z"
         }
@@ -8148,7 +8148,7 @@
         "name": "Pác Bó",
         "image_url": "https://api.openverse.org/v1/images/136b2c37-827d-4bec-8d5a-32019b689ea6/thumb/",
         "confidence": "HIGH",
-        "score": 99.0,
+        "score": 99,
         "title": "Pác Bó",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=46714553",
@@ -8188,7 +8188,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:55:54Z"
         },
@@ -8196,7 +8196,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:55:54Z"
         },
@@ -8204,7 +8204,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:55:54Z"
         }
@@ -8498,7 +8498,7 @@
         "name": "Đồng Văn",
         "image_url": "https://api.openverse.org/v1/images/115a1b5c-65e1-49ca-a4fa-bdfa563a0ee4/thumb/",
         "confidence": "HIGH",
-        "score": 89.0,
+        "score": 89,
         "title": "Mã Pí Lèng pass, Đồng Văn",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/16126829796",
@@ -8538,7 +8538,7 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:58:03Z"
         },
@@ -8546,7 +8546,7 @@
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:58:03Z"
         },
@@ -8554,7 +8554,7 @@
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1.0,
+          "freshness_score": 1,
           "corroboration_count": 3,
           "assessed_at": "2026-12-06T04:58:03Z"
         }
