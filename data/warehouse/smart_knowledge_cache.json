@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T10:45:01Z",
+  "updated_at": "2026-12-06T11:27:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -1200,9 +1200,18 @@
         "input": "Quảng Ninh",
         "normalized": "quang ninh",
         "canonical_name": "Quảng Ninh",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q135140781",
+          "label": "Quảng Ninh",
+          "description": "commmune in Thanh Hóa province, Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Quảng Ninh commune"
+          }
+        },
         "queries": [
           {
             "query": "Quảng Ninh",
@@ -1224,7 +1233,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238056533,
+            "place_id": 237773057,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1902947,
@@ -1251,7 +1260,7 @@
             ]
           },
           {
-            "place_id": 237336169,
+            "place_id": 238789023,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19249375,
@@ -1279,7 +1288,7 @@
             ]
           },
           {
-            "place_id": 237635889,
+            "place_id": 238949166,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19521107,
@@ -1307,7 +1316,7 @@
             ]
           },
           {
-            "place_id": 239008466,
+            "place_id": 237668700,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 3205799,
@@ -1342,11 +1351,11 @@
         "name": "Quảng Ninh",
         "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Quảng Ninh VN - Hạ Long Bay 10",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Quảng_Ninh_VN_-_Hạ_Long_Bay_10",
-        "entity_id": null,
+        "source_url": "https://www.flickr.com/photos/29858421@N04/32051071253",
+        "entity_id": "Q135140781",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -1370,28 +1379,37 @@
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:37Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:20:19Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:20:19Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:37Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:20:19Z"
         }
       ],
       "status": "REFERENCE",
@@ -1402,7 +1420,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:37Z",
+      "acquired_at": "2026-12-06T11:20:19Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "bắc ninh": {
@@ -1436,7 +1454,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 236404731,
+            "place_id": 238034064,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4736612109,
@@ -1469,7 +1487,7 @@
             ]
           },
           {
-            "place_id": 428659528,
+            "place_id": 427885872,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 519185508,
@@ -1500,37 +1518,7 @@
             ]
           },
           {
-            "place_id": 240326128,
-            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-            "osm_type": "node",
-            "osm_id": 13665477187,
-            "lat": "20.9867419",
-            "lon": "106.0338748",
-            "category": "information",
-            "type": "guidepost",
-            "place_rank": 30,
-            "importance": 2.9588006408743685e-05,
-            "addresstype": "information",
-            "name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
-            "display_name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385, Đường tỉnh 385, Cát Bé, Đại Đồng, 17607, Việt Nam",
-            "address": {
-              "information": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
-              "road": "Đường tỉnh 385",
-              "hamlet": "Cát Bé",
-              "town": "Đại Đồng",
-              "postcode": "17607",
-              "country": "Việt Nam",
-              "country_code": "vn"
-            },
-            "boundingbox": [
-              "20.9866919",
-              "20.9867919",
-              "106.0338248",
-              "106.0339248"
-            ]
-          },
-          {
-            "place_id": 237069309,
+            "place_id": 238489100,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13665256178,
@@ -1542,15 +1530,14 @@
             "importance": 2.9588006408743685e-05,
             "addresstype": "information",
             "name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
-            "display_name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh, Đường tỉnh 385, Thôn Nghĩa Lộ, Dốc Nghĩa, Nghĩa Lộ, Đại Đồng, 17607, Việt Nam",
+            "display_name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh, Đường tỉnh 385, Xã Lạc Đạo, Thôn Nghĩa Lộ, Thôn Bùng Đông, Đại Đồng, 17609, Việt Nam",
             "address": {
               "information": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
               "road": "Đường tỉnh 385",
+              "town": "Xã Lạc Đạo",
               "residential": "Thôn Nghĩa Lộ",
-              "quarter": "Dốc Nghĩa",
-              "hamlet": "Nghĩa Lộ",
-              "town": "Đại Đồng",
-              "postcode": "17607",
+              "hamlet": "Thôn Bùng Đông",
+              "postcode": "17609",
               "country": "Việt Nam",
               "country_code": "vn"
             },
@@ -1560,6 +1547,37 @@
               "106.0351794",
               "106.0352794"
             ]
+          },
+          {
+            "place_id": 238671732,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13665477187,
+            "lat": "20.9867419",
+            "lon": "106.0338748",
+            "category": "information",
+            "type": "guidepost",
+            "place_rank": 30,
+            "importance": 2.9588006408743685e-05,
+            "addresstype": "information",
+            "name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
+            "display_name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385, Đường tỉnh 385, Tỉnh Hưng Yên, Cát Bé, 17607, Việt Nam",
+            "address": {
+              "information": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
+              "road": "Đường tỉnh 385",
+              "locality": "Tỉnh Hưng Yên",
+              "ISO3166-2-lvl4": "VN-66",
+              "hamlet": "Cát Bé",
+              "postcode": "17607",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.9866919",
+              "20.9867919",
+              "106.0338248",
+              "106.0339248"
+            ]
           }
         ]
       },
@@ -1568,10 +1586,10 @@
         "name": "Bắc Ninh",
         "image_url": "https://api.openverse.org/v1/images/231fb51a-2387-4cdc-b1e4-47255c5a498a/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Column engraved with dragons from Dam Pagoda, <a href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province' class='extiw' title='w:Bắc Ninh Province'>Bắc Ninh Province</a>, Vietnam.",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Column_engraved_with_dragons_from_Dam_Pagoda,_<a_href='https://en.wikipedia.org/wiki/B%E1%BA%AFc_Ninh_Province'_class='extiw'_title='w:Bắc_Ninh_Province'>Bắc_Ninh_Province</a>,_Vietnam.",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=23897366",
         "entity_id": null,
         "evidence": {
           "distance_km": null,
@@ -1589,7 +1607,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 8,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
@@ -1607,17 +1625,17 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:39Z"
+          "assessed_at": "2026-12-06T11:23:02Z"
         },
         {
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:39Z"
+          "assessed_at": "2026-12-06T11:23:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -1628,7 +1646,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:39Z",
+      "acquired_at": "2026-12-06T11:23:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "phú thọ": {
@@ -1638,9 +1656,18 @@
         "input": "Phú Thọ",
         "normalized": "phu tho",
         "canonical_name": "Phú Thọ",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q2595940",
+          "label": "Phú Thọ",
+          "description": "ward of Ho Chi Minh City, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Phú Thọ"
+          }
+        },
         "queries": [
           {
             "query": "Phú Thọ",
@@ -1753,11 +1780,11 @@
         "name": "Phú Thọ",
         "image_url": "https://api.openverse.org/v1/images/85964a09-9f5b-48ab-9278-831a91136930/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Cổng đền Hùng (Phú Thọ)",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Cổng_đền_Hùng_(Phú_Thọ)",
-        "entity_id": null,
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=25762624",
+        "entity_id": "Q2595940",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -1774,35 +1801,44 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 6,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:41Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:25:04Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:25:04Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:41Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:25:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -1813,7 +1849,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:41Z",
+      "acquired_at": "2026-12-06T11:25:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hải phòng": {
@@ -1823,9 +1859,18 @@
         "input": "Hải Phòng",
         "normalized": "hai phong",
         "canonical_name": "Hải Phòng",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q72818",
+          "label": "Haiphong",
+          "description": "Centrally-governed city in Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Hai Phong"
+          }
+        },
         "queries": [
           {
             "query": "Hải Phòng",
@@ -1847,7 +1892,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238581148,
+            "place_id": 238741797,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1902682,
@@ -1878,58 +1923,68 @@
       "representative_image": {
         "ok": true,
         "name": "Hải Phòng",
-        "image_url": "https://api.openverse.org/v1/images/eba82c3c-0553-436b-8522-c914cd7ec1ba/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/07-HAIPHONG_PORT.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89,
-        "title": "Bánh đa cua Hải Phòng (27.2 (1)",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Bánh_đa_cua_Hải_Phòng_(27.2_(1)",
-        "entity_id": null,
+        "score": 100.0,
+        "title": "File:07-HAIPHONG PORT.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:07-HAIPHONG_PORT.jpg",
+        "entity_id": "Q72818",
         "evidence": {
           "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
             "license_metadata_present"
           ],
-          "title": "Bánh đa cua Hải Phòng (27.2 (1)"
+          "title": "File:07-HAIPHONG PORT.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:43Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:27:01Z"
         },
         {
-          "score": 0.675,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:43Z"
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:27:01Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T11:27:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -1940,7 +1995,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:43Z",
+      "acquired_at": "2026-12-06T11:27:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hưng yên": {
@@ -9648,13 +9703,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 26,
-    "next_cursor": 30,
+    "cursor": 30,
+    "next_cursor": 34,
     "targets": [
-      "Sơn La",
-      "Lào Cai",
-      "Thái Nguyên",
-      "Lạng Sơn"
+      "Quảng Ninh",
+      "Bắc Ninh",
+      "Phú Thọ",
+      "Hải Phòng"
     ],
     "error_details": [],
     "partial_profiles": 4
