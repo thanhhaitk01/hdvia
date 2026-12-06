@@ -1202,3 +1202,17 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Vercel Preview deployment: READY; chưa phải Production. PR #55 vẫn Draft, chưa merge.
 
 **Trạng thái Đợt 1:** IN_PROGRESS. Đã có audit thật và khóa bootstrap; còn phải chuẩn hóa/khôi phục 33 nhóm trùng bằng migration có backup trên staging, đối chiếu 3.321 đơn vị với NSO hiện hành, audit 10.618 mapping cũ→mới, kiểm tra toàn bộ Legacy/Core, dry-run/backup/restore/rollback, và chạy full 2.1 Self QA + browser smoke PC/mobile. Không chuyển Đợt 2.
+
+
+### Bổ sung kiểm toán quan hệ xã cũ → xã mới — 06/12/2026
+
+- Snapshot tham chiếu có 10.618 dòng, 10.031 mã xã cũ khác nhau; 0 dòng trùng hoàn toàn, 0 đích mã xã mới không tồn tại, 0 lệch mã tỉnh giữa nguồn và Core ở lần kiểm tra này.
+- Phân loại phạm vi: 9.576 toàn bộ; 780 một phần; 130 phần còn lại; 110 phần còn lại kèm tên các đơn vị nhận; 19 ghi chú thời điểm; 1 ghi chú quản lý hành chính; 2 ghi chú địa lý.
+- Có 463 mã xã cũ đi tới nhiều mã xã mới, tổng 1.018 dòng trong các nhóm một-nhiều; một mã cũ có tối đa 5 đích mới. Đây là quan hệ hợp lệ cần giữ, không được ép thành một-một.
+- 32 dòng không có mã xã cũ: 10 dòng phạm vi toàn bộ, 19 dòng ghi mốc thời điểm, 2 dòng phạm vi một phần, 1 dòng ghi chú quản lý. Giữ ở trạng thái tham chiếu theo tên/phạm vi, không tự sinh mã cũ.
+- 132 ghi chú phạm vi không thuộc ba nhãn chuẩn đã được phân loại thành 110 REMAINDER_WITH_TARGETS, 19 TEMPORAL_REFERENCE, 1 ADMINISTRATIVE_NOTE, 2 GEOGRAPHIC_NOTE; vẫn cần đối chiếu pháp lý từng dòng trước khi dùng làm quan hệ đã xác minh.
+- Đã cập nhật validate_admin_reference.py để báo rõ nhóm phạm vi, nhóm thiếu mã cũ và quan hệ một-nhiều. Candidate builder giờ chỉ giữ mã, tên, loại, tỉnh và phạm vi quan hệ; loại bỏ mã bưu chính, diện tích, dân số, URL trang và trường ngoài phạm vi.
+- CI mới nhất: Data Regression run 47602822022 SUCCESS; 194 unittest PASS, 8 pytest PASS; snapshot validator PASS; self-audit 0 lỗi/0 cảnh báo. Championship QA run 47602822058 SUCCESS.
+- Đây mới là phân loại snapshot CC BY 4.0, chưa phải xác nhận pháp lý chính thức; 10.618 dòng vẫn phải đối chiếu nguồn NSO/văn bản có hiệu lực trước khi publish.
+
+**Trạng thái:** Đợt 1 vẫn IN_PROGRESS. Đã có phân loại đủ 10.618 quan hệ và khóa kiểm thử; chưa xác minh pháp lý 132 ghi chú phạm vi và 32 dòng thiếu mã cũ; chưa xử lý 33 nhóm ID trùng trong DB; danh mục xã chưa nạp; migration/backup/restore trên staging và full 2.1 + PC/mobile pilot vẫn còn.
