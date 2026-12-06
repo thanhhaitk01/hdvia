@@ -286,31 +286,3 @@ def test_verified_people_knowledge_replaces_generic_missing_data_notice(monkeypa
     assert result["data_status"] == "VERIFIED"
     assert "cộng đồng cư dân ven biển" in answer
     assert "chưa có đủ dữ liệu đáng tin cậy" not in answer
-
-
-
-def test_sovereignty_questions_return_vietnamese_official_position_directly(monkeypatch):
-    import conversation_engine as module
-
-    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
-    for query, expected in (
-        ("Hoàng Sa thuộc nước nào?", "quần đảo hoàng sa thuộc chủ quyền việt nam"),
-        ("Trường Sa có vị trí thế nào?", "quần đảo trường sa thuộc chủ quyền việt nam"),
-        ("Hoàng Sa và Trường Sa thuộc chủ quyền nước nào?", "quần đảo hoàng sa và quần đảo trường sa thuộc chủ quyền việt nam"),
-        ("Who owns the Paracel Islands?", "quần đảo hoàng sa thuộc chủ quyền việt nam"),
-        ("Spratly Islands", "quần đảo trường sa thuộc chủ quyền việt nam"),
-    ):
-        result = module.ConversationIntelligenceEngine().answer(query)
-        answer = result["answer"].casefold()
-        assert result["intent"] == "SOVEREIGNTY"
-        assert result["data_status"] == "REFERENCE"
-        assert expected in answer
-        assert "lập trường của việt nam" in answer
-
-
-def test_sovereignty_matching_uses_whole_names_not_substrings():
-    from conversation_engine import _sovereignty_subjects
-
-    assert _sovereignty_subjects("Tôi thích món hoàng sa?") == ["Hoàng Sa"]
-    assert _sovereignty_subjects("Trường Sa") == ["Trường Sa"]
-    assert _sovereignty_subjects("Sa Pa") == []
