@@ -2,7 +2,7 @@ import json
 import sqlite3
 import unittest
 
-from tour_reference_store import list_name_observations, persist_name_observations, KIND
+from tour_reference_store import list_name_observations, persist_name_observations
 
 
 
@@ -86,6 +86,7 @@ class TourReferenceStoreTests(unittest.TestCase):
                 source_company_id="company-01",
                 source_url="https://example.vn/tour/a",
                 place_names=[{"name": "Hội An", "content": "copied page text"}],
+                created_by=7,
             )
         tables = self.connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='tour_reference_observations'"
