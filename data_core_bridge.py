@@ -16,17 +16,49 @@ class DataCoreBridge:
     def __init__(self, db_factory):
         self.db_factory = db_factory
 
+    @staticmethod
+    def _merge_compatible_duplicate(existing: Dict[str, Any], candidate: Dict[str, Any]):
+        """Merge duplicate IDs only when all overlapping non-empty facts agree."""
+        merged=dict(existing)
+        empty=(None,"",[],{})
+        for key,value in candidate.items():
+            current=merged.get(key)
+            if current not in empty and value not in empty and current!=value:
+                return None
+            if current in empty and value not in empty:
+                merged[key]=value
+        return merged
+
     def load_active(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Load only core-shaped records; safely collapse exact/partial duplicate rows in memory."""
         c = self.db_factory()
         try:
-            return {
-                kind: [json.loads(row["payload_json"])
-                       for row in c.execute(
-                           "SELECT payload_json FROM warehouse_records "
-                           "WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",
-                           (kind,)).fetchall()]
-                for kind in COLLECTIONS
-            }
+            result={}
+            for kind in COLLECTIONS:
+                field=ID_FIELDS[kind]
+                rows=c.execute(
+                    "SELECT payload_json FROM warehouse_records "
+                    "WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",
+                    (kind,)).fetchall()
+                by_id={}
+                unresolved=[]
+                for row in rows:
+                    payload=json.loads(row["payload_json"])
+                    record_id=str(payload.get(field) or "")
+                    # Legacy compatibility rows share the table but are not Core records.
+                    if not record_id:
+                        continue
+                    if record_id not in by_id:
+                        by_id[record_id]=payload
+                        continue
+                    merged=self._merge_compatible_duplicate(by_id[record_id],payload)
+                    if merged is None:
+                        # Conflicting duplicate facts remain visible for review; never guess.
+                        unresolved.append(payload)
+                    else:
+                        by_id[record_id]=merged
+                result[kind]=list(by_id.values())+unresolved
+            return result
         finally:
             c.close()
 
