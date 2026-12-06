@@ -5,6 +5,11 @@ on:
     paths:
       - "smart_knowledge_acquisition.py"
       - "self_qa_engine.py"
+      - "data_core.py"
+      - "data_core_bridge.py"
+      - "data/warehouse/commune_catalog_2026.json"
+      - "data/hanh_trinh_ai_coverage_manifest_2026.json"
+      - "scripts/refresh_data_manifest.py"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
   push:
@@ -33,5 +38,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run focused regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Run focused Data Core and commune-catalog pytest regressions
+        run: python -m pytest -q tests/test_data_core_four_workstreams.py tests/test_data_core_integration.py
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
