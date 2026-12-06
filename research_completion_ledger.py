@@ -4,7 +4,7 @@ Records the terminal outcome of bounded autonomous research tasks so later
 learning cycles can distinguish completed work from unresolved gaps.
 """
 from __future__ import annotations
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, Optional
 import hashlib
@@ -99,6 +99,8 @@ class ResearchCompletionLedger:
         decision = str(evaluation.get("decision") or "ESCALATE").upper()
         status = "COMPLETED" if decision == "DONE" else "OPEN"
         state_fingerprint = self._state_fingerprint(cid, decision, status, evidence)
+        observed = datetime.now(timezone.utc)
+        typed = bool(task.get("typed_research_review_required") is True or str(task.get("question_id") or "").startswith("typed-gap-v3:"))
         record = {
             "completion_id": cid,
             "record_id": self._record_id(cid, state_fingerprint),
@@ -108,12 +110,13 @@ class ResearchCompletionLedger:
             "entity": task.get("entity") or task.get("place"),
             "question": task.get("question"),
             "domain": task.get("domain") or "GENERAL",
+            **({"topic_id": task.get("topic_id"), "review_required": True} if typed else {}),
             "decision": decision,
             "status": status,
             "source_count": evidence.get("independent_sources", evidence.get("source_count", 0)),
             "source_families": evidence.get("source_families", 0),
             "evidence_status": evidence.get("status"),
-            "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
+            "observed_at": observed.isoformat(timespec="seconds").replace("+00:00","Z"),
             "version": self.VERSION,
         }
         # Serialize the read/check/append sequence. Without a lock, two
@@ -126,7 +129,22 @@ class ResearchCompletionLedger:
                 if current_size != self._index_size:
                     self._load_index()
                 latest = self._latest.get(cid)
-                if record["record_id"] in self._record_ids:
+                if typed:
+                    # A real new typed attempt must refresh its cooldown after
+                    # 24h, even when the evidence outcome has not changed.
+                    # Concurrent duplicate marks still collapse within the window.
+                    same=latest and latest.get("state_fingerprint")==state_fingerprint
+                    previous=None
+                    if same:
+                        try:
+                            previous=datetime.fromisoformat(latest["observed_at"].replace("Z","+00:00"))
+                        except (KeyError,TypeError,ValueError):
+                            pass
+                    if same and previous is not None and previous.tzinfo is not None and observed-previous<timedelta(hours=24):
+                        return {**latest,"idempotent":True}
+                    if record["record_id"] in self._record_ids:
+                        record["record_id"]=self._record_id(cid,state_fingerprint+"|"+observed.isoformat()+"|"+str((latest or {}).get("record_id","")))
+                elif record["record_id"] in self._record_ids:
                     prior = latest if latest and latest.get("record_id") == record["record_id"] else record
                     return {**prior, "idempotent": True}
                 f.seek(0, os.SEEK_END)
