@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT","DATED_HERITAGE_REGISTER_METADATA"}
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT","DATED_HERITAGE_REGISTER_METADATA","DATED_STATISTICAL_INDICATOR","DATED_SPECIAL_MONUMENT_REGISTER_METADATA"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -347,3 +347,22 @@ def test_phase2_historical_register_metadata_scope():
     assert len(report["reconciled_register_cells"])==103
     assert report["coverage"]["HISTORICAL_REGISTER_METADATA_ONLY"]==103
     assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==1057
+
+
+def test_phase2_bulk_statistics_and_monument_register_scoped():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v5.json").read_text(encoding="utf-8"))
+    assert len(report["records"])==1360
+    assert len({(r["entity_id"],r["topic_id"]) for r in report["records"]})==1360
+    assert len(report["statistics_snapshot"])==34
+    from decimal import Decimal
+    for r in report["statistics_snapshot"]:
+        assert Decimal(r["index_percent"].replace(",","."))-100==Decimal(r["growth_percent"].replace(",","."))
+    live={r["knowledge_id"]:r for r in load_typed_claims()}
+    for kid in report["batch_added"]:
+        r=live[kid]
+        assert r["human_approved"] is False
+        assert _typed_value(r,{"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]},None)
+        assert not _typed_value(r,{"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]},"2026")
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==993
+    assert report["coverage"]["accepted"]==0

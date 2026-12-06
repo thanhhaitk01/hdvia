@@ -10270,6 +10270,1982 @@
       "as_of": "2023-05-08",
       "coverage_scope": "DATED_HERITAGE_REGISTER_METADATA",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:28",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 105,84% so với năm 2024, tương ứng tăng 5,84%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:28",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 106,33% so với năm 2024, tương ứng tăng 6,33%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:28",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 106,40% so với năm 2024, tương ứng tăng 6,40%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:28",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 106,42% so với năm 2024, tương ứng tăng 6,42%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:28",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 106,68% so với năm 2024, tương ứng tăng 6,68%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:28",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,11% so với năm 2024, tương ứng tăng 7,11%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:28",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,20% so với năm 2024, tương ứng tăng 7,20%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:28",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,22% so với năm 2024, tương ứng tăng 7,22%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:28",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,23% so với năm 2024, tương ứng tăng 7,23%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:28",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,23% so với năm 2024, tương ứng tăng 7,23%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:28",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,34% so với năm 2024, tương ứng tăng 7,34%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:28",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,38% so với năm 2024, tương ứng tăng 7,38%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:28",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,52% so với năm 2024, tương ứng tăng 7,52%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:28",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 107,53% so với năm 2024, tương ứng tăng 7,53%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:28",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,00% so với năm 2024, tương ứng tăng 8,00%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:28",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,03% so với năm 2024, tương ứng tăng 8,03%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:28",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,06% so với năm 2024, tương ứng tăng 8,06%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:28",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,14% so với năm 2024, tương ứng tăng 8,14%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:28",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,16% so với năm 2024, tương ứng tăng 8,16%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:28",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,27% so với năm 2024, tương ứng tăng 8,27%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:28",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,39% so với năm 2024, tương ứng tăng 8,39%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:28",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,44% so với năm 2024, tương ứng tăng 8,44%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:28",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,50% so với năm 2024, tương ứng tăng 8,50%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:28",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,78% so với năm 2024, tương ứng tăng 8,78%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:28",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 108,78% so với năm 2024, tương ứng tăng 8,78%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:28",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 109,52% so với năm 2024, tương ứng tăng 9,52%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:28",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 109,63% so với năm 2024, tương ứng tăng 9,63%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:28",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 110,02% so với năm 2024, tương ứng tăng 10,02%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:28",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 110,27% so với năm 2024, tương ứng tăng 10,27%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:28",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 110,52% so với năm 2024, tương ứng tăng 10,52%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:28",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 110,65% so với năm 2024, tương ứng tăng 10,65%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:28",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 111,81% so với năm 2024, tương ứng tăng 11,81%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:28",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:28",
+      "value": "Theo bản tin Thống kê Thành phố Hồ Chí Minh cập nhật 27/12/2025, chỉ số phát triển GRDP năm 2025 của địa phương là 111,89% so với năm 2024, tương ứng tăng 11,89%. Đây là số ước tính tại thời điểm công bố, có thể được điều chỉnh; không phải tốc độ tăng trưởng năm 2026 hoặc đánh giá toàn diện kinh tế địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf"
+      ],
+      "provenance": [
+        {
+          "source": "Thống kê Thành phố Hồ Chí Minh",
+          "url": "https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Bantin_bcktxh_tphcm_nam-2025.pdf",
+          "locator": "Trang in 7 (trang PDF 9), Chỉ số phát triển GRDP của 34 tỉnh, thành năm 2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu trực tiếp biểu đồ 34 địa phương; tỷ lệ tăng bằng chỉ số trừ 100 điểm phần trăm. Không sử dụng hàng TP.HCM không tính dầu khí."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-12-27",
+      "coverage_scope": "DATED_STATISTICAL_INDICATOR",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:16",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Cao Bằng sau sắp xếp: DTLS Pác Bó — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Cao Bằng); DTLS Rừng Trần Hưng Đạo — 2383/QĐ-TTg Ngày 09/12/2013 (Tỉnh Cao Bằng). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 19, 39",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:16",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Tuyên Quang sau sắp xếp: DTLS Tân Trào — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Tuyên Quang); DTLS Địa điểm tổ chức Đại hội đại biểu toàn quốc lần thứ II của Đảng — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Tuyên Quang). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 20, 84",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:16",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Thái Nguyên sau sắp xếp: DTLS An toàn khu (ATK) Định Hóa — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Thái Nguyên); DLTC Hồ Ba Bể — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Bắc Kạn). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 21, 33",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:16",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Lạng Sơn sau sắp xếp: DTLS Khởi nghĩa Bắc Sơn — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Lạng Sơn). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 82",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:16",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Bắc Ninh sau sắp xếp: DTLS Những địa điểm Khởi nghĩa Yên Thế — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Bắc Giang); DTKTNT Chùa Bút Tháp — 2383/QĐ-TTg Ngày 09/12/2013 (Tỉnh Bắc Ninh). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 15, 46",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:27",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Bắc Ninh sau sắp xếp: DTKTNT Chùa Bút Tháp — 2383/QĐ-TTg Ngày 09/12/2013 (Tỉnh Bắc Ninh); DTKTNT Chùa Dâu — 2383/QĐ-TTg Ngày 09/12/2013 (Tỉnh Bắc Ninh). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 46, 47",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:16",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Phú Thọ sau sắp xếp: Đền Hùng — 1272/QĐ-TTg Ngày 12/8/2009 (Tỉnh Phú Thọ); DTKTNT Tháp Bình Sơn — 2367/QĐ-TTg Ngày 23/12/2015 (Tỉnh Vĩnh Phúc). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 7, 66",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:27",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Phú Thọ sau sắp xếp: DTKTNT Tháp Bình Sơn — 2367/QĐ-TTg Ngày 23/12/2015 (Tỉnh Vĩnh Phúc); DTKTNT Đình Thổ Tang — 1820/QĐ-TTg Ngày 24/12/2018 (Tỉnh Vĩnh Phúc). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 66, 101",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:27",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Hải Phòng sau sắp xếp: DTLS và KTNT Côn Sơn - Kiếp Bạc — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Hải Dương). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 13",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:16",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Hưng Yên sau sắp xếp: DTKTNT Chùa Keo — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Thái Bình); DTLS Khu lăng mộ và đền thờ các vị vua triều Trần — 2408/QĐ-TTg Ngày 31/12/2014 (Tỉnh Thái Bình). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 30, 50",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:27",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Hưng Yên sau sắp xếp: DTKTNT Chùa Keo — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Thái Bình); DTLS và KTNT Khu di tích Phố Hiến — 2408/QĐ-TTg Ngày 31/12/2014 (Tỉnh Hưng Yên). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 30, 59",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:27",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Ninh Bình sau sắp xếp: DTLS và KTNT Cố đô Hoa Lư — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Ninh Bình); DTLS và KTNT Đền Trần và Chùa Phổ Minh — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Nam Định). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 11, 25",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:16",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Nghệ An sau sắp xếp: DTLS Khu lưu niệm Chủ tịch Hồ Chí Minh tại Kim Liên — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh Nghệ An); DTLS Khu Lưu niệm Phan Bội Châu tại Nam Đàn — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Nghệ An). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 17, 81",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:27",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Nghệ An sau sắp xếp: DTKTNT Đình Hoành Sơn — 2082/QĐ-TTg Ngày 25/12/2017 (Tỉnh Nghệ An). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 95",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:16",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Hà Tĩnh sau sắp xếp: DTLS Khu lưu niệm Nguyễn Du — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Hà Tĩnh). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 29",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:16",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Quảng Ngãi sau sắp xếp: DTLS Địa điểm Chiến thắng Đăk Tô - Tân Cảnh — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Kon Tum); DTLS Địa điểm về Cuộc khởi nghĩa Ba Tơ — 2082/QĐ-TTg Ngày 25/12/2017 (Tỉnh Quảng Ngãi). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 86, 89",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:16",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Gia Lai sau sắp xếp: DTLS Khu đền thờ Tây Sơn - Tam Kiệt — 2408/QĐ-TTg Ngày 31/12/2014 (Tỉnh Bình Định); DTKTNT Tháp Chăm Dương Long — 2367/QĐ-TTg Ngày 23/12/2015 (Tỉnh Bình Định). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 51, 65",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:27",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Gia Lai sau sắp xếp: DTKTNT Tháp Chăm Dương Long — 2367/QĐ-TTg Ngày 23/12/2015 (Tỉnh Bình Định). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 65",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:16",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Khánh Hòa sau sắp xếp: DTKTNT và KC Tháp Hòa Lai — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Ninh Thuận); DTKTNT và KC Tháp Pô Klong Garai — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Ninh Thuận). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 74, 75",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:27",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Khánh Hòa sau sắp xếp: DTKTNT và KC Tháp Hòa Lai — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Ninh Thuận); DTKTNT và KC Tháp Pô Klong Garai — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Ninh Thuận). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 74, 75",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:16",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Đắk Lắk sau sắp xếp: DTKTNT Tháp Nhạn — 1820/QĐ-TTg Ngày 24/12/2018 (Tỉnh Phú Yên). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 97",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:27",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Đắk Lắk sau sắp xếp: DTKTNT Tháp Nhạn — 1820/QĐ-TTg Ngày 24/12/2018 (Tỉnh Phú Yên). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 97",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:16",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Lâm Đồng sau sắp xếp: DTKC Khu khảo cổ Cát Tiên — 2408/QĐ-TTg Ngày 31/12/2014 (Tỉnh Lâm Đồng). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 62",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:16",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Đồng Nai sau sắp xếp: DLTC Vườn Quốc gia Cát Tiên — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Bình Phước); DTKC Mộ Cự Thạch Hàng Gòn — 2367/QĐ-TTg Ngày 23/12/2015 (Tỉnh Đồng Nai). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 34, 64",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:16",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Hồ Chí Minh sau sắp xếp: Dinh Độc Lập — 1272/QĐ-TTg Ngày 12/8/2009 (Thành phố Hồ Chí Minh); DTLS Địa đạo Củ Chi — 2367/QĐ-TTg Ngày 23/12/2015 (Thành phố Hồ Chí Minh). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 10, 72",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:16",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Đồng Tháp sau sắp xếp: DTKC và KTNT Gò Tháp — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Đồng Tháp); DTLS Địa điểm Chiến thắng Rạch Gầm - Xoài Mút — 2408/QĐ-TTg Ngày 31/12/2014 (Tỉnh Tiền Giang). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 32, 52",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:27",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Đồng Tháp sau sắp xếp: DTKC và KTNT Gò Tháp — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh Đồng Tháp). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 32",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:16",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh Vĩnh Long sau sắp xếp: DTLS Mộ và Khu lưu niệm Nguyễn Đình Chiểu — 2499/QĐ-TTg Ngày 22/12/2016 (Tỉnh Bến Tre). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 80",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:16",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh An Giang sau sắp xếp: DTLS Khu lưu niệm Chủ tịch Tôn Đức Thắng tại Mỹ Hòa Hưng — 548/QĐ-TTg Ngày 10/5/2012 (Tỉnh An Giang); DTKC và KTNT Óc Eo - Ba Thê — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh An Giang). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 18, 31",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:27",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:27",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Tỉnh An Giang sau sắp xếp: DTKC và KTNT Óc Eo - Ba Thê — 1419/QĐ-TTg Ngày 27/9/2012 (Tỉnh An Giang). Đây chỉ là dữ kiện xếp hạng lịch sử, có phân loại kiến trúc nghệ thuật trong tên mục, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 31",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:16",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:16",
+      "value": "Danh mục di tích quốc gia đặc biệt của Cục Di sản văn hóa (các mục công bố đến tháng 12/2018) ghi nhận tại địa bàn thuộc Thành phố Cần Thơ sau sắp xếp: DTLS Chiến thắng Chương Thiện — 2383/QĐ-TTg Ngày 09/12/2013 (Tỉnh Hậu Giang). Đây chỉ là dữ kiện xếp hạng lịch sử, không phải danh sách đầy đủ hiện nay hoặc mô tả chi tiết kiến trúc và tình trạng tham quan.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "STT 42",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Tên di tích, quyết định và địa bàn đúng dòng bảng; không khẳng định tình trạng hiện tại."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2; danh mục formed_from",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu tỉnh cũ với tỉnh hiện tại; chưa xác minh địa chỉ cấp xã."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2018-12-24",
+      "coverage_scope": "DATED_SPECIAL_MONUMENT_REGISTER_METADATA",
+      "human_approved": false
     }
   ]
 }
