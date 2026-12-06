@@ -1315,3 +1315,11 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Bộ `TourReferenceReviewTests` hiện có 7 test case, bao gồm trùng tên xuyên miền và bản ghi lỗi/thiếu ID.
 - Commit: `4ef2cb34769937cd55e2acc19f75400fddb04318`.
 - GitHub Actions được kích hoạt: Data Regression và Championship QA đang chạy tại thời điểm ghi nhận; chưa có kết luận PASS/FAIL.
+
+
+### Kết quả chạy lại sau khi sửa lỗi cấu trúc test — 06/12/2026
+
+- Truy nguyên log Data Regression run #394: lỗi import test do `IndentationError` tại `tests/test_tour_reference_review.py`; các test bổ sung bị đặt sai mức thụt lề.
+- Đã đưa cả hai test vào đúng lớp `TourReferenceReviewTests` trong commit `4ef2cb34769937cd55e2acc19f75400fddb04318`.
+- Chạy lại trên commit này: **HDVIA Data Regression Tests #395 SUCCESS** và **HDVIA Championship QA #488 SUCCESS**.
+- Kết quả này xác nhận hai workflow trên đúng commit `4ef2cb3`; chưa thay thế các cổng kiểm thử còn lại của Phase 1 (2.1 Self QA, migration/backup/restore/rollback, PostgreSQL audit, route pilot, PC/mobile).
