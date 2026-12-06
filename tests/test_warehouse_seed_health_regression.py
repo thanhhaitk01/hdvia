@@ -146,7 +146,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         ]
         inserted = insert_missing_warehouse_records(
             connection, kind="knowledge", id_field="knowledge_id",
-            identity_groups=(("knowledge_id",),), records=rows,
+            identity_groups=(("knowledge_id",), ("title", "place")), records=rows,
             admin_id=1, now=lambda: "2026-12-06T00:00:00Z"
         )
         self.assertEqual(inserted, 2)
@@ -183,6 +183,39 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertEqual(
             connection.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
             2,
+        )
+        connection.close()
+
+
+    def test_natural_key_only_deduplicates_when_legacy_record_has_no_stable_id(self):
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
+            "created_by INTEGER, created_at TEXT, updated_at TEXT)"
+        )
+        groups = (("knowledge_id",), ("title", "place"))
+        now = lambda: "2026-12-06T00:00:00Z"
+        self.assertEqual(
+            insert_missing_warehouse_records(
+                connection, kind="knowledge", id_field="knowledge_id",
+                identity_groups=groups,
+                records=[{"title": "Lịch sử địa phương", "place": "Huế", "content": "Legacy"}],
+                admin_id=1, now=now
+            ),
+            1,
+        )
+        self.assertEqual(
+            insert_missing_warehouse_records(
+                connection, kind="knowledge", id_field="knowledge_id",
+                identity_groups=groups,
+                records=[{"knowledge_id": "kn:hue", "title": "Lịch sử địa phương", "place": "Huế", "content": "Core"}],
+                admin_id=1, now=now
+            ),
+            0,
+        )
+        self.assertEqual(
+            connection.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
+            1,
         )
         connection.close()
 
