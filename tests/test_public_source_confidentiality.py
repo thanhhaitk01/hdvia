@@ -97,6 +97,30 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
         self.assertIn('"license"', helper_source)
         self.assertIn('"source_url"', helper_source)
 
+
+    def test_public_provider_routes_sanitize_operational_envelopes(self):
+        for name in ("public_api_weather", "public_api_geocode", "public_api_air_quality",
+                     "public_api_marine", "public_api_search_place", "public_api_route",
+                     "public_api_sun", "public_api_osm", "public_api_opentripmap_places",
+                     "public_api_opentripmap_details", "public_api_wikipedia",
+                     "public_api_wikidata", "public_api_country"):
+            node = _function(self.app_tree, name)
+            source = ast.get_source_segment(self.app_source, node)
+            self.assertIn("_public_provider_result", source, name)
+
+    def test_destination_enrichment_sanitizes_nested_provider_payloads(self):
+        node = _function(self.app_tree, "public_api_destination_enrich")
+        source = ast.get_source_segment(self.app_source, node)
+        self.assertIn("_public_destination_enrichment", source)
+        helper = _function(self.app_tree, "_public_provider_result")
+        helper_source = ast.get_source_segment(self.app_source, helper)
+        for operational_field in ('"provider"', '"status_code"', '"latency_ms"',
+                                  '"attempts"', '"error_type"', '"disabled"'):
+            self.assertNotIn(operational_field, helper_source)
+        nested = _function(self.app_tree, "_public_destination_enrichment")
+        nested_source = ast.get_source_segment(self.app_source, nested)
+        self.assertIn("_public_provider_result", nested_source)
+
     def test_public_build_info_hides_deployment_topology(self):
         node = _function(self.app_tree, "build_info")
         source = ast.get_source_segment(self.app_source, node)
