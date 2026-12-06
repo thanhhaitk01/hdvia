@@ -1290,3 +1290,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Thêm regression test xác nhận observation PUBLISHED không xuất hiện trong danh sách candidate.
 - Commits: `56a6a3e87d228eaa731c227d79102775f26d54eb` (khóa intake), `ef43fd873fb9ca0b3d534d1a409eb303477d57d7` (lọc trạng thái), `44c0b4a036e62e9c9b17e0b9f5214e12b5845607` (test).
 - Chưa chạy CI trên head mới; chưa thay đổi dữ liệu hiện có, chưa mở crawler, chưa có thao tác approve/publish. Đây là biện pháp fail-closed để bảo vệ chất lượng nguồn trong khi hoàn thiện review workflow.
+
+
+### Chặn nạp candidate chưa có registry và khóa trạng thái xuất bản — 06/12/2026 (bổ sung)
+
+- Đã fail-closed endpoint POST quan sát: ADMIN/SUPER_ADMIN nhận HTTP 410 `DISABLED_PENDING_SOURCE_REGISTRY` cho tới khi có registry domain công ty đã xác minh. Không chấp nhận provenance do người gọi tự khai báo trong giai đoạn này.
+- Danh sách quan sát chỉ lấy trạng thái CANDIDATE/DRAFT; trạng thái ACTIVE/PUBLISHED không được trộn vào hàng chờ xem xét.
+- Thêm test bảo đảm bản ghi quan sát đã PUBLISHED không xuất hiện trong danh sách candidate.
+- Commits: `56a6a3e87d228eaa731c227d79102775f26d54eb`, `ef43fd873fb9ca0b3d534d1a409eb303477d57d7`, `44c0b4a036e62e9c9b17e0b9f5214e12b5845607`.
+- Kiểm thử CI chưa được kích hoạt/xác nhận ở head mới; giữ PR #55 Draft và không đụng Production. Tiếp theo: viết test endpoint phân quyền + trạng thái 410 và kiểm thử API preview trên fixture DB, rồi mới thiết kế transaction approve/lineage.
