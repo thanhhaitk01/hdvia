@@ -28,7 +28,7 @@ def build():
     units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
     # A pending commune is only a proposal for identity review, never an
     # authoritative mapping. Explicit parent names distinguish homonyms.
-    communes=sorted([(str(u["code"]),u["name"],u["province_name"]) for u in units])
+    communes=sorted([(str(u["code"]),u["name"],u["province_name"]) for u in units],key=lambda x:hashlib.sha256(x[0].encode()).hexdigest())
     queues={g:[] for g in TARGETS}
     seen=set()
     def add(group,question,subject_ids,topic_ids,reference,scenario):
@@ -54,19 +54,19 @@ def build():
              "Nêu các thông tin đã kiểm chứng về {label} của {name}."],topics,provinces):
         add("knowledge",template.format(label=label.lower(),name=name),["adm:"+code],[tid],
             "Cần nguồn chính thức độc lập, thời điểm và phạm vi phù hợp","FACT_CHECK")
-    pairs=list(combinations(provinces,2))
-    for tid,label in topics:
-        for (c1,n1),(c2,n2) in pairs:
+    pairs=sorted(combinations(provinces,2),key=lambda pair:hashlib.sha256((pair[0][0]+"|"+pair[1][0]).encode()).hexdigest())
+    for (c1,n1),(c2,n2) in pairs:
+        for tid,label in topics:
             add("synthesis",f"So sánh {label.lower()} của {n1} và {n2}.",["adm:"+c1,"adm:"+c2],[tid],
                 "Cần nguồn độc lập cho từng địa phương và cùng phạm vi đối chiếu","COMPARE")
             if len(queues["synthesis"])>=TARGETS["synthesis"]:break
         if len(queues["synthesis"])>=TARGETS["synthesis"]:break
-    for (tid,label),(code,name),minutes,mode in product(
-            [t for t in topics if t[0] in {"topic:09","topic:16","topic:18","topic:20","topic:25","topic:26","topic:27"}],
-            provinces,[5,15,30],["trên xe","tại điểm"]):
+    for (code,name),(tid,label),minutes,mode in product(
+            provinces,[t for t in topics if t[0] in {"topic:09","topic:16","topic:18","topic:20","topic:25","topic:26","topic:27"}],
+            [5,15,30],["trên xe","tại điểm"]):
         add("guide",f"Viết bài thuyết minh {minutes} phút {mode} về {label.lower()} của {name}.",
             ["adm:"+code],[tid],"Cần dữ kiện đã kiểm chứng và HDV đọc thử","GUIDE_RUBRIC")
-    for (tid,label),(code,name) in product(topics,provinces):
+    for (code,name),(tid,label) in product(provinces,topics):
         add("learning",f"Nếu dữ kiện về {label.lower()} của {name} thiếu nguồn hoặc bị thu hồi, hệ thống cần nghiên cứu và kiểm chứng lại như thế nào?",
             ["adm:"+code],[tid],"Cần tình huống kiểm thử mô phỏng độc lập; không thực thi thu thập thật","RESEARCH_REVIEW")
     for (c1,n1),(c2,n2) in pairs:
