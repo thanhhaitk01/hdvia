@@ -5,7 +5,7 @@ It does not invent facts: answers are synthesized from the curated knowledge
 layer and live Journey Intelligence context, while unknowns are surfaced as such.
 """
 from __future__ import annotations
-import os, re
+import os, re, unicodedata
 from typing import Any, Dict, List, Tuple
 
 from knowledge_layer import search_knowledge, catalog_entries
@@ -84,6 +84,19 @@ FOLLOWUPS = {
 
 def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
+
+
+def _sovereignty_subjects(query: str) -> List[str]:
+    """Recognize the two Vietnamese archipelagos without relying on image metadata."""
+    raw = unicodedata.normalize("NFD", str(query or "").casefold())
+    normalized = "".join(ch for ch in raw if unicodedata.category(ch) != "Mn").replace("đ", "d")
+    normalized = " ".join(re.findall(r"[a-z0-9]+", normalized))
+    subjects = []
+    if re.search(r"(?<!\\w)(hoang sa|paracel(?: islands)?)(?!\\w)", normalized):
+        subjects.append("Hoàng Sa")
+    if re.search(r"(?<!\\w)(truong sa|spratly(?: islands)?)(?!\\w)", normalized):
+        subjects.append("Trường Sa")
+    return subjects
 
 
 def _has_term(text: str, term: str) -> bool:
@@ -585,6 +598,39 @@ class ConversationIntelligenceEngine:
         q=(query or "").strip()
         qn=_norm(q)
         intents=self.detect_intents(q)
+        sovereignty_subjects = _sovereignty_subjects(q)
+        if sovereignty_subjects:
+            subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)
+            answer = (
+                f"Theo lập trường chính thức của Việt Nam, {subject_text} thuộc chủ quyền Việt Nam. "
+                "HDVIA đang trình bày lập trường của Việt Nam; khi thuyết minh, nên phân biệt rõ "
+                "lập trường của Việt Nam với quan điểm của các bên liên quan và dẫn nguồn phù hợp."
+            )
+            primary = "SOVEREIGNTY"
+            places = []
+            scope = self._answer_scope(primary, places, q)
+            return {
+                "ok": True,
+                "engine": self.VERSION,
+                "query_contract": self._query_contract(q, primary, places),
+                "query": q,
+                "intent": primary,
+                "intents": intents,
+                "places": places,
+                "answer": answer,
+                "confidence": "MEDIUM",
+                "data_status": "REFERENCE",
+                "sources": ["Lập trường chính thức của Việt Nam"],
+                "knowledge_evidence": [],
+                "predicted_questions": self.predict_questions(q, intents, places),
+                "routing": scope,
+                "knowledge_enrichment": None,
+                "self_healing": None,
+                "coverage": {"categories": CATEGORIES, "recognized_place_count": 0,
+                             "knowledge_mode": "verified-first; editorial reference is labeled and unknown facts are surfaced instead of invented",
+                             "retrieval": "intent-aware multi-signal ranking",
+                             "point_intelligence": "enabled"},
+            }
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
