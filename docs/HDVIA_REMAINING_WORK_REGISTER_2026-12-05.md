@@ -1390,3 +1390,14 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Đây là lỗi của test harness, không phải lỗi compile hay lỗi chức năng đã chứng minh. Các test nghiệp vụ khác trong batch chạy qua; không được bỏ qua failure.
 - Sửa helper tìm function bằng `ast.walk` để bao gồm method lồng trong class; kiểm tra decorator bằng cấu trúc AST và literal role arguments thay vì so chuỗi.
 - Commit sửa test: `1eaabfacb7ab87084ee896da70c292ee29a9c741`. Cần đợi Data Regression chạy lại; chỉ xác nhận sau khi toàn bộ focused tests và warehouse self-audit hoàn tất.
+
+
+### Rà soát lỗi công khai và thông tin ngoại lệ — 06/12/2026
+
+- Đã xác minh Data Regression run `47606442586` PASS toàn bộ các bước: focused regression, Data Core integration, pinned administrative snapshot và actual warehouse self-audit. Championship QA run `47606442584` PASS.
+- 2.1 Self QA run `47606442583` tiếp tục chạy; release contract, compile, 2.1 smoke, 100-itinerary matrix và weather/risk/route/Plan-B regression đều PASS; stress matrix đang chạy, answer contract và release summary chưa chạy.
+- Kiểm tra luồng Hành Trình phát hiện helper `_safe_journey_analyze` và route `journey` có thể trả exception class/message vào biến lỗi template. Đã chuyển sang thông báo tiếng Việt chung; traceback vẫn chỉ ghi ở server log.
+- Endpoint công khai `/api/v1/knowledge/enrich` và `/api/v1/place-image` trước đó có thể trả `detail=str(exc)`; đã chuyển sang thông báo chung, ghi exception ở log server (knowledge enrichment) và không trả raw exception cho client.
+- Bổ sung AST regression tests cho các đường lỗi này.
+- Commits: `1ff056d8dda0f65ba517776af34bb23e09bdee82` (sanitize responses); `abdd7584c290b79184960218802d836177853e87` (regression tests).
+- Chưa xác minh HTTP runtime response bằng Flask test client/browser; cần bổ sung role/response integration coverage. Không coi source-level tests là kiểm chứng runtime đầy đủ.
