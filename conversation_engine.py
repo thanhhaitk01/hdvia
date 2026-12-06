@@ -655,6 +655,22 @@ class ConversationIntelligenceEngine:
         non_geo = [e for e in recognition["entities"] if not e.get("is_geographic")]
         pending_admin = [e for e in recognition["entities"] if e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"]
         cognitive_plan = plan_query(q, recognition, primary)
+        # A current, single-place administrative lookup already has a
+        # dedicated registry-backed specialist. Do not route that request to
+        # the typed historical corpus simply because another topic exists.
+        if (cognitive_plan is not None and primary in {"GEOGRAPHY","ADMIN"}
+                and cognitive_plan["action"]=="LOOKUP" and not cognitive_plan.get("year")
+                and not cognitive_plan.get("excluded_topics")
+                and set(cognitive_plan["topics"])=={"topic:14"}
+                and len(recognition["entities"])==len(places)==1
+                and not recognition["ambiguities"] and not recognition["unresolved_specific"]
+                and not pending_admin and not non_geo):
+            recognized=recognition["entities"][0]
+            place=places[0]
+            if (recognized.get("name")==place.get("name")
+                    and recognized.get("admin_unit") and recognized.get("admin_unit")==place.get("admin_unit")
+                    and place.get("admin_type")):
+                cognitive_plan=None
         if cognitive_plan is not None:
             synthesized = synthesize(cognitive_plan)
             public_places = [] if non_geo else places
