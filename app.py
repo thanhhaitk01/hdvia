@@ -1950,11 +1950,14 @@ def _open_api_required(f):
 
 @app.get("/api/v1/public-api/health")
 def public_api_health():
-    return jsonify({"ok": True, "adapter": OPEN_API_ADAPTER.status(), "time": now()})
+    # Public health is intentionally coarse; adapter/provider configuration is internal.
+    return jsonify({"ok": True, "service": "available", "time": now()})
 
 @app.get("/api/v1/public-api/connectivity")
 @app.get("/api/v1/public-api/connectivity/")
+@role_required("ADMIN", "SUPER_ADMIN")
 def public_api_connectivity():
+    # Live provider diagnostics are operational data and must never be public.
     place = request.args.get("place", "Chùa Cầu Hội An").strip() or "Chùa Cầu Hội An"
     lat = request.args.get("lat", default=15.8777, type=float)
     lon = request.args.get("lon", default=108.3268, type=float)
