@@ -30,6 +30,46 @@ class PersistentDatabasePolicyTests(unittest.TestCase):
         with patch.dict(os.environ, {"VERCEL": "1", "NEON_DATABASE_URL": "postgresql://example"}, clear=True):
             self.assertEqual(database_url(), "postgresql://example")
 
+    def test_preview_does_not_inherit_production_database(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1", "VERCEL_ENV": "preview",
+            "NEON_DATABASE_URL": "postgresql://qa@prod.example/hdvia"
+        }, clear=True):
+            self.assertEqual(database_url(), "")
+            with self.assertRaisesRegex(RuntimeError, "Persistent PostgreSQL is required on Vercel"):
+                connect("/tmp/hdvia-preview-must-not-fallback.db")
+
+    def test_preview_rejects_shared_pooled_and_unpooled_endpoint(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1", "VERCEL_ENV": "preview",
+            "NEON_DATABASE_URL": "postgresql://prod@ep-example-pooler.neon.tech/hdvia",
+            "HDVIA_PREVIEW_DATABASE_URL": "postgresql://qa@ep-example.neon.tech/hdvia"
+        }, clear=True):
+            self.assertEqual(database_url(), "")
+
+    def test_preview_uses_explicit_isolated_endpoint(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1", "VERCEL_ENV": "preview",
+            "NEON_DATABASE_URL": "postgresql://prod@prod.example/hdvia",
+            "HDVIA_PREVIEW_DATABASE_URL": "postgresql://qa@preview.example/hdvia_qa"
+        }, clear=True):
+            self.assertEqual(database_url(), "postgresql://qa@preview.example/hdvia_qa")
+
+    def test_production_ignores_preview_override(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1", "VERCEL_ENV": "production",
+            "NEON_DATABASE_URL": "postgresql://prod@prod.example/hdvia",
+            "HDVIA_PREVIEW_DATABASE_URL": "postgresql://qa@preview.example/hdvia_qa"
+        }, clear=True):
+            self.assertEqual(database_url(), "postgresql://prod@prod.example/hdvia")
+
+    def test_preview_rejects_invalid_url(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1", "VERCEL_ENV": "preview",
+            "HDVIA_PREVIEW_DATABASE_URL": "invalid"
+        }, clear=True):
+            self.assertEqual(database_url(), "")
+
 
 if __name__ == "__main__":
     unittest.main()
