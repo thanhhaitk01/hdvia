@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"]=="SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE"
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -115,3 +115,31 @@ def test_phase2_scoped_provincial_claims_consumed(question,entity_id,marker,monk
     assert marker in r["answer"],r
     assert r["knowledge_evidence"]
     assert all(e["entity_id"]==entity_id for e in r["knowledge_evidence"])
+
+
+def test_phase2_resolution_snapshot_has_23_complete_pairs_and_date_scope():
+    from knowledge_cognition import _typed_value
+    rows=[r for r in load_typed_claims() if r.get("coverage_scope")=="DATED_ADMINISTRATIVE_RESOLUTION_2025"]
+    assert len(rows)==46
+    assert len({r["entity_id"] for r in rows})==23
+    for r in rows:
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        assert r["as_of"]=="2025-06-12"
+        assert _typed_value(r,job,"2025")
+        assert _typed_value(r,job,"2026")==""
+        if r["topic_id"]=="topic:31/population_total":
+            assert type(r["value"]) is int
+            assert "không phải số dân hiện tại" in r["scope"]
+            assert "2025-06-12" in _typed_value(r,job,"2025")
+
+@pytest.mark.parametrize("name,expected",[
+    ("Thành phố Đà Nẵng","3.065.628"),
+    ("Tỉnh Ninh Bình","4.412.264"),
+    ("Thành phố Hồ Chí Minh","14.002.598"),
+])
+def test_phase2_dated_population_actual_answer(name,expected,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    r=ConversationIntelligenceEngine().answer(f"Dân số của {name} năm 2025 là bao nhiêu?")
+    assert expected in r["answer"] and "2025-06-12" in r["answer"],r
+    assert "không phải số dân hiện tại" in r["answer"]

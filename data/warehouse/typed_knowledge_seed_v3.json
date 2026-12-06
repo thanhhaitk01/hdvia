@@ -1441,6 +1441,1271 @@
       "revision": 1,
       "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
       "human_approved": false
+    },
+    {
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:08:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Tuyên Quang sau sắp xếp là 13.795,50 km². Phạm vi hình thành từ Tuyên Quang, Hà Giang. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:08:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 1865270,
+      "scope": "Quy mô dân số của tỉnh Tuyên Quang sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:15:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Lào Cai sau sắp xếp là 13.256,92 km². Phạm vi hình thành từ Lào Cai, Yên Bái. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:15:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 1778785,
+      "scope": "Quy mô dân số của tỉnh Lào Cai sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:19:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Thái Nguyên sau sắp xếp là 8.375,21 km². Phạm vi hình thành từ Thái Nguyên, Bắc Kạn. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:19:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 1799489,
+      "scope": "Quy mô dân số của tỉnh Thái Nguyên sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:25:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Phú Thọ sau sắp xếp là 9.361,38 km². Phạm vi hình thành từ Phú Thọ, Vĩnh Phúc, Hòa Bình. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:25:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4022638,
+      "scope": "Quy mô dân số của tỉnh Phú Thọ sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:24:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Bắc Ninh sau sắp xếp là 4.718,60 km². Phạm vi hình thành từ Bắc Ninh, Bắc Giang. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:24:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3619433,
+      "scope": "Quy mô dân số của tỉnh Bắc Ninh sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:33:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Hưng Yên sau sắp xếp là 2.514,81 km². Phạm vi hình thành từ Hưng Yên, Thái Bình. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:33:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3567943,
+      "scope": "Quy mô dân số của tỉnh Hưng Yên sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 7",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:31:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của thành phố Hải Phòng sau sắp xếp là 3.194,72 km². Phạm vi hình thành từ Hải Phòng, Hải Dương. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 7",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:31:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4664124,
+      "scope": "Quy mô dân số của thành phố Hải Phòng sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:37:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Ninh Bình sau sắp xếp là 3.942,62 km². Phạm vi hình thành từ Ninh Bình, Hà Nam, Nam Định. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:37:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4412264,
+      "scope": "Quy mô dân số của tỉnh Ninh Bình sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:44:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Quảng Trị sau sắp xếp là 12.700 km². Phạm vi hình thành từ Quảng Trị, Quảng Bình. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:44:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 1870845,
+      "scope": "Quy mô dân số của tỉnh Quảng Trị sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:48:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của thành phố Đà Nẵng sau sắp xếp là 11.859,59 km². Phạm vi hình thành từ Đà Nẵng, Quảng Nam. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:48:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3065628,
+      "scope": "Quy mô dân số của thành phố Đà Nẵng sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 11",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:51:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Quảng Ngãi sau sắp xếp là 14.832,55 km². Phạm vi hình thành từ Quảng Ngãi, Kon Tum. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 11",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:51:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 2161755,
+      "scope": "Quy mô dân số của tỉnh Quảng Ngãi sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 12",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:52:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Gia Lai sau sắp xếp là 21.576,53 km². Phạm vi hình thành từ Gia Lai, Bình Định. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 12",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:52:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3583693,
+      "scope": "Quy mô dân số của tỉnh Gia Lai sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 13",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:56:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Khánh Hòa sau sắp xếp là 8.555,86 km². Phạm vi hình thành từ Khánh Hòa, Ninh Thuận. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 13",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:56:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 2243554,
+      "scope": "Quy mô dân số của tỉnh Khánh Hòa sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 14",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:68:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Lâm Đồng sau sắp xếp là 24.233,07 km². Phạm vi hình thành từ Lâm Đồng, Đắk Nông, Bình Thuận. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 14",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:68:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3872999,
+      "scope": "Quy mô dân số của tỉnh Lâm Đồng sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 15",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:66:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Đắk Lắk sau sắp xếp là 18.096,40 km². Phạm vi hình thành từ Đắk Lắk, Phú Yên. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 15",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:66:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3346853,
+      "scope": "Quy mô dân số của tỉnh Đắk Lắk sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 16",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:79:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của thành phố Hồ Chí Minh sau sắp xếp là 6.772,59 km². Phạm vi hình thành từ Thành phố Hồ Chí Minh, Bà Rịa - Vũng Tàu, Bình Dương. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 16",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:79:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 14002598,
+      "scope": "Quy mô dân số của thành phố Hồ Chí Minh sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 17",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:75:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Đồng Nai sau sắp xếp là 12.737,18 km². Phạm vi hình thành từ Đồng Nai, Bình Phước. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 17",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:75:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4491408,
+      "scope": "Quy mô dân số của tỉnh Đồng Nai sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 18",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:80:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Tây Ninh sau sắp xếp là 8.536,44 km². Phạm vi hình thành từ Tây Ninh, Long An. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 18",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:80:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 3254170,
+      "scope": "Quy mô dân số của tỉnh Tây Ninh sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:92:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của thành phố Cần Thơ sau sắp xếp là 6.360,83 km². Phạm vi hình thành từ Cần Thơ, Sóc Trăng, Hậu Giang. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:92:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4199824,
+      "scope": "Quy mô dân số của thành phố Cần Thơ sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 20",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:86:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Vĩnh Long sau sắp xếp là 6.296,20 km². Phạm vi hình thành từ Vĩnh Long, Bến Tre, Trà Vinh. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 20",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:86:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4257581,
+      "scope": "Quy mô dân số của tỉnh Vĩnh Long sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 21",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:82:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Đồng Tháp sau sắp xếp là 5.938,64 km². Phạm vi hình thành từ Đồng Tháp, Tiền Giang. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 21",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:82:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4370046,
+      "scope": "Quy mô dân số của tỉnh Đồng Tháp sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 22",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:96:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh Cà Mau sau sắp xếp là 7.942,39 km². Phạm vi hình thành từ Cà Mau, Bạc Liêu. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 22",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:96:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 2606672,
+      "scope": "Quy mô dân số của tỉnh Cà Mau sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
+    },
+    {
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 23",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:91:topic:01",
+      "topic_id": "topic:01",
+      "value": "Theo Nghị quyết 202/2025/QH15 (12/06/2025), diện tích tự nhiên của tỉnh An Giang sau sắp xếp là 9.888,91 km². Phạm vi hình thành từ An Giang, Kiên Giang. Đây là diện tích ghi trong nghị quyết, có thể được cập nhật sau đối chiếu thực địa."
+    },
+    {
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 23",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện số liệu và địa bàn trong văn bản ngày 12/06/2025, không xác nhận số liệu cập nhật hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2025-06-12",
+      "coverage_scope": "DATED_ADMINISTRATIVE_RESOLUTION_2025",
+      "human_approved": false,
+      "knowledge_id": "typed-v3:adm:91:topic:31/population_total",
+      "topic_id": "topic:31/population_total",
+      "value": 4952238,
+      "scope": "Quy mô dân số của tỉnh An Giang sau sắp xếp ghi tại Nghị quyết 202/2025/QH15 ngày 12/06/2025; không phải số dân hiện tại hoặc một cuộc tổng điều tra tại ngày ban hành."
     }
   ]
 }

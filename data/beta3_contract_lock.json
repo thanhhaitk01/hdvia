@@ -638,7 +638,7 @@
         "target_provinces": 34,
         "baseline_gap_pairs": 1360,
         "batch_001": {
-          "status": "CI_PENDING",
+          "status": "PASSED_REGRESSION",
           "added_source_scoped_claims": 12,
           "total_seed_claims": 52,
           "provinces": [
@@ -665,14 +665,40 @@
             "https://whc.unesco.org/en/list/1438/",
             "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
             "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
-          ]
+          ],
+          "run_id": 47664941096,
+          "verified_commit": "df2e804ffb8149f9dd62e3bbc23f64912215ddb6",
+          "unittest": 265,
+          "pytest": 200,
+          "offline_answers": {
+            "total": 9000,
+            "verified_label": 174,
+            "partial_label": 119,
+            "unknown": 8707
+          },
+          "artifact_id": 15993578707,
+          "independent_accuracy": null
         },
         "pending": [
-          "verify 12 new scoped province claims in actual answer path",
-          "expand exact entity-topic evidence across 34 provinces and 40 groups",
-          "audit dated quantitative claims and authority of references",
-          "repeat gap diagnostic and semantic evaluation before phase acceptance"
-        ]
+          "verify batch 002 and date boundaries",
+          "expand knowledge beyond administrative statistics into 40 topics",
+          "resolve remaining gaps using exact entity-topic references",
+          "evaluate actual content depth and independent accuracy"
+        ],
+        "batch_002": {
+          "status": "CI_PENDING",
+          "new_claims": 46,
+          "seed_total": 98,
+          "province_count": 23,
+          "topics": [
+            "topic:01",
+            "topic:31/population_total"
+          ],
+          "source": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "source_date": "2025-06-12",
+          "scope": "Historical legal snapshot; not current population or final area; no inference for 11 unaffected provinces.",
+          "human_approved": 0
+        }
       },
       {
         "id": 3,
