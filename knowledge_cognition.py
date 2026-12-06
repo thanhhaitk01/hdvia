@@ -74,14 +74,26 @@ OPERATIONAL={"WEATHER","CURRENT_STATUS","ITINERARY","ROUTE","RISK","PLAN_B","PRI
 TYPE_DEFAULT={"PERSON":"topic:15","FESTIVAL":"topic:19","BELIEF":"topic:20","FOOD":"topic:26","DYNASTY":"topic:11"}
 NUMERIC_PREFIX="topic:31/"
 EXACT_FIELDS={"topic:31","topic:26/origin","topic:10","topic:18/customs","topic:15","topic:12","topic:13","topic:34"}
+@lru_cache(maxsize=512)
+def _term_forms(term):
+    # Only static taxonomy/intent terms are cached, never user questions.
+    return " "+normalize(term)+" ", " "+normalize(term,fold=True)+" "
+
+def _phrase_context(text):
+    normal=normalize(text)
+    return " "+normal+" ",normal==normalize(text,fold=True)
+
+def _phrase_in(context,term):
+    q,unaccented=context
+    exact,folded=_term_forms(term)
+    return exact in q or (unaccented and folded in q)
+
 def _phrase(text,term):
-    q=" "+normalize(text)+" "; k=" "+normalize(term)+" "
-    if k in q: return True
-    # Only accept accent fallback on wholly unaccented input.
-    return normalize(text)==normalize(text,fold=True) and " "+normalize(term,fold=True)+" " in q
+    return _phrase_in(_phrase_context(text),term)
 
 def _facets(text):
-    rows=[row[0] for row in FACETS if any(_phrase(text,k) for k in row[2])]
+    context=_phrase_context(text)
+    rows=[row[0] for row in FACETS if any(_phrase_in(context,k) for k in row[2])]
     if any(x.startswith(NUMERIC_PREFIX) for x in rows):
         rows=[x for x in rows if x!="topic:31"]
     if any(x in rows for x in ("topic:31/population_density","topic:31/urban_rural","topic:31/growth")):
@@ -93,7 +105,7 @@ def _facets(text):
             rows=[x for x in rows if x!="topic:31/population_total"]
     # Generic audience wording is not a tourism overview request when a
     # specific subject is already asked. Explicit "tổng quan" stays.
-    if len(rows)>1 and not any(_phrase(text,k) for k in ("tổng quan","giới thiệu chung","và du lịch","kinh tế và du lịch")):
+    if len(rows)>1 and not any(_phrase_in(context,k) for k in ("tổng quan","giới thiệu chung","và du lịch","kinh tế và du lịch")):
         rows=[x for x in rows if x!="overview"]
     return rows
 
@@ -197,13 +209,13 @@ def plan_query(query, recognition, primary):
             pending=[]
         if pending: scoped=[]
     pairs=scoped or [(e,f) for e in subjects for f in facets]
+    specific=any(x.startswith(NUMERIC_PREFIX) or x.endswith("/origin") for x in facets)
     seen=set();jobs=[]
     for e,f in pairs:
         if (e["entity_id"],f) in seen: continue
         seen.add((e["entity_id"],f))
         # Do not suppress independent broad facets merely because another
         # requested facet needs a precise count or origin.
-        specific=any(x.startswith(NUMERIC_PREFIX) or x.endswith("/origin") for x in facets)
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
     guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
@@ -276,7 +288,7 @@ def build_guide_narrative(plan, sections):
             "rubric_max":dict(GUIDE_RUBRIC),"human_scores":None,"accepted":False,
             "review_required":True,"route_verified":False,"spoken_units":0,
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
-            "omitted_for_duration":0}
+            "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0}
     if not grouped:
         return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."],report
     title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}.get(mode,"Lời thuyết minh")
@@ -287,6 +299,10 @@ def build_guide_narrative(plan, sections):
         opener="Các em thân mến, hôm nay chúng ta cùng khám phá chủ đề này. Hãy thử ghi nhớ một điều khiến các em tò mò nhất."
     elif audience=="FAMILY":
         opener="Xin chào cả gia đình, chúng ta hãy cùng tìm hiểu và chia sẻ những điều thú vị trong câu chuyện hôm nay."
+    elif audience=="INTERNATIONAL":
+        opener="Kính thưa quý khách, chúng ta sẽ tìm hiểu chủ đề hôm nay từ những nét cơ bản trước khi đi vào các chi tiết của văn hóa Việt Nam."
+    elif audience=="SENIOR":
+        opener="Kính thưa quý khách, chúng ta sẽ lần lượt tìm hiểu từng nét chính của chủ đề hôm nay, theo một trình tự dễ theo dõi."
     elif audience=="SPECIALIST" or style=="ACADEMIC":
         opener="Kính thưa quý khách, chúng ta sẽ lần lượt xem xét các dữ kiện theo từng chủ đề và bối cảnh."
     elif style=="DISCOVERY":
@@ -297,7 +313,7 @@ def build_guide_narrative(plan, sections):
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
-    seen=set()
+    seen=set();spoken_facets=set()
     for (eid,name),items in grouped.items():
         ordered=sorted(items,key=lambda x:(GUIDE_TOPIC_ORDER.index(x[0]) if x[0] in GUIDE_TOPIC_ORDER else len(GUIDE_TOPIC_ORDER), x[2].get("event_year") is None,x[2].get("event_year") or 0))
         subject_line="Xin mời quý khách cùng tìm hiểu về "+name+"."
@@ -318,11 +334,14 @@ def build_guide_narrative(plan, sections):
             paragraphs.append(paragraph);used+=cost
             last_facet=facet
             report["fact_count"]+=1
+            spoken_facets.add((eid,facet))
         if paragraphs:
             spoken.extend([subject_line,*paragraphs])
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
     spoken.append(closing)
+    report["spoken_facets"]=len(spoken_facets)
+    report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)
     report["spoken_units"]=sum(len(p.split()) for p in spoken)
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
