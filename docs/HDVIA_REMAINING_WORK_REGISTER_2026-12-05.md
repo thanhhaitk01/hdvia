@@ -1541,3 +1541,12 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Production hiện READY trên nhánh main, commit 92e4eba22de7dbb2463384bd20af1b59fb963a77: https://hdvia-f65bdu6pr-thanhhaitk01.vercel.app.
 - Hai deployment là hai môi trường/commit khác nhau. Không được gọi Preview READY là Production đã cập nhật.
 - Không triển khai Production; giữ nguyên cho tới khi PR #55 hết trạng thái dirty, Self QA hoàn tất, browser/pilot/DB/backup/restore và các release gates còn lại có bằng chứng.
+
+
+### Đối chiếu hợp nhất — 06/12/2026
+
+- Phạm vi: main 92e4eba22de7dbb2463384bd20af1b59fb963a77; tổ tiên chung 8ae0079c7ebe87def80386e8b70f5188cc9d8b5a. Giữ nguyên Production và các nhánh sao lưu.
+- Commit 52de660225719d7044b0125d72000b6b36a8cf6d: kho ứng viên 138 mã duy nhất, nhập thêm 4 bản ghi CANDIDATE từ main; 15 bản ghi trùng nội dung chỉ khác thời gian thu thập. Không nâng trạng thái công bố.
+- Hai snapshot continuous_learning_candidates.json và continuous_learning_state.json trên nhánh tích hợp chứa đủ đa tập dòng từ main, mỗi tệp thêm một dòng. Giữ nguyên snapshot mới hơn. Nhật ký continuous-learning.json giữ nguyên biên nhận mới hơn; không ghép run_id với SHA khác. Commit ab55e40599807b1d0e2b3ce36ea464a1ae04344f nhập nguyên nhật ký weather-watch từ main vì phía release không đổi so với tổ tiên chung. Kiểm tra lại nếu SHA thay đổi.
+- Root cause: ResearchBrain.plan() dùng hash của câu hỏi chung khi thiếu question_id; AdaptiveResearchEngine tạo câu hỏi chung giống nhau giữa các thực thể. Sáu khóa lịch sử trùng giữa Cái Răng và Làng rau Trà Quế. Commit d8395c618f5adf2b9f01dde94ebba13bce38606e thêm task_identity() có phạm vi entity/domain/question, giữ hash cũ với question_id rõ ràng. Commit 1097c26dbf353dd59462a215bcec7a45430d8c9c bổ sung 2 unittest hồi quy. Chưa xác nhận CI đạt; PARTIAL. Dữ liệu lịch sử 6 khóa chưa được sửa; cần đối chiếu ledger và bảo toàn cả hai thực thể trước khi di trú.
+- Không đánh dấu LOCKED_DONE trước khi kiểm thử đạt. Các tệp còn lại, nhánh tính năng, merge main, kiểm thử toàn hệ thống, nghiệm thu và xóa nhánh cũ vẫn chưa hoàn thành.
