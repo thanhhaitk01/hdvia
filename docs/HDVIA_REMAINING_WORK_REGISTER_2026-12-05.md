@@ -1307,3 +1307,11 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Sửa vòng đời kết nối DB của API `review-preview`: đóng kết nối đọc candidate trước khi DataCoreBridge mở kết nối Core riêng; bảo đảm finally đóng kết nối nếu có lỗi. API tiếp tục chỉ đọc, không duyệt/publish.
 - Commits: `be4cb962f5d60daafa38a641c4364b57859d53e4`, `3dadc7070c9402f8ecb2b5f168c14020ac0e8cb7`.
 - Chưa có CI run trên head hiện tại; các test mới chỉ được thêm vào repo, chưa được thực thi tại đây. Tiếp tục: kiểm thử endpoint với fixture Flask/SQLite và quyền ADMIN/USER trước khi viết route quyết định duyệt.
+
+
+### Chỉnh cấu trúc bộ test resolver — 06/12/2026
+
+- Rà soát phát hiện hai test bổ sung trước đó nằm ngoài lớp `unittest.TestCase` do vị trí `unittest.main()`; đã đưa chúng vào đúng lớp để chạy đồng nhất cùng bộ test.
+- Bộ `TourReferenceReviewTests` hiện có 7 test case, bao gồm trùng tên xuyên miền và bản ghi lỗi/thiếu ID.
+- Commit: `4ef2cb34769937cd55e2acc19f75400fddb04318`.
+- GitHub Actions được kích hoạt: Data Regression và Championship QA đang chạy tại thời điểm ghi nhận; chưa có kết luận PASS/FAIL.
