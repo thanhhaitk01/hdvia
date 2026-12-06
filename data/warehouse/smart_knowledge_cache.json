@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T03:19:55Z",
+  "updated_at": "2026-12-06T03:53:06Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -6087,22 +6087,799 @@
       ],
       "acquired_at": "2026-12-06T03:19:55Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "huế": {
+      "name": "Huế",
+      "canonical_name": "Huế",
+      "entity_resolution": {
+        "input": "Huế",
+        "normalized": "hue",
+        "canonical_name": "Huế",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q36167",
+          "label": "Huế",
+          "description": "former provincial city of Thừa Thiên Huế province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Huế"
+          }
+        },
+        "queries": [
+          {
+            "query": "Huế",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 16.4619,
+        "lon": 107.59546
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 239754022,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891483,
+            "lat": "16.4639321",
+            "lon": "107.5863388",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.5883467013143979,
+            "addresstype": "city",
+            "name": "Thành phố Huế",
+            "display_name": "Thành phố Huế, Việt Nam",
+            "address": {
+              "city": "Thành phố Huế",
+              "ISO3166-2-lvl4": "VN-26",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.9949311",
+              "17.1109141",
+              "107.0343436",
+              "108.4805829"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Huế",
+        "image_url": "https://api.openverse.org/v1/images/4d6c1619-e619-4dc9-9b2a-460362e2c46d/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Huế",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/70209763@N00/2333928010",
+        "entity_id": "Q36167",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Huế"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:46:55Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:46:55Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:46:55Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:46:55Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "đà nẵng": {
+      "name": "Đà Nẵng",
+      "canonical_name": "Đà Nẵng",
+      "entity_resolution": {
+        "input": "Đà Nẵng",
+        "normalized": "da nang",
+        "canonical_name": "Đà Nẵng",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q25282",
+          "label": "Da Nang",
+          "description": "Municipality of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Da Nang"
+          }
+        },
+        "queries": [
+          {
+            "query": "Đà Nẵng",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 16.06778,
+        "lon": 108.22083
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258711033,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1891418,
+            "lat": "16.0685010",
+            "lon": "108.2240242",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 8,
+            "importance": 0.6000236262033695,
+            "addresstype": "city",
+            "name": "Thành phố Đà Nẵng",
+            "display_name": "Thành phố Đà Nẵng, Việt Nam",
+            "address": {
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "14.9513535",
+              "16.3340091",
+              "107.2109165",
+              "109.0235567"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Đà Nẵng",
+        "image_url": "https://api.openverse.org/v1/images/594e53db-8e05-48be-b953-de830250693e/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/40143737@N02/3924642459",
+        "entity_id": "Q25282",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 6,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:49:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:49:01Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:49:01Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:49:01Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "hội an": {
+      "name": "Hội An",
+      "canonical_name": "Hội An",
+      "entity_resolution": {
+        "input": "Hội An",
+        "normalized": "hoi an",
+        "canonical_name": "Hội An",
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q2266239",
+          "label": "Hội An",
+          "description": "commune in An Giang province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Hội An"
+          }
+        },
+        "queries": [
+          {
+            "query": "Hội An",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 15.87944,
+        "lon": 108.335
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258403550,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7062047,
+            "lat": "15.8880397",
+            "lon": "108.3367883",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.48889225584380797,
+            "addresstype": "historic",
+            "name": "Thành phố Hội An",
+            "display_name": "Thành phố Hội An, Thành phố Đà Nẵng, Hòn Cụ, Việt Nam",
+            "address": {
+              "historic": "Thành phố Hội An",
+              "city": "Thành phố Đà Nẵng",
+              "ISO3166-2-lvl4": "VN-DN",
+              "islet": "Hòn Cụ",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8112127",
+              "15.9810386",
+              "108.2896384",
+              "108.6980241"
+            ]
+          },
+          {
+            "place_id": 258577595,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 110506070,
+            "lat": "15.8795863",
+            "lon": "108.3319406",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.48889225584380797,
+            "addresstype": "city",
+            "name": "Hội An",
+            "display_name": "Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.7195863",
+              "16.0395863",
+              "108.1719406",
+              "108.4919406"
+            ]
+          },
+          {
+            "place_id": 259306570,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 6539106498,
+            "lat": "10.4319196",
+            "lon": "105.5504686",
+            "category": "place",
+            "type": "town",
+            "place_rank": 18,
+            "importance": 0.3623846332493779,
+            "addresstype": "town",
+            "name": "Hội An",
+            "display_name": "Hội An, Xã Hội An, Tỉnh An Giang, 90221, Việt Nam",
+            "address": {
+              "town": "Hội An",
+              "county": "Xã Hội An",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "postcode": "90221",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.3919196",
+              "10.4719196",
+              "105.5104686",
+              "105.5904686"
+            ]
+          },
+          {
+            "place_id": 258477002,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19337535,
+            "lat": "15.8794260",
+            "lon": "108.3325425",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.2924747081334101,
+            "addresstype": "suburb",
+            "name": "Phường Hội An",
+            "display_name": "Phường Hội An, Hội An, Thành phố Đà Nẵng, 51319, Việt Nam",
+            "address": {
+              "suburb": "Phường Hội An",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "51319",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.8545820",
+              "15.8860890",
+              "108.3036750",
+              "108.3611960"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Hội An",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/H%E1%BB%99i_An%2C_Ancient_Town%2C_2020-01_CN-06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Hội An, Ancient Town, 2020-01 CN-06.jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hội_An,_Ancient_Town,_2020-01_CN-06.jpg",
+        "entity_id": "Q2266239",
+        "evidence": {
+          "distance_km": 0.723,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_1km"
+          ],
+          "title": "File:Hội An, Ancient Town, 2020-01 CN-06.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
+        "provenance": {
+          "source": "commons_search",
+          "license": "CC BY-SA 4.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "commons_search"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:51:03Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:51:03Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T03:51:03Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:51:03Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "nha trang": {
+      "name": "Nha Trang",
+      "canonical_name": "Nha Trang",
+      "entity_resolution": {
+        "input": "Nha Trang",
+        "normalized": "nha trang",
+        "canonical_name": "Nha Trang",
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
+        "queries": [
+          {
+            "query": "Nha Trang",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 12.24507,
+        "lon": 109.19432
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 258659654,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7081538,
+            "lat": "12.2084991",
+            "lon": "109.2871204",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5210280054709373,
+            "addresstype": "historic",
+            "name": "Thành phố Nha Trang",
+            "display_name": "Thành phố Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+            "address": {
+              "historic": "Thành phố Nha Trang",
+              "state": "Tỉnh Khánh Hòa",
+              "ISO3166-2-lvl4": "VN-34",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.1428752",
+              "12.3799085",
+              "109.1128780",
+              "109.3714549"
+            ]
+          },
+          {
+            "place_id": 347426922,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19761182,
+            "lat": "38.8976387",
+            "lon": "-77.0365525",
+            "category": "office",
+            "type": "government",
+            "place_rank": 30,
+            "importance": 0.6958339719610435,
+            "addresstype": "office",
+            "name": "White House",
+            "display_name": "White House, 1600, Pennsylvania Avenue Northwest, Ward 2, Washington, District of Columbia, 20500, United States",
+            "address": {
+              "office": "White House",
+              "house_number": "1600",
+              "road": "Pennsylvania Avenue Northwest",
+              "borough": "Ward 2",
+              "city": "Washington",
+              "state": "District of Columbia",
+              "ISO3166-2-lvl4": "US-DC",
+              "postcode": "20500",
+              "country": "United States",
+              "country_code": "us"
+            },
+            "boundingbox": [
+              "38.8974904",
+              "38.8977959",
+              "-77.0368541",
+              "-77.0362509"
+            ]
+          },
+          {
+            "place_id": 255462970,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 849300601,
+            "lat": "12.2484820",
+            "lon": "109.1842855",
+            "category": "railway",
+            "type": "station",
+            "place_rank": 30,
+            "importance": 0.37838153675224867,
+            "addresstype": "railway",
+            "name": "Nha Trang",
+            "display_name": "Nha Trang, Thái Nguyên, Phường Nha Trang, Nha Trang, Tỉnh Khánh Hòa, 57100, Việt Nam",
+            "address": {
+              "railway": "Nha Trang",
+              "road": "Thái Nguyên",
+              "suburb": "Phường Nha Trang",
+              "city": "Nha Trang",
+              "state": "Tỉnh Khánh Hòa",
+              "ISO3166-2-lvl4": "VN-34",
+              "postcode": "57100",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.2434820",
+              "12.2534820",
+              "109.1792855",
+              "109.1892855"
+            ]
+          },
+          {
+            "place_id": 255239629,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 16203649,
+            "lat": "12.2348769",
+            "lon": "109.1941443",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24005969710841532,
+            "addresstype": "suburb",
+            "name": "Phường Nha Trang",
+            "display_name": "Phường Nha Trang, Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+            "address": {
+              "suburb": "Phường Nha Trang",
+              "city": "Nha Trang",
+              "state": "Tỉnh Khánh Hòa",
+              "ISO3166-2-lvl4": "VN-34",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.1615946",
+              "12.2857792",
+              "109.1810424",
+              "109.3714549"
+            ]
+          },
+          {
+            "place_id": 421351619,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13955251794,
+            "lat": "12.2471850",
+            "lon": "109.1892066",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.18672636377508198,
+            "addresstype": "city",
+            "name": "Nha Trang",
+            "display_name": "Nha Trang, Tỉnh Khánh Hòa, 57100, Việt Nam",
+            "address": {
+              "city": "Nha Trang",
+              "state": "Tỉnh Khánh Hòa",
+              "ISO3166-2-lvl4": "VN-34",
+              "postcode": "57100",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "12.0871850",
+              "12.4071850",
+              "109.0292066",
+              "109.3492066"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Nha Trang",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/84/Ave_Maria_Square%2C_Nha_Trang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Ave Maria Square, Nha Trang.jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ave_Maria_Square,_Nha_Trang.jpg",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": 0.656,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_1km"
+          ],
+          "title": "File:Ave Maria Square, Nha Trang.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 3,
+        "provenance": {
+          "source": "commons_search",
+          "license": "CC BY 4.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
+      "sources": [
+        "OpenStreetMap",
+        "commons_search"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.838,
+          "status": "MEDIUM",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T03:53:06Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T03:53:06Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T03:53:06Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 2,
-    "next_cursor": 6,
+    "cursor": 6,
+    "next_cursor": 10,
     "targets": [
-      "Ninh Bình",
-      "Sa Pa",
-      "Phong Nha – Kẻ Bàng",
-      "Quảng Bình"
+      "Huế",
+      "Đà Nẵng",
+      "Hội An",
+      "Nha Trang"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55

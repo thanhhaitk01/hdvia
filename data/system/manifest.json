@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-06T03:22:53Z",
+  "updated_at": "2026-12-06T03:56:36Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -34,12 +34,12 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 224459,
+      "bytes": 251654,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
       "exists": true,
-      "bytes": 102,
+      "bytes": 103,
       "record_count": 0
     },
     "data/acquisition/state.json": {
@@ -129,7 +129,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 1549008,
+      "bytes": 1640531,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -219,8 +219,8 @@
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 49478,
-      "record_count": 57
+      "bytes": 50140,
+      "record_count": 58
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
@@ -249,8 +249,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 188769,
-      "record_count": 37
+      "bytes": 213079,
+      "record_count": 41
     },
     "data/warehouse/validated_knowledge.jsonl": {
       "exists": true,
