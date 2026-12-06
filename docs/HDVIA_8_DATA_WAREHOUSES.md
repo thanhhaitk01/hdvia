@@ -39,3 +39,17 @@ The repository has two schema contracts, not thirteen independent physical datab
 The root cause of duplicate logical rows was that seed paths used different ID fields for the same overlapping kinds (for example, legacy `slug` versus Core `destination_id`, and legacy `title` versus Core `knowledge_id`). Bootstrap now routes curated and autonomous seed batches through one idempotent helper that checks shared natural identity aliases for the overlapping kinds. Existing records are not overwritten; first-seen curated content is retained. Regression coverage includes a legacy/Core duplicate destination and repeated seed execution.
 
 This reconciles bootstrap identity handling; it does not yet prove that every historical production row has been deduplicated. A live database inventory and row-level comparison remain required before the Legacy/Core migration gate can be accepted.
+
+
+## Legacy/Core reconciliation
+
+The runtime has two logical schema families, not thirteen independent physical databases:
+
+- Legacy: 5 logical collections — `destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`.
+- Core: 8 logical domains — `administrative`, `destinations`, `knowledge`, `experiences`, `weather_risk`, `journeys`, `market`, `lineage`.
+- Three logical names are shared (`destinations`, `knowledge`, `experiences`), leaving 10 distinct logical collection names in the union.
+- Both families are persisted in the same `warehouse_records` table, distinguished by the `kind` column. The Core bridge reads this table; it is not a separate database.
+
+The stable ID contract is defined in `data_core.ID_FIELDS`. Each Core schema entry must list that ID in both `required` and `fields`. The `knowledge` schema's stable ID field is `knowledge_id`.
+
+This reconciliation describes the logical architecture. It does not yet certify that every existing production row has been reconciled, deduplicated, or migrated without loss; that requires a live database inventory and row-level comparison.
