@@ -1,0 +1,57 @@
+"""Regression guards for keeping source operations metadata out of public responses."""
+import ast
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _function(tree, name):
+    return next(node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name)
+
+
+class PublicSourceConfidentialityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        cls.app_tree = ast.parse(cls.app_source)
+        cls.orchestrator_source = (ROOT / "intelligence_orchestrator.py").read_text(encoding="utf-8")
+        cls.orchestrator_tree = ast.parse(cls.orchestrator_source)
+
+    def test_public_source_endpoints_do_not_call_internal_registry(self):
+        for name in ("public_api_catalog", "public_api_sources", "public_api_sources_status"):
+            node = _function(self.app_tree, name)
+            calls = {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+            self.assertNotIn("list_registered_sources", calls, name)
+            self.assertNotIn("source_registry_status", calls, name)
+
+    def test_public_health_does_not_return_adapter_configuration(self):
+        node = _function(self.app_tree, "public_api_health")
+        source = ast.get_source_segment(self.app_source, node)
+        self.assertNotIn("OPEN_API_ADAPTER.status", source)
+
+    def test_live_connectivity_probe_is_admin_only(self):
+        node = _function(self.app_tree, "public_api_connectivity")
+        decorators = [ast.unparse(d) for d in node.decorator_list]
+        self.assertTrue(any('role_required("ADMIN", "SUPER_ADMIN")' in d for d in decorators))
+        source = ast.get_source_segment(self.app_source, node)
+        self.assertIn("probe_connectivity", source)
+
+    def test_query_planning_payload_excludes_internal_source_operations(self):
+        node = _function(self.orchestrator_tree, "plan_user_query")
+        source = ast.get_source_segment(self.orchestrator_source, node)
+        for internal_field in ('"source_registry"', '"source_discovery"', '"source_expansion"'):
+            self.assertNotIn(internal_field, source)
+
+    def test_public_capability_catalog_contains_no_provider_endpoints(self):
+        node = next(n for n in self.app_tree.body if isinstance(n, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == "_PUBLIC_DATA_CAPABILITIES" for t in n.targets))
+        values = ast.literal_eval(node.value)
+        serialized = repr(values).lower()
+        for forbidden in ("https://", "api.", "provider", "credential", "token", "secret"):
+            self.assertNotIn(forbidden, serialized)
+
+
+if __name__ == "__main__":
+    unittest.main()
