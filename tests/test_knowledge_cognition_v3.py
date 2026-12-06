@@ -214,3 +214,24 @@ def test_specialized_history_does_not_expand_general_history(phrase,topic):
     assert set(_facets(phrase))=={topic}
     prefix="lich su va " if phrase.isascii() else "lịch sử và "
     assert set(_facets(prefix+phrase))=={"topic:09",topic}
+
+
+@pytest.mark.parametrize("question,topic,markers",[
+    ("Giới thiệu lịch sử nhà Nguyễn.","topic:11",("1802","1945")),
+    ("Huế trở thành kinh đô vào năm nào?","topic:09",("1802",)),
+])
+def test_source_probe_history_routing(question,topic,markers):
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query
+    from conversation_engine import ConversationIntelligenceEngine
+    plan=plan_query(question,recognize(question),"HISTORY")
+    assert plan is not None
+    assert plan["topics"]==[topic]
+    answer=ConversationIntelligenceEngine().answer(question)
+    assert all(marker in answer["answer"] for marker in markers)
+
+def test_dynasty_specific_request_is_not_broad_history():
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query
+    q="Giới thiệu kiến trúc nhà Nguyễn"
+    assert plan_query(q,recognize(q),"HISTORY")["topics"]==["topic:27"]
