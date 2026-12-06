@@ -2565,32 +2565,51 @@ def data_warehouse_api(kind):
 
 @app.get("/api/v1/data-core/audit")
 def data_core_audit():
-    """Read-only aggregate audit of the persistent legacy and linked warehouses."""
+    """Read-only aggregate audit of persistent core rows and legacy compatibility rows."""
+    legacy_id_fields={"destinations":"slug","knowledge":"title","experiences":"title"}
     c=db()
     try:
         core_records={kind:[] for kind in CORE_COLLECTIONS}
-        core_total={}
+        warehouse_row_counts={}
+        core_row_counts={}
         core_status={}
+        legacy_compatibility={}
+        unclassified_rows={}
         invalid_json={}
         for kind in CORE_COLLECTIONS:
             rows=c.execute(
                 "SELECT payload_json,status FROM warehouse_records WHERE kind=? ORDER BY id",
                 (kind,)
             ).fetchall()
-            core_total[kind]=len(rows)
+            warehouse_row_counts[kind]=len(rows)
             statuses={}
+            legacy_count=0
+            unclassified_count=0
             bad=0
+            core_count=0
             for row in rows:
                 status=str(row["status"] or "UNKNOWN").upper()
-                statuses[status]=statuses.get(status,0)+1
                 try:
                     payload=json.loads(row["payload_json"])
                 except (TypeError,ValueError,json.JSONDecodeError):
                     bad+=1
                     continue
+                core_id=payload.get(CORE_ID_FIELDS[kind])
+                if not core_id:
+                    legacy_field=legacy_id_fields.get(kind)
+                    if legacy_field and payload.get(legacy_field):
+                        legacy_count+=1
+                    else:
+                        unclassified_count+=1
+                    continue
+                core_count+=1
+                statuses[status]=statuses.get(status,0)+1
                 if status in {"ACTIVE","PUBLISHED"}:
                     core_records[kind].append(payload)
+            core_row_counts[kind]=core_count
             core_status[kind]=statuses
+            legacy_compatibility[kind]=legacy_count
+            unclassified_rows[kind]=unclassified_count
             invalid_json[kind]=bad
         legacy_counts={}
         for kind in COLLECTIONS:
@@ -2606,44 +2625,44 @@ def data_core_audit():
         c.close()
     integrity=graph_integrity_report(core_records)
     issue_groups={}
+    issue_samples=[]
     for issue in integrity.get("issues",[]):
         key=str(issue.get("kind","unknown"))+":"+str(issue.get("type","unknown"))
         issue_groups[key]=issue_groups.get(key,0)+1
+        if len(issue_samples)<50:
+            issue_samples.append({
+                field:issue[field] for field in
+                ("kind","type","id","field","value","target","record_ref")
+                if field in issue
+            })
     response=jsonify({
         "ok":True,
         "read_only":True,
         "backend":"postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite"),
         "persistent":bool(database_url()),
-        "core":{"total_counts":core_total,"active_counts":{k:len(v) for k,v in core_records.items()},"status_counts":core_status,"invalid_json":invalid_json},
+        "core":{
+            "warehouse_row_counts":warehouse_row_counts,
+            "core_record_counts":core_row_counts,
+            "active_counts":{k:len(v) for k,v in core_records.items()},
+            "status_counts":core_status,
+            "legacy_compatibility_counts":legacy_compatibility,
+            "unclassified_rows":unclassified_rows,
+            "invalid_json":invalid_json
+        },
         "legacy_total_counts":legacy_counts,
         "bootstrap":{"active_admin_actor_available":active_admin_actor},
-        "integrity":{"ok":integrity.get("ok",False),"issue_count":len(integrity.get("issues",[])),"duplicate_ids":integrity.get("duplicate_ids",0),"broken_references":integrity.get("broken_references",0),"missing_lineage":integrity.get("missing_lineage",0),"issues_by_kind_type":issue_groups}
+        "integrity":{
+            "ok":integrity.get("ok",False),
+            "issue_count":len(integrity.get("issues",[])),
+            "duplicate_ids":integrity.get("duplicate_ids",0),
+            "broken_references":integrity.get("broken_references",0),
+            "missing_lineage":integrity.get("missing_lineage",0),
+            "issues_by_kind_type":issue_groups,
+            "issue_samples":issue_samples
+        }
     })
     response.headers["Cache-Control"]="no-store"
     return response
-
-@app.get("/api/v1/data-core/health")
-def data_core_health():
-    """Read-only, non-content audit of persistent Data Core records."""
-    c=db()
-    try:
-        counts={}
-        for kind in CORE_COLLECTIONS:
-            row=c.execute(
-                "SELECT COUNT(*) AS total, "
-                "SUM(CASE WHEN status IN ('ACTIVE','PUBLISHED') THEN 1 ELSE 0 END) AS available "
-                "FROM warehouse_records WHERE kind=?",(kind,)
-            ).fetchone()
-            counts[kind]={"total":int(row["total"] or 0),"available":int(row["available"] or 0)}
-        return jsonify({
-            "ok":True,"backend":"postgres" if database_url() else "sqlite",
-            "persistent":bool(database_url()),"collections":counts,
-            "total_records":sum(v["total"] for v in counts.values()),
-            "available_records":sum(v["available"] for v in counts.values()),
-            "content_exposed":False
-        })
-    finally:
-        c.close()
 
 @app.get("/api/v1/data-core/context/<journey_id>")
 def data_core_context(journey_id):
