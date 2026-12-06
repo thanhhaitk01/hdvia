@@ -3,7 +3,7 @@ name: HDVIA 2.1 Self QA
 # QA trigger verified 2026-12-03.
 "on":
   push:
-    branches: ["main"]
+    branches: ["main", "release/hdvia-public-launch-2026-12-07"]
   pull_request:
     branches: ["main"]
   schedule:

@@ -1,0 +1,3446 @@
+{
+  "version": "2.0.0",
+  "cursors": {
+    "IDENTITY": "poi-name-official-002-011-khu-vuc-ho-hoan-kiem-va-khu-pho-co-ha-noi",
+    "ADMIN": "poi-name:bai-bien-hoanh-son",
+    "INDEPENDENT": "poi-name:lang-khai-inh"
+  },
+  "next_lane": 0,
+  "total_candidates": 446,
+  "counts": {
+    "RESEARCH_IN_PROGRESS": 36,
+    "WAITING_RESEARCH": 409,
+    "HOLD_IDENTITY_REVIEW": 1
+  },
+  "lane_counts": {
+    "IDENTITY": {
+      "WAITING_RESEARCH": 433,
+      "EVIDENCE_COLLECTED": 12,
+      "HOLD_IDENTITY_REVIEW": 1
+    },
+    "ADMIN": {
+      "EVIDENCE_COLLECTED": 12,
+      "WAITING_RESEARCH": 433,
+      "HOLD_IDENTITY_REVIEW": 1
+    },
+    "INDEPENDENT": {
+      "WAITING_RESEARCH": 433,
+      "EVIDENCE_COLLECTED": 11,
+      "HOLD_IDENTITY_REVIEW": 1,
+      "RESEARCH_PENDING": 1
+    }
+  },
+  "entries": {
+    "poi-name:atk-inh-hoa": {
+      "name": "ATK Định Hóa",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ba-inh": {
+      "name": "Ba Đình",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bac-lieu": {
+      "name": "Bạc Liêu",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-loc": {
+      "name": "Bảo Lộc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bac-ha": {
+      "name": "Bắc Hà",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-hoa": {
+      "name": "Biên Hòa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-ho": {
+      "name": "Biển Hồ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bo-a": {
+      "name": "Bổ Đà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bu-gia-map": {
+      "name": "Bù Gia Mập",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:buon-ma-thuot": {
+      "name": "Buôn Ma Thuột",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cai-be": {
+      "name": "Cái Bè",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cai-rang": {
+      "name": "Cái Răng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cam-ranh": {
+      "name": "Cam Ranh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:can-gio": {
+      "name": "Cần Giờ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chau-oc": {
+      "name": "Châu Đốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cho-lach": {
+      "name": "Chợ Lách",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chua-keo": {
+      "name": "chùa Keo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:co-to": {
+      "name": "Cô Tô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:con-phung": {
+      "name": "Cồn Phụng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:con-son-kiep-bac": {
+      "name": "Côn Sơn - Kiếp Bạc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cua-lo": {
+      "name": "Cửa Lò",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:en-hung": {
+      "name": "Đền Hùng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ien-bien-phu": {
+      "name": "Điện Biên Phủ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:o-son": {
+      "name": "Đồ Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-chau": {
+      "name": "Đồng Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-ang": {
+      "name": "Đồng Đăng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-ho": {
+      "name": "Đông Hồ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-thap-muoi": {
+      "name": "Đồng Tháp Mười",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:eo-gio": {
+      "name": "Eo Gió",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ganh-a-ia": {
+      "name": "Gành Đá Đĩa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:gao-giong": {
+      "name": "Gáo Giồng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ha-giang": {
+      "name": "Hà Giang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ha-tien": {
+      "name": "Hà Tiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hau-giang": {
+      "name": "Hậu Giang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoa-binh": {
+      "name": "Hòa Bình",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoa-lu": {
+      "name": "Hoa Lư",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoan-kiem": {
+      "name": "Hoàn Kiếm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-ba-be": {
+      "name": "Hồ Ba Bể",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:huong-son": {
+      "name": "Hương Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:kim-lien": {
+      "name": "Kim Liên",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:kon-tum": {
+      "name": "Kon Tum",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ky-co": {
+      "name": "Kỳ Co",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lam-kinh": {
+      "name": "Lam Kinh",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ly-son": {
+      "name": "Lý Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mai-chau": {
+      "name": "Mai Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mang-en": {
+      "name": "Măng Đen",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mau-son": {
+      "name": "Mẫu Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:meo-vac": {
+      "name": "Mèo Vạc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:moc-chau": {
+      "name": "Mộc Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mu-cang-chai": {
+      "name": "Mù Cang Chải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mui-ca-mau": {
+      "name": "Mũi Cà Mau",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mui-ne": {
+      "name": "Mũi Né",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:muong-phang": {
+      "name": "Mường Phăng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:my-tho": {
+      "name": "Mỹ Tho",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:na-hang": {
+      "name": "Na Hang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nga-ba-ong-loc": {
+      "name": "Ngã ba Đồng Lộc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nha-cong-tu-bac-lieu": {
+      "name": "Nhà Công tử Bạc Liêu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ninh-chu": {
+      "name": "Ninh Chữ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ninh-kieu": {
+      "name": "Ninh Kiều",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nui-ba-en": {
+      "name": "Núi Bà Đen",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nui-ba-ra": {
+      "name": "Núi Bà Rá",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pho-hien": {
+      "name": "Phố Hiến",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:phu-giay": {
+      "name": "Phủ Giầy",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pleiku": {
+      "name": "Pleiku",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pu-luong": {
+      "name": "Pù Luông",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pu-mat": {
+      "name": "Pù Mát",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pu-ta-leng": {
+      "name": "Pu Ta Leng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quan-1": {
+      "name": "Quận 1",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quy-nhon": {
+      "name": "Quy Nhơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:rung-tram-tra-su": {
+      "name": "Rừng tràm Trà Sư",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:sa-ec": {
+      "name": "Sa Đéc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:sam-son": {
+      "name": "Sầm Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:sin-ho": {
+      "name": "Sìn Hồ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:soc-trang": {
+      "name": "Sóc Trăng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:song-huong": {
+      "name": "Sông Hương",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:son-la": {
+      "name": "Sơn La",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:son-tay": {
+      "name": "Sơn Tây",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:son-tra": {
+      "name": "Sơn Trà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ta-ung": {
+      "name": "Tà Đùng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ta-xua": {
+      "name": "Tà Xùa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tam-coc": {
+      "name": "Tam Cốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tam-ao": {
+      "name": "Tam Đảo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tam-uong": {
+      "name": "Tam Đường",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tam-thanh": {
+      "name": "Tam Thanh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tan-an": {
+      "name": "Tân An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tay-ho": {
+      "name": "Tây Hồ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tay-yen-tu": {
+      "name": "Tây Yên Tử",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thai-nguyen": {
+      "name": "Thái Nguyên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thanh-co-quang-tri": {
+      "name": "Thành cổ Quảng Trị",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thien-cam": {
+      "name": "Thiên Cầm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thu-dau-mot": {
+      "name": "Thủ Dầu Một",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:toa-thanh-tay-ninh": {
+      "name": "Tòa Thánh Tây Ninh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tra-vinh": {
+      "name": "Trà Vinh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tri-an": {
+      "name": "Trị An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:trung-khanh": {
+      "name": "Trùng Khánh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tuy-hoa": {
+      "name": "Tuy Hòa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:u-minh-ha": {
+      "name": "U Minh Hạ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-hy": {
+      "name": "Vĩnh Hy",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-linh": {
+      "name": "Vĩnh Linh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-long": {
+      "name": "Vĩnh Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vung-tau": {
+      "name": "Vũng Tàu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:y-ty": {
+      "name": "Y Tý",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:yen-tu": {
+      "name": "Yên Tử",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:yok-on": {
+      "name": "Yok Đôn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:am-thuc-mien-tay": {
+      "name": "Ẩm thực miền Tây",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ba-na-hills": {
+      "name": "Bà Nà Hills",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-bien-my-khe": {
+      "name": "Bãi biển Mỹ Khê",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-bien-va-dao-nho": {
+      "name": "Bãi biển và đảo nhỏ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-cat-cat": {
+      "name": "Bản Cát Cát",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-dao-son-tra": {
+      "name": "Bán đảo Sơn Trà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-tang-chung-tich-chien-tranh": {
+      "name": "Bảo tàng Chứng tích Chiến tranh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-tang-va-khong-gian-van-hoa": {
+      "name": "Bảo tàng và không gian văn hóa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ben-ninh-kieu": {
+      "name": "Bến Ninh Kiều",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-nhat-le": {
+      "name": "Biển Nhật Lệ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:buu-dien-thanh-pho": {
+      "name": "Bưu điện Thành phố",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cac-bai-bien-va-dao": {
+      "name": "Các bãi biển và đảo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cac-ban-lang-vung-cao": {
+      "name": "Các bản làng vùng cao",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:canh-quan-nui-da": {
+      "name": "Cảnh quan núi đá",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cao-nguyen-da-ong-van": {
+      "name": "Cao nguyên đá Đồng Văn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cho-ben-thanh": {
+      "name": "Chợ Bến Thành",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cho-noi-cai-rang": {
+      "name": "Chợ nổi Cái Răng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chua-cau": {
+      "name": "Chùa Cầu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chua-thien-mu": {
+      "name": "Chùa Thiên Mụ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:co-do-hoa-lu": {
+      "name": "Cố đô Hoa Lư",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dinh-oc-lap": {
+      "name": "Dinh Độc Lập",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ai-noi": {
+      "name": "Đại Nội",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ao-cat-ba": {
+      "name": "Đảo Cát Bà",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ao-ti-top": {
+      "name": "Đảo Ti Tốp",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:eo-ma-pi-leng": {
+      "name": "Đèo Mã Pì Lèng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:en-vua-inh": {
+      "name": "Đền vua Đinh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:en-vua-le": {
+      "name": "Đền vua Lê",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-hoi": {
+      "name": "Đồng Hới",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-phong-nha": {
+      "name": "Động Phong Nha",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-thien-uong": {
+      "name": "Động Thiên Đường",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:fansipan": {
+      "name": "Fansipan",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ga-a-lat": {
+      "name": "Ga Đà Lạt",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-mua": {
+      "name": "Hang Múa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-pac-bo": {
+      "name": "Hang Pác Bó",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-son-oong": {
+      "name": "Hang Sơn Đoòng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-sung-sot": {
+      "name": "Hang Sửng Sốt",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoang-thanh-thang-long": {
+      "name": "Hoàng thành Thăng Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hon-mun": {
+      "name": "Hòn Mun",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-xuan-huong": {
+      "name": "Hồ Xuân Hương",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:kinh-do-hoa-lu": {
+      "name": "Kinh đô Hoa Lư",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-gom-thanh-ha": {
+      "name": "Làng gốm Thanh Hà",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-rau-tra-que": {
+      "name": "Làng rau Trà Quế",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-khai-inh": {
+      "name": "Lăng Khải Định",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-minh-mang": {
+      "name": "Lăng Minh Mạng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ngu-hanh-son": {
+      "name": "Ngũ Hành Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nha-trang": {
+      "name": "Nha Trang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:phong-nha": {
+      "name": "Phong Nha",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pho-co-ong-van": {
+      "name": "Phố cổ Đồng Văn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pho-co-hoi-an": {
+      "name": "Phố cổ Hội An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:suoi-le-nin": {
+      "name": "Suối Lê-nin",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tam-coc-bich-ong": {
+      "name": "Tam Cốc – Bích Động",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-ban-gioc": {
+      "name": "Thác Bản Giốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thap-ba-ponagar": {
+      "name": "Tháp Bà Ponagar",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thung-lung-tinh-yeu": {
+      "name": "Thung lũng Tình Yêu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:trang-an": {
+      "name": "Tràng An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:van-mieu-quoc-tu-giam": {
+      "name": "Văn Miếu – Quốc Tử Giám",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-ha-long": {
+      "name": "Vịnh Hạ Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-lan-ha": {
+      "name": "Vịnh Lan Hạ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vinh-nha-trang": {
+      "name": "Vịnh Nha Trang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vuon-quoc-gia-cat-ba": {
+      "name": "Vườn quốc gia Cát Bà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-gioc": {
+      "name": "Bản Giốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cat-ba": {
+      "name": "Cát Bà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:can-tho": {
+      "name": "Cần Thơ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:a-lat": {
+      "name": "Đà Lạt",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:a-nang": {
+      "name": "Đà Nẵng",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ong-van": {
+      "name": "Đồng Văn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ha-long": {
+      "name": "Hạ Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ha-noi": {
+      "name": "Hà Nội",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoi-an": {
+      "name": "Hội An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hue": {
+      "name": "Huế",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:my-son": {
+      "name": "Mỹ Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ninh-binh": {
+      "name": "Ninh Bình",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:pac-bo": {
+      "name": "Pác Bó",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:phong-nha-ke-bang": {
+      "name": "Phong Nha – Kẻ Bàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:phu-quoc": {
+      "name": "Phú Quốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quang-binh": {
+      "name": "Quảng Bình",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:sa-pa": {
+      "name": "Sa Pa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:tp-ho-chi-minh": {
+      "name": "TP. Hồ Chí Minh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-001-khu-du-lich-ho-da-teh": {
+      "name": "Khu du lịch Hồ Đạ Tẻh",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-thac-dakala": {
+      "name": "Thác Dakala",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-003-ho-da-ham": {
+      "name": "Hồ Đạ Hàm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-004-hang-ta-mung": {
+      "name": "Hang Tà Mung",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-005-hang-tham-dan-min": {
+      "name": "Hang Thẳm Đán Min",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-006-hang-huoi-hiem": {
+      "name": "Hang Huổi Hiêm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-007-dinh-pusilung": {
+      "name": "Đỉnh Pusilung",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-008-dinh-phan-lien-son": {
+      "name": "Đỉnh Phàn Liên Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-009-ruong-bac-thang-dao-san": {
+      "name": "Ruộng bậc thang Dào San",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-010-vinh-pa-khom": {
+      "name": "Vịnh Pá Khôm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-011-vinh-ta-gia": {
+      "name": "Vịnh Ta Gia",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-012-canh-dong-muong-than": {
+      "name": "Cánh đồng Mường Than",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-013-dinh-bach-moc-luong-tu": {
+      "name": "Đỉnh Bạch Mộc Lương Tử",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-014-dinh-khang-su-van": {
+      "name": "Đỉnh Khang Su Văn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-015-thac-nam-luc": {
+      "name": "Thác Nậm Lúc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-016-thac-sa-de-phin": {
+      "name": "Thác Sà Dề Phìn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-017-dinh-pu-dao": {
+      "name": "Đỉnh Pú Đao",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-018-dinh-ta-lien-son": {
+      "name": "Đỉnh Tả Liên Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-019-dinh-chu-va-12": {
+      "name": "Đỉnh Chu Va 12",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-020-ruong-bac-thang-ta-leng": {
+      "name": "Ruộng bậc thang Tả Lèng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-021-dong-ban-tham": {
+      "name": "Động Bản Thẳm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-022-dong-rung-truc": {
+      "name": "Động Rừng Trúc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-023-da-so-do": {
+      "name": "Đá Sổ Đỏ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-024-dinh-po-ma-lung": {
+      "name": "Đỉnh Pờ Ma Lung",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-025-thac-vang": {
+      "name": "Thác Vàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-026-doi-che-ban-bo": {
+      "name": "Đồi chè Bản Bo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-027-dong-chi-chai": {
+      "name": "Động Chi Chải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-028-khu-du-lich-loc-ha": {
+      "name": "Khu du lịch Lộc Hà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-029-khu-du-lich-thien-cam": {
+      "name": "Khu du lịch Thiên Cầm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-030-khu-du-lich-van-hoa-sinh-thai-hai-thuong": {
+      "name": "Khu du lịch văn hóa - sinh thái Hải Thượng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-031-khu-du-lich-xuan-thanh": {
+      "name": "Khu du lịch Xuân Thành",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-032-khu-du-lich-thach-hai": {
+      "name": "Khu du lịch Thạch Hải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-033-khu-di-tich-nga-ba-dong-loc": {
+      "name": "Khu di tích Ngã Ba Đồng Lộc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-034-den-tho-che-thang-phu-nhan-nguyen-thi-bich-chau": {
+      "name": "Đền thờ Chế thắng phu nhân Nguyễn Thị Bích Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-035-nha-vuon-duc-duong": {
+      "name": "Nhà vườn Đức Đường",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-036-den-cho-cui": {
+      "name": "Đền Chợ Củi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-037-diem-du-lich-cong-dong-thon-phong-giang": {
+      "name": "Điểm du lịch cộng đồng thôn Phong Giang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-038-khu-nghi-duong-phu-minh-gia": {
+      "name": "Khu nghỉ dưỡng Phú Minh Gia",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-039-chua-huong-tich": {
+      "name": "Chùa Hương Tích",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-040-edufarm-tuong-son": {
+      "name": "Edufarm Tượng Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-041-dong-song-long": {
+      "name": "Động Song Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-042-thac-khuoi-nhi": {
+      "name": "Thác Khuổi Nhi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-043-hang-tham-nang-man": {
+      "name": "Hang Thắm Nàng Màn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-044-mo-ba-hoang-thi-loan": {
+      "name": "Mộ bà Hoàng Thị Loan",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-045-cum-di-tich-lang-sen": {
+      "name": "Cụm di tích Làng Sen",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-046-cum-di-tich-hoang-tru": {
+      "name": "Cụm di tích Hoàng Trù",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-047-thac-khe-kem": {
+      "name": "Thác Khe Kèm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-048-dao-che-thanh-chuong": {
+      "name": "Đảo chè Thanh Chương",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-049-danh-thang-thuong-lam": {
+      "name": "Danh thắng Thượng Lâm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-050-den-pac-ta": {
+      "name": "Đền Pác Tạ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-051-nha-may-thuy-dien-na-hang": {
+      "name": "Nhà máy Thủy điện Na Hang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-052-suoi-khoang-my-lam": {
+      "name": "Suối khoáng Mỹ Lâm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-053-bien-thach-hai": {
+      "name": "Biển Thạch Hải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-054-quan-the-di-tich-danh-thang-nhi-tam-thanh-thanh-nha-mac-nui-to-thi": {
+      "name": "Quần thể di tích danh thắng Nhị - Tam Thanh - Thành Nhà Mạc - núi Tô Thị",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-055-quan-the-nui-mau-son": {
+      "name": "Quần thể núi Mẫu Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-056-linh-dia-co-mau-son": {
+      "name": "Linh địa cổ Mẫu Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-057-nui-phat-chi": {
+      "name": "Núi Phặt Chỉ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-058-thac-ban-khieng": {
+      "name": "Thác Bản Khiếng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-059-hang-tham-hai": {
+      "name": "Hang Thẩm Hai",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-060-hang-tham-khuyen": {
+      "name": "Hang Thẩm Khuyên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-061-hang-doi": {
+      "name": "Hang Dơi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-062-hang-sa-khao": {
+      "name": "Hang Sa Khao",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-063-hang-mo-re": {
+      "name": "Hang Mỏ Rẹ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-064-hang-lan-pan": {
+      "name": "Hang Lân Pán",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-065-nui-ba-dang": {
+      "name": "Núi Ba Đăng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-066-nui-ky-lan": {
+      "name": "Núi Kỳ Lân",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-067-nui-phuong-hoang": {
+      "name": "Núi Phượng Hoàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-068-nui-mat-quy": {
+      "name": "Núi Mặt Quỷ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-069-lung-ngan": {
+      "name": "Lũng Ngần",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-070-vuon-quoc-gia-bidoup-nui-ba": {
+      "name": "Vườn quốc gia Bidoup - Núi Bà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-071-nui-lang-biang": {
+      "name": "Núi Lang Biang",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-072-thung-lung-vang": {
+      "name": "Thung lũng Vàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-073-thac-ankroet": {
+      "name": "Thác Ankroet",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-074-lang-cu-lan": {
+      "name": "Làng Cù Lần",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-075-zoodoo": {
+      "name": "ZooDoo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-076-ma-rung-lu-quan-2": {
+      "name": "Ma rừng lữ quán 2",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-077-laan": {
+      "name": "LAAN",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-078-da-lat-tien-canh": {
+      "name": "Đà Lạt Tiên cảnh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-079-pini": {
+      "name": "PiNi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-001-o-quy-ho": {
+      "name": "Ô Quy Hồ",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-002-dien-bien-phu-pa-khoang": {
+      "name": "Điện Biên Phủ - Pá Khoang",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-003-ho-son-la": {
+      "name": "Hồ Sơn La",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-004-cao-nguyen-sin-ho": {
+      "name": "Cao nguyên Sìn Hồ",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-005-thac-ba": {
+      "name": "Thác Bà",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-006-cong-vien-dia-chat-toan-cau-non-nuoc-cao-bang": {
+      "name": "Công viên Địa chất toàn cầu Non nước Cao Bằng",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-007-tan-trao": {
+      "name": "Tân Trào",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-008-na-hang-lam-binh": {
+      "name": "Na Hang - Lâm Bình",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-009-ba-vi": {
+      "name": "Ba Vì",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-010-khu-di-tich-thang-canh-huong-son": {
+      "name": "Khu di tích thắng cảnh Hương Sơn",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-011-khu-vuc-ho-hoan-kiem-va-khu-pho-co-ha-noi": {
+      "name": "Khu vực Hồ Hoàn Kiếm và khu phố cổ Hà Nội",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-012-van-don-co-to": {
+      "name": "Vân Đồn - Cô Tô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-013-yen-tu-uong-bi": {
+      "name": "Yên Tử - Uông Bí",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-014-ho-dai-lai": {
+      "name": "Hồ Đại Lải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-015-kenh-ga-van-trinh": {
+      "name": "Kênh Gà - Vân Trình",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-016-tam-chuc": {
+      "name": "Tam Chúc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-017-sam-son-hai-tien": {
+      "name": "Sầm Sơn - Hải Tiến",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-018-vinh-dien-chau": {
+      "name": "Vinh - Diễn Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-019-cua-viet-cua-tung-con-co": {
+      "name": "Cửa Việt - Cửa Tùng - Cồn Cỏ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-020-lang-co-canh-duong": {
+      "name": "Lăng Cô - Cảnh Dương",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-021-ba-na": {
+      "name": "Bà Nà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-022-cu-lao-cham": {
+      "name": "Cù Lao Chàm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-023-my-khe-quang-ngai": {
+      "name": "Mỹ Khê Quảng Ngãi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-024-phuong-mai": {
+      "name": "Phương Mai",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-025-vinh-xuan-dai": {
+      "name": "Vịnh Xuân Đài",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-026-vinh-cam-ranh": {
+      "name": "Vịnh Cam Ranh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-027-vinh-van-phong": {
+      "name": "Vịnh Vân Phong",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-028-bien-ho-chu-dang-ya": {
+      "name": "Biển Hồ - Chư Đăng Ya",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-029-ho-ta-dung": {
+      "name": "Hồ Tà Đùng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-030-long-hai-binh-chau": {
+      "name": "Long Hải - Bình Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-031-ba-ra-thac-mo": {
+      "name": "Bà Rá - Thác Mơ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-032-thoi-son": {
+      "name": "Thới Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-033-lung-ngoc-hoang": {
+      "name": "Lung Ngọc Hoàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-034-nha-mat-bac-lieu": {
+      "name": "Nhà Mát - Bạc Liêu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-035-tua-chua": {
+      "name": "Tủa Chùa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-036-lang-van-hoa-du-lich-cac-dan-toc-viet-nam": {
+      "name": "Làng Văn hóa - Du lịch các dân tộc Việt Nam",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-037-ho-dong-mo": {
+      "name": "Hồ Đồng Mô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-038-ben-en": {
+      "name": "Bến En",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-039-hon-en": {
+      "name": "Hòn Én",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-040-hon-boc": {
+      "name": "Hòn Bớc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-041-chua-yen-lac": {
+      "name": "Chùa Yên Lạc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-042-chua-cam-son": {
+      "name": "Chùa Cầm Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-043-cho-ca-con-go": {
+      "name": "Chợ cá Cồn Gò",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-044-ho-khe-che": {
+      "name": "Hồ Khe Chè",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-045-den-an-sinh": {
+      "name": "Đền An Sinh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-046-chua-quynh-lam": {
+      "name": "Chùa Quỳnh Lâm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-047-chua-ba-vang": {
+      "name": "Chùa Ba Vàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-048-thac-lung-xanh": {
+      "name": "Thác Lựng Xanh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-049-nui-yen-tu": {
+      "name": "Núi Yên Tử",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-050-chua-ho-thien": {
+      "name": "Chùa Hồ Thiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-051-dinh-phuong-hoang": {
+      "name": "Đỉnh Phượng Hoàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-052-nui-da-chong": {
+      "name": "Núi Đá Chồng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-053-dinh-binh-huong": {
+      "name": "Đỉnh Bình Hương",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-054-tuan-chau": {
+      "name": "Tuần Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-055-sun-world-ha-long": {
+      "name": "Sun World Hạ Long",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-056-bien-tra-co": {
+      "name": "Biển Trà Cổ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-057-mui-sa-vi": {
+      "name": "Mũi Sa Vĩ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-058-bai-bien-quan-lan": {
+      "name": "Bãi biển Quan Lạn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-059-bai-bien-co-to": {
+      "name": "Bãi biển Cô Tô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-060-dao-titop": {
+      "name": "Đảo Titop",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-061-bao-tang-quang-ninh": {
+      "name": "Bảo tàng Quảng Ninh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-062-chua-cai-bau": {
+      "name": "Chùa Cái Bầu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-063-dao-vinh-thuc": {
+      "name": "Đảo Vĩnh Thực",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-064-den-xa-tac": {
+      "name": "Đền Xã Tắc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-065-bai-da-co-to": {
+      "name": "Bãi đá Cô Tô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-066-bai-tam-bai-chay": {
+      "name": "Bãi tắm Bãi Cháy",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-067-bien-bai-dai": {
+      "name": "Biển Bãi Dài",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-068-co-to-con": {
+      "name": "Cô Tô Con",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name-official-002-069-bai-tam-minh-chau": {
+      "name": "Bãi tắm Minh Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thung-lung-hoa-hong-dien-bien-phu": {
+      "name": "Thung lũng hoa hồng Điện Biên Phủ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nghia-trang-liet-si-tran-him-lam": {
+      "name": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-noong-u": {
+      "name": "Hồ Noong U",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-dong-tham-khen": {
+      "name": "Hang động Thẳm Khến",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-dong-kho-chua-la": {
+      "name": "Hang động Khó Chua La",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quan-the-hang-dong-huoi-cang-huoi-dap": {
+      "name": "Quần thể hang động Huổi Cang, Huổi Đáp",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-dong-tia-cho": {
+      "name": "Hang động Tìa Chớ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-dong-hat-chuong": {
+      "name": "Hang động Hắt Chuông",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hang-dong-chua-ta": {
+      "name": "Hang động Chua Ta",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-du-lich-cong-dong-na-su": {
+      "name": "Bản du lịch cộng đồng Nà Sự",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-sinh-thai-dao-vien-son": {
+      "name": "Khu du lịch sinh thái Đào Viên Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-du-lich-cong-dong-tu-lu-tia-lo": {
+      "name": "Bản du lịch cộng đồng Tù Lu - Tìa Ló",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ban-van-hoa-du-lich-phieng-loi": {
+      "name": "Bản văn hóa du lịch Phiêng Lơi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-tang-van-hoa-sa-huynh": {
+      "name": "Bảo tàng văn hóa Sa Huỳnh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nha-co-phung-hung": {
+      "name": "Nhà cổ Phùng Hưng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hoi-quan-phuoc-kien": {
+      "name": "Hội Quán Phước Kiến",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:doi-vong-canh": {
+      "name": "Đồi Vọng Cảnh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-huong-thuy-xuan": {
+      "name": "Làng Hương Thủy Xuân",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:rung-ngap-man-ru-cha": {
+      "name": "Rừng ngập mặn Rú Chá",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dong-tien-son": {
+      "name": "Động Tiên Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thai-mieu-nha-hau-le": {
+      "name": "Thái miếu nhà Hậu Lê",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-bao-ton-thien-nhien-pu-luong": {
+      "name": "Khu bảo tồn thiên nhiên Pù Luông",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-tam-lu": {
+      "name": "Thác Tầm Lu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-a-doi": {
+      "name": "Thác A Dơi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-gio": {
+      "name": "Thác Gió",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-so-roach-va-thac-ho-kook": {
+      "name": "Thác Sơ Roách và thác Hơ Kook",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nui-thien-an": {
+      "name": "Núi Thiên Ấn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-trang": {
+      "name": "Thác Trắng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-mua": {
+      "name": "Thác Mưa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:den-hong-son": {
+      "name": "Đền Hồng Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:diem-du-lich-cong-dong-ban-nua": {
+      "name": "Điểm du lịch cộng đồng Bản Nưa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:suoi-tien-mui-ne": {
+      "name": "Suối Tiên Mũi Né",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-thac-bao-dai": {
+      "name": "Khu du lịch Thác Bảo Đại",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:doi-che-cau-dat": {
+      "name": "Đồi chè Cầu Đất",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-chapor": {
+      "name": "Thác Chapơr",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mui-da-vach": {
+      "name": "Mũi Đá Vách",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hon-chong": {
+      "name": "Hòn Chồng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-di-tich-tong-bi-thu-tran-phu": {
+      "name": "Khu di tích Tổng Bí thư Trần Phú",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-bien-hoanh-son": {
+      "name": "Bãi biển Hoành Sơn",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-bien-thien-cam": {
+      "name": "Bãi biển Thiên Cầm",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-phu-cuong": {
+      "name": "Thác Phú Cường",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-le-kim": {
+      "name": "Thác Lệ Kim",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-chin-tang": {
+      "name": "Thác Chín Tầng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-bau-can": {
+      "name": "Thác Bàu Cạn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:nui-ham-rong": {
+      "name": "Núi Hàm Rồng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-tam-dao": {
+      "name": "Khu du lịch Tam Đảo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thien-vien-truc-lam-tay-thien": {
+      "name": "Thiền viện Trúc Lâm Tây Thiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thap-binh-son": {
+      "name": "Tháp Bình Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-va-san-golf-tam-dao": {
+      "name": "Khu du lịch và sân golf Tam Đảo",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chua-ha-tien": {
+      "name": "Chùa Hà Tiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thanh-pho-vung-tau": {
+      "name": "Thành phố Vũng Tàu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-dua": {
+      "name": "Bãi Dứa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cong-vien-ho-tay": {
+      "name": "Công viên Hồ Tây",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thich-ca-phat-dai": {
+      "name": "Thích ca Phật Đài",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:suoi-tien": {
+      "name": "Suối Tiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ruong-bac-thang-mu-cang-chai": {
+      "name": "Ruộng bậc thang Mù Cang Chải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-thac-ba": {
+      "name": "Hồ Thác Bà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bai-tam-long-hai": {
+      "name": "Bãi tắm Long Hải",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cum-di-tich-nui-sam": {
+      "name": "Cụm di tích núi Sam",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-sinh-thai-phuong-hoang": {
+      "name": "Khu du lịch sinh thái Phượng Hoàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-co-to": {
+      "name": "Khu Du lịch Cô Tô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-hai-hoa": {
+      "name": "Biển Hải Hòa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-cap-tinh-dong-tu-thuc-xa-nga-thien-huyen-nga-son-tinh-thanh-hoa": {
+      "name": "Khu du lịch cấp tỉnh Động Từ Thức xã Nga Thiện, huyện Nga Sơn, tỉnh Thanh Hóa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:di-tich-lich-su-lam-kinh": {
+      "name": "Di tích lịch sử Lam Kinh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vuon-quoc-gia-ben-en": {
+      "name": "Vườn quốc gia Bến En",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-sam-son": {
+      "name": "Biển Sầm Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:di-tich-lich-su-van-hoa-ham-rong": {
+      "name": "Di tích lịch sử văn hóa Hàm Rồng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bien-hai-tien": {
+      "name": "Biển Hải Tiến",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-bao-ton-thien-nhien-xuan-lien": {
+      "name": "Khu Bảo tồn thiên nhiên Xuân Liên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-ho-yen-trung": {
+      "name": "Khu du lịch Hồ Yên Trung",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-quan-lan-minh-chau": {
+      "name": "Khu Du lịch Quan Lạn Minh Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-cai-chien": {
+      "name": "Khu du lịch Cái Chiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-cap-quoc-gia-tra-co-mong-cai": {
+      "name": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cau-nguyen-van-troi": {
+      "name": "Cầu Nguyễn Văn Trỗi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:di-tich-nha-tu-phu-loi": {
+      "name": "Di tích Nhà tù Phú Lợi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thap-po-rome": {
+      "name": "Tháp Po Rome",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-quyen": {
+      "name": "Hổ Quyền",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-tang-quang-trung-va-dien-tho-tay-son": {
+      "name": "Bảo tàng Quang Trung và Điện thờ Tây Sơn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cong-vien-gia-dinh": {
+      "name": "Công viên Gia Định",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dinh-binh-hoa": {
+      "name": "Đình Bình Hòa",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mieu-hoi-quan-le-chau": {
+      "name": "Miếu Hội quán Lệ Châu",
+      "status": "HOLD_IDENTITY_REVIEW",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:di-tich-nha-tu-con-dao": {
+      "name": "Di tích Nhà tù Côn Đảo",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:mui-ke-ga": {
+      "name": "Mũi Kê Gà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hai-dang-ke-ga": {
+      "name": "Hải đăng Kê Gà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quan-the-di-tich-co-do-hue": {
+      "name": "Quần thể di tích Cố đô Huế",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-gom-phuoc-tich": {
+      "name": "Làng gốm Phước Tích",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "RESEARCH_PENDING",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NO_EVIDENCE"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:van-mieu-van-thanh-hue": {
+      "name": "Văn Miếu (Văn Thánh Huế)",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:quan-the-danh-thang-trang-an": {
+      "name": "Quần thể danh thắng Tràng An",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dan-nam-giao": {
+      "name": "Đàn Nam Giao",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dien-hon-chen-dien-hue-nam": {
+      "name": "Điện Hòn Chén (Điện Huệ Nam)",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cung-an-dinh": {
+      "name": "Cung An Định",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vo-mieu-vo-thanh-hue": {
+      "name": "Võ Miếu (Võ Thánh Huế)",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dien-voi-re-mieu-long-chau": {
+      "name": "Điện Voi Ré (Miếu Long Châu)",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vuon-quoc-gia-phong-nha-ke-bang": {
+      "name": "Vườn quốc gia Phong Nha – Kẻ Bàng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-van-van": {
+      "name": "Lăng Vạn Vạn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dan-xa-tac": {
+      "name": "Đàn Xã Tắc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:the-to-mieu": {
+      "name": "Thế Tổ Miếu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thanh-nha-ho": {
+      "name": "Thành nhà Hồ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:den-cua-ong": {
+      "name": "Đền Cửa Ông",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:bao-tang-quang-trung": {
+      "name": "Bảo tàng Quang Trung",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:truong-dong-khanh-hai-ba-trung": {
+      "name": "Trường Đồng Khánh (Hai Bà Trưng)",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:den-hat-mon": {
+      "name": "Đền Hát Môn",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:den-tho-thanh-mau-nguyen-thi-bich-chau": {
+      "name": "Đền thờ Thánh Mẫu Nguyễn Thị Bích Châu",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:ho-truoi": {
+      "name": "Hồ Truồi",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:cau-hon-phu-quoc": {
+      "name": "Cầu Hôn Phú Quốc",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-du-lich-ham-ho": {
+      "name": "Khu du lịch Hầm Hô",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:dinh-thong-nhat": {
+      "name": "Dinh Thống Nhất",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:den-quoc-mau-au-co": {
+      "name": "Đền Quốc Mẫu Âu Cơ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:huyen-khong-son-thuong": {
+      "name": "Huyền Không Sơn Thượng",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:hai-dang-dai-lanh": {
+      "name": "Hải đăng Đại Lãnh",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:khu-di-tich-long-my": {
+      "name": "Khu di tích Long Mỹ",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:chua-bo-da": {
+      "name": "Chùa Bổ Đà",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:binh-tien": {
+      "name": "Bình Tiên",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:vuon-quoc-gia-phuoc-binh": {
+      "name": "Vườn quốc gia Phước Bình",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:lang-cam-ne": {
+      "name": "Làng Cẩm Nê",
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
+      "publication_status": "NOT_PUBLISHED"
+    },
+    "poi-name:thac-7-tang-ta-ngao": {
+      "name": "Thác 7 tầng Tà Ngào",
+      "status": "WAITING_RESEARCH",
+      "attempts": 0,
+      "lanes": {},
+      "publication_status": "NOT_PUBLISHED"
+    }
+  },
+  "policy": "Three verified claims only make a candidate review-ready. Canonical identity, administrative containment, independent provenance and publication approval still required."
+}

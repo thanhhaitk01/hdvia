@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% block title %}HDVIA Championship{% endblock %}
+{% block body_class %}championship-body{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='championship.css') }}">
+<div class="championship-wrap">
+  {% if mode == 'admin' %}
+  <section class="championship-panel">
+    <span class="championship-kicker">QUẢN TRỊ · NGÂN HÀNG CÂU HỎI</span>
+    <h1>Quản lý câu hỏi cuộc thi HDVIA</h1>
+    <p>Câu mới nhập chỉ vào danh sách chờ duyệt. Chỉ khi người quản trị chọn “Duyệt câu hỏi”, hệ thống mới đưa câu vào ngân hàng chính thức.</p>
+    <div class="championship-counts">
+      {% for key, label, need in [('FOUNDATION','Kiến thức nền tảng',60),('SPECIALIST','Kiến thức chuyên sâu',60),('SCENARIO','Xử lý tình huống thực tế',50),('EXPERT','Nghiệp vụ chuyên gia',30)] %}
+      <div><b>{{ label }}</b><strong>{{ counts[key] }} / {{ need }}</strong></div>
+      {% endfor %}
+    </div>
+    <h2>Nhập câu hỏi để chờ duyệt</h2>
+    <form method="post" action="{{ url_for('championship.import_questions') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label for="questions_json">Danh sách câu hỏi dạng JSON (tối đa 2.000 câu mỗi lần)</label>
+      <textarea id="questions_json" name="questions_json" rows="12" required placeholder='[{"topic":"Lịch sử","difficulty":"FOUNDATION","question":"...","options":["A","B","C","D"],"correct_index":0,"explanation":"...","source_url":"https://...","source_excerpt":"...","qa":{"duplicate_check":"passed"}}]'></textarea>
+      <p>Các trường căn cứ như trích đoạn nguồn, thời điểm cập nhật, mã tri thức và kết quả kiểm tra chất lượng được lưu kèm nếu có. Trường “verified” từ dữ liệu gửi lên không được dùng để tự xác nhận câu hỏi.</p>
+      <button class="championship-primary" type="submit">Gửi vào danh sách chờ duyệt</button>
+    </form>
+  </section>
+  <section class="championship-panel">
+    <h2>Câu hỏi cần xem xét (tối đa 100 câu mới nhất)</h2>
+    {% if candidates %}
+      {% for candidate in candidates %}
+      <article class="championship-question-review">
+        <h3>{{ candidate['question'] }}</h3>
+        <p><b>Chủ đề:</b> {{ candidate['topic'] }} · <b>Nhóm:</b>
+          {% if candidate['difficulty'] == 'FOUNDATION' %}Kiến thức nền tảng
+          {% elif candidate['difficulty'] == 'SPECIALIST' %}Kiến thức chuyên sâu
+          {% elif candidate['difficulty'] == 'SCENARIO' %}Xử lý tình huống thực tế
+          {% else %}Nghiệp vụ chuyên gia{% endif %}
+        </p>
+        <ol>{% for option in candidate['options'] %}<li>{{ option }}</li>{% endfor %}</ol>
+        <p><b>Đáp án đề xuất:</b> {{ ['A','B','C','D'][candidate['correct_index']] }} · <b>Giải thích:</b> {{ candidate['explanation'] }}</p>
+        <p><b>Nguồn:</b> <a href="{{ candidate['source_url'] }}" target="_blank" rel="noopener noreferrer">Mở nguồn tham khảo</a></p>
+        {% if candidate['source_excerpt'] %}<p><b>Trích đoạn căn cứ:</b> {{ candidate['source_excerpt'] }}</p>{% endif %}
+        {% if candidate['source_updated_at'] %}<p><b>Thời điểm cập nhật nguồn:</b> {{ candidate['source_updated_at'] }}</p>{% endif %}
+        {% if candidate['source_ref'] %}<p><b>Mã tri thức:</b> {{ candidate['source_ref'] }}</p>{% endif %}
+        <p><b>Trạng thái:</b> {% if candidate['status'] == 'PENDING' %}Chờ duyệt{% else %}Yêu cầu chỉnh sửa{% endif %} · <b>Phiên bản:</b> {{ candidate['version'] }}</p>
+        {% if candidate['qa'].get('critical_warnings') or candidate['qa'].get('blocking') or candidate['qa'].get('status', '')|upper in ['FAIL','BLOCKED','REJECT'] %}
+        <p role="alert"><b>Cảnh báo nghiêm trọng:</b> Câu hỏi chưa đủ điều kiện duyệt. Cần xử lý cảnh báo trước.</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('championship.rerun_question_candidate_qa', candidate_id=candidate['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button type="submit">Chạy kiểm tra cấu trúc lại</button>
+        </form>
+        {% if candidate['qa'].get('schema_version') == 1 %}
+          <p><b>Kiểm tra cấu trúc:</b> {{ 'Đạt' if candidate['qa'].get('status') == 'PASS' else 'Chưa đạt' }} · Phạm vi: cấu trúc và truy xuất nguồn · Phiên bản đã kiểm tra: {{ candidate['qa'].get('candidate_version', '—') }}</p>
+          <p>{{ candidate['qa'].get('disclaimer', 'Kết quả này không xác minh tính đúng sai của nội dung.') }}</p>
+        {% endif %}
+        <details>
+          <summary>Chỉnh sửa nội dung và lưu phiên bản mới</summary>
+          <form method="post" action="{{ url_for('championship.edit_question_candidate', candidate_id=candidate['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <label>Chủ đề</label><input name="topic" value="{{ candidate['topic'] }}" required>
+            <label>Nhóm câu hỏi</label>
+            <select name="difficulty">
+              <option value="FOUNDATION" {% if candidate['difficulty']=='FOUNDATION' %}selected{% endif %}>Kiến thức nền tảng</option>
+              <option value="SPECIALIST" {% if candidate['difficulty']=='SPECIALIST' %}selected{% endif %}>Kiến thức chuyên sâu</option>
+              <option value="SCENARIO" {% if candidate['difficulty']=='SCENARIO' %}selected{% endif %}>Xử lý tình huống thực tế</option>
+              <option value="EXPERT" {% if candidate['difficulty']=='EXPERT' %}selected{% endif %}>Nghiệp vụ chuyên gia</option>
+            </select>
+            <label>Câu hỏi</label><textarea name="question" required>{{ candidate['question'] }}</textarea>
+            {% for option in candidate['options'] %}
+              <label>Lựa chọn {{ loop.index }}</label><input name="option_{{ loop.index0 }}" value="{{ option }}" required>
+            {% endfor %}
+            <label>Đáp án đúng</label>
+            <select name="correct_index">
+              {% for letter in ['A','B','C','D'] %}<option value="{{ loop.index0 }}" {% if loop.index0 == candidate['correct_index'] %}selected{% endif %}>{{ letter }}</option>{% endfor %}
+            </select>
+            <label>Giải thích</label><textarea name="explanation" required>{{ candidate['explanation'] }}</textarea>
+            <label>Đường dẫn nguồn</label><input name="source_url" type="url" value="{{ candidate['source_url'] }}" required>
+            <label>Trích đoạn căn cứ</label><textarea name="source_excerpt">{{ candidate['source_excerpt'] }}</textarea>
+            <label>Thời điểm cập nhật nguồn</label><input name="source_updated_at" value="{{ candidate['source_updated_at'] }}">
+            <label>Mã tri thức</label><input name="source_ref" value="{{ candidate['source_ref'] }}">
+            <label>Lý do chỉnh sửa</label><input name="reason" maxlength="1000" required>
+            <button type="submit">Lưu phiên bản mới</button>
+          </form>
+        </details>
+        <form method="post" action="{{ url_for('championship.review_question_candidate', candidate_id=candidate['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <label>Lý do hoặc góp ý (bắt buộc khi yêu cầu chỉnh sửa/từ chối)</label>
+          <input type="text" name="reason" maxlength="1000">
+          <button class="championship-primary" name="decision" value="APPROVE" type="submit">Duyệt câu hỏi</button>
+          <button name="decision" value="NEEDS_REVISION" type="submit">Yêu cầu chỉnh sửa</button>
+          <button name="decision" value="REJECT" type="submit">Loại bỏ</button>
+        </form>
+      </article>
+      {% endfor %}
+    {% else %}
+      <p>Hiện chưa có câu hỏi nào chờ duyệt.</p>
+    {% endif %}
+  </section>
+  {% elif mode == 'exam' %}
+  <section class="championship-panel exam-panel">
+    <div class="championship-exam-head">
+      <div><span class="championship-kicker">PHÒNG THI CHÍNH THỨC</span><h1>HDVIA Championship</h1></div>
+      <div class="championship-timer" id="exam-timer">--:--</div>
+    </div>
+    <div class="championship-progress"><span id="exam-progress"></span></div>
+    <div class="championship-meta"><span id="exam-count">Đang tải đề thi…</span><span>200 câu hỏi · Kết thúc 21:00</span></div>
+    <article class="championship-question">
+      <div class="championship-question-meta" id="question-meta"></div>
+      <h2 id="question-text">Đang tải câu hỏi…</h2>
+      <div id="question-options" class="championship-options"></div>
+    </article>
+    <div class="championship-controls">
+      <button type="button" class="championship-secondary" id="prev-question">Câu trước</button>
+      <button type="button" class="championship-primary" id="next-question">Câu tiếp theo</button>
+    </div>
+    <div class="championship-submit-row">
+      <span id="save-state" aria-live="polite">Câu trả lời được lưu tự động</span>
+      <button type="button" class="championship-submit" id="submit-exam">Nộp bài</button>
+    </div>
+  </section>
+  {% else %}
+  <section class="championship-hero">
+    <span class="championship-kicker">ĐẤU TRƯỜNG TRI THỨC HƯỚNG DẪN VIÊN</span>
+    <h1>HDVIA <em>Championship</em></h1>
+    <p>Hiểu sâu kiến thức · Nhanh nhạy phản xạ · Bản lĩnh người dẫn đường</p>
+    <div class="championship-stats">
+      <div><strong>200</strong><span>Câu hỏi</span></div>
+      <div><strong>60 phút</strong><span>Tối đa</span></div>
+      <div><strong>20:00–21:00</strong><span>Chủ nhật</span></div>
+      <div><strong>Miễn phí</strong><span>Thông tin giải đấu</span></div>
+    </div>
+  </section>
+  <section class="championship-panel">
+    {% if not authenticated %}
+      <h2>Thông tin cuộc thi được mở công khai</h2>
+      <p>Bạn có thể xem lịch thi và thông tin thể lệ mà không cần đăng nhập. Để dự thi, vui lòng đăng nhập; quyền tham gia được xác định theo trạng thái xác minh tại thời điểm mở lượt thi.</p>
+      <a class="championship-primary link-button" href="{{ url_for('login', next='/championship/') }}">Đăng nhập để dự thi</a>
+    {% elif not eligible %}
+      <h2>Giải đấu dành cho HDV đã xác minh</h2>
+      <p>Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
+      <a class="championship-primary link-button" href="/guide/apply">Xác minh hồ sơ HDV</a>
+    {% elif attempt and attempt['status'] == 'IN_PROGRESS' %}
+      <h2>Bạn có bài thi đang diễn ra</h2>
+      <p>Bài thi đã bắt đầu. Hệ thống giữ nguyên đề và câu trả lời; thời gian vẫn kết thúc cố định lúc 21:00.</p>
+      <a class="championship-primary link-button" href="{{ url_for('championship.exam') }}">Tiếp tục bài thi</a>
+    {% elif attempt %}
+      <h2>Bạn đã hoàn thành lượt thi tuần này</h2>
+      <p>Điểm: {{ attempt['score'] }}/200 · Số câu đúng: {{ attempt['correct_count'] }}. Mỗi tài khoản chỉ có một lượt thi mỗi tuần.</p>
+    {% else %}
+      <h2>Phòng thi đang mở</h2>
+      <p>Bạn có thể bắt đầu bất kỳ lúc nào trước 21:00. Vào muộn đồng nghĩa với thời gian làm bài ngắn hơn; hệ thống không gia hạn riêng.</p>
+      <button type="button" class="championship-primary" id="start-exam">Bắt đầu thi</button>
+      <p class="championship-note" id="start-error" role="status"></p>
+    {% endif %}
+  </section>
+  {% if mode == 'landing' and leaders %}
+  <section class="championship-panel">
+    <span class="championship-kicker">KẾT QUẢ TẠM THỜI</span>
+    <h2>Bảng xếp hạng tuần này</h2>
+    <div class="championship-leaderboard">
+      {% for row in leaders %}
+      <div class="championship-leader-row"><b>#{{ loop.index }}</b><span>{{ row['name'] }}</span><strong>{{ row['score'] }}/200</strong></div>
+      {% endfor %}
+    </div>
+    <p class="championship-note">Bảng xếp hạng trong giờ thi là tạm thời và được máy chủ chốt lại khi kết thúc lúc 21:00.</p>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if mode == 'landing' %}
+<script>
+(() => {
+  const button = document.getElementById('start-exam');
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const response = await fetch('/championship/api/attempt', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRF-Token': {{ csrf|tojson }}},
+      body: '{}'
+    });
+    const data = await response.json();
+    if (data.ok) location.href = '/championship/exam';
+    else {
+      document.getElementById('start-error').textContent = data.error || 'Không thể bắt đầu cuộc thi.';
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+{% elif mode == 'exam' %}
+<script>
+(() => {
+  const csrf = {{ csrf|tojson }};
+  let questions = [], answers = {}, index = 0, deadline = null, busy = false;
+  const $ = id => document.getElementById(id);
+  const save = async (qid, selected) => {
+    $('save-state').textContent = 'Đang lưu…';
+    const r = await fetch('/championship/api/answer', {
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+      body:JSON.stringify({question_id:qid,selected})
+    });
+    const d = await r.json();
+    $('save-state').textContent = d.ok ? 'Đã lưu câu trả lời' : (d.error || 'Chưa lưu được');
+    return d.ok;
+  };
+  const render = () => {
+    const q = questions[index];
+    if (!q) return;
+    $('exam-count').textContent = 'Câu ' + (index+1) + ' / ' + questions.length;
+    $('exam-progress').style.width = (((index+1)/questions.length)*100) + '%';
+    $('question-meta').textContent = q.topic + ' · ' + q.difficulty;
+    $('question-text').textContent = q.question;
+    $('question-options').replaceChildren();
+    q.options.forEach((option, n) => {
+      const label = document.createElement('label');
+      label.className = 'championship-option' + (answers[q.id] === n ? ' selected' : '');
+      const input = document.createElement('input');
+      input.type = 'radio'; input.name = 'answer'; input.checked = answers[q.id] === n;
+      input.addEventListener('change', async () => {
+        answers[q.id] = n;
+        render();
+        await save(q.id, n);
+      });
+      const text = document.createElement('span');
+      text.textContent = String.fromCharCode(65+n) + '. ' + option;
+      label.append(input,text); $('question-options').append(label);
+    });
+    $('prev-question').disabled = index === 0;
+    $('next-question').textContent = index === questions.length-1 ? 'Đã đến câu cuối' : 'Câu tiếp theo';
+  };
+  const finish = async () => {
+    if (busy) return; busy = true;
+    const r = await fetch('/championship/api/submit', {
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf}, body:'{}'
+    });
+    const d = await r.json();
+    document.querySelector('.exam-panel').innerHTML = '<h1>Đã kết thúc bài thi</h1><p>Kết quả: ' +
+      (d.score ?? 'Đang được máy chủ xác nhận') + ' / 200 câu đúng · Hạng tạm thời: ' + (d.rank ?? 'đang cập nhật') + '.</p><p>HDVIA đã ghi nhận bài thi của bạn.</p>';
+  };
+  const load = async () => {
+    const r = await fetch('/championship/api/attempt');
+    const d = await r.json();
+    if (!d.ok) { $('question-text').textContent = d.error || 'Không thể tải bài thi.'; return; }
+    questions = d.questions; answers = d.answers || {}; deadline = new Date(d.deadline_at);
+    render();
+    const tick = () => {
+      const seconds = Math.max(0, Math.floor((deadline - new Date())/1000));
+      $('exam-timer').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0');
+      if (seconds <= 0) finish();
+    };
+    tick(); setInterval(tick,1000);
+  };
+  $('prev-question').addEventListener('click',()=>{if(index>0){index--;render();}});
+  $('next-question').addEventListener('click',()=>{if(index<questions.length-1){index++;render();}});
+  $('submit-exam').addEventListener('click',()=>{if(confirm('Bạn chắc chắn muốn nộp bài?'))finish();});
+  load();
+})();
+</script>
+{% endif %}
+{% endblock %}

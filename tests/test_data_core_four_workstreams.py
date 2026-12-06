@@ -1,6 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from data_core import seed, graph_integrity_report, LearningPipeline
+from data_core import seed, graph_integrity_report, LearningPipeline, resolve_context
 from data_core_bridge import DataCoreBridge
 from copilot import CopilotEngine
 
@@ -13,6 +13,7 @@ def test_four_workstreams_core_graph_is_integrity_checked():
     assert report["counts"]["knowledge"]>=10
     assert report["counts"]["experiences"]>=10
     assert report["counts"]["market"]>=10
+    assert len([r for r in seed()["market"] if r.get("status")=="ACTIVE" and r.get("demand_signal")!="DEMO_SEED"])>=10
 
 
 def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
@@ -50,8 +51,23 @@ def test_acquisition_pipeline_stays_candidate_until_review():
 
 def test_copilot_reads_context_instead_of_only_returning_generic_text():
     graph=seed()
-    result=CopilotEngine().compose(user={"role":"GUIDE"},journey={"title":"Đà Nẵng Hội An Huế"},question="Tôi cần chuẩn bị gì?",data_context=graph)
+    assert len(graph["destinations"])>=10
+    context=resolve_context(graph,journey_id="jny:da-nang-hoi-an-hue-4d")
+    result=CopilotEngine().compose(user={"role":"GUIDE"},journey={"title":"Đà Nẵng Hội An Huế"},question="Tôi cần chuẩn bị gì?",data_context=context)
     assert result["context"]["data_core_linked"] is True
-    assert result["context"]["data_core_counts"]["destinations"]>=10
-    assert "Đà Nẵng" in result["answer"] or "Huế" in result["answer"]
+    assert result["context"]["data_core_counts"]["destinations"]==3
+    assert "Đà Nẵng" in result["answer"]
+    assert "Hội An" in result["answer"]
+    assert "Huế" in result["answer"]
+    assert result["context"]["destination_names"] == ["Đà Nẵng", "Hội An", "Huế"]
+    assert any("thời tiết" in item.lower() for item in result["recommendations"])
     assert result["recommendations"]
+
+
+def test_product_fit_is_not_measured_market_demand():
+    graph=seed()
+    rows=[r for r in graph["market"] if r.get("segment")=="PRODUCT_FIT"]
+    assert len(rows)>=10
+    assert all(r["demand_signal"]=="NOT_MEASURED" and r["confidence"]=="REFERENCE_ONLY" for r in rows)
+    assert all(r["status"]!="ACTIVE" for r in graph["market"] if r.get("demand_signal")=="DEMO_SEED")
+    assert all(r.get("experience_kind")=="PLANNING_GUIDANCE_NOT_FIELD_REPORT" for r in graph["experiences"] if r.get("confidence")=="RULE_BASED")

@@ -1,0 +1,107 @@
+{
+  "state": "DRAFT_INTEGRATION_CANDIDATE_NOT_RELEASE_APPROVAL",
+  "release_parent": "8a2ee1629d53b0ad78acf94bac3094787bcd2d75",
+  "main_parent": "ea384d70203e2cb417262bb435b6221f9f7c3780",
+  "main_snapshot": "2026-12-06T08:54:30Z",
+  "scope": "main into release only; commune branch and production untouched",
+  "validated": {
+    "main_claim_versions": 194,
+    "release_claim_versions": 324,
+    "main_scoped_tasks_covered": 456,
+    "main_candidate_ids_missing": 0,
+    "main_ranked_rows_missing": 0,
+    "main_seed_records_missing": 0,
+    "reference_profiles_release": 49,
+    "reference_profiles_main": 37,
+    "manifest_stores": 52
+  },
+  "selected_newer_cache_profiles": [
+    "bà nà hills",
+    "hà nội"
+  ],
+  "retained_cache_variants": [
+    {
+      "key": "lăng khải định",
+      "fields": [
+        "osm",
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-05T19:38:04Z",
+      "main_acquired_at": "2026-12-05T22:52:03Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    },
+    {
+      "key": "hạ long",
+      "fields": [
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-05T19:45:02Z",
+      "main_acquired_at": "2026-12-05T22:59:01Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    },
+    {
+      "key": "ninh bình",
+      "fields": [
+        "osm",
+        "representative_image",
+        "sources",
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-06T03:12:02Z",
+      "main_acquired_at": "2026-12-06T03:38:07Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    },
+    {
+      "key": "sa pa",
+      "fields": [
+        "entity_resolution",
+        "osm",
+        "representative_image",
+        "source_count",
+        "sources",
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-06T03:15:01Z",
+      "main_acquired_at": "2026-12-06T03:40:08Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    },
+    {
+      "key": "phong nha – kẻ bàng",
+      "fields": [
+        "entity_resolution",
+        "osm",
+        "representative_image",
+        "source_count",
+        "sources",
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-06T03:17:02Z",
+      "main_acquired_at": "2026-12-06T03:42:01Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    },
+    {
+      "key": "quảng bình",
+      "fields": [
+        "osm",
+        "representative_image",
+        "source_assessments",
+        "acquired_at"
+      ],
+      "release_acquired_at": "2026-12-06T03:19:55Z",
+      "main_acquired_at": "2026-12-06T03:44:05Z",
+      "decision": "retain release reference pending identity/media review; main variant remains in immutable merge parent"
+    }
+  ],
+  "blocked_release_quality": [
+    "Known mismatched identities Hạ Long/Quảng Bình; Lăng Khải Định representative image; Sa Pa/Phong Nha entity resolution; Ninh Bình image/identity review",
+    "self-update status DEGRADED: MISSING_SECRET; preserve receipt, do not claim successful refresh",
+    "self_qa_report.json is historical evidence, not validation of this candidate; run all required checks on exact merge commit",
+    "Reconcile commune branch separately, check all 14 milestones; browser, database, OAuth, security, restore, pilot gates still required"
+  ],
+  "data_policy": "Keep release learning receipts, verified substantive record coverage and canonical linkage from prior audited trial; select two newer intact reference profiles only when substantive knowledge/identity unchanged. Preserve all source versions through both parent commits. No promotion to VERIFIED. Manifest inventory refreshed with existing script's record-count semantics; no fabricated QA report."
+}

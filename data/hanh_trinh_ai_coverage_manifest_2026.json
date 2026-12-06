@@ -9,8 +9,18 @@
       "phường",
       "đặc khu"
     ],
-    "source": "Cổng Thông tin điện tử Chính phủ / Quyết định 19/2025/QĐ-TTg",
-    "source_url": "https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm"
+    "source": "Cục Thống kê; danh mục 2026 và nghị quyết chuyển đổi có hiệu lực",
+    "source_url": "https://danhmuchanhchinh.nso.gov.vn/Lich_Su_Moi.aspx",
+    "reference_as_of": "2026-09-20",
+    "province_types": {
+      "province": 25,
+      "city": 9
+    },
+    "commune_types": {
+      "commune": 2599,
+      "ward": 709,
+      "special_zone": 13
+    }
   },
   "routing_rule": "Recognize the administrative name first; then route tourism questions to the correct existing Hành Trình AI function. Never substitute a province-level destination answer for a commune-level administrative question.",
   "tourism_domains": [
@@ -48,7 +58,7 @@
     "province_level_seeded": 34,
     "commune_level_reference": 3321,
     "commune_level_seeded_records": 0,
-    "status": "REFERENCE_ONLY_AT_COMMUNE_LEVEL",
-    "note": "Manifest xác nhận phạm vi 3.321 đơn vị hành chính cấp xã, nhưng bản ZIP này chưa chứa bộ bản ghi xã/phường/đặc khu đầy đủ. Hệ thống không được phép coi 3.321 đơn vị là đã nạp vào kho dữ liệu."
+    "status": "REFERENCE_ONLY_PENDING_OFFICIAL_RECONCILIATION",
+    "note": "Cơ cấu 2026: 2.599 xã, 709 phường, 13 đặc khu. Đã đối chiếu 22 thay đổi loại theo nghị quyết 237 và 388; chưa xác minh toàn bộ từng dòng từ danh mục chính thức. Chưa nạp vào kho vận hành."
   }
 }

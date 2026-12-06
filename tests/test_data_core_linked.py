@@ -2,10 +2,11 @@ import os,sys
 sys.path.insert(0,os.path.dirname(os.path.dirname(__file__)))
 from data_core import COLLECTIONS,seed,resolve_context
 
-def test_seed_has_all_eight_domains_and_linked_ids():
-    s=seed()
+def test_seed_has_all_eight_domains_and_linked_ids(verified_catalog_graph):
+    s=verified_catalog_graph
     assert set(s)==set(COLLECTIONS)
-    assert len(s['administrative'])==34
+    assert len([r for r in s['administrative'] if len(str(r.get('code') or ''))==2])==34
+    assert len([r for r in s['administrative'] if r.get('admin_level')=='commune'])==3321
     assert len(s['destinations'])>=3
     assert all(r.get('admin_id') for r in s['destinations'])
     assert all(r.get('destination_id') for r in s['knowledge'])

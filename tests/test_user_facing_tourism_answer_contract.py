@@ -286,4 +286,3 @@ def test_verified_people_knowledge_replaces_generic_missing_data_notice(monkeypa
     assert result["data_status"] == "VERIFIED"
     assert "cộng đồng cư dân ven biển" in answer
     assert "chưa có đủ dữ liệu đáng tin cậy" not in answer
-

@@ -1,0 +1,376 @@
+name: HDVIA - Doi chieu du lieu hop nhat
+on:
+  push:
+    branches: [release/hdvia-public-launch-2026-12-07]
+    paths: ['.github/workflows/hdvia-consolidation-reconcile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-consolidation-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconcile pinned main snapshot in isolated worktree
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OUT="$RUNNER_TEMP/hdvia-reconcile"
+          mkdir -p "$OUT/resolved"
+          export MAIN_SHA=635e5b88870293f9e66824c8742893e4ca3289fa
+          git config user.name "HDVIA reconciliation"
+          git config user.email "audit@example.invalid"
+          git cat-file -e "$MAIN_SHA^{commit}"
+          git merge --no-commit --no-ff "$MAIN_SHA" || {
+            test -n "$(git diff --name-only --diff-filter=U)" || exit 1
+          }
+          python - <<'PY'
+          import json, os, pathlib, subprocess
+          out = pathlib.Path(os.environ["OUT"])
+          missing = object()
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          def equal(a, b):
+              if a is missing or b is missing:
+                  return a is b
+              return type(a) is type(b) and a == b
+          def unique_pairs(pairs):
+              result = {}
+              for k, v in pairs:
+                  if k in result:
+                      raise ValueError("duplicate JSON key")
+                  result[k] = v
+              return result
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=unique_pairs,
+                                parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
+          def merge(base, ours, theirs, path, conflicts):
+              if equal(ours, theirs):
+                  return ours
+              if equal(base, ours):
+                  return theirs
+              if equal(base, theirs):
+                  return ours
+              if all(isinstance(v, dict) for v in (base, ours, theirs)):
+                  result = {}
+                  for k in sorted(set(base) | set(ours) | set(theirs)):
+                      item = merge(base.get(k, missing), ours.get(k, missing),
+                                   theirs.get(k, missing), path + "/" + k.replace("~", "~0").replace("/", "~1"), conflicts)
+                      if item is not missing:
+                          result[k] = item
+                  return result
+              # Arrays and competing scalar edits are deliberately not guessed.
+              conflicts.append(path or "/")
+              return ours
+          from datetime import datetime, timezone
+          def timestamp(value):
+              if not isinstance(value, str) or not value.endswith("Z"):
+                  raise ValueError("expected UTC timestamp")
+              return datetime.fromisoformat(value.replace("Z", "+00:00"))
+          def pick_snapshot(name, ours, theirs):
+              # Never merge fields from distinct run receipts. Choose an intact,
+              # newer snapshot only under a narrow, explicitly checked contract.
+              if not all(isinstance(x, dict) for x in (ours, theirs)):
+                  return None
+              if set(ours) != set(theirs):
+                  return None
+              if name == "data/acquisition/smart_sync_state.json":
+                  if set(ours) != {"version","cursor","updated_at","target_count"}:
+                      return None
+                  if not all(ours[k] == theirs[k] for k in ("version","target_count")):
+                      return None
+                  if not all(type(x["cursor"]) is int and type(x["target_count"]) is int
+                             and 0 <= x["cursor"] <= x["target_count"] for x in (ours,theirs)):
+                      return None
+                  key = "updated_at"
+              elif name == "data/acquisition/state.json":
+                  if set(ours) != {"last_run","sources","last_stats"} or ours["sources"] != theirs["sources"]:
+                      return None
+                  if not all(isinstance(x["last_stats"], dict) and not x["last_stats"].get("errors", True)
+                             for x in (ours,theirs)):
+                      return None
+                  if set(ours["last_stats"]) != set(theirs["last_stats"]):
+                      return None
+                  key = "last_run"
+              elif name == "data/warehouse/coordinate_index.json":
+                  if set(ours) != {"version","updated_at","policy","records","stats","errors"}:
+                      return None
+                  if not all(ours[k] == theirs[k] for k in ("version","policy","records","errors")):
+                      return None
+                  if not all(isinstance(x["stats"],dict) for x in (ours,theirs)):
+                      return None
+                  if {k:v for k,v in ours["stats"].items() if k != "targets"} != {k:v for k,v in theirs["stats"].items() if k != "targets"}:
+                      return None
+                  key = "updated_at"
+              else:
+                  return None
+              a,b = timestamp(ours[key]),timestamp(theirs[key])
+              if a == b:
+                  return None
+              newer,older = (ours,theirs) if a > b else (theirs,ours)
+              if name == "data/warehouse/coordinate_index.json" and newer["stats"].get("targets",-1) < older["stats"].get("targets",0):
+                  return None
+              return newer
+          old = {"version":"1","cursor":1,"target_count":4,"updated_at":"2026-12-05T00:00:00Z"}
+          new = dict(old,cursor=2,updated_at="2026-12-06T00:00:00Z")
+          assert pick_snapshot("data/acquisition/smart_sync_state.json",old,new) == new
+          assert pick_snapshot("data/acquisition/smart_sync_state.json",old,dict(new,target_count=5)) is None
+          assert pick_snapshot("data/warehouse/autonomous_learning_memory.json",old,new) is None
+          from collections import Counter
+          from copy import deepcopy
+          def stable(v):
+              return json.dumps(v, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+          def require(condition, reason):
+              if not condition:
+                  raise ValueError(reason)
+          def index(rows, key):
+              ids = [row[key] for row in rows]
+              require(len(ids) == len(set(ids)), "duplicate identifiers")
+              return {row[key]: row for row in rows}
+          def without(row, fields):
+              return {k:v for k,v in row.items() if k not in fields}
+          def newer(a, b, key):
+              x,y=timestamp(a[key]),timestamp(b[key])
+              require(x != y or a == b, "conflicting equal-time snapshots")
+              return a if x >= y else b
+          def subset_rows(a,b,field,key,ignored=()):
+              ai,bi=index(a[field],key),index(b[field],key)
+              require(set(bi) <= set(ai), "main identifiers missing")
+              require(all(without(ai[k],ignored)==without(v,ignored) for k,v in bi.items()),"different substantive record")
+          def scope(t):
+              return (str(t.get("entity_id") or t.get("entity") or "").strip(), str(t.get("domain") or "").upper(), " ".join(str(t.get("question") or "").split()).casefold())
+          def memory_covered(a,b):
+              require(a["version"]==b["version"],"memory version mismatch")
+              # Preserve full claim versions, within their original identity group.
+              # Never upgrade a status or overwrite a historical claim.
+              ac=Counter((k,stable(x)) for k,rows in a["claims"].items() for x in rows)
+              bc=Counter((k,stable(x)) for k,rows in b["claims"].items() for x in rows)
+              require(not (bc-ac),"historical claims missing")
+              ai={}
+              for k,v in a["tasks"].items():
+                  require(k==v["task_id"],"task key mismatch")
+                  ai.setdefault(scope(v),[]).append(v)
+              for k,v in b["tasks"].items():
+                  require(k==v["task_id"],"main task key mismatch")
+                  matches=ai.get(scope(v),[])
+                  require(len(matches)==1,"main task missing or ambiguous")
+                  require(without(matches[0],("task_id","created_at"))==without(v,("task_id","created_at")),"task content/status differs")
+              return {"main_claims":sum(bc.values()),"release_claims":sum(ac.values()),"main_tasks":len(b["tasks"]),"release_tasks":len(a["tasks"])}
+          def merge_memory(a,b):
+              require(a["version"]==b["version"],"memory version mismatch")
+              require(set(a)==set(b)=={"version","claims","tasks","updated_at"},"memory schema changed")
+              result=deepcopy(a)
+              added=0
+              for k,rows in b["claims"].items():
+                  require(isinstance(rows,list),"invalid claim history")
+                  target=result["claims"].setdefault(k,[])
+                  existing=Counter(stable(x) for x in target)
+                  for row in rows:
+                      token=stable(row)
+                      if existing[token]:
+                          existing[token]-=1
+                      else:
+                          target.append(deepcopy(row))
+                          added+=1
+              coverage=memory_covered(result,b)
+              memory_covered(result,a)
+              coverage["added_exact_claim_versions"]=added
+              return result,coverage
+          def seed_covered(a,b):
+              require(a["version"]==b["version"] and a["policy"]==b["policy"],"seed schema/policy changed")
+              for group in ("legacy","core"):
+                  require(set(a[group])==set(b[group]),"seed collection mismatch")
+                  for col,rows in b[group].items():
+                      if col=="knowledge":
+                          ignored=("collected_at","updated_at") if group=="legacy" else ("admin_id","destination_id","updated_at")
+                          subset_rows(a[group],b[group],col,"knowledge_id",ignored)
+                      elif col=="lineage":
+                          subset_rows(a[group],b[group],col,"lineage_id",("collected_at",))
+                      else:
+                          require(a[group][col]==rows,"non-knowledge seed changed")
+              # The release resolver repairs canonical links. Never import legacy
+              # synthetic IDs or use timestamp alone to decide identity.
+              from continuous_knowledge_media_engine import resolve_core_linkage
+              seed=parse(pathlib.Path("data/warehouse/seed_v2.json").read_bytes())
+              for row in a["core"]["knowledge"]:
+                  dest,admin=resolve_core_linkage(row.get("place"),seed)
+                  require((row.get("destination_id"),row.get("admin_id"))==(dest,admin),"release seed linkage not canonical")
+              return {"core_knowledge":len(a["core"]["knowledge"]),"legacy_knowledge":len(a["legacy"]["knowledge"])}
+          def resolve_special(name,a,b,report):
+              require(isinstance(a,dict) and isinstance(b,dict),"expected JSON object")
+              if name=="data/acquisition/candidates.json":
+                  require(a["version"]==b["version"],"candidate version")
+                  subset_rows(a,b,"records","candidate_id",("collected_at",))
+                  return newer(a,b,"updated_at"),"main candidates covered; timestamps retained in original snapshots"
+              if name in ("data/acquisition/continuous_learning_candidates.json","data/acquisition/continuous_learning_state.json"):
+                  field="items" if name.endswith("candidates.json") else "tasks"
+                  if field=="tasks":
+                      # The worker's ranked receipt can contain two distinct
+                      # observations with the same task_key. Preserve the whole
+                      # receipt only if all main rows (including multiplicity)
+                      # occur in release; do not collapse the rows by key.
+                      require(not (Counter(map(stable,b[field]))-Counter(map(stable,a[field]))),"main ranked rows missing")
+                  else:
+                      subset_rows(a,b,field,"task_key")
+                  require(a["version"]==b["version"] and newer(a,b,"updated_at") is a,"unexpected task receipt")
+                  if field=="tasks":
+                      require(a["policy"]==b["policy"] and a["task_count"]==len(a["tasks"]),"task receipt inconsistent")
+                  return a,"all main task records covered; keep intact release receipt"
+              if name=="data/system/workflow_state/continuous-learning.json":
+                  require(a["workflow"]==b["workflow"] and a["status"]==b["status"]=="success","workflow receipt mismatch")
+                  from datetime import datetime
+                  return max((a,b),key=lambda x:datetime.fromisoformat(x["last_run_at"])),"keep intact latest successful receipt"
+              if name=="data/system/workflow_state/weather-watch.json":
+                  require(all(x.get("workflow")=="weather-watch" and x.get("status")=="SUCCESS" and x.get("mode")=="GITHUB_OIDC_REMOTE_REFRESH" and x.get("endpoint")=="/api/v1/weather-watch/refresh" for x in (a,b)),"weather receipt identity mismatch")
+                  for x in (a,b):
+                      r=x["remote"]
+                      require(r.get("ok") is True and r.get("http_status")==200 and r.get("status")=="SUCCESS","weather receipt failed")
+                      response=r["response"]
+                      require(response.get("ok") is True and response.get("count")==len(response["updated"]),"weather receipt inconsistent")
+                      require(response["server_time"]==x["updated_at"],"weather receipt timestamps mismatch")
+                  def watched(x):
+                      return Counter((r["name"],r["days"]) for r in x["remote"]["response"]["updated"])
+                  require(watched(a)==watched(b),"weather watch targets changed")
+                  return newer(a,b,"updated_at"),"retain newest intact successful weather receipt, not a fresh forecast"
+              if name=="data/warehouse/autonomous_learning_memory.json":
+                  result,coverage=merge_memory(a,b)
+                  report["memory_coverage"]=coverage
+                  return result,"additive exact claim history; all scoped tasks covered; no status promotion"
+              if name=="data/warehouse/auto_seed.json":
+                  report["seed_coverage"]=seed_covered(a,b)
+                  return a,"all main seed IDs and substantive content covered; canonical linkage retained"
+              if name=="data/acquisition/autonomous_learning_loop.json":
+                  require(a["version"]==b["version"] and a["policy"]==b["policy"] and a["loop"]==b["loop"],"loop policy mismatch")
+                  require(a.get("entities_scanned",0)>=b.get("entities_scanned",0) and a.get("research",{}).get("tasks_truncated") is True,"not a bounded release summary")
+                  # Generated report only, not a task store. Check the actual durable memory.
+                  mem="data/warehouse/autonomous_learning_memory.json"
+                  merge_memory(parse(git("show","HEAD:"+mem)),parse(git("show",os.environ["MAIN_SHA"]+":"+mem)))
+                  return a,"retain bounded release run report; durable memory independently checked"
+              if name in ("data/acquisition/knowledge_change_state.json","data/warehouse/smart_knowledge_cache.json"):
+                  field="observations" if "knowledge_change" in name else "profiles"
+                  date="observed_at" if field=="observations" else "acquired_at"
+                  require(a["version"]==b["version"] and set(b[field])<=set(a[field]),"missing identity or schema")
+                  require(newer(a,b,"updated_at") is a,"release receipt older")
+                  if field=="profiles":
+                      require(a["publication_policy"]==b["publication_policy"]=="REFERENCE_ONLY" and a["target_count"]==b["target_count"],"cache policy mismatch")
+                      result=deepcopy(a)
+                      decisions=[]
+                      for k,v in b[field].items():
+                          x=a[field][k]
+                          require(x.get("status")==v.get("status")=="REFERENCE","profile status changed")
+                          require(x.get("name")==v.get("name") and x.get("canonical_name")==v.get("canonical_name"),"profile name changed")
+                          fields={f for f in set(x)|set(v) if f not in x or f not in v or x[f]!=v[f]}
+                          if not fields:
+                              continue
+                          allowed={"osm","source_assessments","acquired_at","representative_image","sources","source_count","entity_resolution"}
+                          require(fields<=allowed,"substantive profile content changed: "+k)
+                          choice=newer(x,v,date)
+                          if fields <= {"osm","source_assessments","acquired_at"} and k not in {"hạ long","lăng khải định","quảng bình"}:
+                              result[field][k]=deepcopy(choice)
+                              reason="newest intact reference; identity and knowledge unchanged"
+                          else:
+                              # Retain existing release reference for explicit
+                              # identity/media disagreements; neither source is
+                              # promoted to verified. Record both originals for
+                              # manual correction in the release quality gate.
+                              require(k in {"ninh bình","sa pa","phong nha – kẻ bàng","quảng bình","hạ long","lăng khải định"},"unreviewed cache conflict: "+k)
+                              reason="retain release; identity/media review required before public release"
+                              report.setdefault("release_quality_blockers",[]).append({"key":k,"fields":sorted(fields),"reason":reason,"release_ref":report["release"],"main_ref":report["main"]})
+                          decisions.append({"key":k,"selected":"main" if result[field][k]==v else "release","fields":sorted(fields),"reason":reason})
+                      report["cache_decisions"]=decisions
+                      return result,"reconcile references without status promotion; unresolved quality issues explicitly retained"
+                  for k,v in b[field].items():
+                      require(newer(a[field][k],v,date) is a[field][k],"main contains newer observation: "+k)
+                      require(a[field][k].get("key")==v.get("key") and a[field][k].get("source")==v.get("source"),"observation identity changed")
+                  return a,"all main observation keys retained; original revisions preserved"
+              if name=="data/acquisition/continuous_knowledge_media_state.json":
+                  require(a["version"]==b["version"] and a["policy"]==b["policy"] and set(b["fingerprints"])<=set(a["fingerprints"]),"fingerprint identity mismatch")
+                  require(newer(a,b,"updated_at") is a,"older media receipt")
+                  seed="data/warehouse/auto_seed.json"
+                  seed_covered(parse(git("show","HEAD:"+seed)),parse(git("show",os.environ["MAIN_SHA"]+":"+seed)))
+                  return a,"fingerprint receipt retained only after substantive seed coverage"
+              if name in ("data/system/manifest.json","data/system/self_qa_report.json"):
+                  # Temporary valid snapshot, regenerated only if all other
+                  # conflicts pass. Never call stale QA report a fresh PASS.
+                  return a,"regenerate after candidate is fully reconciled"
+              return None,None
+          assert scope({"entity_id":"x","domain":"HISTORY","question":" Test  question "})==("x","HISTORY","test question")
+          assert merge({"a":1},{"a":1,"b":2},{"a":3},"",[]) == {"a":3,"b":2}
+          checks=[]
+          assert merge({"a":[1]},{"a":[2]},{"a":[3]},"",checks)=={"a":[2]} and checks==["/a"]
+          paths = git("diff", "--name-only", "--diff-filter=U", "-z").decode().split("\0")
+          report = {"release":git("rev-parse","HEAD").decode().strip(),
+                    "main":os.environ["MAIN_SHA"], "resolved":[], "blocked":[],
+                    "policy":"Three-way JSON reconciliation with explicit per-store coverage checks; derived reports regenerated; original commit refs preserved; no push or publication."}
+          for name in filter(None, paths):
+              if not name.startswith("data/") or not name.endswith(".json"):
+                  report["blocked"].append({"file":name,"reason":"outside data JSON scope"})
+                  continue
+              try:
+                  base, ours, theirs = [parse(git("show",f":{stage}:{name}")) for stage in (1,2,3)]
+                  conflicts = []
+                  result = merge(base, ours, theirs, "", conflicts)
+                  if conflicts:
+                      try:
+                          result,policy=resolve_special(name,ours,theirs,report)
+                      except (ValueError,KeyError,TypeError,ImportError) as exc:
+                          report["blocked"].append({"file":name,"count":len(conflicts),"reason":str(exc),"paths":conflicts})
+                          continue
+                      if result is None:
+                          result=pick_snapshot(name,ours,theirs)
+                          policy="newer intact run receipt; no field mixing"
+                      if result is None:
+                          report["blocked"].append({"file":name,"count":len(conflicts),"paths":conflicts})
+                          continue
+                      report.setdefault("intact_snapshot_selections",[]).append({"file":name,"selected":"release" if result is ours else "main" if result is theirs else "reconciled","policy":policy})
+                  data = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                  assert parse(data) == result
+                  target = out / "resolved" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_text(data, encoding="utf-8")
+                  pathlib.Path(name).write_text(data, encoding="utf-8")
+                  git("add","--",name)
+                  report["resolved"].append(name)
+              except (ValueError, TypeError, subprocess.CalledProcessError) as exc:
+                  report["blocked"].append({"file":name,"reason":type(exc).__name__})
+          report["remaining"] = [p for p in git("diff","--name-only","--diff-filter=U","-z").decode().split("\0") if p]
+          report["candidate_complete"] = not report["remaining"] and not report["blocked"]
+          report["production_ready"] = False
+          # A conflict-free candidate is not a release approval. Quality blockers
+          # and all independent release gates still require review.
+          if report["candidate_complete"]:
+              try:
+                  # Offline checks only. No crawler, database or production access.
+                  subprocess.run(["python","scripts/refresh_data_manifest.py"],check=True)
+                  subprocess.run(["python","self_qa_engine.py"],check=True,env={**os.environ,"HDVIA_REQUIRE_LEARNED_STORE":"1"})
+                  subprocess.run(["python","scripts/refresh_data_manifest.py"],check=True)
+                  git("add","--","data/system/manifest.json","data/system/self_qa_report.json")
+                  report["regenerated_reports"]=True
+              except subprocess.CalledProcessError as exc:
+                  report["candidate_complete"]=False
+                  report["blocked"].append({"file":"generated reports","reason":str(exc)})
+          if report["candidate_complete"]:
+              for name in filter(None,git("diff","--cached","--name-only","-z").decode().split("\0")):
+                  if name.endswith(".json") and pathlib.Path(name).exists():
+                      parse(pathlib.Path(name).read_bytes())
+              (out/"candidate.patch").write_bytes(git("diff","--cached","--binary","HEAD"))
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("Resolved:",len(report["resolved"]),"Blocked:",len(report["blocked"]))
+          for item in report["blocked"]:
+              print(item["file"],item.get("count",0),item.get("reason",""))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
+              summary.write(f"Resolved JSON files: {len(report['resolved'])}; blocked: {len(report['blocked'])}. No production writes.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-consolidation-reconcile
+          path: ${{ runner.temp }}/hdvia-reconcile/
+          retention-days: 7

@@ -5,6 +5,7 @@ not made here; provider connectivity is covered by the existing smoke test.
 """
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -21,10 +22,6 @@ def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
 
-    runtime_files = [
-        ROOT / "VERSION",
-        ROOT / "app.py",
-    ]
     required_new_modules = [
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",
         ROOT / "travel_ontology.py", ROOT / "travel_story_graph.py", ROOT / "hdv_experience_brief.py",
@@ -34,10 +31,19 @@ def main() -> None:
         if not path.exists():
             fail(f"missing required module: {path.name}")
 
-    for path in runtime_files:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        if EXPECTED not in text:
-            fail(f"runtime version missing from {path.name}")
+    # Verify the actual single-source version contract, not a duplicate literal.
+    # Parse without importing Flask or starting any runtime/network services.
+    tree = ast.parse((ROOT / "app.py").read_text(encoding="utf-8"))
+    assignments = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                   and any(isinstance(t, ast.Name) and t.id == "HDVIA_RELEASE_VERSION"
+                           for t in n.targets)]
+    canonical = ast.parse('Path(BASE,"VERSION").read_text(encoding="utf-8").strip()', mode="eval").body
+    if len(assignments) != 1 or ast.dump(assignments[0].value) != ast.dump(canonical):
+        fail("runtime version must be loaded exclusively from VERSION")
+    for function_name in ("health", "build_info"):
+        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function_name]
+        if len(functions) != 1 or not any(isinstance(n, ast.Name) and n.id == "HDVIA_RELEASE_VERSION" for n in ast.walk(functions[0])):
+            fail(f"runtime version not exposed by {function_name}")
 
     forbidden_artifacts = {".pyc", ".pyo", ".DS_Store"}
     forbidden_dirs = {"__pycache__", ".pytest_cache"}

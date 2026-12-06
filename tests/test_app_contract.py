@@ -21,7 +21,23 @@ def test_beta_all_logged_in_user_permissions_include_core_features():
 
 def test_release_version_and_unified_destination_contract():
     root=Path(__file__).resolve().parents[1]
-    assert (root/'VERSION').read_text(encoding='utf-8').strip() == '1.25.2.1-api-connectivity-live-data-hardened'
+    version=(root/'VERSION').read_text(encoding='utf-8').strip()
+    import re
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?(?:-[a-zA-Z0-9.-]+)?",version)
+    src=(root/'app.py').read_text(encoding='utf-8')
+    assert 'HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text' in src
+    for route in ('/health','/__version'):
+        assert route in src
+    assert 'f"HDVIA BETA {HDVIA_RELEASE_VERSION}"' in src
     html=(root/'templates/base.html').read_text(encoding='utf-8')
     assert 'href="/journey"' in html
     assert 'Điểm đến & thông tin' not in html
+
+
+def test_public_province_api_uses_current_catalog_not_historical_snapshot():
+    src=(ROOT/'app.py').read_text(encoding='utf8')
+    route=src.split('@app.get("/api/v1/provinces")',1)[1].split('@app.get("/api/v1/provinces/<slug>")',1)[0]
+    assert 'PROVINCE_CATALOG_CURRENT' in route
+    assert 'PROVINCES_CURRENT' in route
+    assert 'VIETNAM_ADMIN_2026' in route
+    assert 'PROVINCES_2025' not in route

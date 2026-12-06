@@ -1,0 +1,655 @@
+{
+  "batch_id": "official-source-batch-002",
+  "created_at": "2026-12-06",
+  "status": "CANDIDATE_NAMES_ONLY_NOT_VERIFIED_OR_PUBLISHED",
+  "collection_policy": "Persist only place-name strings and HDVIA-generated provenance metadata; no page text, excerpts, descriptions, prices, images or itineraries.",
+  "sources": [
+    {
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan"
+    },
+    {
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal"
+    },
+    {
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report"
+    }
+  ],
+  "counts": {
+    "source_rows": 73,
+    "unique_source_names": 73,
+    "new_vs_existing": 69,
+    "already_present": 4,
+    "normalization_collisions_after_merge": 0
+  },
+  "candidates": [
+    {
+      "name": "Ô Quy Hồ",
+      "normalized_name": "o quy ho",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Điện Biên Phủ - Pá Khoang",
+      "normalized_name": "dien bien phu pa khoang",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Sơn La",
+      "normalized_name": "ho son la",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cao nguyên Sìn Hồ",
+      "normalized_name": "cao nguyen sin ho",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Bà",
+      "normalized_name": "thac ba",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Công viên Địa chất toàn cầu Non nước Cao Bằng",
+      "normalized_name": "cong vien dia chat toan cau non nuoc cao bang",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Tân Trào",
+      "normalized_name": "tan trao",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Na Hang - Lâm Bình",
+      "normalized_name": "na hang lam binh",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Ba Vì",
+      "normalized_name": "ba vi",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu di tích thắng cảnh Hương Sơn",
+      "normalized_name": "khu di tich thang canh huong son",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu vực Hồ Hoàn Kiếm và khu phố cổ Hà Nội",
+      "normalized_name": "khu vuc ho hoan kiem va khu pho co ha noi",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vân Đồn - Cô Tô",
+      "normalized_name": "van don co to",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Yên Tử - Uông Bí",
+      "normalized_name": "yen tu uong bi",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Đại Lải",
+      "normalized_name": "ho dai lai",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Kênh Gà - Vân Trình",
+      "normalized_name": "kenh ga van trinh",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Tam Chúc",
+      "normalized_name": "tam chuc",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Sầm Sơn - Hải Tiến",
+      "normalized_name": "sam son hai tien",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vinh - Diễn Châu",
+      "normalized_name": "vinh dien chau",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cửa Việt - Cửa Tùng - Cồn Cỏ",
+      "normalized_name": "cua viet cua tung con co",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Lăng Cô - Cảnh Dương",
+      "normalized_name": "lang co canh duong",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bà Nà",
+      "normalized_name": "ba na",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cù Lao Chàm",
+      "normalized_name": "cu lao cham",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Mỹ Khê Quảng Ngãi",
+      "normalized_name": "my khe quang ngai",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Phương Mai",
+      "normalized_name": "phuong mai",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vịnh Xuân Đài",
+      "normalized_name": "vinh xuan dai",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vịnh Cam Ranh",
+      "normalized_name": "vinh cam ranh",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vịnh Vân Phong",
+      "normalized_name": "vinh van phong",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Biển Hồ - Chư Đăng Ya",
+      "normalized_name": "bien ho chu dang ya",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Tà Đùng",
+      "normalized_name": "ho ta dung",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Long Hải - Bình Châu",
+      "normalized_name": "long hai binh chau",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bà Rá - Thác Mơ",
+      "normalized_name": "ba ra thac mo",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thới Sơn",
+      "normalized_name": "thoi son",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Lung Ngọc Hoàng",
+      "normalized_name": "lung ngoc hoang",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Nhà Mát - Bạc Liêu",
+      "normalized_name": "nha mat bac lieu",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Tủa Chùa",
+      "normalized_name": "tua chua",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Làng Văn hóa - Du lịch các dân tộc Việt Nam",
+      "normalized_name": "lang van hoa du lich cac dan toc viet nam",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Đồng Mô",
+      "normalized_name": "ho dong mo",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bến En",
+      "normalized_name": "ben en",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hòn Én",
+      "normalized_name": "hon en",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hòn Bớc",
+      "normalized_name": "hon boc",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Yên Lạc",
+      "normalized_name": "chua yen lac",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Cầm Sơn",
+      "normalized_name": "chua cam son",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chợ cá Cồn Gò",
+      "normalized_name": "cho ca con go",
+      "entity_type_candidate": "planned_tourism_destination",
+      "source_url": "https://hatinh.gov.vn/vi/bai-viet/thien-cam-duoc-quy-hoach-phat-trien-thanh-khu-du-lich-quoc-gia",
+      "source_class": "official_provincial_portal_republishing_national_tourism_plan",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Khe Chè",
+      "normalized_name": "ho khe che",
+      "entity_type_candidate": "lake",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đền An Sinh",
+      "normalized_name": "den an sinh",
+      "entity_type_candidate": "temple",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Quỳnh Lâm",
+      "normalized_name": "chua quynh lam",
+      "entity_type_candidate": "pagoda",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Ba Vàng",
+      "normalized_name": "chua ba vang",
+      "entity_type_candidate": "pagoda",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Lựng Xanh",
+      "normalized_name": "thac lung xanh",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Yên Tử",
+      "normalized_name": "nui yen tu",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Hồ Thiên",
+      "normalized_name": "chua ho thien",
+      "entity_type_candidate": "pagoda",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Phượng Hoàng",
+      "normalized_name": "dinh phuong hoang",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Đá Chồng",
+      "normalized_name": "nui da chong",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Bình Hương",
+      "normalized_name": "dinh binh huong",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://dulichso.quangninh.gov.vn/explore/attraction",
+      "source_class": "official_provincial_smart_tourism_portal",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Tuần Châu",
+      "normalized_name": "tuan chau",
+      "entity_type_candidate": "island_tourism_area",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Sun World Hạ Long",
+      "normalized_name": "sun world ha long",
+      "entity_type_candidate": "theme_park",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Biển Trà Cổ",
+      "normalized_name": "bien tra co",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Mũi Sa Vĩ",
+      "normalized_name": "mui sa vi",
+      "entity_type_candidate": "cape",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bãi biển Quan Lạn",
+      "normalized_name": "bai bien quan lan",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bãi biển Cô Tô",
+      "normalized_name": "bai bien co to",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đảo Titop",
+      "normalized_name": "dao titop",
+      "entity_type_candidate": "island",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bảo tàng Quảng Ninh",
+      "normalized_name": "bao tang quang ninh",
+      "entity_type_candidate": "museum",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Cái Bầu",
+      "normalized_name": "chua cai bau",
+      "entity_type_candidate": "pagoda",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đảo Vĩnh Thực",
+      "normalized_name": "dao vinh thuc",
+      "entity_type_candidate": "island",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đền Xã Tắc",
+      "normalized_name": "den xa tac",
+      "entity_type_candidate": "temple",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bãi đá Cô Tô",
+      "normalized_name": "bai da co to",
+      "entity_type_candidate": "geological_site",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bãi tắm Bãi Cháy",
+      "normalized_name": "bai tam bai chay",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Biển Bãi Dài",
+      "normalized_name": "bien bai dai",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cô Tô Con",
+      "normalized_name": "co to con",
+      "entity_type_candidate": "island",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Bãi tắm Minh Châu",
+      "normalized_name": "bai tam minh chau",
+      "entity_type_candidate": "beach",
+      "source_url": "https://www.quangninh.gov.vn/Lists/VanBanPhapQuy/Attachments/69104/945.BCdulich.pdf",
+      "source_class": "official_provincial_statistical_report",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    }
+  ],
+  "review_notes": [
+    "Một số tên là cụm điểm đến/quy hoạch vùng, không mặc định là một POI đơn lẻ.",
+    "Các địa danh cùng tên cần giải quyết theo tọa độ, đơn vị hành chính và loại thực thể.",
+    "Đây là một phần nguồn đã tra cứu, không phải bằng chứng đã rà soát hết 64 địa phương cũ."
+  ]
+}

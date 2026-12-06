@@ -2,10 +2,12 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
   push:
-    branches: ["main"]
+    branches: ["main", "release/hdvia-public-launch-2026-12-07"]
     paths:
       - "coordinate_acquisition.py"
       - "autonomous_learning_loop.py"
+      - "poi_review_queue.py"
+      - "tests/test_poi_review_queue.py"
       - "question_brain.py"
       - "research_brain.py"
       - "source_research_engine.py"
@@ -14,6 +16,17 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
       - "knowledge_promotion_engine.py"
       - "continuous_learning_worker.py"
       - "self_qa_engine.py"
+      - "data/warehouse/poi_name_candidates_v1.json"
+      - "data/acquisition/autonomous_research_policy_v1.json"
+      - "data/warehouse/place_type_taxonomy_v1.json"
+      - "verification_policy_engine.py"
+      - "entity_capability_engine.py"
+      - "source_registry.py"
+      - "source_independence_engine.py"
+      - "research_brain.py"
+      - "question_brain.py"
+      - "internet_acquisition_pipeline.py"
+      - "tests/test_autonomous_candidate_research.py"
       - "media_acquisition.py"
       - "media_warehouse.py"
       - "image_entity_resolution.py"
@@ -76,6 +89,12 @@ jobs:
             knowledge_depth_engine.py \
             source_research_engine.py \
             internet_acquisition_pipeline.py
+
+      - name: Install test runner
+        run: python -m pip install pytest
+
+      - name: Run autonomous candidate research regression tests
+        run: python -m pytest -q tests/test_autonomous_candidate_research.py tests/test_poi_review_queue.py
 
       - name: Smoke-test autonomous learning imports
         run: |
@@ -181,7 +200,7 @@ jobs:
             # Rebase generated data onto current main if an approved PR or
             # another workflow committed while this learning cycle ran.
             # Never force-push; true conflicts must remain visible.
-            git fetch origin main
-            git rebase origin/main
-            git push
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi

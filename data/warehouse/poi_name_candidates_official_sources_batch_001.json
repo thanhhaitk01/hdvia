@@ -1,0 +1,764 @@
+{
+  "batch_id": "official-source-batch-001",
+  "created_at": "2026-12-06",
+  "status": "CANDIDATE_NAMES_ONLY_NOT_VERIFIED_OR_PUBLISHED",
+  "collection_policy": "Only place-name strings and HDVIA-generated provenance metadata are retained. No source page titles, excerpts, descriptions, prices, images, itineraries, or page content are stored.",
+  "source_registry": [
+    {
+      "source_id": "SRC-LAMDONG-DATEH",
+      "source_url": "https://lamdong.gov.vn/sites/dateh/dukhach/danhlam/SitePages/khu-diem-du-lich-tai-da-teh.aspx",
+      "source_class": "official_local_government_portal"
+    },
+    {
+      "source_id": "SRC-LAICHAU-UBND",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_provincial_government_decision"
+    },
+    {
+      "source_id": "SRC-HATINH-PLAN",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_provincial_planning_document"
+    },
+    {
+      "source_id": "SRC-VNAT-CSDL",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "national_tourism_database"
+    },
+    {
+      "source_id": "SRC-MOCST-LANGSON",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "ministry_of_culture_tourism_article"
+    },
+    {
+      "source_id": "SRC-MOCST-LAMDONG",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "ministry_of_culture_tourism_article"
+    }
+  ],
+  "counts": {
+    "source_rows": 79,
+    "unique_source_names": 79,
+    "new_vs_previous_catalog": 79,
+    "already_present": 0,
+    "normalization_collisions_after_merge": 0
+  },
+  "candidates": [
+    {
+      "name": "Khu du lịch Hồ Đạ Tẻh",
+      "normalized_name": "khu du lich ho da teh",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://lamdong.gov.vn/sites/dateh/dukhach/danhlam/SitePages/khu-diem-du-lich-tai-da-teh.aspx",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Dakala",
+      "normalized_name": "thac dakala",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://lamdong.gov.vn/sites/dateh/dukhach/danhlam/SitePages/khu-diem-du-lich-tai-da-teh.aspx",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hồ Đạ Hàm",
+      "normalized_name": "ho da ham",
+      "entity_type_candidate": "lake",
+      "source_url": "https://lamdong.gov.vn/sites/dateh/dukhach/danhlam/SitePages/khu-diem-du-lich-tai-da-teh.aspx",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Tà Mung",
+      "normalized_name": "hang ta mung",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Thẳm Đán Min",
+      "normalized_name": "hang tham dan min",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Huổi Hiêm",
+      "normalized_name": "hang huoi hiem",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Pusilung",
+      "normalized_name": "dinh pusilung",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Phàn Liên Sơn",
+      "normalized_name": "dinh phan lien son",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Ruộng bậc thang Dào San",
+      "normalized_name": "ruong bac thang dao san",
+      "entity_type_candidate": "landscape",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vịnh Pá Khôm",
+      "normalized_name": "vinh pa khom",
+      "entity_type_candidate": "bay",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vịnh Ta Gia",
+      "normalized_name": "vinh ta gia",
+      "entity_type_candidate": "bay",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cánh đồng Mường Than",
+      "normalized_name": "canh dong muong than",
+      "entity_type_candidate": "landscape",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Bạch Mộc Lương Tử",
+      "normalized_name": "dinh bach moc luong tu",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Khang Su Văn",
+      "normalized_name": "dinh khang su van",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Nậm Lúc",
+      "normalized_name": "thac nam luc",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Sà Dề Phìn",
+      "normalized_name": "thac sa de phin",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Pú Đao",
+      "normalized_name": "dinh pu dao",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Tả Liên Sơn",
+      "normalized_name": "dinh ta lien son",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Chu Va 12",
+      "normalized_name": "dinh chu va 12",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Ruộng bậc thang Tả Lèng",
+      "normalized_name": "ruong bac thang ta leng",
+      "entity_type_candidate": "landscape",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Động Bản Thẳm",
+      "normalized_name": "dong ban tham",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Động Rừng Trúc",
+      "normalized_name": "dong rung truc",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đá Sổ Đỏ",
+      "normalized_name": "da so do",
+      "entity_type_candidate": "geological_site",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đỉnh Pờ Ma Lung",
+      "normalized_name": "dinh po ma lung",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Vàng",
+      "normalized_name": "thac vang",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đồi chè Bản Bo",
+      "normalized_name": "doi che ban bo",
+      "entity_type_candidate": "tea_hill",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Động Chi Chải",
+      "normalized_name": "dong chi chai",
+      "entity_type_candidate": "cave",
+      "source_url": "https://laichau.gov.vn/upload/2000066/20250228/Bieu_3__Cac_tieu_vung_tai_cac_diem_du_lich_dinh_huong_tro_thanh_26_khu_du_lich_cap_tinh_d3e2e.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu du lịch Lộc Hà",
+      "normalized_name": "khu du lich loc ha",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu du lịch Thiên Cầm",
+      "normalized_name": "khu du lich thien cam",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu du lịch văn hóa - sinh thái Hải Thượng",
+      "normalized_name": "khu du lich van hoa sinh thai hai thuong",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu du lịch Xuân Thành",
+      "normalized_name": "khu du lich xuan thanh",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu du lịch Thạch Hải",
+      "normalized_name": "khu du lich thach hai",
+      "entity_type_candidate": "tourism_area",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu di tích Ngã Ba Đồng Lộc",
+      "normalized_name": "khu di tich nga ba dong loc",
+      "entity_type_candidate": "historical_site",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đền thờ Chế thắng phu nhân Nguyễn Thị Bích Châu",
+      "normalized_name": "den tho che thang phu nhan nguyen thi bich chau",
+      "entity_type_candidate": "temple",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Nhà vườn Đức Đường",
+      "normalized_name": "nha vuon duc duong",
+      "entity_type_candidate": "garden",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đền Chợ Củi",
+      "normalized_name": "den cho cui",
+      "entity_type_candidate": "temple",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Điểm du lịch cộng đồng thôn Phong Giang",
+      "normalized_name": "diem du lich cong dong thon phong giang",
+      "entity_type_candidate": "community_tourism_site",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Khu nghỉ dưỡng Phú Minh Gia",
+      "normalized_name": "khu nghi duong phu minh gia",
+      "entity_type_candidate": "resort",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Chùa Hương Tích",
+      "normalized_name": "chua huong tich",
+      "entity_type_candidate": "pagoda",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Edufarm Tượng Sơn",
+      "normalized_name": "edufarm tuong son",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://songoaivu.hatinh.gov.vn/imagess/seoworld/2022_11_10_1668045079%21~%21BCTH_QUY_HO%E1%BA%A0CH_T%E1%BB%88NH_H%C3%80_T%C4%A8NH_%28B%E1%BA%A2N_CU%E1%BB%90I_C%C3%99NG_05.11.2022%29.pdf",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Động Song Long",
+      "normalized_name": "dong song long",
+      "entity_type_candidate": "cave",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Khuổi Nhi",
+      "normalized_name": "thac khuoi nhi",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Thắm Nàng Màn",
+      "normalized_name": "hang tham nang man",
+      "entity_type_candidate": "cave",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Mộ bà Hoàng Thị Loan",
+      "normalized_name": "mo ba hoang thi loan",
+      "entity_type_candidate": "historical_site",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cụm di tích Làng Sen",
+      "normalized_name": "cum di tich lang sen",
+      "entity_type_candidate": "historical_complex",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Cụm di tích Hoàng Trù",
+      "normalized_name": "cum di tich hoang tru",
+      "entity_type_candidate": "historical_complex",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Khe Kèm",
+      "normalized_name": "thac khe kem",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đảo chè Thanh Chương",
+      "normalized_name": "dao che thanh chuong",
+      "entity_type_candidate": "island",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Danh thắng Thượng Lâm",
+      "normalized_name": "danh thang thuong lam",
+      "entity_type_candidate": "landscape",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đền Pác Tạ",
+      "normalized_name": "den pac ta",
+      "entity_type_candidate": "temple",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Nhà máy Thủy điện Na Hang",
+      "normalized_name": "nha may thuy dien na hang",
+      "entity_type_candidate": "infrastructure_attraction",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Suối khoáng Mỹ Lâm",
+      "normalized_name": "suoi khoang my lam",
+      "entity_type_candidate": "hot_spring",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Biển Thạch Hải",
+      "normalized_name": "bien thach hai",
+      "entity_type_candidate": "beach",
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest?page=18",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Quần thể di tích danh thắng Nhị - Tam Thanh - Thành Nhà Mạc - núi Tô Thị",
+      "normalized_name": "quan the di tich danh thang nhi tam thanh thanh nha mac nui to thi",
+      "entity_type_candidate": "historical_complex",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Quần thể núi Mẫu Sơn",
+      "normalized_name": "quan the nui mau son",
+      "entity_type_candidate": "mountain_range",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Linh địa cổ Mẫu Sơn",
+      "normalized_name": "linh dia co mau son",
+      "entity_type_candidate": "heritage_site",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Phặt Chỉ",
+      "normalized_name": "nui phat chi",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Bản Khiếng",
+      "normalized_name": "thac ban khieng",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Thẩm Hai",
+      "normalized_name": "hang tham hai",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Thẩm Khuyên",
+      "normalized_name": "hang tham khuyen",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Dơi",
+      "normalized_name": "hang doi",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Sa Khao",
+      "normalized_name": "hang sa khao",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Mỏ Rẹ",
+      "normalized_name": "hang mo re",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Hang Lân Pán",
+      "normalized_name": "hang lan pan",
+      "entity_type_candidate": "cave",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Ba Đăng",
+      "normalized_name": "nui ba dang",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Kỳ Lân",
+      "normalized_name": "nui ky lan",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Phượng Hoàng",
+      "normalized_name": "nui phuong hoang",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Mặt Quỷ",
+      "normalized_name": "nui mat quy",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Lũng Ngần",
+      "normalized_name": "lung ngan",
+      "entity_type_candidate": "landscape",
+      "source_url": "https://bvhttdl.gov.vn/lang-son-di-san-dia-chat-tai-nguyen-quy-phat-trien-du-lich-20230309154855474.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Vườn quốc gia Bidoup - Núi Bà",
+      "normalized_name": "vuon quoc gia bidoup nui ba",
+      "entity_type_candidate": "national_park",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Núi Lang Biang",
+      "normalized_name": "nui lang biang",
+      "entity_type_candidate": "mountain",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thung lũng Vàng",
+      "normalized_name": "thung lung vang",
+      "entity_type_candidate": "valley",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Thác Ankroet",
+      "normalized_name": "thac ankroet",
+      "entity_type_candidate": "waterfall",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Làng Cù Lần",
+      "normalized_name": "lang cu lan",
+      "entity_type_candidate": "village",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "ZooDoo",
+      "normalized_name": "zoodoo",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Ma rừng lữ quán 2",
+      "normalized_name": "ma rung lu quan 2",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "LAAN",
+      "normalized_name": "laan",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "Đà Lạt Tiên cảnh",
+      "normalized_name": "da lat tien canh",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "name": "PiNi",
+      "normalized_name": "pini",
+      "entity_type_candidate": "tourism_site",
+      "source_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Flam-dong-tang-cuong-cong-tac-quan-ly-nha-nuoc-ve-hoat-dong-du-lich-2023103116281252.htm",
+      "source_class": "official_gov_or_tourism_database",
+      "verification_status": "UNVERIFIED",
+      "publication_status": "NOT_PUBLISHED"
+    }
+  ],
+  "review_notes": [
+    "Một số mục là khu vực, cụm di tích hoặc cơ sở du lịch; cần xác định ranh giới và loại thực thể trước khi tạo POI.",
+    "Tên cùng loại phổ biến như Hang Dơi cần giải quyết theo tỉnh/xã/toạ độ; không gộp theo tên.",
+    "Nguồn tỉnh/thành cũ cần được đối chiếu với đơn vị hành chính hiện hành sau sắp xếp năm 2025.",
+    "Chưa tuyên bố đã rà soát hết 64 tỉnh/thành cũ; batch này chỉ là một phần nguồn chính thức đã truy cập được."
+  ]
+}

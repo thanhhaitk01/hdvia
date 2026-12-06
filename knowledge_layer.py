@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 
 from destination_catalog import DESTINATIONS
-from province_data import PROVINCES_2025
+from province_data import PROVINCES_CURRENT
 
 BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
@@ -191,7 +191,7 @@ def catalog_entries(query=""):
                         "title":d["name"]+" – hồ sơ điểm đến",
                         "summary":d.get("overview", ""), "content":d.get("overview", ""),
                         "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog"})
-    for p in PROVINCES_2025:
+    for p in PROVINCES_CURRENT:
         # Tourism hubs are recognized as related places elsewhere; they are not
         # interchangeable with the province's own catalog record.
         names=[p.get("name", ""), *(p.get("aliases") or [])]

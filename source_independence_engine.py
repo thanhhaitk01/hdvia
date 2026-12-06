@@ -6,7 +6,8 @@ class SourceIndependenceEngine:
     VERSION = "2.4.2.3"
     DEFAULT_FAMILIES = {
         "wikipedia":"wikimedia", "wikimedia_vi":"wikimedia", "wikidata":"wikimedia",
-        "wikimedia_commons":"wikimedia", "openverse":"openverse", "openstreetmap":"osm",
+        "wikimedia_commons":"wikimedia", "wikivoyage":"wikimedia", "openverse":"openverse", "openstreetmap":"osm",
+        "unesco":"unesco", "open_data_tourism":"official_tourism", "vietnam_tourism_platform":"official_tourism",
         "nominatim_osm":"osm", "osrm":"osm", "open_meteo":"open_meteo",
         "open_meteo_geocoding":"open_meteo", "open_meteo_air_quality":"open_meteo",
         "open_meteo_marine":"open_meteo", "sunrise_sunset":"sunrise_sunset",

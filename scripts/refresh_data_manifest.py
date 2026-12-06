@@ -15,8 +15,16 @@ def _json_record_count(path: Path) -> int:
     except Exception:
         return 0
     if isinstance(obj, dict):
-        value = obj.get("records", obj.get("items", obj.get("profiles", {})))
-        return len(value) if isinstance(value, (list, dict)) else 0
+        for key in ("records", "items", "profiles", "units"):
+            value = obj.get(key)
+            if isinstance(value, (list, dict)):
+                return len(value)
+        collection_keys = ("administrative", "destinations", "knowledge", "experiences",
+                           "weather_risk", "journeys", "market", "lineage")
+        counts = [len(obj[key]) for key in collection_keys if isinstance(obj.get(key), list)]
+        if counts:
+            return sum(counts)
+        return 0
     return len(obj) if isinstance(obj, list) else 0
 
 

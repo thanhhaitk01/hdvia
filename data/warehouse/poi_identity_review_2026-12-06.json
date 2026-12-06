@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0.0",
+  "review_date": "2026-12-06",
+  "status": "REVIEW_DECISIONS_ONLY_NOT_PUBLISHED",
+  "policy": "Preserve source candidate IDs and observations; aliases are not separate POIs. Administrative entities remain distinct from geographic attractions. No canonical publication until remaining gates pass.",
+  "decisions": [
+    {
+      "canonical_name": "Dinh Độc Lập",
+      "candidate_ids": [
+        "poi-name:dinh-oc-lap",
+        "poi-name:dinh-thong-nhat"
+      ],
+      "aliases": [
+        "Dinh Thống Nhất",
+        "Hội trường Thống Nhất"
+      ],
+      "relation": "SAME_ENTITY_CONFIRMED_FOR_SEARCH",
+      "entity_type": "historical_monument",
+      "evidence": [
+        "https://dsvh.gov.vn/di-tich-lich-su-dinh-doc-lap-2937",
+        "https://dinhdoclap.gov.vn/di-tich-lich-su-dinh-doc-lap/",
+        "https://dinhdoclap.gov.vn/thong-tin-chung/"
+      ],
+      "note": "Hội trường Thống Nhất is also the name of the managing organization; distinguish organization when context requires."
+    },
+    {
+      "canonical_name": "Đảo Ti Tốp",
+      "candidate_ids": [
+        "poi-name:ao-ti-top",
+        "poi-name-official-002-060-dao-titop"
+      ],
+      "aliases": [
+        "Đảo Titop",
+        "Đảo Ti Top",
+        "Titop Island",
+        "Titov Island"
+      ],
+      "relation": "SAME_ENTITY_CONFIRMED_FOR_SEARCH",
+      "entity_type": "island",
+      "evidence": [
+        "https://dt.gov.vn/data/dao-ti-top",
+        "https://cdt.gov.vn/data/dao-ti-top"
+      ],
+      "note": "Named after Soviet cosmonaut Gherman Titov, not French origin."
+    },
+    {
+      "canonical_name": "Phường Sơn Trà",
+      "candidate_ids": [
+        "poi-name:son-tra",
+        "poi-name:ban-dao-son-tra"
+      ],
+      "relation": "DISTINCT_ENTITIES_ADMINISTRATIVE_CONTAINMENT",
+      "administrative_entity": {
+        "candidate_id": "poi-name:son-tra",
+        "name": "Phường Sơn Trà",
+        "province_code": "48",
+        "reference_admin_code": "20263",
+        "code_verification": "PENDING_OFFICIAL_ROW_RECONCILIATION"
+      },
+      "geographic_entity": {
+        "candidate_id": "poi-name:ban-dao-son-tra",
+        "name": "Bán đảo Sơn Trà",
+        "entity_type": "peninsula",
+        "administrative_area": "Phường Sơn Trà",
+        "relation": "LOCATED_IN",
+        "geometry_verification": "PENDING_BOUNDARY_CHECK"
+      },
+      "evidence": [
+        "https://danangfantasticity.com/en/tin-tuc/son-tra-ra-mat-bo-nhan-dien-phuong-voi-thong-diep-cong-dong-hanh-phuc",
+        "https://gopy.danang.gov.vn/gop-y?pageid=view&ykien=96915",
+        "https://vov.gov.vn/son-tra-da-nang-cong-bo-bo-nhan-dien-phuong-voi-thong-diep-cong-dong-hanh-phuc-dtnew-1134323"
+      ],
+      "note": "Unqualified Sơn Trà can also refer to former district or peninsula; use query intent and explicit labels."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+name: HDVIA - Kiem tra hop nhat tong the
+on:
+  push:
+    branches: [release/hdvia-public-launch-2026-12-07]
+    paths: ['.github/workflows/hdvia-consolidation-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-consolidation-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Audit branch integration without pushing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hdvia-audit"
+          report="$RUNNER_TEMP/hdvia-audit/report.txt"
+          git config user.name "HDVIA audit"
+          git config user.email "audit@example.invalid"
+          base=$(git rev-parse HEAD)
+          echo "Integration base: $base" > "$report"
+          for branch in main feature/hdvia-championship-2.4.3.0 feature/hdvia-2.0-ai-workspace feature/hdvia-workspace-pc-mobile fix/commune-admin-catalog-2026; do
+            ref="refs/remotes/origin/$branch"
+            git rev-parse --verify "$ref" >> "$report"
+            printf '\n=== %s ===\n' "$branch" >> "$report"
+            git rev-list --left-right --count "$base...$ref" >> "$report"
+            git diff --stat "$base...$ref" >> "$report"
+            git checkout --detach "$base"
+            if git merge --no-commit --no-ff "$ref" >> "$report" 2>&1; then
+              echo "Trial merge: clean (not accepted)" >> "$report"
+            else
+              echo "Trial merge: blocked" >> "$report"
+              git diff --name-only --diff-filter=U >> "$report"
+            fi
+            git merge --abort 2>/dev/null || true
+            git reset --hard "$base"
+          done
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-consolidation-audit
+          path: ${{ runner.temp }}/hdvia-audit/

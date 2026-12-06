@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_VIETNAM_TOURISM_MAP_NAME_INTAKE_INDEX",
+  "source_batch": "official_source_batch_003",
+  "source_id": "vietnam_tourism_map_newly_added",
+  "taxonomy_version": "1.0.0",
+  "purpose": "Index map-source name observations to candidate staging records; not a canonical POI registry.",
+  "policy": {
+    "names_only": true,
+    "source_page_text_not_retained": true,
+    "name_inferred_types_are_provisional": true,
+    "recognition_status_not_inferred": "unknown",
+    "auto_publish": false,
+    "repeated_observations_preserved": true
+  },
+  "counts": {
+    "observations": 8,
+    "provisional_type_suggestions": 8,
+    "published": 0
+  },
+  "records": [
+    {
+      "observation_id": "obs003-076",
+      "candidate_id": "poi-name:cau-nguyen-van-troi",
+      "name": "Cầu Nguyễn Văn Trỗi",
+      "primary_place_type_id": "place_type:inf:01",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-077",
+      "candidate_id": "poi-name:di-tich-nha-tu-phu-loi",
+      "name": "Di tích Nhà tù Phú Lợi",
+      "primary_place_type_id": "place_type:his:01",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-078",
+      "candidate_id": "poi-name:thap-po-rome",
+      "name": "Tháp Po Rome",
+      "primary_place_type_id": "place_type:his:01",
+      "secondary_place_type_ids": [
+        "place_type:rel:08"
+      ],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-079",
+      "candidate_id": "poi-name:ho-quyen",
+      "name": "Hổ Quyền",
+      "primary_place_type_id": "place_type:his:01",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-080",
+      "candidate_id": "poi-name:bao-tang-quang-trung-va-dien-tho-tay-son",
+      "name": "Bảo tàng Quang Trung và Điện thờ Tây Sơn",
+      "primary_place_type_id": "place_type:cul:01",
+      "secondary_place_type_ids": [
+        "place_type:rel:03"
+      ],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-081",
+      "candidate_id": "poi-name:cong-vien-gia-dinh",
+      "name": "Công viên Gia Định",
+      "primary_place_type_id": "place_type:ent:01",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-082",
+      "candidate_id": "poi-name:dinh-binh-hoa",
+      "name": "Đình Bình Hòa",
+      "primary_place_type_id": "place_type:rel:04",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    },
+    {
+      "observation_id": "obs003-083",
+      "candidate_id": "poi-name:mieu-hoi-quan-le-chau",
+      "name": "Miếu Hội quán Lệ Châu",
+      "primary_place_type_id": "place_type:rel:05",
+      "secondary_place_type_ids": [],
+      "assignment_status": "PROVISIONAL_NAME_INFERRED_PENDING_VERIFICATION",
+      "recognition_status": "unknown",
+      "publication_status": "NOT_PUBLISHED"
+    }
+  ]
+}

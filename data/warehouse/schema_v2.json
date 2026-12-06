@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "architecture": "HDVIA 8 Data Warehouses",
   "collections": {
     "administrative": {
@@ -19,13 +19,25 @@
         "slug",
         "name",
         "type",
+        "admin_level",
         "region",
+        "parent_admin_id",
+        "parent_code",
         "aliases",
         "formed_from",
+        "predecessor_admin_ids",
+        "successor_admin_ids",
+        "relations",
         "effective_from",
         "effective_to",
-        "status",
         "source",
+        "source_document",
+        "resolution_no",
+        "resolution_date",
+        "verification_status",
+        "verified_at",
+        "geometry_ref",
+        "status",
         "updated_at"
       ]
     },
@@ -69,7 +81,7 @@
         "source"
       ],
       "fields": [
-        "knowledg_id",
+        "knowledge_id",
         "destination_id",
         "admin_id",
         "title",

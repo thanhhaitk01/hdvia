@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_ASSISTANT_CURATOR_REVIEW_LOG",
+  "batch_id": "bandodulich_sitemap_batch_004_user_clarification",
+  "reviewer": "assistant_curator",
+  "review_method": "manual entity distinction using source name and explicit user clarification",
+  "policy": {
+    "source_name_original_preserved": true,
+    "composite_source_label_split_only_when_distinct_real_entities_are_explained": true,
+    "no_auto_publish": true,
+    "administrative_area_user_confirmation_not_equivalent_to_independent_geospatial_verification": true,
+    "source_page_descriptions_not_ingested": true
+  },
+  "counts": {
+    "reviewed": 3,
+    "held": 0,
+    "canonical_records_published": 0
+  },
+  "reviews": [
+    {
+      "source_name": "Di tích Nhà tù Côn Đảo",
+      "curated_entity_name": "Di tích Nhà tù Côn Đảo",
+      "primary_place_type_id": "place_type:his:01",
+      "secondary_place_type_ids": [
+        "place_type:his:02"
+      ],
+      "administrative_area_name": "Đặc khu Côn Đảo",
+      "administrative_resolution_status": "USER_CONFIRMED_PENDING_INDEPENDENT_SOURCE",
+      "review_status": "CURATOR_REVIEWED_NOT_PUBLISHED",
+      "decision": "Ghi nhận địa điểm thuộc Đặc khu Côn Đảo theo xác nhận trực tiếp của người dùng. Phân loại di tích lịch sử/di tích cách mạng. Không tự thêm tọa độ hoặc trạng thái xếp hạng.",
+      "source_observation_id": "obs004-009"
+    },
+    {
+      "source_name": "Mũi Kê Gà và hải đăng Kê Gà",
+      "curated_entity_name": "Mũi Kê Gà",
+      "primary_place_type_id": "place_type:sea:05",
+      "secondary_place_type_ids": [],
+      "review_status": "CURATOR_REVIEWED_NOT_PUBLISHED",
+      "decision": "Mũi Kê Gà là địa danh tự nhiên, phân loại mũi đất. Tách riêng khỏi công trình hải đăng.",
+      "source_observation_id": "obs004-010"
+    },
+    {
+      "source_name": "Mũi Kê Gà và hải đăng Kê Gà",
+      "curated_entity_name": "Hải đăng Kê Gà",
+      "primary_place_type_id": "place_type:inf:02",
+      "secondary_place_type_ids": [],
+      "review_status": "CURATOR_REVIEWED_NOT_PUBLISHED",
+      "decision": "Hải đăng Kê Gà là công trình nhân tạo do con người xây dựng, phân loại hải đăng; là thực thể riêng với Mũi Kê Gà.",
+      "source_observation_id": "obs004-010"
+    }
+  ]
+}

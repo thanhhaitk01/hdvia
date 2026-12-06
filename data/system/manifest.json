@@ -1,40 +1,50 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-06T03:55:32Z",
+  "updated_at": "2026-12-06T10:47:19Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 2409884,
+      "bytes": 20415,
+      "record_count": 0
+    },
+    "data/acquisition/autonomous_research_policy_v1.json": {
+      "exists": true,
+      "bytes": 1569,
       "record_count": 0
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 197406,
-      "record_count": 136
+      "bytes": 213696,
+      "record_count": 149
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 26523,
+      "bytes": 28679,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
       "exists": true,
-      "bytes": 6674,
-      "record_count": 14
+      "bytes": 24610,
+      "record_count": 52
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 13506,
+      "bytes": 49380,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 223641,
+      "bytes": 337955,
+      "record_count": 0
+    },
+    "data/acquisition/poi_review_queue.json": {
+      "exists": true,
+      "bytes": 99531,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
       "exists": true,
-      "bytes": 102,
+      "bytes": 103,
       "record_count": 0
     },
     "data/acquisition/state.json": {
@@ -49,7 +59,7 @@
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
       "exists": true,
-      "bytes": 1721,
+      "bytes": 1847,
       "record_count": 0
     },
     "data/knowledge_base.json": {
@@ -57,14 +67,24 @@
       "bytes": 5213,
       "record_count": 0
     },
+    "data/poi_name_catalog_candidates.json": {
+      "exists": true,
+      "bytes": 90132,
+      "record_count": 0
+    },
     "data/province_catalog_2025.json": {
       "exists": true,
       "bytes": 16023,
       "record_count": 0
     },
+    "data/province_catalog_2026.json": {
+      "exists": true,
+      "bytes": 16680,
+      "record_count": 0
+    },
     "data/system/self_qa_report.json": {
       "exists": true,
-      "bytes": 2040,
+      "bytes": 2044,
       "record_count": 0
     },
     "data/system/workflow_state/continuous-knowledge-media.json": {
@@ -97,15 +117,210 @@
       "bytes": 1234,
       "record_count": 0
     },
+    "data/warehouse/admin_crosswalk_candidates/01.json": {
+      "exists": true,
+      "bytes": 202025,
+      "record_count": 795
+    },
+    "data/warehouse/admin_crosswalk_candidates/04.json": {
+      "exists": true,
+      "bytes": 39654,
+      "record_count": 161
+    },
+    "data/warehouse/admin_crosswalk_candidates/08.json": {
+      "exists": true,
+      "bytes": 82923,
+      "record_count": 335
+    },
+    "data/warehouse/admin_crosswalk_candidates/11.json": {
+      "exists": true,
+      "bytes": 32922,
+      "record_count": 129
+    },
+    "data/warehouse/admin_crosswalk_candidates/12.json": {
+      "exists": true,
+      "bytes": 25758,
+      "record_count": 106
+    },
+    "data/warehouse/admin_crosswalk_candidates/14.json": {
+      "exists": true,
+      "bytes": 48052,
+      "record_count": 200
+    },
+    "data/warehouse/admin_crosswalk_candidates/15.json": {
+      "exists": true,
+      "bytes": 77390,
+      "record_count": 319
+    },
+    "data/warehouse/admin_crosswalk_candidates/19.json": {
+      "exists": true,
+      "bytes": 72282,
+      "record_count": 285
+    },
+    "data/warehouse/admin_crosswalk_candidates/20.json": {
+      "exists": true,
+      "bytes": 48408,
+      "record_count": 196
+    },
+    "data/warehouse/admin_crosswalk_candidates/22.json": {
+      "exists": true,
+      "bytes": 48602,
+      "record_count": 185
+    },
+    "data/warehouse/admin_crosswalk_candidates/24.json": {
+      "exists": true,
+      "bytes": 82623,
+      "record_count": 324
+    },
+    "data/warehouse/admin_crosswalk_candidates/25.json": {
+      "exists": true,
+      "bytes": 118487,
+      "record_count": 482
+    },
+    "data/warehouse/admin_crosswalk_candidates/31.json": {
+      "exists": true,
+      "bytes": 118893,
+      "record_count": 457
+    },
+    "data/warehouse/admin_crosswalk_candidates/33.json": {
+      "exists": true,
+      "bytes": 95165,
+      "record_count": 384
+    },
+    "data/warehouse/admin_crosswalk_candidates/37.json": {
+      "exists": true,
+      "bytes": 99712,
+      "record_count": 405
+    },
+    "data/warehouse/admin_crosswalk_candidates/38.json": {
+      "exists": true,
+      "bytes": 139129,
+      "record_count": 561
+    },
+    "data/warehouse/admin_crosswalk_candidates/40.json": {
+      "exists": true,
+      "bytes": 100528,
+      "record_count": 412
+    },
+    "data/warehouse/admin_crosswalk_candidates/42.json": {
+      "exists": true,
+      "bytes": 52047,
+      "record_count": 212
+    },
+    "data/warehouse/admin_crosswalk_candidates/44.json": {
+      "exists": true,
+      "bytes": 67082,
+      "record_count": 265
+    },
+    "data/warehouse/admin_crosswalk_candidates/46.json": {
+      "exists": true,
+      "bytes": 32832,
+      "record_count": 133
+    },
+    "data/warehouse/admin_crosswalk_candidates/48.json": {
+      "exists": true,
+      "bytes": 72270,
+      "record_count": 282
+    },
+    "data/warehouse/admin_crosswalk_candidates/51.json": {
+      "exists": true,
+      "bytes": 69598,
+      "record_count": 280
+    },
+    "data/warehouse/admin_crosswalk_candidates/52.json": {
+      "exists": true,
+      "bytes": 90048,
+      "record_count": 377
+    },
+    "data/warehouse/admin_crosswalk_candidates/56.json": {
+      "exists": true,
+      "bytes": 51741,
+      "record_count": 205
+    },
+    "data/warehouse/admin_crosswalk_candidates/66.json": {
+      "exists": true,
+      "bytes": 72453,
+      "record_count": 294
+    },
+    "data/warehouse/admin_crosswalk_candidates/68.json": {
+      "exists": true,
+      "bytes": 83679,
+      "record_count": 331
+    },
+    "data/warehouse/admin_crosswalk_candidates/75.json": {
+      "exists": true,
+      "bytes": 72634,
+      "record_count": 282
+    },
+    "data/warehouse/admin_crosswalk_candidates/79.json": {
+      "exists": true,
+      "bytes": 131752,
+      "record_count": 493
+    },
+    "data/warehouse/admin_crosswalk_candidates/80.json": {
+      "exists": true,
+      "bytes": 75473,
+      "record_count": 308
+    },
+    "data/warehouse/admin_crosswalk_candidates/82.json": {
+      "exists": true,
+      "bytes": 78570,
+      "record_count": 310
+    },
+    "data/warehouse/admin_crosswalk_candidates/86.json": {
+      "exists": true,
+      "bytes": 88378,
+      "record_count": 359
+    },
+    "data/warehouse/admin_crosswalk_candidates/91.json": {
+      "exists": true,
+      "bytes": 73398,
+      "record_count": 299
+    },
+    "data/warehouse/admin_crosswalk_candidates/92.json": {
+      "exists": true,
+      "bytes": 68301,
+      "record_count": 266
+    },
+    "data/warehouse/admin_crosswalk_candidates/96.json": {
+      "exists": true,
+      "bytes": 45579,
+      "record_count": 186
+    },
+    "data/warehouse/admin_crosswalk_candidates/index.json": {
+      "exists": true,
+      "bytes": 7663,
+      "record_count": 0
+    },
+    "data/warehouse/assistant_curator_review_khamphadisan_batch_006.json": {
+      "exists": true,
+      "bytes": 16127,
+      "record_count": 0
+    },
+    "data/warehouse/assistant_curator_review_vietnam_tourism_map_batch_003.json": {
+      "exists": true,
+      "bytes": 6628,
+      "record_count": 0
+    },
+    "data/warehouse/assistant_curator_review_vietnam_tourism_map_batch_004.json": {
+      "exists": true,
+      "bytes": 2419,
+      "record_count": 0
+    },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 449345,
+      "bytes": 482433,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 1118199,
+      "bytes": 2377768,
       "record_count": 0
+    },
+    "data/warehouse/commune_catalog_2026.json": {
+      "exists": true,
+      "bytes": 564071,
+      "record_count": 3321
     },
     "data/warehouse/coordinate_index.json": {
       "exists": true,
@@ -137,15 +352,75 @@
       "bytes": 14333,
       "record_count": 14
     },
+    "data/warehouse/official_admin_reconciliation_2026-12-06_page1.json": {
+      "exists": true,
+      "bytes": 2420,
+      "record_count": 0
+    },
+    "data/warehouse/place_type_taxonomy_crosswalk_audit_v1.json": {
+      "exists": true,
+      "bytes": 3430,
+      "record_count": 0
+    },
+    "data/warehouse/place_type_taxonomy_v1.json": {
+      "exists": true,
+      "bytes": 16298,
+      "record_count": 0
+    },
+    "data/warehouse/poi_identity_review_2026-12-06.json": {
+      "exists": true,
+      "bytes": 2903,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_official_sources_batch_001.json": {
+      "exists": true,
+      "bytes": 37100,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_official_sources_batch_002.json": {
+      "exists": true,
+      "bytes": 30717,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_candidates_v1.json": {
+      "exists": true,
+      "bytes": 528878,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_003.json": {
+      "exists": true,
+      "bytes": 24003,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_004.json": {
+      "exists": true,
+      "bytes": 3355,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_005.json": {
+      "exists": true,
+      "bytes": 90255,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_006.json": {
+      "exists": true,
+      "bytes": 11509,
+      "record_count": 0
+    },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 37599,
-      "record_count": 67
+      "bytes": 85165,
+      "record_count": 151
+    },
+    "data/warehouse/research_evidence_candidates.jsonl": {
+      "exists": true,
+      "bytes": 99061,
+      "record_count": 110
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 25955,
-      "record_count": 69
+      "bytes": 60896,
+      "record_count": 153
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -154,28 +429,33 @@
     },
     "data/warehouse/schema_v2.json": {
       "exists": true,
-      "bytes": 4198,
+      "bytes": 4515,
       "record_count": 0
     },
     "data/warehouse/seed.json": {
       "exists": true,
       "bytes": 7801,
-      "record_count": 0
+      "record_count": 9
     },
     "data/warehouse/seed_v2.json": {
       "exists": true,
-      "bytes": 42084,
-      "record_count": 0
+      "bytes": 41902,
+      "record_count": 94
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 187909,
-      "record_count": 37
+      "bytes": 300929,
+      "record_count": 55
     },
     "data/warehouse/validated_knowledge.jsonl": {
       "exists": true,
       "bytes": 102374,
       "record_count": 10
+    },
+    "data/warehouse/vietnam_tourism_map_name_intake_index_v1.json": {
+      "exists": true,
+      "bytes": 3960,
+      "record_count": 8
     }
   }
 }

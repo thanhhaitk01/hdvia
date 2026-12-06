@@ -33,3 +33,37 @@ def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced():
 
 def test_admin_cannot_manually_bypass_verification_for_guide_or_partner():
     assert "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác." in APP
+
+
+def test_ai_connect_uses_verified_effective_role_not_raw_user_role():
+    start = APP.index("def ai_connect_guard(")
+    end = APP.index("def permission_required(", start)
+    guard = APP[start:end]
+    assert "role=effective_role(u)" in guard
+    assert 'PERMISSIONS.get(role,set())' in guard
+    assert 'PERMISSIONS.get(u["role"],set())' not in guard
+
+
+def test_effective_role_requires_verified_account_type_to_match_role():
+    start = APP.index("def effective_role(")
+    end = APP.index("def establish_session(", start)
+    block = APP[start:end]
+    assert 'role == "GUIDE" and account_type != "GUIDE"' in block
+    assert 'role == "PARTNER" and account_type not in {"TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}' in block
+
+
+def test_admin_role_change_requires_matching_verified_business_identity():
+    start = APP.index("def admin_user_update(")
+    end = APP.index("@app.get(\"/admin/kho-du-lieu-8\")", start)
+    block = APP[start:end]
+    assert "account_type='GUIDE'" in block
+    assert "account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')" in block
+    assert "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED" in block
+
+
+def test_data_acquisition_admin_checks_use_effective_role():
+    start = APP.index("def data_acquisition_fetch(")
+    end = APP.index("@app.get(\"/api/v1/data-warehouse/<kind>\")", start)
+    block = APP[start:end]
+    assert block.count("effective_role(current_user())") == 2
+    assert 'current_user().get("role")' not in block

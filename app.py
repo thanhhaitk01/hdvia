@@ -15,13 +15,17 @@ from media_defaults import media_for_slug
 from media_warehouse import license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
-from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
+from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
+from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
-from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context
+from warehouse_bootstrap import insert_missing_warehouse_records
+from db_migrations import apply_migrations
+from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context, graph_integrity_report
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
+from data_core_link_repair import should_skip_legacy_auto_knowledge, reconcile_auto_knowledge_links
 from copilot import CopilotEngine
 from agent import HDVIAAgent, ToolRegistry
 from external_connect import ExternalConnectManager, DEFAULT_EXTERNAL_CONNECTORS
@@ -35,6 +39,8 @@ from entity_resolution import EntityResolver, deduplicate_places
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
+from tour_reference_store import persist_name_observations, list_name_observations
+from tour_reference_review import suggest_existing_entity_matches
 from ai_gateway import build_ai_gateway_from_env
 from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
@@ -54,7 +60,7 @@ from github_actions_oidc import verify_weather_watch_oidc
 from github_actions_oidc import verify_weather_watch_oidc
 
 BASE=os.path.dirname(__file__)
-HDVIA_RELEASE_VERSION="2.4.2.3"
+HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text(encoding="utf-8").strip()
 # Vercel serverless filesystem is read-only outside /tmp.
 RUNTIME_DIR=os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
@@ -170,14 +176,14 @@ def init_db():
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
     """)
-    # Legal consent migration for existing installations.
-    cols = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
-    if "terms_accepted_at" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
-    if "terms_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
-    if "session_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
+    # Serialize versioned schema migrations before concurrent runtime bootstrap.
+    c.commit()
+    if getattr(c, "backend", "sqlite") == "postgres":
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
+    else:
+        c.execute("BEGIN IMMEDIATE")
+    apply_migrations(c, now=now)
+    c.commit()
     c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")
@@ -196,49 +202,52 @@ def init_db():
             admin_id=c.execute("SELECT id FROM users WHERE email=?",(admin_email,)).fetchone()[0]
         else:
             admin_id=row[0]
-    # Bootstrap the first curated warehouse seed once on a fresh runtime database.
-    # Existing records are never overwritten. This keeps the demo data available
-    # after deployment while preserving any data already entered by an admin.
-    if admin_id:
-        seed = warehouse_seed()
-        legacy_id_fields = {"destinations":"slug", "knowledge":"title", "guide_scripts":"title", "experiences":"title", "media":"media_id"}
-        for kind in COLLECTIONS:
-            id_field = legacy_id_fields.get(kind, "id")
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in seed.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "DRAFT") or "DRAFT", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
-    # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
-    # Seed is inserted per kind only when that core kind is still empty, so upgrades
-    # never duplicate or overwrite curated/admin-entered data.
+    # Commit schema/admin setup, then serialize all seed writers. Vercel may start
+    # several cold instances at once; a SELECT-then-INSERT without a database lock
+    # allowed the same stable IDs to be inserted twice during overlapping starts.
+    c.commit()
+    if getattr(c, "backend", "sqlite") == "postgres":
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 1)")
+    else:
+        c.execute("BEGIN IMMEDIATE")
+
     admin_row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone() if admin_email else None
     admin_id = admin_row[0] if admin_row else None
+    # Reuse an existing active administrator as the audit actor when the optional
+    # HDVIA_ADMIN_EMAIL setting is absent. Never create a privileged account implicitly.
+    if not admin_id:
+        admin_row = c.execute(
+            "SELECT id FROM users WHERE role IN ('SUPER_ADMIN','ADMIN') AND status='ACTIVE' "
+            "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
+        ).fetchone()
+        admin_id = admin_row[0] if admin_row else None
+    # Core identities take priority: an old legacy row must not suppress a
+    # stable linked record. Do not overwrite user-entered data.
     if admin_id:
         core_seed_data = core_seed()
         for kind in CORE_COLLECTIONS:
             id_field = CORE_ID_FIELDS[kind]
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in core_seed_data.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=id_field, records=core_seed_data.get(kind, []),
+                admin_id=admin_id, now=now
+            )
+    # Bootstrap curated legacy records by contextual identity after the core.
+    if admin_id:
+        seed = warehouse_seed()
+        legacy_identity_groups = {
+            "destinations": (("slug",), ("destination_id",)),
+            "knowledge": (("knowledge_id",), ("title", "place")),
+            "guide_scripts": (("title", "place"),),
+            "experiences": (("experience_id",), ("title", "place")),
+            "media": (("media_id",),),
+        }
+        for kind in COLLECTIONS:
+            groups = legacy_identity_groups.get(kind, (("id",),))
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=groups[0][0], identity_groups=groups,
+                records=seed.get(kind, []), admin_id=admin_id, now=now,
+                default_status="DRAFT"
+            )
     # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
     # GitHub's continuous learning worker updates data/warehouse/auto_seed.json; Vercel
     # imports only missing stable IDs so new external evidence can reach the runtime warehouse.
@@ -251,21 +260,74 @@ def init_db():
     if admin_id and isinstance(auto_seed_data, dict):
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
+        _core_knowledge_rows = auto_core.get("knowledge", []) if isinstance(auto_core.get("knowledge", []), list) else []
+        _core_knowledge_ids = {str(x.get("knowledge_id")) for x in _core_knowledge_rows if x.get("knowledge_id")}
         for _kind in COLLECTIONS:
-            _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
-            for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
-                _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+            groups = {
+                "destinations": (("slug",), ("destination_id",)),
+                "knowledge": (("knowledge_id",),),
+                "guide_scripts": (("title", "place"),),
+                "experiences": (("experience_id",),),
+                "media": (("media_id",),),
+            }.get(_kind, (("id",),))
+            rows = auto_legacy.get(_kind, [])
+            rows = [p for p in rows if isinstance(p, dict) and not
+                    should_skip_legacy_auto_knowledge(_kind, str(p.get("knowledge_id") or ""), _core_knowledge_ids)] if isinstance(rows, list) else []
+            insert_missing_warehouse_records(
+                c, kind=_kind, id_field=groups[0][0], identity_groups=groups,
+                records=rows, admin_id=admin_id, now=now
+            )
+
+        _core_destination_ids = {
+            str(json.loads(r[0]).get("destination_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='destinations'").fetchall()
+            if json.loads(r[0]).get("destination_id")
+        }
+        _core_admin_ids = {
+            str(json.loads(r[0]).get("admin_id"))
+            for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind='administrative'").fetchall()
+            if json.loads(r[0]).get("admin_id")
+        }
+        _core_destination_ids.update(
+            str(x.get("destination_id")) for x in auto_core.get("destinations", [])
+            if isinstance(x, dict) and x.get("destination_id")
+        )
+        _core_admin_ids.update(
+            str(x.get("admin_id")) for x in auto_core.get("administrative", [])
+            if isinstance(x, dict) and x.get("admin_id")
+        )
         for _kind in CORE_COLLECTIONS:
             _id_field = {"administrative":"admin_id","destinations":"destination_id","knowledge":"knowledge_id","experiences":"experience_id","weather_risk":"risk_id","journeys":"journey_id","market":"market_id","lineage":"lineage_id"}[_kind]
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
+            _existing_rows = c.execute("SELECT id,payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()
+            _existing_payloads = {}
+            for _row in _existing_rows:
+                _current = json.loads(_row["payload_json"])
+                _current_id = str(_current.get(_id_field) or "")
+                if _current_id:
+                    _existing_payloads[_current_id] = (_row["id"], _current)
+            _existing = set(_existing_payloads)
             for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
-        c.commit()
+                if not _rid:
+                    continue
+                if _rid in _existing:
+                    # Repair only stale/missing foreign keys on generated knowledge.
+                    # Existing content and valid canonical links remain untouched.
+                    if _kind == "knowledge" and _rid.startswith("kn:auto:"):
+                        _db_id, _current = _existing_payloads[_rid]
+                        _reconciled = reconcile_auto_knowledge_links(
+                            _current, _payload, _core_destination_ids, _core_admin_ids
+                        )
+                        if _reconciled != _current:
+                            c.execute(
+                                "UPDATE warehouse_records SET payload_json=?,updated_at=? WHERE id=?",
+                                (json.dumps(_reconciled, ensure_ascii=False), now(), _db_id)
+                            )
+                            _existing_payloads[_rid] = (_db_id, _reconciled)
+                    continue
+                c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                _existing.add(_rid)
+                _existing_payloads[_rid] = (-1, _payload)
 
     # Additive identity/permission defaults. Existing users and content are preserved.
     default_roles = {
@@ -320,6 +382,13 @@ def effective_role(u):
     try:
         c=db(); p=c.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); c.close()
         if not p or p["verification_status"] != "VERIFIED":
+            return "USER"
+        # The verified business identity must match the privileged system role.
+        # A VERIFIED partner profile must never inherit GUIDE permissions, or vice versa.
+        account_type=str(p["account_type"] or "").upper()
+        if role == "GUIDE" and account_type != "GUIDE":
+            return "USER"
+        if role == "PARTNER" and account_type not in {"TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}:
             return "USER"
         return role
     except Exception:
@@ -405,7 +474,10 @@ def ai_connect_guard(f):
     def w(*a,**kw):
         u=current_user()
         if not u: return jsonify({"ok":False,"error":"Cần đăng nhập để dùng AI Connect."}),401
-        p=PERMISSIONS.get(u["role"],set())
+        # Match every other protected route: verification state in the identity
+        # profile is authoritative, not the raw role snapshot on the user row.
+        role=effective_role(u)
+        p=PERMISSIONS.get(role,set())
         if "*" not in p and "ai.assistant.use" not in p: return jsonify({"ok":False,"error":"Bạn chưa có quyền dùng AI Connect."}),403
         key=f"{u['id']}:{request.remote_addr or 'unknown'}"
         now_ts=time.time(); bucket=AI_CONNECT_RATE.get(key,[]); bucket=[x for x in bucket if now_ts-x<60]
@@ -573,7 +645,12 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
         r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
         if r: profiles[table]=dict(r)
     socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
-    tomb={"profile":profiles,"user":dict(u),"deleted_at":now()}
+    # Never copy credential verifiers into the long-lived deletion tombstone.
+    # The live user row is already cleared below; retaining password_hash here
+    # would preserve a reusable authentication verifier after account deletion.
+    user_snapshot=dict(u)
+    user_snapshot.pop("password_hash",None)
+    tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
     c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.
@@ -627,11 +704,11 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    return build_sitemap(DESTINATIONS, PROVINCES_2025), 200, {"Content-Type":"application/xml; charset=utf-8"}
+    return build_sitemap(DESTINATIONS, PROVINCES_CURRENT), 200, {"Content-Type":"application/xml; charset=utf-8"}
 
 @app.get("/thong-tin")
 def public_information():
-    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_CURRENT, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -651,7 +728,7 @@ def public_province(slug):
 
 @app.get("/seo/health")
 def seo_health():
-    return jsonify({"ok":True,"version":"HDVIA BETA 2.0","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_2025),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+    return jsonify({"ok":True,"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
 
 
 @app.get("/destinations")
@@ -675,13 +752,14 @@ def destinations_api():
 
 @app.get("/api/v1/provinces")
 def provinces_api():
-    """Official 34-province administrative data effective from 2025-07-01."""
+    """Current 34-unit administrative name reference, with dated history retained."""
     return jsonify({
-        "scope":"VIETNAM_ADMIN_2025",
-        "effective_date":"2025-07-01",
-        "source":"Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-        "count":len(PROVINCES_2025),
-        "provinces":PROVINCES_2025,
+        "scope":"VIETNAM_ADMIN_2026",
+        "effective_date":PROVINCE_CATALOG_CURRENT["effective_date"],
+        "source":PROVINCE_CATALOG_CURRENT["source"],
+        "source_url":PROVINCE_CATALOG_CURRENT["source_url"],
+        "count":len(PROVINCES_CURRENT),
+        "provinces":PROVINCES_CURRENT,
     })
 
 @app.get("/api/v1/provinces/<slug>")
@@ -1067,11 +1145,10 @@ def partner_apply():
 def knowledge():
     q=request.args.get("q","").strip()[:100]
     c=db()
-    if q:
-        rows=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.status='PUBLISHED' AND (k.title LIKE ? OR k.content LIKE ? OR k.place LIKE ?) ORDER BY k.id DESC LIMIT 100",(f"%{q}%",f"%{q}%",f"%{q}%")).fetchall()
-    else:
-        rows=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.status='PUBLISHED' ORDER BY k.id DESC LIMIT 100").fetchall()
-    c.close()
+    try:
+        rows=community_posts(c,current_user()["role"],q)
+    finally:
+        c.close()
     return render_template("knowledge.html",rows=rows,q=q)
 
 @app.route("/kinh-nghiem/viet",methods=["GET","POST"])
@@ -1096,7 +1173,11 @@ def knowledge_write():
 @login_required
 @permission_required("knowledge.read")
 def knowledge_detail(post_id):
-    c=db(); row=c.execute("SELECT k.*,u.name FROM knowledge_posts k JOIN users u ON u.id=k.user_id WHERE k.id=? AND k.status='PUBLISHED'",(post_id,)).fetchone(); c.close()
+    c=db()
+    try:
+        row=community_posts(c,current_user()["role"],post_id=post_id)
+    finally:
+        c.close()
     if not row:return "Không tìm thấy bài viết",404
     return render_template("knowledge_detail.html",post=row)
 
@@ -1239,7 +1320,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
             traceback.print_exc()
         except Exception:
             pass
-        return None, f"Journey analysis failed: {type(exc).__name__}: {exc}"
+        return None, "Hiện chưa thể phân tích hành trình. Anh vui lòng thử lại sau."
 
 
 def _trusted_representative_media(destination):
@@ -1648,13 +1729,13 @@ def journey():
                         pass
                 except Exception as exc:
                     # Analysis is still useful even when the ephemeral Vercel SQLite store is unavailable.
-                    error = f"Phân tích thành công nhưng chưa lưu được lịch sử: {exc}"
+                    error = "Phân tích thành công nhưng chưa lưu được lịch sử. Anh có thể tiếp tục xem kết quả."
             if error:
                 flash("Không thể hoàn tất phân tích hành trình. Sếp kiểm tra lại dữ liệu và thử lại.")
         except Exception as exc:
             traceback.print_exc()
             result=None
-            error=f"Không thể hoàn tất phân tích hành trình: {type(exc).__name__}: {exc}"
+            error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
     try:
         return render_template("journey.html",result=result,journey_error=error)
     except Exception:
@@ -1702,7 +1783,7 @@ def conversation_api():
                 # Chat response remains available if optional history persistence fails.
                 pass
         try:
-            log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, message[:240])
+            log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, "message_processed")
         except Exception:
             pass
         return jsonify({
@@ -1766,6 +1847,56 @@ def weather_watch_refresh():
             updated.append({"name":row["name"],"error":str(exc)[:160]})
     return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
 
+def _public_knowledge_profile(profile):
+    """Return visitor-safe knowledge while retaining factual content and attribution."""
+    if not isinstance(profile, dict):
+        return {}
+    allowed = ("name", "canonical_name", "coordinates", "wikipedia",
+               "knowledge_blocks", "representative_image", "confidence", "status",
+               "acquired_at")
+    public = {key: profile[key] for key in allowed if key in profile}
+    blocks = public.get("knowledge_blocks")
+    if isinstance(blocks, list):
+        public["knowledge_blocks"] = [
+            {key: block[key] for key in ("title", "extract", "language", "domain", "source", "url")
+             if key in block}
+            for block in blocks if isinstance(block, dict)
+        ]
+    image = public.get("representative_image")
+    if isinstance(image, dict):
+        public["representative_image"] = {
+            key: image[key] for key in ("url", "image_url", "title", "caption", "artist",
+                                        "license", "source_url", "attribution")
+            if key in image
+        }
+    return public
+
+
+def _public_image_payload(payload):
+    """Strip resolver internals while preserving the verified image and its license."""
+    if not isinstance(payload, dict):
+        return {"ok": False, "name": "", "image_url": None,
+                "message": "Chưa có hình ảnh đủ tin cậy cho địa điểm này."}
+    source = payload.get("source")
+    public_source = ("Openverse" if source == "openverse" else
+                     "Wikimedia Commons" if source in {"wikidata_p18", "commons_search", "commons_geosearch"}
+                     else None)
+    provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+    public = {
+        "ok": bool(payload.get("ok")),
+        "name": payload.get("name"),
+        "image_url": payload.get("image_url"),
+        "confidence": payload.get("confidence"),
+        "title": payload.get("title"),
+        "source": public_source,
+        "source_url": payload.get("source_url"),
+        "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
+    }
+    if not public["ok"]:
+        public["message"] = "Chưa tìm thấy hình ảnh đủ tin cậy cho địa điểm này."
+    return public
+
+
 @app.get("/api/v1/knowledge/enrich")
 def knowledge_enrich_api():
     """Bounded read-only destination knowledge acquisition endpoint."""
@@ -1774,9 +1905,14 @@ def knowledge_enrich_api():
         return jsonify({"ok":False,"error":"missing q"}),400
     try:
         result=SmartKnowledgeAcquirer().acquire(name)
+        if result.get("ok"):
+            result = {"ok": True, "profile": _public_knowledge_profile(result.get("profile"))}
+        else:
+            result = {"ok": False, "message": "Hiện chưa thể bổ sung thông tin địa điểm."}
         return jsonify(result), 200 if result.get("ok") else 502
     except Exception as exc:
-        return jsonify({"ok":False,"error":"knowledge_acquisition_error","detail":str(exc)[:180]}),502
+        app.logger.exception("Public knowledge enrichment failed")
+        return jsonify({"ok":False,"error":"knowledge_acquisition_unavailable","message":"Hiện chưa thể bổ sung thông tin địa điểm. Vui lòng thử lại sau."}),502
 
 
 @app.get("/api/v1/place-image")
@@ -1809,25 +1945,20 @@ def place_image_api():
             name, entity=entity, lat=lat, lon=lon
         )
     except Exception as exc:
+        app.logger.exception("Public place image resolution failed")
         return jsonify({
-            "ok":False, "name":name, "error":"image_resolution_error",
-            "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
+            "ok":False, "name":name, "image_url":None,
+            "message":"Hiện chưa thể xác minh hình ảnh địa điểm. Vui lòng thử lại sau."
         }), 502
 
-    verified["entity_resolution"]={
-        "canonical_name":entity.get("canonical_name",name),
-        "confidence":entity.get("confidence"),
-        "wikidata":entity.get("wikidata"),
-        "resolved_by":entity.get("resolved_by"),
-    }
-    verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
-
-    if verified.get("ok"):
-        return jsonify(verified)
+    public_image = _public_image_payload(verified)
+    public_image["canonical_name"] = entity.get("canonical_name", name)
+    public_image["entity_confidence"] = entity.get("confidence")
+    if public_image.get("ok"):
+        return jsonify(public_image)
     # 404 is intentional: fail closed rather than displaying a potentially
     # wrong tourist image.
-    verified.setdefault("source","Wikimedia Commons")
-    return jsonify(verified),404
+    return jsonify(public_image),404
 
 @app.get("/api/v1/route")
 def route_api():
@@ -1865,28 +1996,83 @@ def _open_api_required(f):
 
 @app.get("/api/v1/public-api/health")
 def public_api_health():
-    return jsonify({"ok": True, "adapter": OPEN_API_ADAPTER.status(), "time": now()})
+    # Public health is intentionally coarse; adapter/provider configuration is internal.
+    return jsonify({"ok": True, "service": "available", "time": now()})
 
 @app.get("/api/v1/public-api/connectivity")
 @app.get("/api/v1/public-api/connectivity/")
+@role_required("ADMIN", "SUPER_ADMIN")
 def public_api_connectivity():
+    # Live provider diagnostics are operational data and must never be public.
     place = request.args.get("place", "Chùa Cầu Hội An").strip() or "Chùa Cầu Hội An"
     lat = request.args.get("lat", default=15.8777, type=float)
     lon = request.args.get("lon", default=108.3268, type=float)
     return jsonify(OPEN_API_ADAPTER.probe_connectivity(place, lat, lon))
 
+# Public responses expose capabilities only. Provider identities, endpoints, policies,
+# limits, trust scores and configuration state remain server-side administrative data.
+_PUBLIC_DATA_CAPABILITIES = {
+    "GEOGRAPHY": "Thông tin địa lý và địa danh",
+    "HISTORY": "Lịch sử và bối cảnh",
+    "CULTURE": "Văn hóa và di sản",
+    "TOURISM": "Điểm tham quan và dịch vụ du lịch",
+    "ROUTE": "Tuyến đường và thời gian di chuyển",
+    "WEATHER": "Thời tiết và điều kiện môi trường",
+    "SAFETY": "Thông tin an toàn hành trình",
+    "MEDIA": "Tư liệu hình ảnh đã kiểm tra quyền sử dụng",
+    "FOOD": "Ẩm thực địa phương",
+    "FESTIVAL": "Lễ hội và sự kiện"
+}
+
 @app.get("/api/v1/public-api/catalog")
 def public_api_catalog():
-    return jsonify({"ok": True, "version": API_LAYER_VERSION, "providers": list_registered_sources()})
+    return jsonify({"ok": True, "capabilities": list(_PUBLIC_DATA_CAPABILITIES.values())})
 
 @app.get("/api/v1/public-api/sources")
 def public_api_sources():
-    domain = request.args.get("domain", "").strip() or None
-    return jsonify({"ok": True, "version": HDVIA_RELEASE_VERSION, "sources": list_registered_sources(domain=domain)})
+    domain = (request.args.get("domain", "") or "").strip().upper()
+    if domain and domain not in _PUBLIC_DATA_CAPABILITIES:
+        return jsonify({"ok": False, "error": "Nhóm dữ liệu không hợp lệ.", "code": "INVALID_DATA_DOMAIN"}), 400
+    rows = ([{"domain": domain, "capability": _PUBLIC_DATA_CAPABILITIES[domain]}]
+            if domain else [{"domain": k, "capability": v} for k, v in _PUBLIC_DATA_CAPABILITIES.items()])
+    return jsonify({"ok": True, "capabilities": rows})
 
 @app.get("/api/v1/public-api/sources/status")
 def public_api_sources_status():
-    return jsonify(source_registry_status())
+    # Deliberately aggregate-only: never reveal provider IDs, URLs, keys,
+    # configuration state, failure details, quotas or internal topology.
+    return jsonify({"ok": True, "service": "available", "detail": "Thông tin dịch vụ du lịch được cung cấp theo yêu cầu."})
+
+def _public_provider_result(result):
+    """Expose provider data and attribution, never operational diagnostics."""
+    if not isinstance(result, dict):
+        return {"ok": False, "message": "Hiện chưa thể lấy dữ liệu. Vui lòng thử lại sau."}
+    if not result.get("ok"):
+        return {"ok": False, "message": "Nguồn dữ liệu hiện chưa sẵn sàng. Vui lòng thử lại sau."}
+    public = {"ok": True}
+    if "data" in result:
+        public["data"] = result.get("data")
+    if result.get("attribution"):
+        public["attribution"] = result["attribution"]
+    if result.get("fetched_at"):
+        public["updated_at"] = result["fetched_at"]
+    return public
+
+
+def _public_destination_enrichment(result):
+    """Sanitize every nested provider envelope in destination enrichment."""
+    if not isinstance(result, dict) or not result.get("ok"):
+        return {"ok": False, "query": result.get("query") if isinstance(result, dict) else None,
+                "message": "Hiện chưa thể bổ sung dữ liệu địa điểm."}
+    public = {"ok": True, "query": result.get("query")}
+    if isinstance(result.get("coordinates"), dict):
+        public["coordinates"] = result["coordinates"]
+    for key in ("geocode", "weather", "air_quality", "sun", "marine", "osm",
+                "opentripmap", "wikidata", "wikipedia"):
+        if key in result:
+            public[key] = _public_provider_result(result[key])
+    return public
+
 
 def _public_api_coords():
     """Parse and validate geographic query parameters for public data endpoints."""
@@ -1905,6 +2091,16 @@ def _public_api_query(name):
         return None, (jsonify({"ok": False, "error": f"Thiếu tham số {name}.", "code": f"MISSING_{name.upper()}"}), 400)
     return value, None
 
+def _public_api_int(name, default, minimum, maximum):
+    """Parse bounded integer query parameters and return a stable 400 on invalid input."""
+    try:
+        value = int(request.args.get(name, default))
+    except (TypeError, ValueError):
+        return None, (jsonify({"ok": False, "error": f"{name} không hợp lệ.", "code": f"INVALID_{name.upper()}"}), 400)
+    if not minimum <= value <= maximum:
+        return None, (jsonify({"ok": False, "error": f"{name} ngoài phạm vi cho phép.", "code": f"INVALID_{name.upper()}"}), 400)
+    return value, None
+
 @app.get("/api/v1/public-api/weather")
 def public_api_weather():
     lat, lon, error = _public_api_coords()
@@ -1915,25 +2111,33 @@ def public_api_weather():
         return jsonify({"ok": False, "error": "days không hợp lệ.", "code": "INVALID_DAYS"}), 400
     if not 1 <= days <= 16:
         return jsonify({"ok": False, "error": "days phải từ 1 đến 16.", "code": "INVALID_DAYS"}), 400
-    return jsonify(OPEN_API_ADAPTER.weather(lat, lon, days))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.weather(lat, lon, days)))
 
 @app.get("/api/v1/public-api/geocode")
 def public_api_geocode():
     q, error = _public_api_query("q")
     if error: return error
-    return jsonify(OPEN_API_ADAPTER.geocode(q))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.geocode(q)))
 
 @app.get("/api/v1/public-api/air-quality")
 def public_api_air_quality():
-    return jsonify(OPEN_API_ADAPTER.air_quality(float(request.args.get("lat")), float(request.args.get("lon"))))
+    lat, lon, error = _public_api_coords()
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.air_quality(lat, lon)))
 
 @app.get("/api/v1/public-api/marine")
 def public_api_marine():
-    return jsonify(OPEN_API_ADAPTER.marine(float(request.args.get("lat")), float(request.args.get("lon"))))
+    lat, lon, error = _public_api_coords()
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.marine(lat, lon)))
 
 @app.get("/api/v1/public-api/search-place")
 def public_api_search_place():
-    return jsonify(search_place(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    q, error = _public_api_query("q")
+    if error: return error
+    limit, error = _public_api_int("limit", 5, 1, 20)
+    if error: return error
+    return jsonify(_public_provider_result(search_place(q, limit)))
 
 @app.get("/api/v1/public-api/route")
 def public_api_route():
@@ -1954,65 +2158,102 @@ def public_api_route():
                 raise ValueError
     except (ValueError, TypeError):
         return jsonify({"ok": False, "error": "coords phải theo dạng lon,lat;lon,lat.", "code": "INVALID_COORDS"}), 400
-    return jsonify(OPEN_API_ADAPTER.route(coords, profile))
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.route(coords, profile)))
 
 @app.get("/api/v1/public-api/sun")
 def public_api_sun():
-    return jsonify(OPEN_API_ADAPTER.sun(float(request.args.get("lat")), float(request.args.get("lon")), request.args.get("date")))
+    lat, lon, error = _public_api_coords()
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.sun(lat, lon, request.args.get("date"))))
 
 @app.get("/api/v1/public-api/osm")
 def public_api_osm():
-    return jsonify(OPEN_API_ADAPTER.osm_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    q, error = _public_api_query("q")
+    if error: return error
+    limit, error = _public_api_int("limit", 5, 1, 20)
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.osm_search(q, limit)))
 
 @app.get("/api/v1/public-api/opentripmap/places")
 def public_api_opentripmap_places():
-    return jsonify(OPEN_API_ADAPTER.opentripmap_places(float(request.args.get("lat")), float(request.args.get("lon")), int(request.args.get("radius", 5000)), request.args.get("kinds", "interesting_places")))
+    lat, lon, error = _public_api_coords()
+    if error: return error
+    radius, error = _public_api_int("radius", 5000, 1, 50000)
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.opentripmap_places(lat, lon, radius, request.args.get("kinds", "interesting_places"))))
 
 @app.get("/api/v1/public-api/opentripmap/details")
 def public_api_opentripmap_details():
-    return jsonify(OPEN_API_ADAPTER.opentripmap_details(request.args.get("xid", "")))
+    xid, error = _public_api_query("xid")
+    if error: return error
+    return jsonify(_public_provider_result(OPEN_API_ADAPTER.opentripmap_details(xid)))
 
 @app.get("/api/v1/public-api/destination/enrich")
 def public_api_destination_enrich():
-    return jsonify(OPEN_API_ADAPTER.enrich_destination(request.args.get("q", ""), request.args.get("lat", type=float), request.args.get("lon", type=float)))
+    q, error = _public_api_query("q")
+    if error: return error
+    lat_raw, lon_raw = request.args.get("lat"), request.args.get("lon")
+    if (lat_raw is None) != (lon_raw is None):
+        return jsonify({"ok": False, "error": "Cần cung cấp đồng thời lat và lon.", "code": "INVALID_COORDINATES"}), 400
+    lat = lon = None
+    if lat_raw is not None:
+        lat, lon, error = _public_api_coords()
+        if error: return error
+    return jsonify(_public_destination_enrichment(OPEN_API_ADAPTER.enrich_destination(q, lat, lon)))
 
 @app.get("/api/v1/public-api/wikipedia")
 def public_api_wikipedia():
-    return jsonify(wikipedia_search(request.args.get("q", ""), request.args.get("lang", "en"), int(request.args.get("limit", 5))))
+    q, error = _public_api_query("q")
+    if error: return error
+    limit, error = _public_api_int("limit", 5, 1, 20)
+    if error: return error
+    return jsonify(_public_provider_result(wikipedia_search(q, request.args.get("lang", "en"), limit)))
 
 @app.get("/api/v1/public-api/wikidata")
 def public_api_wikidata():
-    return jsonify(wikidata_search(request.args.get("q", ""), int(request.args.get("limit", 5))))
+    q, error = _public_api_query("q")
+    if error: return error
+    limit, error = _public_api_int("limit", 5, 1, 20)
+    if error: return error
+    return jsonify(_public_provider_result(wikidata_search(q, limit)))
 
 @app.get("/api/v1/public-api/country")
 def public_api_country():
-    return jsonify(country(request.args.get("q", "")))
+    q, error = _public_api_query("q")
+    if error: return error
+    return jsonify(_public_provider_result(country(q)))
 
 @app.get("/api/v1/external-world/status")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_status():
     return jsonify({"ok": True, "version": API_LAYER_VERSION, "layers": {
         "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
 @app.post("/api/v1/external-world/provider/<provider>/connect")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
 @app.post("/api/v1/external-world/provider/<provider>/disconnect")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
 @app.get("/api/v1/external-world/agent/audit")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
 @app.post("/api/v1/external-world/sync/pull")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/sync/push")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -2021,12 +2262,14 @@ def external_world_push():
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/ai/orchestrate")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
 @app.post("/api/v1/external-world/agent/execute")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
     requested_dry=body.get("dry_run", True)
@@ -2138,7 +2381,8 @@ def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA 
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    # Public build identity only; deployment topology and internal module inventory stay private.
+    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}"})
 
 
 @app.post("/api/v1/journey/feedback")
@@ -2285,9 +2529,12 @@ def admin_user_update(user_id):
             return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
     c=db()
     if role in ("GUIDE","PARTNER"):
-        verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('GUIDE','TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
+        if role == "GUIDE":
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(user_id,)).fetchone()
+        else:
+            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
         if not verified or verified["verification_status"] != "VERIFIED":
-            c.close(); return "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác.",403
+            c.close(); return "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED; không thể cấp quyền.",403
     c.execute("UPDATE users SET role=?,status=?,session_version=session_version+1 WHERE id=?",(role,status,user_id)); c.commit(); c.close()
     log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
@@ -2363,7 +2610,7 @@ def data_acquisition_status():
 @app.post("/api/v1/data-acquisition/fetch")
 @login_required
 def data_acquisition_fetch():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được chạy ingestion."}),403
     body=request.get_json(silent=True) or {}
     url=(body.get("url") or "").strip()
@@ -2383,7 +2630,7 @@ def data_acquisition_fetch():
 @app.get("/api/v1/data-acquisition/google-search")
 @login_required
 def data_acquisition_google_search():
-    if current_user().get("role") not in ("ADMIN","SUPER_ADMIN"):
+    if effective_role(current_user()) not in ("ADMIN","SUPER_ADMIN"):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN được dùng connector."}),403
     q=(request.args.get("q") or "").strip()
     if not q:return jsonify({"ok":False,"error":"Thiếu q."}),400
@@ -2393,25 +2640,252 @@ def data_acquisition_google_search():
     except (ValueError,RuntimeError) as exc:
         return jsonify({"ok":False,"error":str(exc)}),400
 
+@app.post("/api/v1/tour-reference/observations")
+@login_required
+def tour_reference_observations_ingest():
+    """Intake is fail-closed until company/domain registry is verified."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được nạp dữ liệu."}), 403
+    return jsonify({
+        "ok": False,
+        "status": "DISABLED_PENDING_SOURCE_REGISTRY",
+        "error": "Tiếp nhận tên địa điểm đang tạm khóa cho đến khi xác minh danh mục công ty và domain nguồn.",
+    }), 410
+
+
+@app.post("/api/v1/tour-reference/collect")
+@login_required
+def tour_reference_collect_page():
+    """Network collection is disabled until source-policy and telemetry controls are verified."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được thu thập nguồn."}), 403
+    return jsonify({
+        "ok": False,
+        "status": "DISABLED_PENDING_SAFETY_REVIEW",
+        "error": "Thu thập trực tiếp từ trang nguồn đang tạm khóa; chỉ tiếp nhận danh sách tên địa điểm đã được xử lý.",
+    }), 410
+
+
+@app.get("/api/v1/tour-reference/observations")
+@login_required
+def tour_reference_observations_list():
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem dữ liệu này."}), 403
+    c = None
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 500))
+        c = db()
+        rows = list_name_observations(c, limit=limit)
+        return jsonify({"ok": True, "count": len(rows), "records": rows})
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+    except Exception:
+        app.logger.exception("Tour-reference observation listing failed")
+        return jsonify({"ok": False, "error": "Không thể đọc danh sách quan sát địa điểm."}), 500
+    finally:
+        if c is not None:
+            c.close()
+
+
+@app.get("/api/v1/tour-reference/review-preview")
+@login_required
+def tour_reference_review_preview():
+    """Read-only admin preview; suggestions never approve or publish observations."""
+    if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
+        return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem đề xuất ghép."}), 403
+    c = None
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 200))
+        c = db()
+        observations = list_name_observations(c, limit=limit)
+        c.close()
+        c = None
+        core_records = DataCoreBridge(db).load_active()
+        previews = []
+        for observation in observations:
+            match = suggest_existing_entity_matches(
+                observation.get("observed_place_name") or "",
+                destinations=core_records.get("destinations", []),
+                administrative=core_records.get("administrative", []),
+            )
+            previews.append({
+                "observation_id": observation.get("observation_id"),
+                "observed_name": observation.get("observed_place_name") or "",
+                "observed_at": observation.get("observed_at"),
+                "source_company_id": observation.get("source_company_id"),
+                "source_url": observation.get("source_url"),
+                "source_verification": "UNVERIFIED_REGISTRY_NOT_IMPLEMENTED",
+                "review_status": "PENDING_HUMAN_REVIEW",
+                "match_suggestion": match,
+                "publishable": False,
+            })
+        return jsonify({
+            "ok": True,
+            "mode": "READ_ONLY_PREVIEW",
+            "count": len(previews),
+            "records": previews,
+            "notice": "Đề xuất không phải quyết định phê duyệt; nguồn chưa được xác minh qua danh mục domain.",
+        })
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+    except Exception:
+        app.logger.exception("Tour-reference review preview failed")
+        return jsonify({"ok": False, "error": "Không thể tạo bản xem trước ghép địa điểm."}), 500
+    finally:
+        if c is not None:
+            c.close()
+
+
 @app.get("/api/v1/data-warehouse/<kind>")
 def data_warehouse_api(kind):
     if kind not in COLLECTIONS: return jsonify({"ok":False,"error":"Loại dữ liệu không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(kind,)).fetchall(); c.close()
     return jsonify({"ok":True,"version":"1.0","kind":kind,"count":len(rows),"records":[json.loads(r["payload_json"]) for r in rows]})
 
+@app.get("/api/v1/data-core/audit")
+def data_core_audit():
+    """Read-only aggregate audit of persistent core rows and legacy compatibility rows."""
+    legacy_id_fields={"destinations":"slug","knowledge":"title","experiences":"title"}
+    c=db()
+    try:
+        core_records={kind:[] for kind in CORE_COLLECTIONS}
+        warehouse_row_counts={}
+        core_row_counts={}
+        core_status={}
+        legacy_compatibility={}
+        unclassified_rows={}
+        invalid_json={}
+        for kind in CORE_COLLECTIONS:
+            rows=c.execute(
+                "SELECT payload_json,status FROM warehouse_records WHERE kind=? ORDER BY id",
+                (kind,)
+            ).fetchall()
+            warehouse_row_counts[kind]=len(rows)
+            statuses={}
+            legacy_count=0
+            unclassified_count=0
+            bad=0
+            core_count=0
+            for row in rows:
+                status=str(row["status"] or "UNKNOWN").upper()
+                try:
+                    payload=json.loads(row["payload_json"])
+                except (TypeError,ValueError,json.JSONDecodeError):
+                    bad+=1
+                    continue
+                core_id=payload.get(CORE_ID_FIELDS[kind])
+                if not core_id:
+                    legacy_field=legacy_id_fields.get(kind)
+                    if legacy_field and payload.get(legacy_field):
+                        legacy_count+=1
+                    else:
+                        unclassified_count+=1
+                    continue
+                core_count+=1
+                statuses[status]=statuses.get(status,0)+1
+                if status in {"ACTIVE","PUBLISHED"}:
+                    core_records[kind].append(payload)
+            core_row_counts[kind]=core_count
+            core_status[kind]=statuses
+            legacy_compatibility[kind]=legacy_count
+            unclassified_rows[kind]=unclassified_count
+            invalid_json[kind]=bad
+        legacy_counts={}
+        for kind in COLLECTIONS:
+            legacy_counts[kind]=c.execute(
+                "SELECT COUNT(*) FROM warehouse_records WHERE kind=?",
+                (kind,)
+            ).fetchone()[0]
+        actor_row=c.execute(
+            "SELECT COUNT(*) FROM users WHERE role IN ('SUPER_ADMIN','ADMIN') AND status='ACTIVE'"
+        ).fetchone()
+        active_admin_actor=bool(actor_row[0] if actor_row else 0)
+    finally:
+        c.close()
+    integrity=graph_integrity_report(core_records)
+    duplicate_groups=[]
+    seen_duplicate_keys=set()
+    for issue in integrity.get("issues",[]):
+        if issue.get("type")!="DUPLICATE_ID":
+            continue
+        kind=str(issue.get("kind") or "")
+        rid=str(issue.get("id") or "")
+        key=(kind,rid)
+        if key in seen_duplicate_keys or kind not in CORE_COLLECTIONS:
+            continue
+        seen_duplicate_keys.add(key)
+        field=CORE_ID_FIELDS[kind]
+        matching=[row for row in core_records.get(kind,[]) if str(row.get(field) or "")==rid]
+        canonical=[json.dumps(row,ensure_ascii=False,sort_keys=True,separators=(",",":")) for row in matching]
+        all_fields=set().union(*(row.keys() for row in matching)) if matching else set()
+        varying_fields=sorted(
+            field for field in all_fields
+            if len({json.dumps(row.get(field),ensure_ascii=False,sort_keys=True) for row in matching})>1
+        )
+        duplicate_groups.append({
+            "kind":kind,"id":rid,"row_count":len(matching),
+            "distinct_payloads":len(set(canonical)),
+            "varying_fields":varying_fields,
+            "content_variants":len({str(row.get("content") or "") for row in matching}),
+            "updated_at_values":sorted({str(row.get("updated_at") or "") for row in matching if row.get("updated_at")}),
+            "sources":sorted({str(row.get("source") or "") for row in matching if row.get("source")}),
+            "admin_ids":sorted({str(row.get("admin_id") or "") for row in matching if row.get("admin_id")}),
+            "destination_ids":sorted({str(row.get("destination_id") or "") for row in matching if row.get("destination_id")}),
+            "titles":sorted({str(row.get("title") or "") for row in matching if row.get("title")}),
+            "record_refs":sorted({str(row.get("record_ref") or "") for row in matching if row.get("record_ref")})
+        })
+    issue_groups={}
+    issue_samples=[]
+    for issue in integrity.get("issues",[]):
+        key=str(issue.get("kind","unknown"))+":"+str(issue.get("type","unknown"))
+        issue_groups[key]=issue_groups.get(key,0)+1
+        if len(issue_samples)<50:
+            issue_samples.append({
+                field:issue[field] for field in
+                ("kind","type","id","field","value","target","record_ref")
+                if field in issue
+            })
+    response=jsonify({
+        "ok":True,
+        "read_only":True,
+        "backend":"postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite"),
+        "persistent":bool(database_url()),
+        "core":{
+            "warehouse_row_counts":warehouse_row_counts,
+            "core_record_counts":core_row_counts,
+            "active_counts":{k:len(v) for k,v in core_records.items()},
+            "status_counts":core_status,
+            "legacy_compatibility_counts":legacy_compatibility,
+            "unclassified_rows":unclassified_rows,
+            "invalid_json":invalid_json
+        },
+        "legacy_total_counts":legacy_counts,
+        "bootstrap":{"active_admin_actor_available":active_admin_actor},
+        "integrity":{
+            "ok":integrity.get("ok",False),
+            "issue_count":len(integrity.get("issues",[])),
+            "duplicate_ids":integrity.get("duplicate_ids",0),
+            "broken_references":integrity.get("broken_references",0),
+            "missing_lineage":integrity.get("missing_lineage",0),
+            "issues_by_kind_type":issue_groups,
+            "issue_samples":issue_samples,
+            "duplicate_groups":duplicate_groups
+        }
+    })
+    response.headers["Cache-Control"]="no-store"
+    return response
+
 @app.get("/api/v1/data-core/context/<journey_id>")
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
-    c=db()
-    records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}
-    c.close()
+    records=DataCoreBridge(db).load_active()
     graph=resolve_context(records, journey_id=journey_id)
     return jsonify({"ok":True,"version":"2.0.0-linked","journey_id":journey_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
 
 @app.get("/api/v1/data-core/context/destination/<destination_id>")
 def data_core_destination_context(destination_id):
     """Return all eight-domain records linked to a destination."""
-    c=db(); records={k:[json.loads(r["payload_json"]) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=? AND status IN ('PUBLISHED','ACTIVE') ORDER BY id",(k,)).fetchall()] for k in CORE_COLLECTIONS}; c.close()
+    records=DataCoreBridge(db).load_active()
     graph=resolve_context(records, destination_id=destination_id)
     return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
 
@@ -2514,7 +2988,8 @@ def admin_user_delete(user_id):
 
 @app.get("/api/v1/auth/persistence")
 def auth_persistence_status():
-    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": "postgres" if database_url() else "sqlite", "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
+    backend = "postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite")
+    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": backend, "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
@@ -2563,11 +3038,26 @@ _runtime_initialized = False
 @app.before_request
 def _ensure_runtime_ready():
     global _runtime_initialized
+    # Keep the persistence diagnostic reachable even when Vercel has not yet
+    # been connected to PostgreSQL; it must report "unavailable", not initialize
+    # an ephemeral database or fail before the diagnostic route can respond.
+    if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
+        return
     if _runtime_initialized:
         return
     with _runtime_init_lock:
         if not _runtime_initialized:
-            init_db()
+            try:
+                init_db()
+            except RuntimeError as exc:
+                if "Persistent PostgreSQL is required on Vercel" in str(exc):
+                    return jsonify({
+                        "ok": False,
+                        "persistent": False,
+                        "backend": "unavailable",
+                        "message": "Kho dữ liệu bền vững chưa được cấu hình."
+                    }), 503
+                raise
             _runtime_initialized = True
 
 engine=JourneyIntelligenceEngine()
@@ -2587,4 +3077,6 @@ agent_tools=ToolRegistry()
 agent_tools.register("journey.summary", lambda journey=None: {"title": (journey or {}).get("title",""), "days": len((journey or {}).get("days",[])), "risk_count": len((journey or {}).get("risks",[]))})
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
 agent_engine=HDVIAAgent(agent_tools)
+from championship import register_championship
+register_championship(app, db, current_user, csrf_token, require_csrf)
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")

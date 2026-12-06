@@ -19,3 +19,32 @@ def test_provider_urls_are_https_and_named():
 def test_request_builders_expose_normalized_functions():
     for fn in (weather, geocode, air_quality, marine, search_place, route, wikipedia_search, wikidata_search, country):
         assert callable(fn)
+
+def test_route_requests_full_geojson_geometry_in_same_osrm_call(monkeypatch):
+    captured = {}
+
+    def fake_get(path, params, timeout=4):
+        captured.update({"path": path, "params": params, "timeout": timeout})
+        return {
+            "ok": True,
+            "data": {
+                "routes": [{
+                    "distance": 1234,
+                    "duration": 567,
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [[107.0, 16.0], [107.1, 16.1]],
+                    },
+                }]
+            },
+        }
+
+    monkeypatch.setattr(PROVIDERS["osrm"], "get", fake_get)
+    result = route("107.0,16.0;107.1,16.1")
+
+    assert captured["path"] == "/route/v1/driving/107.0,16.0;107.1,16.1"
+    assert captured["params"]["overview"] == "full"
+    assert captured["params"]["geometries"] == "geojson"
+    assert captured["params"]["steps"] == "false"
+    assert result["data"]["routes"][0]["geometry"]["type"] == "LineString"
+    assert len(result["data"]["routes"][0]["geometry"]["coordinates"]) == 2

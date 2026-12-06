@@ -1,0 +1,244 @@
+{
+  "name": "HDVIA old-to-current commune crosswalk candidates",
+  "version": "candidate-2026-09-20-v1",
+  "data_as_of": "2026-09-20",
+  "source_dataset_date": "2026-11-02",
+  "source": "https://github.com/HuyChuong/vietnam-administrative-units",
+  "upstream_source": "https://diachiviet.com/du-lieu-mo/",
+  "license": "CC BY 4.0",
+  "attribution": "Nguồn: Địa Chỉ Việt (diachiviet.com), dữ liệu mở đơn vị hành chính, CC BY 4.0.",
+  "legal_baseline": "Quyết định 19/2025/QĐ-TTg và nghị quyết sắp xếp đơn vị hành chính liên quan.",
+  "verification_status": "candidate_unverified_against_official_row_level_crosswalk",
+  "usage_policy": "Chỉ dùng làm dữ liệu gợi ý đối chiếu; không dùng làm căn cứ pháp lý, không tự động đổi địa chỉ hoặc gán vị trí nếu chưa xác minh từng dòng bằng bảng đối chiếu chính thức của Cục Thống kê.",
+  "fields": [
+    "old_code",
+    "old_name",
+    "old_district",
+    "old_province",
+    "new_code",
+    "new_name",
+    "new_province_code",
+    "new_province_name",
+    "scope"
+  ],
+  "scope_values": {
+    "whole": "toàn bộ",
+    "part": "một phần",
+    "remainder": "phần còn lại",
+    "unknown": "chưa phân loại được từ nguồn"
+  },
+  "counts": {
+    "rows": 10618,
+    "old_codes_distinct": 10031,
+    "rows_missing_old_code": 32,
+    "multi_target_old_code_groups": 463,
+    "province_files": 34,
+    "unknown_scope": 22
+  },
+  "files": [
+    {
+      "new_province_code": "01",
+      "new_province_name": "Thành phố Hà Nội",
+      "rows": 795,
+      "path": "data/warehouse/admin_crosswalk_candidates/01.json"
+    },
+    {
+      "new_province_code": "04",
+      "new_province_name": "Tỉnh Cao Bằng",
+      "rows": 161,
+      "path": "data/warehouse/admin_crosswalk_candidates/04.json"
+    },
+    {
+      "new_province_code": "08",
+      "new_province_name": "Tỉnh Tuyên Quang",
+      "rows": 335,
+      "path": "data/warehouse/admin_crosswalk_candidates/08.json"
+    },
+    {
+      "new_province_code": "11",
+      "new_province_name": "Tỉnh Điện Biên",
+      "rows": 129,
+      "path": "data/warehouse/admin_crosswalk_candidates/11.json"
+    },
+    {
+      "new_province_code": "12",
+      "new_province_name": "Tỉnh Lai Châu",
+      "rows": 106,
+      "path": "data/warehouse/admin_crosswalk_candidates/12.json"
+    },
+    {
+      "new_province_code": "14",
+      "new_province_name": "Tỉnh Sơn La",
+      "rows": 200,
+      "path": "data/warehouse/admin_crosswalk_candidates/14.json"
+    },
+    {
+      "new_province_code": "15",
+      "new_province_name": "Tỉnh Lào Cai",
+      "rows": 319,
+      "path": "data/warehouse/admin_crosswalk_candidates/15.json"
+    },
+    {
+      "new_province_code": "19",
+      "new_province_name": "Tỉnh Thái Nguyên",
+      "rows": 285,
+      "path": "data/warehouse/admin_crosswalk_candidates/19.json"
+    },
+    {
+      "new_province_code": "20",
+      "new_province_name": "Tỉnh Lạng Sơn",
+      "rows": 196,
+      "path": "data/warehouse/admin_crosswalk_candidates/20.json"
+    },
+    {
+      "new_province_code": "22",
+      "new_province_name": "Thành phố Quảng Ninh",
+      "rows": 185,
+      "path": "data/warehouse/admin_crosswalk_candidates/22.json"
+    },
+    {
+      "new_province_code": "24",
+      "new_province_name": "Thành phố Bắc Ninh",
+      "rows": 324,
+      "path": "data/warehouse/admin_crosswalk_candidates/24.json"
+    },
+    {
+      "new_province_code": "25",
+      "new_province_name": "Tỉnh Phú Thọ",
+      "rows": 482,
+      "path": "data/warehouse/admin_crosswalk_candidates/25.json"
+    },
+    {
+      "new_province_code": "31",
+      "new_province_name": "Thành phố Hải Phòng",
+      "rows": 457,
+      "path": "data/warehouse/admin_crosswalk_candidates/31.json"
+    },
+    {
+      "new_province_code": "33",
+      "new_province_name": "Tỉnh Hưng Yên",
+      "rows": 384,
+      "path": "data/warehouse/admin_crosswalk_candidates/33.json"
+    },
+    {
+      "new_province_code": "37",
+      "new_province_name": "Tỉnh Ninh Bình",
+      "rows": 405,
+      "path": "data/warehouse/admin_crosswalk_candidates/37.json"
+    },
+    {
+      "new_province_code": "38",
+      "new_province_name": "Tỉnh Thanh Hóa",
+      "rows": 561,
+      "path": "data/warehouse/admin_crosswalk_candidates/38.json"
+    },
+    {
+      "new_province_code": "40",
+      "new_province_name": "Tỉnh Nghệ An",
+      "rows": 412,
+      "path": "data/warehouse/admin_crosswalk_candidates/40.json"
+    },
+    {
+      "new_province_code": "42",
+      "new_province_name": "Tỉnh Hà Tĩnh",
+      "rows": 212,
+      "path": "data/warehouse/admin_crosswalk_candidates/42.json"
+    },
+    {
+      "new_province_code": "44",
+      "new_province_name": "Tỉnh Quảng Trị",
+      "rows": 265,
+      "path": "data/warehouse/admin_crosswalk_candidates/44.json"
+    },
+    {
+      "new_province_code": "46",
+      "new_province_name": "Thành phố Huế",
+      "rows": 133,
+      "path": "data/warehouse/admin_crosswalk_candidates/46.json"
+    },
+    {
+      "new_province_code": "48",
+      "new_province_name": "Thành phố Đà Nẵng",
+      "rows": 282,
+      "path": "data/warehouse/admin_crosswalk_candidates/48.json"
+    },
+    {
+      "new_province_code": "51",
+      "new_province_name": "Tỉnh Quảng Ngãi",
+      "rows": 280,
+      "path": "data/warehouse/admin_crosswalk_candidates/51.json"
+    },
+    {
+      "new_province_code": "52",
+      "new_province_name": "Tỉnh Gia Lai",
+      "rows": 377,
+      "path": "data/warehouse/admin_crosswalk_candidates/52.json"
+    },
+    {
+      "new_province_code": "56",
+      "new_province_name": "Tỉnh Khánh Hòa",
+      "rows": 205,
+      "path": "data/warehouse/admin_crosswalk_candidates/56.json"
+    },
+    {
+      "new_province_code": "66",
+      "new_province_name": "Tỉnh Đắk Lắk",
+      "rows": 294,
+      "path": "data/warehouse/admin_crosswalk_candidates/66.json"
+    },
+    {
+      "new_province_code": "68",
+      "new_province_name": "Tỉnh Lâm Đồng",
+      "rows": 331,
+      "path": "data/warehouse/admin_crosswalk_candidates/68.json"
+    },
+    {
+      "new_province_code": "75",
+      "new_province_name": "Thành phố Đồng Nai",
+      "rows": 282,
+      "path": "data/warehouse/admin_crosswalk_candidates/75.json"
+    },
+    {
+      "new_province_code": "79",
+      "new_province_name": "Thành phố Hồ Chí Minh",
+      "rows": 493,
+      "path": "data/warehouse/admin_crosswalk_candidates/79.json"
+    },
+    {
+      "new_province_code": "80",
+      "new_province_name": "Tỉnh Tây Ninh",
+      "rows": 308,
+      "path": "data/warehouse/admin_crosswalk_candidates/80.json"
+    },
+    {
+      "new_province_code": "82",
+      "new_province_name": "Tỉnh Đồng Tháp",
+      "rows": 310,
+      "path": "data/warehouse/admin_crosswalk_candidates/82.json"
+    },
+    {
+      "new_province_code": "86",
+      "new_province_name": "Tỉnh Vĩnh Long",
+      "rows": 359,
+      "path": "data/warehouse/admin_crosswalk_candidates/86.json"
+    },
+    {
+      "new_province_code": "91",
+      "new_province_name": "Tỉnh An Giang",
+      "rows": 299,
+      "path": "data/warehouse/admin_crosswalk_candidates/91.json"
+    },
+    {
+      "new_province_code": "92",
+      "new_province_name": "Thành phố Cần Thơ",
+      "rows": 266,
+      "path": "data/warehouse/admin_crosswalk_candidates/92.json"
+    },
+    {
+      "new_province_code": "96",
+      "new_province_name": "Tỉnh Cà Mau",
+      "rows": 186,
+      "path": "data/warehouse/admin_crosswalk_candidates/96.json"
+    }
+  ]
+}

@@ -19,6 +19,7 @@ CANDIDATES = ACQ / "candidates.json"
 SMART = WH / "smart_knowledge_cache.json"
 MEDIA = WH / "media_index.json"
 AUTO_SEED = WH / "auto_seed.json"
+CANONICAL_SEED = WH / "seed_v2.json"
 STATE = ACQ / "continuous_knowledge_media_state.json"
 
 LEGACY_KINDS = ("destinations", "knowledge", "guide_scripts", "experiences", "media")
@@ -53,6 +54,54 @@ def slug(value: str) -> str:
     s = unicodedata.normalize("NFKD", str(value or "").lower().strip())
     s = "".join(ch for ch in s if not unicodedata.combining(ch)).replace("đ", "d")
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:90] or "record"
+
+def _entity_key(value: Any) -> str:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(value or "").casefold().strip())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).replace("đ", "d")
+    return " ".join("".join(ch if ch.isalnum() else " " for ch in text).split())
+
+
+def resolve_core_linkage(place: Any, core: Dict[str, list[dict]]) -> tuple[str | None, str | None]:
+    """Resolve only to existing, unambiguous canonical IDs; never synthesize FK values."""
+    key = _entity_key(place)
+    if not key:
+        return None, None
+
+    def unique_index(rows: list[dict], id_field: str, fields: tuple[str, ...]) -> dict[str, str]:
+        candidates: dict[str, set[str]] = {}
+        for row in rows:
+            rid = row.get(id_field)
+            if not rid:
+                continue
+            values = []
+            for field in fields:
+                value = row.get(field)
+                if isinstance(value, list):
+                    values.extend(value)
+                elif value:
+                    values.append(value)
+            for value in values:
+                normalized = _entity_key(value)
+                if normalized:
+                    candidates.setdefault(normalized, set()).add(str(rid))
+        return {name: next(iter(ids)) for name, ids in candidates.items() if len(ids) == 1}
+
+    destination_index = unique_index(
+        core.get("destinations", []), "destination_id", ("name", "slug", "aliases")
+    )
+    destination_id = destination_index.get(key)
+    if destination_id:
+        destination = next((row for row in core.get("destinations", [])
+                           if str(row.get("destination_id")) == destination_id), {})
+        return destination_id, (str(destination.get("admin_id")) if destination.get("admin_id") else None)
+
+    admin_index = unique_index(
+        core.get("administrative", []), "admin_id",
+        ("name", "slug", "aliases", "formed_from")
+    )
+    admin_id = admin_index.get(key)
+    return None, admin_id
 
 
 def _source_score(source_id: str) -> float:
@@ -153,6 +202,11 @@ def run_once() -> Dict[str, Any]:
     smart = load(SMART, {"profiles": {}}).get("profiles", {})
     media = load(MEDIA, {"records": []}).get("records", [])
     seed = load(AUTO_SEED, {})
+    canonical_seed = load(CANONICAL_SEED, {})
+    linkage_reference = {
+        "destinations": list(canonical_seed.get("destinations", [])),
+        "administrative": list(canonical_seed.get("administrative", [])),
+    }
     legacy = {k: list(seed.get("legacy", {}).get(k, [])) for k in LEGACY_KINDS}
     core = {k: list(seed.get("core", {}).get(k, [])) for k in CORE_KINDS}
 
@@ -171,16 +225,25 @@ def run_once() -> Dict[str, Any]:
     legacy["media"], media_changed = merge_by_id(legacy["media"], [media_to_legacy(x) for x in media], "media_id")
 
     # Mirror active reference knowledge into the linked 8-domain core.
+    # Foreign keys must resolve to an existing canonical destination/admin ID.
+    # Unknown or ambiguous places remain unlinked instead of receiving fabricated IDs.
     core_items = []
     for item in selected:
+        destination_id, admin_id = resolve_core_linkage(item.get("place"), linkage_reference)
         core_items.append({
-            "knowledge_id": item["knowledge_id"], "destination_id": "dst:" + slug(item.get("place")),
-            "admin_id": "", "title": item["title"], "place": item.get("place"),
+            "knowledge_id": item["knowledge_id"], "destination_id": destination_id,
+            "admin_id": admin_id, "title": item["title"], "place": item.get("place"),
             "topic": item.get("topic"), "content": item["content"], "source": item.get("source"),
             "confidence": item.get("confidence"), "evidence_status": item.get("evidence_status"),
             "status": "ACTIVE", "updated_at": item.get("updated_at") or now(),
         })
     core["knowledge"], core_changed = merge_by_id(core["knowledge"], core_items, "knowledge_id")
+    # Reconcile every persisted knowledge link against the canonical seed.
+    # This repairs legacy synthetic foreign keys and keeps unknown POIs unlinked.
+    for row in core["knowledge"]:
+        destination_id, admin_id = resolve_core_linkage(row.get("place"), linkage_reference)
+        row["destination_id"] = destination_id
+        row["admin_id"] = admin_id
 
     lineage = []
     for item in selected:

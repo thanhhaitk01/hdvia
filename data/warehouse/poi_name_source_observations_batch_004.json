@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "bandodulich_sitemap_batch_004",
+  "purpose": "Name-only observations from public place-detail page H1 headings discovered through the site's public sitemap. Duplicate source observations are retained. This is not a canonical POI registry.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true
+  },
+  "source_summary": [
+    {
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/sitemap.xml",
+      "scope": "10 place-detail URLs checked; 8 repeated names already observed in batch 003; 2 new unique names. Sitemap reports 495 total site URLs, not 19,770 place records."
+    }
+  ],
+  "observation_count": 10,
+  "unique_names_added": 2,
+  "observations": [
+    {
+      "observation_id": "obs004-001",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/cau-nguyen-van-troi",
+      "name": "Cầu Nguyễn Văn Trỗi"
+    },
+    {
+      "observation_id": "obs004-002",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/di-tich-nha-tu-phu-loi",
+      "name": "Di tích Nhà tù Phú Lợi"
+    },
+    {
+      "observation_id": "obs004-003",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/thap-po-rome",
+      "name": "Tháp Po Rome"
+    },
+    {
+      "observation_id": "obs004-004",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/ho-quyen",
+      "name": "Hổ Quyền"
+    },
+    {
+      "observation_id": "obs004-005",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/bao-tang-quang-trung-va-dien-tho-tay-son",
+      "name": "Bảo tàng Quang Trung và Điện thờ Tây Sơn"
+    },
+    {
+      "observation_id": "obs004-006",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/cong-vien-gia-dinh",
+      "name": "Công viên Gia Định"
+    },
+    {
+      "observation_id": "obs004-007",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/dinh-binh-hoa",
+      "name": "Đình Bình Hòa"
+    },
+    {
+      "observation_id": "obs004-008",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/hoi-quan-le-chau",
+      "name": "Hội quán Lệ Châu"
+    },
+    {
+      "observation_id": "obs004-009",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/di-tich-nha-tu-con-dao",
+      "name": "Di tích Nhà tù Côn Đảo"
+    },
+    {
+      "observation_id": "obs004-010",
+      "source_id": "bandodulich_public_sitemap_detail_h1",
+      "source_url": "https://bandodulich.vn/dia-diem/mui-ke-ga-va-hai-dang-ke-ga",
+      "name": "Mũi Kê Gà và hải đăng Kê Gà"
+    }
+  ]
+}

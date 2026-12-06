@@ -6,6 +6,7 @@ import re
 import unicodedata
 from intelligence_orchestrator import IntelligenceOrchestrator
 from entity_capability_engine import EntityCapabilityEngine
+import poi_review_queue
 BASE=Path(__file__).resolve().parent
 
 
@@ -80,6 +81,11 @@ def load(p, default):
     except Exception:
         return default
 
+def research_policy():
+    path = BASE / "data" / "acquisition" / "autonomous_research_policy_v1.json"
+    policy = load(path, {})
+    return policy if isinstance(policy, dict) else {}
+
 def discover_entities():
     candidates=[]
     roots=[BASE/"data"/"warehouse",BASE/"data"/"acquisition"]
@@ -89,6 +95,38 @@ def discover_entities():
         if root.exists():
             files.extend([p for p in root.rglob("*.json") if p.name in preferred or "entity" in p.name.lower() or "seed" in p.name.lower()])
     coordinate_index = _coordinate_index()
+    candidate_path = BASE / "data" / "warehouse" / "poi_name_candidates_v1.json"
+    candidate_data = load(candidate_path, {})
+    candidate_rows = candidate_data.get("candidates", []) if isinstance(candidate_data, dict) else []
+    for row in candidate_rows if isinstance(candidate_rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        candidate_id = str(row.get("candidate_id") or "").strip()
+        name = str(row.get("canonical_name_candidate") or "").strip()
+        if not candidate_id or not name:
+            continue
+        status = str(row.get("candidate_status") or "").upper()
+        identity_status = str(row.get("identity_resolution_status") or "UNRESOLVED").upper()
+        type_status = str(row.get("type_assignment_status") or "").upper()
+        if status.startswith("HOLD_") or identity_status.startswith("HOLD_") or type_status.startswith("HOLD_"):
+            continue
+        place_type = str(row.get("primary_place_type_id") or "")
+        if place_type.startswith("place_type:rel:"):
+            entity_type = "RELIGIOUS_SITE"
+        elif place_type.startswith("place_type:his:") or place_type.startswith("place_type:her:"):
+            entity_type = "HISTORICAL_SITE"
+        else:
+            entity_type = None
+        candidates.append({
+            "entity_id": candidate_id, "candidate_id": candidate_id, "name": name,
+            "entity_type": entity_type, "candidate_status": status or "PENDING_ENTITY_RESOLUTION",
+            "identity_resolution_status": identity_status,
+            "source_catalog_category": row.get("source_catalog_category"),
+            "primary_place_type_id": place_type or None,
+            "research_domains": research_policy().get("research_domains", ["GEOGRAPHY", "HISTORY", "CULTURE", "FESTIVAL", "FOOD"]),
+            "publication_status": row.get("publication_status", "NOT_PUBLISHED"),
+            "curator_approved_for_publication": row.get("curator_approved_for_publication") is True,
+        })
     for p in files:
         d=load(p,{})
         rows=[]
@@ -132,25 +170,51 @@ def discover_entities():
             candidates.append(entity)
     seen=set(); result=[]
     for e in candidates:
-        key=e["name"].casefold()
+        key=str(e.get("entity_id") or e["name"]).casefold()
         if key and key not in seen:
             seen.add(key); result.append(e)
     return result
 
 def main():
+    policy=research_policy()
+    runtime=policy.get("runtime", {}) if isinstance(policy.get("runtime"), dict) else {}
     entities=discover_entities()
     orch=IntelligenceOrchestrator(BASE)
-    result=orch.build_cycle(entities,limit_per_entity=40,max_tasks=300)
+    result=orch.build_cycle(
+        entities,
+        limit_per_entity=int(runtime.get("question_limit_per_entity", 20)),
+        max_tasks=int(runtime.get("max_tasks_per_cycle", 10000)),
+    )
+    execution_cap=max(1,int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))))
+    review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
+    research=result["research"]
+    review_ids={t["task_id"] for t in review_tasks}
+    research["tasks"]=review_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in review_ids]
     result["execution"]=orch.execute_research_cycle(
         result,
-        max_tasks=int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP","12")),
-        source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT","5"))
+        max_tasks=execution_cap,
+        source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT",str(runtime.get("source_limit_per_task",5))))
     )
+    result["poi_review_queue"]=poi_review_queue.persist(BASE, review_rows, review_prior, review_tasks, result["execution"])
     result["entities_scanned"]=len(entities)
+    result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
+    result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
+    # Persist a compact operational report, not the entire 10k-task queue or raw provider payloads.
+    research=result.get("research") or {}
+    all_tasks=list(research.pop("tasks",[]) or [])
+    preview_limit=int(runtime.get("task_preview_limit",50))
+    research["total_tasks"]=len(all_tasks)
+    research["task_preview"]=[{k:t.get(k) for k in ("task_id","candidate_id","entity_id","entity","domain","question","status")} for t in all_tasks[:preview_limit]]
+    research["tasks_truncated"]=len(all_tasks)>preview_limit
+    execution=result.get("execution") or {}
+    execution_fields=("ok","executed_tasks","skipped_completed_tasks","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
+    result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
+    for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):
+        result.pop(key,None)
     path=BASE/"data"/"acquisition"/"autonomous_learning_loop.json"
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
-    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned") if k in result},ensure_ascii=False,indent=2))
+    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned","poi_candidates_loaded") if k in result},ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
     main()

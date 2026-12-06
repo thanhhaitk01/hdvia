@@ -15,7 +15,7 @@ VERSION = "2.4.2.3"
 DOMAINS = {
     "GEOGRAPHY": ["{place} nằm chính xác ở đâu và thuộc đơn vị hành chính nào?", "Các địa danh/POI quan trọng lân cận {place} là gì?"],
     "HISTORY": ["Lịch sử hình thành và các mốc quan trọng của {place} là gì?", "Những nhân vật hoặc sự kiện lịch sử nào gắn với {place}?"],
-    "CULTURE": ["Giá trị văn hóa, phong tục hoặc tín ngưỡng đặc trưng tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?"],
+    "CULTURE": ["Giá trị văn hóa, phong tục và nghề truyền thống tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?", "Tư liệu đáng tin cậy ghi nhận tôn giáo, tín ngưỡng, cơ sở thờ tự và nghi lễ gắn với {place} như thế nào?"],
     "ARCHITECTURE": ["Đặc điểm kiến trúc hoặc cảnh quan nổi bật của {place} là gì?", "Những chi tiết kiến trúc nào dễ bị hiểu sai hoặc cần giải thích thêm tại {place}?"],
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với {place} là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng tại {place} như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với {place}?", "Tại {place}, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
@@ -57,11 +57,14 @@ class QuestionBrain:
         chosen = list(domains) if domains else list(DOMAINS)
         existing = {_norm(x) for x in existing_questions}
         out=[]
-        entity_context = {key: entity[key] for key in ("lat", "lon", "latitude", "longitude", "province", "entity_type", "description") if entity.get(key) is not None}
+        entity_context = {key: entity[key] for key in ("lat", "lon", "latitude", "longitude", "province", "entity_type", "description", "candidate_id", "identity_resolution_status", "candidate_status", "source_catalog_category", "primary_place_type_id", "curator_approved_for_publication") if entity.get(key) is not None}
         depth=KnowledgeDepthEngine()
         depth_rows=depth.questions(entity, existing=list(existing), limit=max(1,int(limit)))
         depth_seen=set()
+        allowed_domains = {str(x).upper() for x in chosen}
         for row in depth_rows:
+            if domains is not None and str(row.get("domain") or "GENERAL").upper() not in allowed_domains:
+                continue
             depth_question = str(row.get("question") or "").strip()
             if name and _norm(name) not in _norm(depth_question):
                 depth_question = f"{name}: {depth_question}"

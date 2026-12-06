@@ -13,6 +13,9 @@ class CursorWrap:
     def lastrowid(self):
         if self.backend == 'sqlite': return self.cur.lastrowid
         return getattr(self, '_lastrowid', None)
+    @property
+    def rowcount(self):
+        return self.cur.rowcount
     def fetchone(self):
         r=self.cur.fetchone(); return self._row(r)
     def fetchall(self): return [self._row(r) for r in self.cur.fetchall()]
@@ -109,4 +112,12 @@ def connect(default_sqlite_path):
     url=database_url()
     if url:
         return PersistentConnection(url)
+    # Vercel instances are ephemeral. Falling back to /tmp SQLite would make
+    # accounts and warehouse writes appear successful while disappearing on
+    # cold starts/redeploys. Fail closed instead of silently losing user data.
+    if os.environ.get('VERCEL'):
+        raise RuntimeError(
+            "Persistent PostgreSQL is required on Vercel; configure NEON_DATABASE_URL "
+            "or another supported database URL before serving requests."
+        )
     return PersistentConnection(default_sqlite_path, backend='sqlite')

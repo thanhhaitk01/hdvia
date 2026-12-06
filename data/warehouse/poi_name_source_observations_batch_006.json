@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "khamphadisan_name_only_batch_006",
+  "purpose": "Name-only observations extracted from public Khám Phá Di Sản category and archive headings. This is a staging observation batch, not a canonical POI registry.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true,
+    "split_composite_source_names_automatically": false
+  },
+  "source_summary": [
+    {
+      "source_id": "khamphadisan_category_archives",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/",
+      "scope": "Đã đọc tiêu đề ở trang đầu và các trang phân trang 2–3; chỉ chọn tiêu đề có thể tách ra tên địa điểm. Không phải toàn bộ kho lưu trữ."
+    },
+    {
+      "source_id": "khamphadisan_physical_heritage",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "scope": "Đã đọc trang 1–2 của danh mục di sản vật thể; trích tên địa điểm hữu hình, loại các bài về lịch trình/tổng hợp."
+    },
+    {
+      "source_id": "khamphadisan_intangible_heritage",
+      "source_url": "https://khamphadisan.com.vn/di-san-phi-vat-the/",
+      "scope": "Đã rà soát tiêu đề; thực hành/nghệ thuật phi vật thể không được đưa thành POI vật lý trong batch này."
+    },
+    {
+      "source_id": "khamphadisan_documentary_heritage",
+      "source_url": "https://khamphadisan.com.vn/di-san-tu-lieu/",
+      "scope": "Đã rà soát tiêu đề; chỉ đưa địa điểm/công trình vật lý có thể xác định, không biến bản thân tư liệu thành POI."
+    },
+    {
+      "source_id": "khamphadisan_national_relics",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "scope": "Đã đọc tiêu đề trang đầu; chọn các địa điểm có tên riêng, trạng thái công nhận vẫn cần kiểm chứng độc lập."
+    },
+    {
+      "source_id": "khamphadisan_vietnam_archive",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/",
+      "scope": "Đã đọc trang đầu và trang 2; chỉ trích tên địa điểm từ tiêu đề, không lấy nội dung bài."
+    }
+  ],
+  "observation_count": 41,
+  "unique_names_added": 32,
+  "observations": [
+    {
+      "observation_id": "obs006-001",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Quần thể di tích Cố đô Huế"
+    },
+    {
+      "observation_id": "obs006-002",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Làng gốm Phước Tích"
+    },
+    {
+      "observation_id": "obs006-003",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Văn Miếu (Văn Thánh Huế)"
+    },
+    {
+      "observation_id": "obs006-004",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Quần thể danh thắng Tràng An"
+    },
+    {
+      "observation_id": "obs006-005",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Vịnh Hạ Long"
+    },
+    {
+      "observation_id": "obs006-006",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Đàn Nam Giao"
+    },
+    {
+      "observation_id": "obs006-007",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Điện Hòn Chén (Điện Huệ Nam)"
+    },
+    {
+      "observation_id": "obs006-008",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Cung An Định"
+    },
+    {
+      "observation_id": "obs006-009",
+      "source_id": "khamphadisan_di-san-vat-the",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/",
+      "name": "Võ Miếu (Võ Thánh Huế)"
+    },
+    {
+      "observation_id": "obs006-010",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Hổ Quyền"
+    },
+    {
+      "observation_id": "obs006-011",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Chùa Thiên Mụ"
+    },
+    {
+      "observation_id": "obs006-012",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Điện Voi Ré (Miếu Long Châu)"
+    },
+    {
+      "observation_id": "obs006-013",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Vườn quốc gia Phong Nha – Kẻ Bàng"
+    },
+    {
+      "observation_id": "obs006-014",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Lăng Vạn Vạn"
+    },
+    {
+      "observation_id": "obs006-015",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Đàn Xã Tắc"
+    },
+    {
+      "observation_id": "obs006-016",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Phố cổ Hội An"
+    },
+    {
+      "observation_id": "obs006-017",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Thế Tổ Miếu"
+    },
+    {
+      "observation_id": "obs006-018",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Hoàng thành Thăng Long"
+    },
+    {
+      "observation_id": "obs006-019",
+      "source_id": "khamphadisan_di-san-vat-the-page2",
+      "source_url": "https://khamphadisan.com.vn/di-san-vat-the/page/2/",
+      "name": "Thành nhà Hồ"
+    },
+    {
+      "observation_id": "obs006-020",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Mỹ Sơn"
+    },
+    {
+      "observation_id": "obs006-021",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Đền Cửa Ông"
+    },
+    {
+      "observation_id": "obs006-022",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Bảo tàng Quang Trung"
+    },
+    {
+      "observation_id": "obs006-023",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Trường Đồng Khánh (Hai Bà Trưng)"
+    },
+    {
+      "observation_id": "obs006-024",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Đền Hát Môn"
+    },
+    {
+      "observation_id": "obs006-025",
+      "source_id": "khamphadisan_di-tich-quoc-gia",
+      "source_url": "https://khamphadisan.com.vn/di-tich-quoc-gia/",
+      "name": "Đền thờ Thánh Mẫu Nguyễn Thị Bích Châu"
+    },
+    {
+      "observation_id": "obs006-026",
+      "source_id": "khamphadisan_diem-den-hap-dan",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/",
+      "name": "Hồ Truồi"
+    },
+    {
+      "observation_id": "obs006-027",
+      "source_id": "khamphadisan_diem-den-hap-dan",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/",
+      "name": "Làng rau Trà Quế"
+    },
+    {
+      "observation_id": "obs006-028",
+      "source_id": "khamphadisan_diem-den-hap-dan-page2",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/2/",
+      "name": "Cầu Hôn Phú Quốc"
+    },
+    {
+      "observation_id": "obs006-029",
+      "source_id": "khamphadisan_diem-den-hap-dan-page2",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/2/",
+      "name": "Khu du lịch Hầm Hô"
+    },
+    {
+      "observation_id": "obs006-030",
+      "source_id": "khamphadisan_kham-pha-viet-nam",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/",
+      "name": "Dinh Thống Nhất"
+    },
+    {
+      "observation_id": "obs006-031",
+      "source_id": "khamphadisan_diem-den-hap-dan-page2",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/2/",
+      "name": "Đền Quốc Mẫu Âu Cơ"
+    },
+    {
+      "observation_id": "obs006-032",
+      "source_id": "khamphadisan_kham-pha-viet-nam",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/",
+      "name": "Huyền Không Sơn Thượng"
+    },
+    {
+      "observation_id": "obs006-033",
+      "source_id": "khamphadisan_kham-pha-viet-nam",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/",
+      "name": "Hải đăng Đại Lãnh"
+    },
+    {
+      "observation_id": "obs006-034",
+      "source_id": "khamphadisan_diem-den-hap-dan-page3",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/3/",
+      "name": "Khu di tích Long Mỹ"
+    },
+    {
+      "observation_id": "obs006-035",
+      "source_id": "khamphadisan_diem-den-hap-dan-page3",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/3/",
+      "name": "Cố đô Hoa Lư"
+    },
+    {
+      "observation_id": "obs006-036",
+      "source_id": "khamphadisan_diem-den-hap-dan-page3",
+      "source_url": "https://khamphadisan.com.vn/diem-den-hap-dan/page/3/",
+      "name": "Tam Cốc – Bích Động"
+    },
+    {
+      "observation_id": "obs006-037",
+      "source_id": "khamphadisan_kham-pha-viet-nam-page2",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/page/2/",
+      "name": "Chùa Bổ Đà"
+    },
+    {
+      "observation_id": "obs006-038",
+      "source_id": "khamphadisan_kham-pha-viet-nam-page2",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/page/2/",
+      "name": "Bình Tiên"
+    },
+    {
+      "observation_id": "obs006-039",
+      "source_id": "khamphadisan_kham-pha-viet-nam-page2",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/page/2/",
+      "name": "Vườn quốc gia Phước Bình"
+    },
+    {
+      "observation_id": "obs006-040",
+      "source_id": "khamphadisan_kham-pha-viet-nam-page2",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/page/2/",
+      "name": "Làng Cẩm Nê"
+    },
+    {
+      "observation_id": "obs006-041",
+      "source_id": "khamphadisan_kham-pha-viet-nam-page2",
+      "source_url": "https://khamphadisan.com.vn/kham-pha-viet-nam/page/2/",
+      "name": "Thác 7 tầng Tà Ngào"
+    }
+  ]
+}

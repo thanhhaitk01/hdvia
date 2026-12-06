@@ -1,0 +1,442 @@
+(function () {
+  "use strict";
+  const form = document.getElementById("journey-chat-form");
+  const input = document.getElementById("query");
+  const log = document.getElementById("hdvia-chat-log");
+  const submit = form && form.querySelector('button[type="submit"]');
+  const MAX_IMAGE_REQUESTS = 3;
+  const imageQueue = [];
+  const imageRequests = new Map();
+  let activeImageRequests = 0;
+  let imageObserver = null;
+  let busy = false;
+
+  function make(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined && value !== null) node.textContent = String(value);
+    return node;
+  }
+  function norm(value) {
+    return String(value || "").trim().toLocaleLowerCase("vi").replace(/\s+/g, " ");
+  }
+  function revealIcon(node) {
+    const img = node.querySelector("img");
+    const icon = node.querySelector(".journey-place-icon");
+    if (img) img.hidden = true;
+    if (icon) icon.hidden = false;
+  }
+  function setFallback(node) {
+    const img = node.querySelector("img");
+    if (!img) return;
+    const place = node.dataset.placeFallback || node.dataset.placeImage || "";
+    const slug = place.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug) return;
+    const fallback = "/static/destinations/" + slug + ".svg";
+    node.dataset.localFallbackSrc = fallback;
+    if (!img.getAttribute("src")) {
+      img.onerror = function () { revealIcon(node); };
+      img.onload = function () {
+        const icon = node.querySelector(".journey-place-icon");
+        if (icon) icon.hidden = true;
+      };
+      img.src = fallback;
+      img.hidden = false;
+    }
+  }
+  function applyImage(node, data) {
+    if (!data || !data.image_url) return false;
+    const img = node.querySelector("img");
+    if (!img) return false;
+    const fallback = node.dataset.localFallbackSrc || "";
+    img.onerror = function () {
+      img.onerror = function () { revealIcon(node); };
+      if (fallback) { img.src = fallback; img.hidden = false; }
+      else revealIcon(node);
+    };
+    img.onload = function () {
+      const icon = node.querySelector(".journey-place-icon");
+      if (icon) icon.hidden = true;
+    };
+    img.src = data.image_url;
+    img.hidden = false;
+    const icon = node.querySelector(".journey-place-icon");
+    if (icon) icon.hidden = true;
+    const source = node.querySelector(".journey-image-source");
+    if (source) {
+      const artist = data.artist || node.dataset.imageArtist;
+      const license = data.license || node.dataset.imageLicense;
+      source.textContent = "Ảnh: Wikimedia Commons" + (artist ? " · " + artist : "") + (license ? " · " + license : "");
+      source.hidden = false;
+    }
+    return true;
+  }
+  function fetchImageData(query) {
+    const key = norm(query);
+    if (!imageRequests.has(key)) {
+      imageRequests.set(key, fetch("/api/v1/place-image?name=" + encodeURIComponent(query), {
+        headers: { Accept: "application/json" }, credentials: "same-origin"
+      }).then(function (response) {
+        return response.ok ? response.json() : null;
+      }).catch(function () { return null; }));
+    }
+    return imageRequests.get(key);
+  }
+  async function resolveImage(node) {
+    const query = String(node.dataset.placeImage || "").trim();
+    if (!query) return;
+    if (node.dataset.imageUrl) {
+      applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
+      return;
+    }
+    const data = await fetchImageData(query);
+    if (data) applyImage(node, data);
+  }
+  function pumpImageQueue() {
+    while (activeImageRequests < MAX_IMAGE_REQUESTS && imageQueue.length) {
+      const node = imageQueue.shift();
+      activeImageRequests += 1;
+      resolveImage(node).finally(function () {
+        activeImageRequests -= 1;
+        pumpImageQueue();
+      });
+    }
+  }
+  function enqueueImage(node) {
+    if (node.dataset.imageQueued === "1" || node.dataset.imageResolved === "1") return;
+    node.dataset.imageQueued = "1";
+    node.dataset.imageResolved = "1";
+    imageQueue.push(node);
+    pumpImageQueue();
+  }
+  function registerImages(scope) {
+    const root = scope || document;
+    const nodes = [];
+    if (root.matches && root.matches("[data-place-image]")) nodes.push(root);
+    if (root.querySelectorAll) nodes.push.apply(nodes, root.querySelectorAll("[data-place-image]"));
+    nodes.forEach(function (node) {
+      setFallback(node);
+      if (node.dataset.imageUrl) {
+        applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
+      } else if (imageObserver) imageObserver.observe(node);
+      else enqueueImage(node);
+    });
+  }
+  if ("IntersectionObserver" in window) {
+    imageObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          imageObserver.unobserve(entry.target);
+          enqueueImage(entry.target);
+        }
+      });
+    }, { rootMargin: "450px 0px", threshold: 0.01 });
+  }
+
+  function addFact(grid, label, value) {
+    if (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length)) return;
+    const item = make("div");
+    item.append(make("b", "", label), make("span", "", Array.isArray(value) ? value.join(" · ") : value));
+    grid.appendChild(item);
+  }
+  function renderKnowledge(result, root) {
+    const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
+    if (!destinations.length) return;
+    const grid = make("div", "ai-knowledge-results");
+    destinations.forEach(function (d) {
+      const card = make("article", "ai-knowledge-item");
+      card.appendChild(make("div", "ai-knowledge-item-title", "📍 " + (d.name || "Điểm đến")));
+      if (d.region) card.appendChild(make("span", "ai-knowledge-region", d.region));
+      if (d.overview) card.appendChild(make("p", "", d.overview));
+      if (d.highlights && d.highlights.length) {
+        const row = make("div");
+        row.append(make("b", "", "Điểm nổi bật: "), document.createTextNode(d.highlights.join(" · ")));
+        card.appendChild(row);
+      }
+      if (d.culture) card.appendChild(make("p", "", "Văn hóa: " + d.culture));
+      if (d.history) card.appendChild(make("p", "", "Lịch sử: " + d.history));
+      if (d.food) card.appendChild(make("p", "", "Ẩm thực: " + d.food));
+      const imageWrap = make("div", "ai-knowledge-image-wrap");
+      imageWrap.dataset.placeImage = d.image_query || ((d.name || "") + " Vietnam");
+      imageWrap.dataset.placeFallback = d.name || "";
+      const image = make("img");
+      image.className = "journey-destination-image";
+      image.alt = "Ảnh " + (d.name || "điểm đến");
+      image.loading = "lazy";
+      image.hidden = true;
+      imageWrap.appendChild(image);
+      card.appendChild(imageWrap);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  }
+  function renderItinerary(result, root) {
+    const days = Array.isArray(result.days) ? result.days : [];
+    const places = Array.isArray(result.places) ? result.places : [];
+    const weather = result.weather && typeof result.weather === "object" ? result.weather : {};
+    const riskMap = result.risk_map && typeof result.risk_map === "object" ? result.risk_map : {};
+    const contexts = Array.isArray(result.destination_context) ? result.destination_context : [];
+    const card = make("div", "journey-overview-card");
+    const head = make("div", "journey-overview-head");
+    const copy = make("div");
+    copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của anh"));
+    if (result.itinerary) copy.appendChild(make("p", "", result.itinerary));
+    const metrics = make("div", "journey-summary-metrics");
+    const duration = make("div");
+    duration.append(make("span", "", "Thời gian"), make("b", "", days.length + " ngày"));
+    const routeMetric = make("div");
+    routeMetric.append(make("span", "", "Tuyến"), make("b", "", places.map(function (p) { return p.name || ""; }).filter(Boolean).join(" → ") || "Đang xác định"));
+    metrics.append(duration, routeMetric);
+    head.append(copy, metrics);
+    card.appendChild(head);
+
+    const timeline = make("div", "journey-timeline");
+    days.forEach(function (day) {
+      const dayNode = make("article", "journey-day-intel");
+      const dayNumber = day.day === undefined ? "—" : day.day;
+      const marker = make("div", "journey-day-marker");
+      marker.appendChild(make("span", "", "Ngày " + dayNumber));
+      if (result.start_date) marker.appendChild(make("small", "", result.start_date));
+      const body = make("div", "journey-day-body");
+      const dayPlaces = Array.isArray(day.places) ? day.places : [];
+      const route = make("div", "journey-day-route");
+      route.appendChild(make("strong", "", day.text || dayPlaces.join(" → ") || "Nội dung trong ngày"));
+      const meta = [
+        day.distance_km != null ? day.distance_km + " km" : "",
+        day.estimated_drive_minutes != null ? day.estimated_drive_minutes + " phút di chuyển" : "",
+        day.recommended_buffer_minutes ? "+" + day.recommended_buffer_minutes + " phút dự phòng" : ""
+      ].filter(Boolean).join(" · ");
+      if (meta) route.appendChild(make("span", "", meta));
+      body.appendChild(route);
+
+      dayPlaces.forEach(function (placeName) {
+        const info = contexts.find(function (item) { return item && item.name === placeName; }) || {};
+        const row = make("div", "journey-place-intel");
+        const visual = make("div", "journey-place-visual journey-place-image-wrap");
+        visual.dataset.placeImage = info.image_query || (placeName + " Vietnam");
+        visual.dataset.placeFallback = placeName;
+        const icon = make("div", "journey-place-icon", "📍");
+        const img = make("img");
+        img.className = "journey-place-image";
+        img.alt = "Ảnh " + placeName;
+        img.loading = "lazy";
+        img.hidden = true;
+        const label = make("span", "", placeName);
+        const source = make("small", "journey-image-source");
+        source.hidden = true;
+        visual.append(icon, img, label, source);
+        const content = make("div", "journey-place-main");
+        if (info.region) content.appendChild(make("span", "ai-knowledge-region", info.region));
+        if (info.overview) content.appendChild(make("p", "journey-place-overview", info.overview));
+        const facts = make("div", "journey-fact-grid");
+        addFact(facts, "★ Điểm nổi bật", info.highlights);
+        addFact(facts, "◉ Văn hóa", info.culture);
+        addFact(facts, "▣ Lịch sử", info.history);
+        addFact(facts, "🍜 Ẩm thực", info.food);
+        addFact(facts, "✓ Kinh nghiệm HDV", info.best_for);
+        if (facts.childNodes.length) content.appendChild(facts);
+
+        const live = (((result.live_data_fusion || {}).destinations || {})[placeName]) || {};
+        const aq = (live.air_quality || {}).summary || {};
+        const sun = (live.sun || {}).summary || {};
+        const marine = (live.marine || {}).summary || {};
+        const strip = make("div", "journey-live-strip");
+        if (aq.value !== undefined) strip.appendChild(make("span", "", "🌫 Chất lượng không khí: " + aq.value));
+        if (sun.sunrise || sun.sunset) strip.appendChild(make("span", "", "☀ " + (sun.sunrise || "—") + " → " + (sun.sunset || "—")));
+        if (marine.wave_height != null) strip.appendChild(make("span", "", "🌊 Sóng " + marine.wave_height + " m"));
+        if (strip.childNodes.length) content.appendChild(strip);
+        row.append(visual, content);
+        body.appendChild(row);
+
+        const forecast = weather[placeName];
+        if (Array.isArray(forecast) && forecast.length) {
+          const index = Math.max(0, (parseInt(dayNumber, 10) || 1) - 1);
+          const item = forecast[index] || forecast[0] || {};
+          const section = make("div", "journey-integrated-section");
+          section.appendChild(make("div", "eyebrow cyan", "☁ Thời tiết"));
+          const list = make("div", "weather-destination-list");
+          const weatherCard = make("div", "weather-destination-card");
+          const weatherHead = make("div", "weather-place-head");
+          weatherHead.append(make("strong", "", placeName), make("span", "", (item.condition || "Chưa có dữ liệu") + " · " + (item.tmax ?? "—") + "°/" + (item.tmin ?? "—") + "° · mưa " + (item.rain ?? "—") + "% · gió " + (item.wind ?? "—") + " km/h"));
+          weatherCard.appendChild(weatherHead);
+          list.appendChild(weatherCard);
+          section.appendChild(list);
+          body.appendChild(section);
+        }
+        const risk = riskMap[placeName];
+        if (risk) {
+          const section = make("div", "journey-risk-list");
+          const riskCard = make("article", "journey-risk-card risk-" + String(risk.level || "LOW").toLowerCase());
+          const riskContent = make("div", "risk-content");
+          riskContent.appendChild(make("strong", "", "⚠ " + placeName + (risk.level ? " · " + risk.level : "")));
+          if (risk.reason) riskContent.appendChild(make("p", "", risk.reason));
+          if (risk.action) riskContent.appendChild(make("small", "", "Khuyến nghị: " + risk.action));
+          riskCard.appendChild(riskContent);
+          section.appendChild(riskCard);
+          body.appendChild(section);
+        }
+      });
+
+      (Array.isArray(result.plan_b) ? result.plan_b : []).filter(function (plan) {
+        return String(plan.day) === String(dayNumber);
+      }).forEach(function (plan) {
+        const section = make("div", "journey-backup-list");
+        const backup = make("article", "journey-backup-card");
+        const copy = make("div");
+        copy.appendChild(make("strong", "", "🛡 Phương án dự phòng"));
+        if (plan.action) copy.appendChild(make("p", "", plan.action));
+        if (plan.plan_c) copy.appendChild(make("p", "", plan.plan_c));
+        backup.appendChild(copy);
+        section.appendChild(backup);
+        body.appendChild(section);
+      });
+      (Array.isArray(result.briefing) ? result.briefing : []).filter(function (brief) {
+        return String(brief.day) === String(dayNumber);
+      }).forEach(function (brief) {
+        const section = make("div", "journey-briefing-section");
+        section.appendChild(make("div", "eyebrow cyan", "🎙 Thuyết minh"));
+        if (Array.isArray(brief.talking_points) && brief.talking_points.length) {
+          const list = make("ul");
+          brief.talking_points.forEach(function (point) { list.appendChild(make("li", "", point)); });
+          section.appendChild(list);
+        }
+        if (brief.hdv_check) section.appendChild(make("small", "", "✓ " + brief.hdv_check));
+        body.appendChild(section);
+      });
+      dayNode.append(marker, body);
+      timeline.appendChild(dayNode);
+    });
+    card.appendChild(timeline);
+    root.appendChild(card);
+  }
+  function renderEvidence(result, root) {
+    const evidence = Array.isArray(result.knowledge_evidence) ? result.knowledge_evidence : [];
+    const sources = Array.isArray(result.sources) ? result.sources : [];
+    const visibleSources = sources.filter(function (source) {
+      const label = String(source || "").trim();
+      return label && !/^HDVIA\\s/i.test(label);
+    });
+    if (!evidence.length && !visibleSources.length) return;
+    const section = make("section", "journey-integrated-section journey-evidence-section");
+    section.appendChild(make("div", "eyebrow cyan", "Nguồn tham chiếu và căn cứ"));
+    section.appendChild(make("p", "journey-evidence-note", "Các căn cứ dưới đây giúp đối chiếu thông tin; tài liệu tham khảo không tự động đồng nghĩa với dữ liệu đã xác minh."));
+    if (visibleSources.length) {
+      const list = make("ul", "journey-evidence-sources");
+      visibleSources.slice(0, 6).forEach(function (source) {
+        list.appendChild(make("li", "", source));
+      });
+      section.appendChild(list);
+    }
+    evidence.slice(0, 8).forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      const card = make("article", "journey-evidence-item");
+      const heading = [item.subject, item.claim_key].filter(Boolean).join(" · ");
+      if (heading) card.appendChild(make("strong", "", heading));
+      if (item.fact) card.appendChild(make("p", "", item.fact));
+      const metadata = [item.source, item.confidence ? "Độ tin cậy: " + item.confidence : "", item.updated_at ? "Cập nhật: " + item.updated_at : ""].filter(Boolean);
+      if (metadata.length) card.appendChild(make("small", "", metadata.join(" · ")));
+      section.appendChild(card);
+    });
+    root.appendChild(section);
+  }
+  function renderStructuredResult(result) {
+    if (!result || typeof result !== "object") return null;
+    const days = Array.isArray(result.days) ? result.days : [];
+    const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
+    if (!days.length && !destinations.length) return null;
+    const root = make("section", "hdvia-chat-structured-result");
+    if (days.length) {
+      root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
+      renderItinerary(result, root);
+    } else renderKnowledge(result, root);
+    renderEvidence(result, root);
+    return root;
+  }
+  function bubble(role, text) {
+    const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
+    item.append(make("strong", "", role === "user" ? "Anh" : "HDVIA"), make("p", "", text || ""));
+    log.appendChild(item);
+    item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return item;
+  }
+  function showSuggestions(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    const wrap = make("div", "hdvia-chat-followups");
+    wrap.appendChild(make("span", "", "Anh có thể hỏi tiếp"));
+    items.slice(0, 4).forEach(function (value) {
+      const button = make("button", "ai-predicted-question", String(value));
+      button.type = "button";
+      button.addEventListener("click", function () {
+        input.value = String(value);
+        input.focus();
+        input.dispatchEvent(new Event("input"));
+      });
+      wrap.appendChild(button);
+    });
+    log.appendChild(wrap);
+  }
+
+  if (form && input && log) {
+    const token = form.querySelector('input[name="csrf_token"]')?.value || "";
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (busy) return;
+      const message = input.value.trim();
+      if (!message) return;
+      busy = true;
+      if (submit) { submit.disabled = true; submit.textContent = "HDVIA đang xử lý…"; }
+      bubble("user", message);
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của anh…");
+      try {
+        const response = await fetch("/api/v1/conversation", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify({ message: message })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
+        const answer = pending.querySelector("p");
+        if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
+        const structured = renderStructuredResult(data.result);
+        if (structured) {
+          log.appendChild(structured);
+          registerImages(structured);
+          structured.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        showSuggestions(data.predicted_questions);
+      } catch (error) {
+        const answer = pending.querySelector("p");
+        if (answer) answer.textContent = error.message + " Nội dung đã gửi; anh có thể thử lại.";
+        if (!input.value) { input.value = message; input.dispatchEvent(new Event("input")); }
+      } finally {
+        busy = false;
+        if (submit) { submit.disabled = false; submit.textContent = "✦  Gửi cho Hành Trình AI"; }
+      }
+    });
+  }
+
+  function setJourneyQuery(value) {
+    if (!input) return;
+    input.value = value;
+    input.focus();
+    input.dispatchEvent(new Event("input"));
+  }
+  document.addEventListener("click", function (event) {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const chip = target.closest("[data-journey-query]");
+    if (chip) setJourneyQuery(chip.getAttribute("data-journey-query") || "");
+  });
+  if (input) {
+    const sync = function () {
+      input.style.height = "auto";
+      input.style.height = Math.min(Math.max(input.scrollHeight, 150), 520) + "px";
+    };
+    input.addEventListener("input", sync);
+    sync();
+  }
+  registerImages(document);
+})();

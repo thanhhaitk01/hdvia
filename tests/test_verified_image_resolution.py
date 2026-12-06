@@ -151,5 +151,33 @@ class TestVerifiedImageResolution(unittest.TestCase):
         self.assertIn("Trường Sa", r["sovereignty_context"])
 
 
+
+    def test_conversation_sovereignty_questions_return_vietnam_official_position(self):
+        from conversation_engine import ConversationIntelligenceEngine
+
+        cases = (
+            ("Hoàng Sa thuộc nước nào?", "quần đảo hoàng sa thuộc chủ quyền việt nam"),
+            ("Trường Sa có vị trí thế nào?", "quần đảo trường sa thuộc chủ quyền việt nam"),
+            ("Hoàng Sa và Trường Sa thuộc chủ quyền nước nào?", "quần đảo hoàng sa và quần đảo trường sa thuộc chủ quyền việt nam"),
+            ("Who owns the Paracel Islands?", "quần đảo hoàng sa thuộc chủ quyền việt nam"),
+            ("Spratly Islands", "quần đảo trường sa thuộc chủ quyền việt nam"),
+        )
+        for query, expected in cases:
+            with self.subTest(query=query):
+                result = ConversationIntelligenceEngine().answer(query)
+                answer = result["answer"].casefold()
+                self.assertEqual(result["intent"], "SOVEREIGNTY")
+                self.assertEqual(result["data_status"], "REFERENCE")
+                self.assertIn(expected, answer)
+                self.assertIn("lập trường của việt nam", answer)
+
+    def test_sovereignty_matcher_uses_complete_archipelago_names(self):
+        from conversation_engine import _sovereignty_subjects
+
+        self.assertEqual(_sovereignty_subjects("Trường Sa"), ["Trường Sa"])
+        self.assertEqual(_sovereignty_subjects("Sa Pa"), [])
+        self.assertEqual(_sovereignty_subjects("Paracel Islands"), ["Hoàng Sa"])
+        self.assertEqual(_sovereignty_subjects("Spratly Islands"), ["Trường Sa"])
+
 if __name__ == "__main__":
     unittest.main()
