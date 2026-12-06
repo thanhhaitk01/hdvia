@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 from oauth import init_oauth, provider_enabled
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
+from journey_workspace_view import workspace_view
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
@@ -1737,7 +1738,7 @@ def journey():
             result=None
             error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
     try:
-        return render_template("journey.html",result=result,journey_error=error)
+        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result))
     except Exception:
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template

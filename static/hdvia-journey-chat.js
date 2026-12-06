@@ -402,10 +402,16 @@
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
         const structured = renderStructuredResult(data.result);
         if (structured) {
-          log.appendChild(structured);
+          const itinerary = document.getElementById("workspace-itinerary-content");
+          if (itinerary && Array.isArray(data.result?.days) && data.result.days.length) {
+            itinerary.replaceChildren(structured);
+          } else {
+            log.appendChild(structured);
+          }
           registerImages(structured);
           structured.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
+        document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.result || {}}));
         showSuggestions(data.predicted_questions);
       } catch (error) {
         const answer = pending.querySelector("p");

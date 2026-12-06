@@ -1,8 +1,21 @@
 {% extends 'base.html' %}
 {% block title %}Hành Trình AI – HDVIA{% endblock %}
+{% block body_class %}journey-workspace-body{% endblock %}
 {% block content %}
-<section class="journey-page journey-layout">
-  <section class="ai-assistant-shell">
+<section class="journey-page journey-layout hdvia-workspace-a" aria-label="Không gian làm việc du lịch">
+  <nav class="workspace-a-nav" aria-label="Điều hướng nghiệp vụ">
+    <h2>Điều hướng</h2>
+    <a href="#journey-assistant">✦ Trợ lý AI</a>
+    <a href="#journey-itinerary">▤ Hành trình</a>
+    <a href="#journey-map">⌖ Bản đồ tuyến</a>
+    <a href="#journey-knowledge">▣ Thuyết minh &amp; tri thức</a>
+    <a href="#journey-analysis">☁ Phân tích &amp; hỗ trợ</a>
+    <a href="/kinh-nghiem">Kho tri thức du lịch</a>
+    <a href="/profile">Tài khoản</a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">Quản trị</a>{% endif %}
+  </nav>
+  <div class="workspace-a-main">
+  <section id="journey-assistant" class="ai-assistant-shell">
     <div class="ai-assistant-header">
       <div>
         <div class="eyebrow cyan">✦ TRỢ LÝ DU LỊCH TÍCH HỢP</div>
@@ -84,10 +97,17 @@
 
   </section>
 
+    <section id="journey-map" class="workspace-a-panel workspace-a-map" aria-labelledby="journey-map-title">
+      <h2 id="journey-map-title">Bản đồ tuyến</h2>
+      <div id="workspace-map-content"><p>Nhập hành trình để hiển thị các điểm có tọa độ và tuyến đường có dữ liệu.</p></div>
+    </section>
+    <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
+      <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
+      <div id="workspace-itinerary-content">
     {% if result and result.get('days') %}
     {% set weather_map = result.weather if result.weather is mapping else {} %}
     {% set destination_context = result.get('destination_context',[]) %}
-    <section id="journey-itinerary" class="analysis-result ai-itinerary-details ai-conversation-context">
+    <section class="analysis-result ai-itinerary-details ai-conversation-context">
       <div class="journey-overview-card">
         <div class="journey-overview-head">
           <div>
@@ -101,7 +121,7 @@
           </div>
         </div>
 
-        <div id="journey-map" class="journey-timeline">
+        <div class="journey-timeline">
         {% for day in result.days %}
           <article class="journey-day-intel">
             <div class="journey-day-marker">
@@ -229,15 +249,29 @@
         </div>
       </div>
     </section>
-    {% endif %}
+    {% else %}<p>Chưa có lịch trình. Hãy nhập yêu cầu ở vùng trợ lý AI.</p>{% endif %}
+      </div>
+    </section>
+    <section id="journey-knowledge" class="workspace-a-panel">
+      <h2>Tri thức và thuyết minh</h2>
+      <p>Thuyết minh theo từng điểm được giữ trong lịch trình; câu trả lời chuyên đề được hiển thị trong vùng trợ lý AI.</p>
+      <a href="#journey-assistant">Xem câu trả lời AI</a> · <a href="/kinh-nghiem">Mở kho tri thức</a>
+    </section>
+  </div>
+  <aside id="journey-analysis" class="workspace-a-analysis" aria-labelledby="journey-analysis-title">
+    <h2 id="journey-analysis-title">Phân tích &amp; hỗ trợ</h2>
+    <div id="workspace-analysis-content" aria-live="polite"><p>Thời tiết 7 ngày, cảnh báo, gió và sóng, khoảng cách, phương án dự phòng sẽ xuất hiện khi có dữ liệu phù hợp.</p></div>
+  </aside>
 </section>
+{% if workspace_data %}<script type="application/json" id="workspace-initial-data">{{ workspace_data|tojson }}</script>{% endif %}
 <nav class="journey-workspace-bottom-nav" aria-label="Điều hướng Hành Trình AI">
-  <a href="/journey" aria-current="page"><span class="nav-symbol">✦</span><span>AI</span></a>
-  <a href="/journey#journey-itinerary"><span class="nav-symbol">▤</span><span>Hành trình</span></a>
-  <a href="/journey#journey-map"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
-  <a href="/kinh-nghiem"><span class="nav-symbol">▣</span><span>Tri thức</span></a>
+  <a href="#journey-assistant" aria-current="page"><span class="nav-symbol">✦</span><span>AI</span></a>
+  <a href="#journey-itinerary"><span class="nav-symbol">▤</span><span>Hành trình</span></a>
+  <a href="#journey-map"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
+  <a href="#journey-knowledge"><span class="nav-symbol">▣</span><span>Tri thức</span></a>
 </nav>
 {% endblock %}
 {% block scripts %}
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261205a" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261206a" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261206a" defer></script>
 {% endblock %}
