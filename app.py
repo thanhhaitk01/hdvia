@@ -225,6 +225,14 @@ def init_db():
     # never duplicate or overwrite curated/admin-entered data.
     admin_row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone() if admin_email else None
     admin_id = admin_row[0] if admin_row else None
+    # Reuse an existing active administrator as the audit actor when the optional
+    # HDVIA_ADMIN_EMAIL setting is absent. Never create a privileged account implicitly.
+    if not admin_id:
+        admin_row = c.execute(
+            "SELECT id FROM users WHERE role IN ('SUPER_ADMIN','ADMIN') AND status='ACTIVE' "
+            "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
+        ).fetchone()
+        admin_id = admin_row[0] if admin_row else None
     if admin_id:
         core_seed_data = core_seed()
         for kind in CORE_COLLECTIONS:
