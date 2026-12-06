@@ -49,5 +49,57 @@ class TypedLearningTests(unittest.TestCase):
         promoter.promote.assert_not_called()
         self.assertEqual(result["state"],"CANDIDATE_REVIEW")
 
+    def test_typed_followups_keep_review_gate_and_topic(self):
+        from adaptive_research_engine import AdaptiveResearchEngine
+        task={"entity_id":"qa:one","entity":"QA","domain":"HISTORY","topic_id":"topic:09","typed_research_review_required":True}
+        followups=AdaptiveResearchEngine().followups(task,{"status":"CONFLICT"})
+        planned=ResearchBrain().plan(followups)
+        self.assertTrue(planned)
+        self.assertTrue(all(t["topic_id"]=="topic:09" and t["typed_research_review_required"] for t in planned))
+
+    def test_typed_retry_refresh_after_24_hours(self):
+        import tempfile
+        from datetime import timedelta
+        from unittest.mock import patch
+        from research_completion_ledger import ResearchCompletionLedger
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(tmp)
+            task={"entity_id":"qa:one","domain":"HISTORY","question":"QA","topic_id":"topic:09","typed_research_review_required":True}
+            outcome={"decision":"RESEARCH_AGAIN"}
+            evidence={"status":"CONFLICT"}
+            with patch("research_completion_ledger.datetime") as clock:
+                clock.fromisoformat.side_effect=datetime.fromisoformat
+                clock.now.return_value=self.now
+                first=ledger.mark(task,outcome,evidence)
+                clock.now.return_value=self.now+timedelta(hours=1)
+                self.assertTrue(ledger.mark(task,outcome,evidence)["idempotent"])
+                clock.now.return_value=self.now+timedelta(hours=25)
+                later=ledger.mark(task,outcome,evidence)
+            self.assertNotEqual(first["record_id"],later["record_id"])
+            self.assertEqual(ResearchCompletionLedger(tmp).get(task)["observed_at"],later["observed_at"])
+
+    def test_typed_candidate_evidence_preserves_topic_and_source(self):
+        import tempfile,json
+        from research_evidence_ledger import ResearchEvidenceLedger
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=ResearchEvidenceLedger(tmp)
+            task={"entity_id":"qa:one","domain":"HISTORY","question":"QA","topic_id":"topic:09","typed_research_review_required":True}
+            observation={"source":"QA","value":"QA","source_url":"https://example.invalid/a"}
+            ledger.record(task,[observation,{**observation,"source_url":"https://example.invalid/b"}])
+            rows=[json.loads(line) for line in ledger.path.read_text().splitlines()]
+            self.assertEqual(len(rows),2)
+            self.assertTrue(all(r["topic_id"]=="topic:09" and r["review_required"] and r["publication_status"]=="NOT_PUBLISHED" for r in rows))
+
+    def test_typed_review_completion_is_not_ordinary_completion(self):
+        import tempfile
+        from research_completion_ledger import ResearchCompletionLedger
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(tmp)
+            task={"entity_id":"qa:one","domain":"HISTORY","question":"QA","typed_research_review_required":True}
+            ledger.mark(task,{"decision":"DONE"},{"status":"VERIFIED"})
+            self.assertFalse(ledger.is_completed(task))
+            ledger.mark(task,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+            self.assertTrue(ledger.is_completed(task))
+
 if __name__=="__main__":
     unittest.main()
