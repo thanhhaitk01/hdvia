@@ -103,3 +103,22 @@ def test_parent_knowledge_is_available_with_explicit_parent_scope():
     graph=resolve_context(records,admin_ids=["adm:00004"])
     scopes={r["knowledge_id"]:r["_context_scope"] for r in graph["knowledge"]}
     assert scopes=={"kn:province":"parent_admin_context","kn:commune":"direct_admin"}
+
+
+def test_destination_context_does_not_leak_sibling_destination_records():
+    from data_core import COLLECTIONS, resolve_context
+    records={kind:[] for kind in COLLECTIONS}
+    records["administrative"]=[{"admin_id":"adm:48","code":"48","name":"Thành phố Đà Nẵng","admin_level":"province"}]
+    records["destinations"]=[
+        {"destination_id":"dst:da-nang","admin_id":"adm:48","name":"Đà Nẵng"},
+        {"destination_id":"dst:hoi-an","admin_id":"adm:48","name":"Hội An"},
+    ]
+    records["knowledge"]=[
+        {"knowledge_id":"kn:danang","destination_id":"dst:da-nang","admin_id":"adm:48","title":"Tri thức Đà Nẵng"},
+        {"knowledge_id":"kn:hoian","destination_id":"dst:hoi-an","admin_id":"adm:48","title":"Tri thức Hội An"},
+        {"knowledge_id":"kn:province","admin_id":"adm:48","title":"Tri thức cấp tỉnh"},
+    ]
+    graph=resolve_context(records,destination_id="dst:da-nang")
+    assert [r["knowledge_id"] for r in graph["knowledge"]]==["kn:danang","kn:province"]
+    scopes={r["knowledge_id"]:r["_context_scope"] for r in graph["knowledge"]}
+    assert scopes=={"kn:danang":"destination_context","kn:province":"parent_admin_context"}
