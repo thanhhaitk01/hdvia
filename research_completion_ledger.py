@@ -90,7 +90,10 @@ class ResearchCompletionLedger:
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
-        return bool(row and row.get("status") == "COMPLETED" and row.get("decision") == "DONE")
+        done=bool(row and row.get("status") == "COMPLETED" and row.get("decision") == "DONE")
+        if task.get("typed_research_review_required") is True:
+            return done and row.get("evidence_status")=="CANDIDATE_REVIEW"
+        return done
 
     def mark(self, task: Dict[str, Any], evaluation: Dict[str, Any],
              evidence: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
