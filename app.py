@@ -1851,6 +1851,56 @@ def weather_watch_refresh():
             updated.append({"name":row["name"],"error":str(exc)[:160]})
     return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
 
+def _public_knowledge_profile(profile):
+    """Return visitor-safe knowledge while retaining factual content and attribution."""
+    if not isinstance(profile, dict):
+        return {}
+    allowed = ("name", "canonical_name", "coordinates", "wikipedia",
+               "knowledge_blocks", "representative_image", "confidence", "status",
+               "acquired_at")
+    public = {key: profile[key] for key in allowed if key in profile}
+    blocks = public.get("knowledge_blocks")
+    if isinstance(blocks, list):
+        public["knowledge_blocks"] = [
+            {key: block[key] for key in ("title", "extract", "language", "domain", "source", "url")
+             if key in block}
+            for block in blocks if isinstance(block, dict)
+        ]
+    image = public.get("representative_image")
+    if isinstance(image, dict):
+        public["representative_image"] = {
+            key: image[key] for key in ("url", "image_url", "title", "caption", "artist",
+                                        "license", "source_url", "attribution")
+            if key in image
+        }
+    return public
+
+
+def _public_image_payload(payload):
+    """Strip resolver internals while preserving the verified image and its license."""
+    if not isinstance(payload, dict):
+        return {"ok": False, "name": "", "image_url": None,
+                "message": "Chưa có hình ảnh đủ tin cậy cho địa điểm này."}
+    source = payload.get("source")
+    public_source = ("Openverse" if source == "openverse" else
+                     "Wikimedia Commons" if source in {"wikidata_p18", "commons_search", "commons_geosearch"}
+                     else None)
+    provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+    public = {
+        "ok": bool(payload.get("ok")),
+        "name": payload.get("name"),
+        "image_url": payload.get("image_url"),
+        "confidence": payload.get("confidence"),
+        "title": payload.get("title"),
+        "source": public_source,
+        "source_url": payload.get("source_url"),
+        "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
+    }
+    if not public["ok"]:
+        public["message"] = "Chưa tìm thấy hình ảnh đủ tin cậy cho địa điểm này."
+    return public
+
+
 @app.get("/api/v1/knowledge/enrich")
 def knowledge_enrich_api():
     """Bounded read-only destination knowledge acquisition endpoint."""
@@ -1859,6 +1909,10 @@ def knowledge_enrich_api():
         return jsonify({"ok":False,"error":"missing q"}),400
     try:
         result=SmartKnowledgeAcquirer().acquire(name)
+        if result.get("ok"):
+            result = {"ok": True, "profile": _public_knowledge_profile(result.get("profile"))}
+        else:
+            result = {"ok": False, "message": "Hiện chưa thể bổ sung thông tin địa điểm."}
         return jsonify(result), 200 if result.get("ok") else 502
     except Exception as exc:
         app.logger.exception("Public knowledge enrichment failed")
@@ -1895,25 +1949,20 @@ def place_image_api():
             name, entity=entity, lat=lat, lon=lon
         )
     except Exception as exc:
+        app.logger.exception("Public place image resolution failed")
         return jsonify({
-            "ok":False, "name":name, "error":"image_resolution_error",
-            "message":"Hiện chưa thể xác minh hình ảnh địa điểm. Vui lòng thử lại sau.", "resolver_version":VerifiedImageResolver.VERSION
+            "ok":False, "name":name, "image_url":None,
+            "message":"Hiện chưa thể xác minh hình ảnh địa điểm. Vui lòng thử lại sau."
         }), 502
 
-    verified["entity_resolution"]={
-        "canonical_name":entity.get("canonical_name",name),
-        "confidence":entity.get("confidence"),
-        "wikidata":entity.get("wikidata"),
-        "resolved_by":entity.get("resolved_by"),
-    }
-    verified["coordinates"]={"lat":lat,"lon":lon} if lat is not None and lon is not None else None
-
-    if verified.get("ok"):
-        return jsonify(verified)
+    public_image = _public_image_payload(verified)
+    public_image["canonical_name"] = entity.get("canonical_name", name)
+    public_image["entity_confidence"] = entity.get("confidence")
+    if public_image.get("ok"):
+        return jsonify(public_image)
     # 404 is intentional: fail closed rather than displaying a potentially
     # wrong tourist image.
-    verified.setdefault("source","Wikimedia Commons")
-    return jsonify(verified),404
+    return jsonify(public_image),404
 
 @app.get("/api/v1/route")
 def route_api():
