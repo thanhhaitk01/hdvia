@@ -222,3 +222,34 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_active_open_source_reference_is_not_scored_as_verified(self):
+        rows = [{
+            "kind": "knowledge",
+            "status": "ACTIVE",
+            "updated_at": "2026-12-05T00:00:00Z",
+            "payload_json": json.dumps({
+                "knowledge_id": "kn:reference",
+                "title": "Tham khảo mở",
+                "place": "Hà Nội",
+                "content": "Nội dung tham khảo được thu thập từ nguồn mở, cần rà soát trước khi nâng cấp.",
+                "source": "https://vi.wikipedia.org/wiki/H%C3%A0_N%E1%BB%99i",
+                "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+                "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+                "confidence": 0.92,
+            }),
+        }]
+        records = KnowledgeHealth.normalize_records(rows)
+        score = KnowledgeHealth().score(records)
+        self.assertEqual(score["verification"], 0.5)
+        self.assertEqual(score["provenance"], 1.0)
+        self.assertEqual(score["freshness"], 1.0)
+
+    def test_stale_knowledge_is_not_given_full_freshness_credit(self):
+        record = {
+            "status": "PUBLISHED",
+            "source": "https://example.gov.vn/reference",
+            "updated_at": "2024-01-01T00:00:00Z",
+        }
+        self.assertEqual(KnowledgeHealth._freshness_score(record), 0.55)
