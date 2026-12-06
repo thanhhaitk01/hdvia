@@ -3,16 +3,21 @@ import json
 
 def insert_missing_warehouse_records(
     connection, *, kind, id_field, records, admin_id, now,
-    identity_fields=None, default_status="ACTIVE",
+    identity_fields=None, identity_groups=None, default_status="ACTIVE",
 ):
     """Insert one row per stable/natural identity within a warehouse kind.
 
-    A legacy and a linked-core record may describe the same destination but use
-    different schema IDs. Shared identity fields prevent duplicate logical rows
-    without rewriting or overwriting any existing curated record.
+    identity_groups are OR alternatives; fields within a group form one
+    composite natural key. This prevents a repeated title at a different place
+    from being mistaken for the same knowledge/experience record.
     """
-    fields = tuple(dict.fromkeys((identity_fields or (id_field,))))
+    if identity_groups is not None:
+        groups = tuple(tuple(group) for group in identity_groups)
+    else:
+        groups = tuple((field,) for field in (identity_fields or (id_field,)))
+    groups = tuple(group for group in groups if group)
     existing = set()
+
     stored = connection.execute(
         "SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)
     ).fetchall()
@@ -23,20 +28,20 @@ def insert_missing_warehouse_records(
             continue
         if not isinstance(payload, dict):
             continue
-        for field in fields:
-            value = str(payload.get(field) or "").strip().casefold()
-            if value:
-                existing.add((field, value))
+        for group in groups:
+            values = tuple(str(payload.get(field) or "").strip().casefold() for field in group)
+            if all(values):
+                existing.add((group, values))
 
     inserted = 0
     for payload in records if isinstance(records, list) else []:
         if not isinstance(payload, dict):
             continue
-        identities = [
-            (field, str(payload.get(field) or "").strip().casefold())
-            for field in fields
-            if str(payload.get(field) or "").strip()
-        ]
+        identities = []
+        for group in groups:
+            values = tuple(str(payload.get(field) or "").strip().casefold() for field in group)
+            if all(values):
+                identities.append((group, values))
         if not identities or any(identity in existing for identity in identities):
             continue
         timestamp = now()
