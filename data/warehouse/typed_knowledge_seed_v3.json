@@ -14869,6 +14869,356 @@
       "revision": 1,
       "coverage_scope": "DATED_CONSERVATION_PLAN_METADATA",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:04",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 20/QĐ-TTg ngày 08/01/2024, một phần địa bàn Điện Biên trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Mã. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Điện Biên. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+          "locator": "Quyết định 20/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:04",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 20/QĐ-TTg ngày 08/01/2024, một phần địa bàn Sơn La trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Mã. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Sơn La. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+          "locator": "Quyết định 20/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:04",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 20/QĐ-TTg ngày 08/01/2024, một phần địa bàn Hòa Bình trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Mã. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Phú Thọ. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+          "locator": "Quyết định 20/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:04",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 20/QĐ-TTg ngày 08/01/2024, một phần địa bàn Thanh Hóa trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Mã. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Thanh Hóa. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+          "locator": "Quyết định 20/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:04",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 20/QĐ-TTg ngày 08/01/2024, một phần địa bàn Nghệ An trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Mã. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Nghệ An. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/quy-hoach-tong-hop-luu-vuc-song-ma-102240108163422701.htm",
+          "locator": "Quyết định 20/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:04",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 21/QĐ-TTg ngày 08/01/2024, một phần địa bàn Thừa Thiên Huế trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Hương và vùng phụ cận. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Thành phố Huế. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/phe-duyet-quy-hoach-tong-hop-luu-vuc-song-huong-102240108172646921.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/phe-duyet-quy-hoach-tong-hop-luu-vuc-song-huong-102240108172646921.htm",
+          "locator": "Quyết định 21/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:04",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 21/QĐ-TTg ngày 08/01/2024, một phần địa bàn Đà Nẵng trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Hương và vùng phụ cận. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Thành phố Đà Nẵng. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/phe-duyet-quy-hoach-tong-hop-luu-vuc-song-huong-102240108172646921.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/phe-duyet-quy-hoach-tong-hop-luu-vuc-song-huong-102240108172646921.htm",
+          "locator": "Quyết định 21/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:04",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 22/QĐ-TTg ngày 08/01/2024, một phần địa bàn Đồng Nai và Bình Phước trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Đồng Nai. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Thành phố Đồng Nai. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+          "locator": "Quyết định 22/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:04",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 22/QĐ-TTg ngày 08/01/2024, một phần địa bàn Thành phố Hồ Chí Minh, Bình Dương và Bà Rịa - Vũng Tàu trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Đồng Nai. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Thành phố Hồ Chí Minh. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+          "locator": "Quyết định 22/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:04",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:04",
+      "value": "Theo Quyết định 22/QĐ-TTg ngày 08/01/2024, một phần địa bàn Tây Ninh trước sắp xếp thuộc phạm vi quy hoạch lưu vực sông Đồng Nai. Đối chiếu địa giới sau sắp xếp năm 2025, đây là thông tin tham chiếu về hệ thống sông ngòi của Tỉnh Tây Ninh. Phạm vi nêu trên chỉ là bối cảnh quy hoạch tại mốc 2024, không phải kết quả thực hiện, không phải danh mục đầy đủ sông hồ, không suy ra toàn bộ địa phương nằm trong lưu vực hay hiện trạng nguồn nước.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/bao-dam-an-ninh-nguon-nuoc-tren-luu-vuc-song-dong-nai-102240108184529931.htm",
+          "locator": "Quyết định 22/QĐ-TTg, 08/01/2024, đoạn phạm vi lập quy hoạch",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Địa danh nằm trong phạm vi quy hoạch; không xác nhận hiện trạng."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1–2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn sau sắp xếp năm 2025; Huế là địa danh kế thừa Thừa Thiên Huế."
+        }
+      ],
+      "as_of": "2024-01-08",
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
     }
   ]
 }

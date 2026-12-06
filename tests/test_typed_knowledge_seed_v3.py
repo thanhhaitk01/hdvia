@@ -426,13 +426,13 @@ def test_phase2_conservation_plan_preserves_dated_transition_scope():
 def test_phase2_entire_review_queue_partitions_coverage_and_quarantines_population():
     from scripts.phase2_bulk_acquisition import build_plan
     plan=build_plan()
-    report=json.loads((ROOT/"data/qa/phase2_coverage_v7.json").read_text(encoding="utf-8"))
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v8.json").read_text(encoding="utf-8"))
     population=json.loads((ROOT/"data/qa/phase2_coverage_v6.json").read_text(encoding="utf-8"))["population_candidates"]
     key=lambda r:(r["entity_id"],r["topic_id"])
     gaps={key(r) for r in plan["tasks"]}
     depth={key(r) for r in plan["depth_review_tasks"]}
-    assert len(gaps)==len(plan["tasks"])==932
-    assert len(depth)==len(plan["depth_review_tasks"])==428
+    assert len(gaps)==len(plan["tasks"])==922
+    assert len(depth)==len(plan["depth_review_tasks"])==438
     assert not gaps & depth
     assert gaps | depth == {key(r) for r in report["records"]}
     assert plan["total_review_queue"]==1360
@@ -443,3 +443,18 @@ def test_phase2_entire_review_queue_partitions_coverage_and_quarantines_populati
     assert plan["population_candidate_cells"]==len(found)==11
     assert found=={r["entity_id"]:r for r in population}
     assert all(r["status"]=="CANDIDATE_REVIEW" and r["publication_authorized"] is False for r in found.values())
+
+
+def test_phase2_river_basin_batch_dated_scope():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v8.json").read_text(encoding="utf-8"))
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    assert len(report["batch_added"])==10
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==922
+    assert report["coverage"]["accepted"]==0
+    for kid in report["batch_added"]:
+        r=current[kid]
+        assert r["topic_id"]=="topic:04" and r["coverage_scope"]=="DATED_REGIONAL_PLAN_CONTEXT"
+        assert "không phải danh mục đầy đủ" in r["value"] and r["human_approved"] is False
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        assert _typed_value(r,job,"2024") and not _typed_value(r,job,"2026")
