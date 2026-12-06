@@ -185,7 +185,7 @@ def main():
         max_tasks=int(runtime.get("max_tasks_per_cycle", 10000)),
     )
     execution_cap=max(1,int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))))
-    review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap//2))
+    review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
     research=result["research"]
     review_ids={t["task_id"] for t in review_tasks}
     research["tasks"]=review_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in review_ids]

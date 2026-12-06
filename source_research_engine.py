@@ -125,7 +125,14 @@ class SourceResearchEngine:
             effective_task["coordinate_source"] = coordinate_source
         else:
             coordinate_source = "UNRESOLVED"
+        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
+        review_sources = set(review_sources) if isinstance(review_sources,list) else None
         for source in source_keys_for(domain, configured_only=False):
+            if review_sources is not None and source not in review_sources:
+                continue
+            # Limit attempted calls, not merely successful responses, for review lanes.
+            if review_sources is not None and len(source_results) >= max(1,int(limit)):
+                break
             if not self.connector_manager.can_collect(source):
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
