@@ -17,21 +17,47 @@ class CopilotEngine:
         context = journey or {}
         data_context = data_context or context.get("data_context") or {}
         linked_counts = {k: len(v) for k, v in data_context.items() if isinstance(v, list)}
+        # Only use explicit journey context; the warehouse may contain
+        # destinations outside the current itinerary.
+        places = []
+        for place in (context.get("places") or []):
+            name = (place.get("name") or place.get("place")) if isinstance(place, dict) else place
+            if isinstance(name, str) and name.strip() and name.strip() not in places:
+                places.append(name.strip())
+        title = str(context.get("title") or "").strip()
+        scope = " – ".join(places) or title
+
+        risk_rows = [item for item in (context.get("risks") or []) if isinstance(item, dict)]
+        risk_map = context.get("risk_map")
+        if isinstance(risk_map, dict):
+            for place, item in risk_map.items():
+                if isinstance(item, dict):
+                    risk_rows.append({**item, "place": place})
         risks = []
-        for item in (context.get("risks") or []):
-            if item.get("level") in ("HIGH", "MEDIUM"):
-                risks.append(f"{item.get('place')}: {item.get('level')}")
+        for item in risk_rows:
+            level = str(item.get("level") or item.get("risk_level") or "").upper()
+            if level in ("HIGH", "MEDIUM"):
+                label = f"{item.get('place') or 'Điểm chưa xác định'}: {'cao' if level == 'HIGH' else 'trung bình'}"
+                if label not in risks:
+                    risks.append(label)
+
         recommendations: List[str] = []
         if risks:
-            recommendations.append("Ưu tiên các điểm có rủi ro và chuẩn bị Plan B trước khi khởi hành.")
+            recommendations.append("Ưu tiên các điểm có rủi ro: " + "; ".join(risks) + ". Chuẩn bị phương án dự phòng trước khi khởi hành.")
         else:
-            recommendations.append("Lịch trình hiện chưa có cảnh báo lớn từ dữ liệu đã phân tích.")
-        if context:
-            recommendations.append("Kiểm tra lại thời gian di chuyển, buffer và nhu cầu khách trước mỗi chặng.")
-        if q:
-            answer = f"Tôi đã đưa yêu cầu của anh vào ngữ cảnh HDVIA. {q}"
+            recommendations.append("Kiểm tra dự báo thời tiết và cảnh báo mới nhất tại từng điểm; chưa đủ căn cứ để khẳng định an toàn.")
+        if scope:
+            recommendations.append("Đối chiếu thời gian di chuyển, giờ mở cửa, thời gian dự phòng và nhu cầu khách tại từng chặng.")
+            recommendations.append("Chuẩn bị nội dung thuyết minh theo từng điểm và xác nhận dịch vụ trước chuyến đi.")
         else:
-            answer = "Tôi đã tổng hợp ngữ cảnh hành trình, thời tiết, rủi ro và Plan B để hỗ trợ HDV."
+            recommendations.append("Nhập tên điểm đến hoặc lịch trình để được hỗ trợ cụ thể.")
+
+        if scope:
+            answer = f"Đối với hành trình {scope}, các việc cần kiểm tra và chuẩn bị gồm: " + " ".join(recommendations)
+            if q:
+                answer += " Đây là hướng dẫn chuẩn bị dựa trên ngữ cảnh hiện có; câu hỏi chuyên sâu cần dữ liệu phù hợp đã xác minh."
+        else:
+            answer = "Chưa có điểm đến cụ thể trong ngữ cảnh hành trình. " + " ".join(recommendations)
         return {
             "ok": True,
             "engine": "HDVIA AI Copilot",
