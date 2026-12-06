@@ -71,26 +71,39 @@ class DataCoreBridge:
         return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
     def resolve_destination_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
+        """Resolve exact names and aliases within any explicit province context."""
         records = self.load_active() if records is None else records
-        destinations = records.get("destinations", [])
-        # Aliases can collide after administrative boundary changes. Never let
-        # iteration order silently choose one destination for an ambiguous name.
-        candidates: Dict[str, set[str]] = {}
-        for d in destinations:
-            did = d.get("destination_id")
+        candidates = {}
+        for row in records.get("destinations", []):
+            did = row.get("destination_id")
             if not did:
                 continue
-            for value in [d.get("name"), d.get("slug"), *(d.get("aliases") or [])]:
+            for value in [row.get("name"), row.get("slug"), *(row.get("aliases") or [])]:
                 key = self._norm(value)
                 if key:
-                    candidates.setdefault(key, set()).add(str(did))
-        lookup = {key: next(iter(ids)) for key, ids in candidates.items() if len(ids) == 1}
-        ids=[]
-        for p in places or []:
-            key=self._norm(p.get("name"))
-            did=lookup.get(key)
-            if did and did not in ids:
-                ids.append(did)
+                    candidates.setdefault(key, {}).setdefault(str(did), []).append(row)
+        parents = {str(r.get("admin_id")): r for r in records.get("administrative", []) if r.get("admin_id")}
+        def context(row):
+            parent = parents.get(str(row.get("admin_id")), {})
+            province_code = str(row.get("province_code") or parent.get("province_code") or parent.get("parent_code") or parent.get("code") or "")
+            if len(province_code) != 2:
+                province_code = ""
+            province_name = row.get("province_name") or parent.get("province_name") or (parent.get("name") if len(str(parent.get("code") or "")) == 2 else "")
+            return province_code, self._norm(province_name)
+        ids = []
+        for place in places or []:
+            if not isinstance(place, dict):
+                continue
+            key = self._norm(place.get("name") or place.get("place"))
+            code = str(place.get("province_code") or place.get("ma_tinh") or "")
+            hint = self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
+            matched = []
+            for did, rows in candidates.get(key, {}).items():
+                if all((not code or context(row)[0] == code)
+                       and (not hint or context(row)[1] == hint) for row in rows):
+                    matched.append(did)
+            if len(matched) == 1 and matched[0] not in ids:
+                ids.append(matched[0])
         return ids
 
     def resolve_admin_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
