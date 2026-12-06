@@ -14,6 +14,7 @@ from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
 from knowledge_recognition import recognize
+from knowledge_cognition import plan_query, synthesize
 from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
@@ -653,6 +654,15 @@ class ConversationIntelligenceEngine:
         recognition = recognize(q)
         non_geo = [e for e in recognition["entities"] if not e.get("is_geographic")]
         pending_admin = [e for e in recognition["entities"] if e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"]
+        cognitive_plan = plan_query(q, recognition, primary)
+        if cognitive_plan is not None:
+            synthesized = synthesize(cognitive_plan)
+            public_places = [] if non_geo else places
+            return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                    "places":public_places,**synthesized,"knowledge_enrichment":None,"self_healing":None,
+                    "predicted_questions":self.predict_questions(q,intents,public_places) if public_places else [],
+                    "routing":self._answer_scope(primary,public_places,q),
+                    "query_contract":self._query_contract(q,primary,public_places)}
         if recognition["ambiguities"] or recognition["unresolved_specific"] or non_geo or pending_admin:
             if recognition["ambiguities"]:
                 names = ", ".join(dict.fromkeys(c["name"] for a in recognition["ambiguities"] for c in a["candidates"]))

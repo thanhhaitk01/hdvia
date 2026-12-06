@@ -118,7 +118,7 @@ def build_index():
 def recognize(query):
     index,starts=build_index()
     words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
-    mentions=[]; ambiguous=[]; spans=[]; seen=set(); i=0
+    mentions=[]; ambiguous=[]; spans=[]; mention_spans=[]; seen=set(); i=0
     while i<len(words):
         candidates=[]
         for folded,seq in ((False,words),(True,folded_words)):
@@ -146,6 +146,7 @@ def recognize(query):
             ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})
         else:
             row=rows[0]
+            mention_spans.append({"entity_id":row["entity_id"],"start":i,"end":i+n})
             if row["entity_id"] not in seen:
                 mentions.append(dict(row));seen.add(row["entity_id"])
         i+=n
@@ -176,4 +177,4 @@ def recognize(query):
             exact=" ".join(words[pos:end])
             accepted={"chùa","đình","đền","miếu","nhà thờ","bảo tàng","địa đạo","lăng","chua","dinh","den","mieu","nha tho","bao tang","dia dao","lang"}
             if exact in accepted: unresolved_specific.append(exact)
-    return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}
+    return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}

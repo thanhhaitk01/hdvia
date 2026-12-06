@@ -1,0 +1,96 @@
+import pytest
+from unittest.mock import Mock
+from conversation_engine import ConversationIntelligenceEngine
+from knowledge_cognition import plan_query, synthesize, FACETS
+from knowledge_recognition import recognize
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+
+def test_all_40_taxonomy_topics_addressable():
+    assert {f[0].split("/")[0] for f in FACETS if f[0].startswith("topic:")}=={f"topic:{i:02}" for i in range(1,41)}
+
+def test_history_and_culture_both_covered():
+    r=ConversationIntelligenceEngine().answer("Giới thiệu lịch sử và văn hóa Huế cho hướng dẫn viên du lịch.")
+    assert r["cognition"]["fulfilled"]==r["cognition"]["total"]==2,r
+    assert "Lịch sử:" in r["answer"] and "Văn hóa:" in r["answer"]
+    assert r["data_status"]=="VERIFIED"
+
+def test_four_topic_overview_never_marks_incomplete_as_verified():
+    r=ConversationIntelligenceEngine().answer("Giới thiệu tổng quan địa lý, lịch sử, kinh tế và du lịch Đà Nẵng.")
+    c=r["cognition"]
+    assert {"topic:01","topic:09","topic:28","overview"}<=set(c["topics"])
+    assert r["data_status"]=="PARTIAL" and not c["complete"]
+    assert "Kinh tế" in r["answer"] and "Địa lý" in r["answer"]
+
+def test_population_and_ethnic_count_distinct_and_no_guesses():
+    r=ConversationIntelligenceEngine().answer("Huế có bao nhiêu dân số và bao nhiêu dân tộc cùng sinh sống?")
+    assert set(r["cognition"]["topics"])=={"topic:31/population_total","topic:31/ethnic_count"}
+    assert r["data_status"]=="UNKNOWN" and r["cognition"]["fulfilled"]==0
+
+def test_demography_does_not_reuse_general_culture():
+    r=ConversationIntelligenceEngine().answer("Mật độ dân số Huế là bao nhiêu?")
+    assert r["cognition"]["topics"]==["topic:31/population_density"]
+    assert r["data_status"]=="UNKNOWN"
+
+def test_split_clauses_do_not_cross_assign_topics():
+    r=ConversationIntelligenceEngine().answer("Lịch sử Huế và ẩm thực Hội An")
+    c=r["cognition"]
+    assert c["scope_mode"]=="CLAUSE"
+    assert {(x["subject"],x["topic_id"]) for x in c["coverage"]}=={("Huế","topic:09"),("Hội An","topic:26")}
+
+def test_comparison_applies_same_topic_to_each_subject():
+    r=ConversationIntelligenceEngine().answer("So sánh lịch sử Huế và Hội An")
+    c=r["cognition"]
+    assert c["action"]=="COMPARE"
+    assert {(x["subject"],x["topic_id"]) for x in c["coverage"]}=={("Huế","topic:09"),("Hội An","topic:09")}
+
+def test_script_requested_duration_never_overclaims():
+    r=ConversationIntelligenceEngine().answer("Hãy viết bài thuyết minh 5 phút về phố cổ Hội An.")
+    assert r["cognition"]["action"]=="GUIDE_SCRIPT" and r["cognition"]["duration_minutes"]==5
+    assert "chưa phải bài thuyết minh đầy đủ 5 phút" in r["answer"]
+    assert not r["cognition"]["complete"]
+
+def test_named_person_only_uses_exact_typed_claim(monkeypatch):
+    import knowledge_cognition as m
+    rows=[{"entity_id":"dst:hue","topic_id":"topic:15","status":"VERIFIED","value":"Sai đối tượng","provenance":[{}],"sources":["s"]},
+          {"entity_id":"person:nguyen-du","topic_id":"topic:15","status":"VERIFIED","value":"Dữ kiện QA giả lập về Nguyễn Du.","provenance":[{"source":"QA"}],"sources":["QA"]}]
+    monkeypatch.setattr(m,"load_typed_claims",lambda:rows)
+    r=ConversationIntelligenceEngine().answer("Cuộc đời và sự nghiệp Nguyễn Du")
+    assert "Dữ kiện QA giả lập" in r["answer"] and "Sai đối tượng" not in r["answer"]
+    assert r["places"]==[] and r["data_status"]=="VERIFIED"
+
+def test_wrong_topic_and_reference_are_not_accepted(monkeypatch):
+    import knowledge_cognition as m
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[
+        {"entity_id":"person:nguyen-du","topic_id":"topic:15","status":"REFERENCE","value":"Không duyệt","provenance":[{}],"sources":["s"]},
+        {"entity_id":"person:nguyen-du","topic_id":"topic:26","status":"VERIFIED","value":"Sai chủ đề","provenance":[{}],"sources":["s"]}])
+    r=ConversationIntelligenceEngine().answer("Cuộc đời Nguyễn Du")
+    assert r["data_status"]=="UNKNOWN" and "Không duyệt" not in r["answer"] and "Sai chủ đề" not in r["answer"]
+
+def test_typed_counts_require_year_scope_and_exact_identity(monkeypatch):
+    import knowledge_cognition as m
+    base={"entity_id":"dst:hue","topic_id":"topic:31/population_total","status":"VERIFIED","value":123456,"provenance":[{"source":"QA"}],"sources":["QA"]}
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[base])
+    q="Dân số Huế năm 2025 là bao nhiêu?"
+    assert ConversationIntelligenceEngine().answer(q)["data_status"]=="UNKNOWN"
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[{**base,"as_of":"2025","scope":"Phạm vi QA giả lập"}])
+    r=ConversationIntelligenceEngine().answer(q)
+    assert "123.456 người" in r["answer"] and "2025" in r["answer"] and r["data_status"]=="VERIFIED"
+    assert ConversationIntelligenceEngine().answer(q.replace("2025","2024"))["data_status"]=="UNKNOWN"
+
+def test_operational_routing_remains_specialist():
+    q="Dự báo thời tiết 7 ngày Hà Nội và Hạ Long"
+    assert plan_query(q,recognize(q),"WEATHER") is None
+    q="Lập hành trình 3 ngày Đà Nẵng - Hội An - Huế"
+    assert plan_query(q,recognize(q),"ITINERARY") is None
+
+def test_origin_and_customs_require_specific_evidence():
+    r=ConversationIntelligenceEngine().answer("Giới thiệu nguồn gốc và đặc trưng ẩm thực Ninh Bình.")
+    assert {"topic:26","topic:26/origin"}<=set(r["cognition"]["topics"])
+    assert r["data_status"]!="VERIFIED"
+    r=ConversationIntelligenceEngine().answer("Văn hóa và phong tục Huế")
+    assert "topic:18/customs" in r["cognition"]["topics"] and r["data_status"]=="PARTIAL"

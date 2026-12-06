@@ -12,3 +12,6 @@ Status: foundation, NOT release-ready.
 No production changes until regression and live acceptance pass.
 
 Search-only aliases use the prior identity review decisions, not canonical publication. Explicit unresolved religious/historical site names do not inherit parent-city knowledge; pending commune records remain marked pending. The index is built from a snapshot and does not yet synchronize PostgreSQL or new verified records automatically.
+
+## Cognition foundation
+- Separate purpose from topic facets; multi-topic and comparison jobs, clause-specific assignment when explicit, subject-linked evidence and explicit per-topic gaps. Typed claims must carry exact entity_id/topic_id, verification and provenance; demographic counts also require period/scope. Existing untyped ledger remains legacy-only; no new factual claims published. Scripts are labelled outlines until fully generated. Operational routes remain on specialist engines. This is a bounded deterministic first step, not complete NLU or a full 40-topic knowledge corpus.

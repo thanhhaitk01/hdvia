@@ -17,6 +17,27 @@ WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_
 VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
 
 
+@lru_cache(maxsize=1)
+def load_typed_claims():
+    """Latest explicitly typed claims only; never infer topic IDs from text.
+
+    Older ledger entries remain available through the legacy reader. This
+    reader is the strict path for the 3.0 cognition planner.
+    """
+    latest={}
+    try:
+        with open(VERIFIED_KNOWLEDGE_FILE, encoding="utf-8") as stream:
+            for line in stream:
+                try: row=json.loads(line)
+                except (ValueError, TypeError): continue
+                if isinstance(row,dict) and row.get("knowledge_id"):
+                    latest[row["knowledge_id"]]=row
+    except OSError:
+        return ()
+    return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
+
+
+
 
 @lru_cache(maxsize=1)
 def load_reference_warehouse():
