@@ -67,3 +67,15 @@ def test_unknown_subject_cannot_inherit_other_places(monkeypatch):
     e=ConversationIntelligenceEngine()
     r=e.answer("Văn hóa của đối tượng QA không tồn tại",resolved_places=[],detected_intents=["CULTURE"])
     assert "Hội An" not in r["answer"] and r["data_status"]!="VERIFIED"
+
+def test_accented_homonyms_are_not_silently_folded():
+    from knowledge_recognition import normalize
+    assert normalize("Tân An") != normalize("Tân Ân")
+    assert normalize("Tân An",fold=True)==normalize("Tân Ân",fold=True)
+
+def test_same_name_communes_remain_ambiguous():
+    idx,_=build_index()
+    names=[k for k,v in idx[False].items() if len([r for r in v.values() if r["entity_type"]=="COMMUNE"])>1]
+    assert names
+    r=recognize(names[0])
+    assert r["status"]=="AMBIGUOUS" and not r["entities"]

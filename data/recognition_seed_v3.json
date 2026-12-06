@@ -79,7 +79,11 @@
         "topic:21"
       ],
       "status": "RECOGNITION_ONLY",
-      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS",
+      "context_binding": {
+        "legacy_name": "Đền Hùng",
+        "legacy_province": "Tỉnh Phú Thọ"
+      }
     },
     {
       "id": "poi:local:cu-chi",
@@ -139,7 +143,11 @@
         "topic:04"
       ],
       "status": "RECOGNITION_ONLY",
-      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS",
+      "context_binding": {
+        "legacy_name": "Sông Hương",
+        "legacy_province": "Thành phố Huế"
+      }
     }
   ]
 }

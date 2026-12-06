@@ -533,10 +533,11 @@ class ConversationIntelligenceEngine:
                 requested.append(key)
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
+        recognition = recognize(query)
         return {
             "primary": primary,
-            "recognition": {k:v for k,v in recognize(query).items() if k != "entities"},
-            "recognized_subjects": [{"entity_id":e["entity_id"],"name":e["name"],"type":e["entity_type"],"status":e["recognition_status"]} for e in recognize(query)["entities"]],
+            "recognition": {k:v for k,v in recognition.items() if k != "entities"},
+            "recognized_subjects": [{"entity_id":e["entity_id"],"name":e["name"],"type":e["entity_type"],"status":e["recognition_status"]} for e in recognition["entities"]],
             "requested_dimensions": requested or [primary.lower()],
             "places": [p.get("name") for p in places],
             "place_count": len(places),
@@ -993,8 +994,7 @@ class ConversationIntelligenceEngine:
                 for field in ("destination", "place"):
                     if _norm(hit.get(field, "")) in place_names:
                         return True
-                title = _norm(hit.get("title", ""))
-                return any(title == name or title.startswith(name + " ") for name in place_names if name)
+                return False
             hits=[h for h in hits if _hit_matches_resolved_place(h)]
         # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
         if hits:

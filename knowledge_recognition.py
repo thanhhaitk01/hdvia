@@ -49,11 +49,24 @@ def build_index():
     index={False:defaultdict(dict),True:defaultdict(dict)}
     # Preserve existing catalog/coverage IDs and parent references, not name-only
     # merges across different administrative contexts.
+    seeds=json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]
+    province_names={normalize(p["name"]) for p in PROVINCES_CURRENT}
+    bindings={(normalize(e["context_binding"]["legacy_name"]),normalize(e["context_binding"]["legacy_province"])):e for e in seeds if e.get("context_binding")}
+    bound=set()
     for alias,old in RECOGNIZED_PLACES.items():
-        name=old["name"]; typ=_type(name,old.get("kind"))
+        name=old["name"]
+        # Full official administrative names must map to admin IDs only.
+        if normalize(alias) in province_names: continue
+        typ=_type(name,old.get("kind"))
+        binding=bindings.get((normalize(name),normalize(old.get("admin_unit") or old.get("province"))))
+        if binding: typ=binding["type"]
         catalog=old.get("catalog") or {}
         eid=("dst:"+catalog["slug"]) if catalog.get("slug") else _id("rec",typ,name,old.get("admin_unit") or old.get("province"),old.get("parent_destination"))
         row={**old,"entity_id":eid,"entity_type":typ,"recognition_status":"CATALOG" if catalog else "NAME_REFERENCE","is_geographic":True}
+        if binding:
+            row.update(entity_id=binding["id"],topics=binding["topics"])
+            bound.add(binding["id"])
+            for a in [binding["name"],*binding["aliases"]]: _add(index,a,row)
         _add(index,alias,row)
         # Explicit contextual alias for named landmarks, e.g. Đại Nội Huế.
         if typ!="DESTINATION" and old.get("parent_destination"):
@@ -69,7 +82,8 @@ def build_index():
     for u in units:
         row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
         _add(index,u["name"],row)
-    for item in json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]:
+    for item in seeds:
+        if item["id"] in bound: continue
         typ=item["type"]; geo=typ not in NON_GEOGRAPHIC
         row={"entity_id":item["id"],"name":item["name"],"entity_type":typ,"kind":"landmark" if geo else "non_geographic","is_geographic":geo,"recognition_status":"NAME_REFERENCE","topics":item["topics"],"province":"","region":""}
         for alias in [item["name"],*item["aliases"]]:
@@ -94,6 +108,9 @@ def recognize(query):
             for parts in starts[folded].get(seq[i],()):
                 n=len(parts)
                 if tuple(seq[i:i+n])==parts:
+                    # Accent fallback is only for an unaccented mention. Do not
+                    # silently equate two distinct fully accented names.
+                    if folded and " ".join(words[i:i+n])!=" ".join(folded_words[i:i+n]): continue
                     candidates.append((n,not folded,list(index[folded][" ".join(parts)].values())))
                     break
         if not candidates:
