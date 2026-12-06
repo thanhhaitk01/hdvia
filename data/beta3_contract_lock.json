@@ -1,5 +1,5 @@
 {
-  "version": "3.0-lock-3",
+  "version": "3.0-lock-4",
   "policy": "Lock tested contracts, not full coverage or release readiness. Expansions may add data and tests without changing existing stable IDs; reviewed amendments must be documented.",
   "baseline": "a2890d55513fb9a900302fb4d12a3384e4894907",
   "groups": [
@@ -81,6 +81,23 @@
         "retry fairness and cooldown verification",
         "narration practice and feedback integration",
         "full taxonomy coverage"
+      ]
+    },
+    {
+      "id": "performance",
+      "state": "IN_REVIEW",
+      "commit": "40f892f81a4f80a3e7a0073121282a81d4eeee59",
+      "gates": [
+        "tests/test_knowledge_request_routing_latency.py",
+        "tests/test_typed_knowledge_seed_v3.py",
+        "scripts/benchmark_beta3_offline.py"
+      ],
+      "pending": [
+        "offline P50/P95 measurements",
+        "live HTTP and provider latency",
+        "concurrent load and resource utilization",
+        "mobile UI and serverless cold start",
+        "production availability and rollback validation"
       ]
     }
   ],
