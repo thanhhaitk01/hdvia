@@ -96,3 +96,14 @@ jobs:
         run: python scripts/validate_admin_reference.py
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
+      - name: Measure offline Beta 3 conversation latency
+        run: |
+          python scripts/benchmark_beta3_offline.py --repeats 20 > beta3-performance.json
+          cat beta3-performance.json
+      - name: Retain performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta3-offline-performance
+          path: beta3-performance.json
+          retention-days: 14
+
