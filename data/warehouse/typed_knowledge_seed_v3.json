@@ -16327,6 +16327,366 @@
       "coverage_scope": "DATED_STATISTICAL_INDICATOR",
       "human_approved": false,
       "scope": "Ước tính dân số trung bình năm 2025 theo địa giới sau sắp xếp; không phải số dân hiện tại hoặc quy mô dân số hành chính."
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:05",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:05",
+      "value": "Ví dụ tại Công viên địa chất Non nước Cao Bằng: Trong khu vực có hệ thống hang động đá vôi và núi karst; các dạng địa hình phản ánh quá trình hòa tan đá lâu dài. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:24",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:24",
+      "value": "Ví dụ tại Công viên địa chất Non nước Cao Bằng: Tại Lũng Sảng có truyền thuyết địa phương về ba chị em dùng nước lũ để bảo vệ kho báu trong hang. Đây là chuyện kể dân gian, không phải sự kiện lịch sử đã xác minh. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Highlights",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:36",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:36",
+      "value": "Ví dụ tại Công viên địa chất Non nước Cao Bằng: Thác Bản Giốc và hệ thống hồ Thang Hen là những cảnh quan tiêu biểu được UNESCO giới thiệu. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:02",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:02",
+      "value": "Ví dụ tại Cao nguyên đá Đồng Văn thuộc địa bàn Hà Giang trước sắp xếp: Đá vôi chiếm khoảng 60% diện tích công viên; lịch sử địa chất được ghi nhận kéo dài hơn 550 triệu năm. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:04",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:04",
+      "value": "Ví dụ tại Cao nguyên đá Đồng Văn thuộc địa bàn Hà Giang trước sắp xếp: Sông Nho Quế và hẻm vực Tu Sản tạo nên cảnh quan đặc trưng trong công viên. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+          "locator": "Highlights; Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:24",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:24",
+      "value": "Ví dụ tại Cao nguyên đá Đồng Văn thuộc địa bàn Hà Giang trước sắp xếp: Trong các truyền thống kể chuyện của người Tày tại công viên có câu chuyện dân gian về cây sáo; không xem truyền thuyết là sử liệu. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark",
+          "locator": "Sustaining Local Communities",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:02",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:02",
+      "value": "Ví dụ tại Công viên địa chất Lạng Sơn: Trầm tích và hóa thạch tại bồn địa Na Dương ghi lại những môi trường nhiệt đới cổ; khu vực còn có dấu tích kiến tạo và địa hình karst. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:29",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:29",
+      "value": "Ví dụ tại Công viên địa chất Lạng Sơn: Cây hồi là sản vật nông nghiệp tiêu biểu của khu vực, thích hợp với điều kiện đất đai địa phương. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817",
+          "locator": "Highlights",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:36",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:36",
+      "value": "Ví dụ tại Công viên địa chất Lạng Sơn: Công viên địa chất Lạng Sơn được UNESCO công nhận năm 2025; Na Dương là địa điểm có giá trị nghiên cứu hóa thạch. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/lang-son-unesco-global-geopark?hub=67817",
+          "locator": "Characteristics; Highlights",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:02",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:02",
+      "value": "Ví dụ tại Công viên địa chất Đắk Nông thuộc địa bàn Đắk Nông trước sắp xếp: Hoạt động núi lửa và phong hóa nhiệt đới tạo nên địa hình đặc trưng; dấu tích gồm hang dung nham và miệng núi lửa. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:05",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:05",
+      "value": "Ví dụ tại Công viên địa chất Đắk Nông thuộc địa bàn Đắk Nông trước sắp xếp: Hệ thống hang dung nham Nam Blang là một ví dụ về di sản núi lửa tại khu vực. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:29",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:29",
+      "value": "Ví dụ tại Công viên địa chất Đắk Nông thuộc địa bàn Đắk Nông trước sắp xếp: Đất núi lửa hỗ trợ canh tác cà phê, chè và cao su trong khu vực công viên. Thông tin giới hạn trong khu vực công viên, không đại diện toàn tỉnh; không xác nhận điều kiện tham quan hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đọc trực tiếp hồ sơ công viên địa chất; chỉ sử dụng dữ kiện trong phạm vi công viên."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa bàn tiền thân với tỉnh sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }

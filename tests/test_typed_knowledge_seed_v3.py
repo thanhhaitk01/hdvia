@@ -427,13 +427,13 @@ def test_phase2_conservation_plan_preserves_dated_transition_scope():
 def test_phase2_entire_review_queue_partitions_coverage_and_resolves_population():
     from scripts.phase2_bulk_acquisition import build_plan
     plan=build_plan()
-    report=json.loads((ROOT/"data/qa/phase2_coverage_v9.json").read_text(encoding="utf-8"))
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v10.json").read_text(encoding="utf-8"))
     population=json.loads((ROOT/"data/qa/phase2_coverage_v6.json").read_text(encoding="utf-8"))["population_candidates"]
     key=lambda r:(r["entity_id"],r["topic_id"])
     gaps={key(r) for r in plan["tasks"]}
     depth={key(r) for r in plan["depth_review_tasks"]}
-    assert len(gaps)==len(plan["tasks"])==911
-    assert len(depth)==len(plan["depth_review_tasks"])==449
+    assert len(gaps)==len(plan["tasks"])==899
+    assert len(depth)==len(plan["depth_review_tasks"])==461
     assert not gaps & depth
     assert gaps | depth == {key(r) for r in report["records"]}
     assert plan["total_review_queue"]==1360
@@ -475,3 +475,16 @@ def test_phase2_population_estimate_34_provinces_and_no_false_current_year():
         assert shown.startswith("Khoảng ") and "2025" in shown
         assert not _typed_value(r,job,"2026")
         assert "không phải số dân hiện tại" in shown
+
+
+def test_phase2_geopark_scoped_evidence():
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v10.json").read_text(encoding="utf-8"))
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    assert len(report["batch_added"])==12
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==899
+    assert report["coverage"]["accepted"]==0
+    for kid in report["batch_added"]:
+        r=current[kid]
+        assert r["coverage_scope"]=="SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE"
+        assert r["human_approved"] is False and "không đại diện toàn tỉnh" in r["value"]
+        assert any(s.startswith("https://www.unesco.org/") for s in r["sources"])
