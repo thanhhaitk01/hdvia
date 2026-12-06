@@ -352,15 +352,15 @@
       {
         "id": 1,
         "name": "Đánh giá trí tuệ",
-        "status": "IN_PROGRESS",
+        "status": "BASELINE_COMPLETE_ACCEPTANCE_PENDING",
         "target_questions": 10000,
         "review_queue_generator": "scripts/build_beta3_question_review_queue.py",
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "verify eight religion regression cases and full offline re-run",
-          "verify homograph and administrative-zone scope repairs",
-          "complete source-supported semantic evaluation and acceptance decision"
+          "dated authoritative commune reconciliation and approval before runtime promotion",
+          "independent source-backed semantic scoring (not completed; no official accuracy)",
+          "acceptance decision under existing Phase 1 gate; keep knowledge expansion and live self-learning repair separate"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -434,8 +434,8 @@
           "marker_missing": 0
         },
         "independent_review_handoff": {
-          "run_id": 47662083454,
-          "artifact_id": 15993226067,
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
           "question_count": 10000,
           "batches": 50,
           "batch_size": 200,
@@ -453,7 +453,7 @@
           "pytest_passed": 166,
           "limitations": "Technical checks and source-derived markers are not independent semantic accuracy. Evidence depth and learning limitations remain recorded for later phases."
         },
-        "next_action": "AI-assisted bulk review preferred; user should not have to manually read 10000 questions. Preserve separate human approval gate, never relabel AI as human approval.",
+        "next_action": "Retain baseline and stop unchanged full CI repetition. Target additional source-backed review and substantive knowledge coverage, or obtain explicit acceptance of baseline-only phase completion before starting Phase 2. No automatic release or human approval.",
         "bulk_ai_review": {
           "status": "PARTIAL_SOURCE_COMPARISON",
           "catalog_reference_file": "data/qa/beta3_ai_bulk_admin_reference_2025.json",
@@ -518,7 +518,7 @@
           "fix": "Route explicit provincial non-admin facets into typed planner rather than registry-only verified response.",
           "full_offline_answer_execution_target": 9000,
           "learning_simulation_target": 1000,
-          "status": "FULL_OFFLINE_EXECUTION_COMPLETE_SCOPE_REPAIR_PENDING",
+          "status": "FULL_OFFLINE_BASELINE_RECORDED",
           "human_approved": 0,
           "official_accuracy": null,
           "verified_commit": "68c8c018ab2065c9a5c83677448a65151f060130",
@@ -547,7 +547,7 @@
           },
           "finding": "Accented homographs and entity names can trigger unrelated taxonomy keywords. Review separately from final plan matches; some extra topics are contextual rather than errors.",
           "repair": {
-            "status": "CI_PENDING",
+            "status": "VERIFIED_REGRESSION",
             "change": "Do not fold accented words into different words; mask administrative entity spans for topic classification, retaining exact and unaccented cues.",
             "examples": [
               "Điện Biên / biển",
@@ -555,13 +555,73 @@
               "Hồ Chí Minh / hồ",
               "chưa / chùa"
             ]
+          },
+          "latest": {
+            "total_cases_with_extra_topics": 887,
+            "counts": {
+              "cognition": 442,
+              "synthesis": 301,
+              "guide": 144,
+              "complex": 0
+            },
+            "previous_total": 1640,
+            "remaining_pairs": {
+              "topic:16 -> topic:09": 250,
+              "topic:11 -> topic:09": 106,
+              "topic:12 -> topic:09": 106,
+              "topic:13 -> topic:09": 106,
+              "topic:15 -> topic:09": 106,
+              "topic:28 -> topic:09": 71,
+              "topic:35 -> topic:09": 71,
+              "topic:39 -> topic:30": 71
+            },
+            "interpretation": "Remaining overlapping category keywords; not independent answer errors. Do not optimize raw counts by discarding valid contextual topics."
           }
         },
         "admin_zone_scope_repair": {
-          "status": "CI_PENDING",
+          "status": "VERIFIED_REGRESSION",
           "cases": 2,
           "baseline_run": 47663390078,
           "change": "Explicit administrative special-zone lookup does not get replaced by sovereignty-only response; sovereignty requests unchanged."
+        },
+        "latest_verified_baseline": {
+          "commit": "9c7fa7766ec0e281faeb72a1bcf99c8ebc48f193",
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
+          "workflow_successes": 3,
+          "unittest_passed": 265,
+          "pytest_passed": 188,
+          "offline_answers": 9000,
+          "offline_execution_errors": 0,
+          "engine_verified_labels": 136,
+          "engine_unknown_labels": 8864,
+          "engine_reference_labels": 0,
+          "answer_rows_with_knowledge_evidence": 0,
+          "structural_cases": 5000,
+          "structural_criteria_matches": 5000,
+          "source_probe_marker_matches": 10,
+          "source_probe_total": 10,
+          "independent_accuracy": null
+        },
+        "full_corpus_triage": {
+          "scope": "READ_ONLY_ARTIFACT_TRIAGE_NOT_SEMANTIC_ACCEPTANCE",
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
+          "total": 10000,
+          "classes": {
+            "commune_recognized_pending_official_reconciliation": 2000,
+            "province_admin_basic_answer": 136,
+            "other_offline_answers_without_sufficient_evidence": 6864,
+            "simulated_learning_gap_policy_match": 425,
+            "simulated_learning_topic_unsupported": 575
+          },
+          "notes": [
+            "All 2000 recognition answers explicitly say official reconciliation is pending; correct identity is not publication clearance.",
+            "All 136 verified-labelled answers ask administrative geography (topic:14); they provide identity/type/region only, not substantive boundary coverage.",
+            "No recorded knowledge_evidence in the 9000 answer rows. Offline no-network coverage is not production accuracy.",
+            "The 8 previously observed religion off-topic verified labels and 2 special-zone reference labels no longer occur; no claim that missing answers are now substantive.",
+            "Remaining template keyword overlaps are lexical/contextual; final structural planner checks still match."
+          ]
         }
       },
       {
