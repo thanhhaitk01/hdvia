@@ -30,3 +30,48 @@ def test_commune_catalog_is_complete_and_linked_to_all_34_provinces():
         counts[row["type"]]=counts.get(row["type"],0)+1
     assert counts=={"phường":709,"xã":2599,"đặc khu":13}
     assert graph_integrity_report(graph)["ok"] is True
+
+
+def test_duplicate_commune_names_require_province_context_and_resolve_exactly():
+    path=Path(__file__).resolve().parents[1]/"data"/"warehouse"/"commune_catalog_2026.json"
+    catalog=json.loads(path.read_text(encoding="utf-8"))
+    grouped={}
+    for row in catalog["units"]:
+        grouped.setdefault(row["name"],[]).append(row)
+    duplicate=next(rows for rows in grouped.values()
+                   if len({r["province_code"] for r in rows})>1)
+    records={"administrative":[
+        {"admin_id":"adm:"+r["code"],"code":r["code"],"name":r["name"],
+         "province_code":r["province_code"],"province_name":r["province_name"],
+         "level":"commune","aliases":[]}
+        for r in duplicate
+    ]}
+    from data_core_bridge import DataCoreBridge
+    bridge=DataCoreBridge(lambda: None)
+    assert bridge.resolve_admin_ids([{"name":duplicate[0]["name"]}],records)==[]
+    for row in duplicate:
+        assert bridge.resolve_admin_ids(
+            [{"name":row["name"],"province_code":row["province_code"]}],records
+        )==["adm:"+row["code"]]
+
+
+def test_conflicting_province_hint_never_resolves_even_for_unique_name():
+    from data_core_bridge import DataCoreBridge
+    bridge=DataCoreBridge(lambda: None)
+    records={"administrative":[
+        {"admin_id":"adm:99999","name":"Xã Kiểm Thử Độc Nhất",
+         "province_code":"68","province_name":"Tỉnh Lâm Đồng",
+         "level":"commune","aliases":[]}
+    ]}
+    assert bridge.resolve_admin_ids(
+        [{"name":"Xã Kiểm Thử Độc Nhất","province_code":"79"}],records
+    )==[]
+
+
+def test_commune_parent_names_match_canonical_34_province_catalog():
+    root=Path(__file__).resolve().parents[1]
+    catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
+    provinces=json.loads((root/"data"/"province_catalog_2025.json").read_text(encoding="utf-8"))["provinces"]
+    names={str(p["code"]):p["name"] for p in provinces}
+    assert all(row["province_name"]==names.get(str(row["province_code"]))
+               for row in catalog["units"])
