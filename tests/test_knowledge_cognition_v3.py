@@ -235,3 +235,22 @@ def test_dynasty_specific_request_is_not_broad_history():
     from knowledge_cognition import plan_query
     q="Giới thiệu kiến trúc nhà Nguyễn"
     assert plan_query(q,recognize(q),"HISTORY")["topics"]==["topic:27"]
+
+
+@pytest.mark.parametrize("question,topic",[
+    ("Tỉnh Lai Châu: những dữ kiện nào về văn học, thơ ca có nguồn đáng tin cậy?","topic:23"),
+    ("Tỉnh Đồng Tháp: những dữ kiện nào về truyền thuyết, giai thoại, chuyện dân gian có nguồn đáng tin cậy?","topic:24"),
+    ("Tỉnh Cao Bằng: những dữ kiện nào về sản phẩm và loại hình du lịch có nguồn đáng tin cậy?","topic:38"),
+    ("Tỉnh Cà Mau: những dữ kiện nào về giáo dục, khoa học, công nghệ có nguồn đáng tin cậy?","topic:32"),
+    ("Tỉnh Lâm Đồng: những dữ kiện nào về điểm du lịch, thắng cảnh có nguồn đáng tin cậy?","topic:36"),
+    ("Thành phố Hải Phòng: những dữ kiện nào về biển, đảo, bán đảo có nguồn đáng tin cậy?","topic:06"),
+])
+def test_explicit_provincial_topic_never_falls_back_to_admin_summary(question,topic):
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query
+    from conversation_engine import ConversationIntelligenceEngine
+    p=plan_query(question,recognize(question),"ADMIN")
+    assert p is not None
+    assert topic in p["topics"]
+    result=ConversationIntelligenceEngine().answer(question)
+    assert "Vietnam Province Catalog 2025" not in result.get("sources",[])

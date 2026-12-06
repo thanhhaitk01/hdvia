@@ -29,7 +29,7 @@ def gap_handoff(report):
             "published":False}
 
 def sample_answers(queue,per_group=100,engine=None):
-    if not 1<=per_group<=200: raise ValueError("bounded sample size")
+    if not 1<=per_group<=2000: raise ValueError("bounded sample size")
     groups=defaultdict(list)
     for case in queue:
         # Self-learning questions require actual learning scenarios, not chat.
@@ -37,7 +37,7 @@ def sample_answers(queue,per_group=100,engine=None):
     samples=[]
     for group,rows in sorted(groups.items()):
         samples.extend(sorted(rows,key=lambda r:hashlib.sha256(r["case_id"].encode()).hexdigest())[:per_group])
-    results=[];counts=defaultdict(Counter)
+    results=[];counts=defaultdict(Counter);scope_flags=defaultdict(Counter)
     disabled={k:"0" for k in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH")}
     def no_network(*a,**k): raise OSError("QA offline network disabled")
     with patch.dict(os.environ,disabled),patch("socket.socket.connect",no_network),patch("socket.socket.connect_ex",no_network),patch("socket.getaddrinfo",no_network):
@@ -49,15 +49,24 @@ def sample_answers(queue,per_group=100,engine=None):
                 answer=str(result.get("answer") or "").strip()
                 status=str(result.get("data_status") or "UNSPECIFIED")
                 if not result.get("ok") or not answer: status="EMPTY_OR_FAILED"
-                row.update(answer=answer,data_status=status,source_count=len(result.get("sources") or []),
-                           evidence_count=len(result.get("knowledge_evidence") or []))
+                sources=result.get("sources") or []
+                evidence=result.get("knowledge_evidence") or []
+                expected=set(case.get("candidate_topic_ids") or [])
+                flag="REVIEW_REQUIRED"
+                if (status=="VERIFIED" and expected and expected.isdisjoint({"topic:01","topic:14"})
+                        and sources==["Vietnam Province Catalog 2025"] and not evidence):
+                    flag="ADMIN_REFERENCE_WITHOUT_REQUESTED_TOPIC_EVIDENCE"
+                row.update(answer=answer,data_status=status,source_count=len(sources),
+                           evidence_count=len(evidence),expected_topics=sorted(expected),scope_diagnostic=flag)
+                scope_flags[case["group"]][flag]+=1
             except Exception as exc:
                 status="ERROR";row.update(data_status=status,error_type=type(exc).__name__)
             counts[case["group"]][status]+=1;results.append(row)
-    return {"scope":"ACTUAL_OFFLINE_ENGINE_ANSWERS_UNSCORED","sampled":len(results),
+    return {"scope":"ALL_NON_LEARNING_OFFLINE_ENGINE_ANSWERS_UNSCORED" if len(results)==sum(len(v) for v in groups.values()) else "ACTUAL_OFFLINE_ENGINE_ANSWERS_UNSCORED","sampled":len(results),
+            "scope_flags":{g:dict(c) for g,c in scope_flags.items()},
             "groups":{g:dict(c) for g,c in counts.items()},"results":results,
             "accuracy":None,"independent_reviewed":0,
-            "limitations":["Deterministic sample, not all 10000 cases.",
+            "limitations":["Actual conversation answers exclude learning scenarios, which require separate simulation.",
                            "Data status is a self-reported engine label, not fact checking.",
                            "Network disabled; no live HTTP, provider availability or actual self-learning."]}
 

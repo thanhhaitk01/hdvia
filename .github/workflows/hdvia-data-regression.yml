@@ -86,7 +86,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -112,8 +112,8 @@ jobs:
         run: python scripts/beta3_structural_diagnostic.py
       - name: Diagnose Phase 1 evidence coverage and learning policy
         run: python scripts/beta3_evidence_learning_diagnostic.py
-      - name: Sample actual Phase 1 answers and prepare gap handoff
-        run: python scripts/beta3_phase1_answer_sample.py --per-group 100
+      - name: Execute all non-learning Phase 1 answers offline and prepare gap handoff
+        run: python scripts/beta3_phase1_answer_sample.py --per-group 2000
       - name: Compare against official provincial code reference
         run: python scripts/beta3_official_province_check.py
       - name: Check source-derived factual answer probes
