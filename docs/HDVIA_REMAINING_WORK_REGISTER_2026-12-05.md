@@ -1241,12 +1241,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 ### Cập nhật triển khai phương án an toàn cho tour-reference — 06/12/2026
 
 - Đã bỏ lời gọi khởi tạo bảng riêng `tour_reference_observations` khỏi `app.py:init_db()`; module `tour_reference_store.py` không còn tạo schema/bảng riêng.
-- Quan sát tên địa điểm hiện được ghi vào `warehouse_records` hiện hữu dưới loại `tour_reference_observations`, trạng thái `CANDIDATE`, có `created_by`, timestamp và metadata nguồn do HDVIA tạo. Việc ghi dùng ID quan sát ổn định để chống ghi lặp; không thêm cột hoặc index mới.
+- Quan sát tên địa điểm hiện được ghi vào `warehouse_records` hiện hữu dưới loại `tour_reference_observations`, trạng thái `CANDIDATE`, có `created_by`, timestamp và metadata nguồn do HDVIA tạo. Việc ghi dùng ID quan sát ổn định để chống ghi lặp; không thêm cột hoặc index mới. **Đây mới là vùng lưu candidate dùng chung, chưa phải tích hợp vào pipeline duyệt/phê duyệt/xuất bản:** `warehouse.py` chỉ chấp nhận 5 collection chuẩn (`destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`), còn loại `tour_reference_observations` không nằm trong allowlist và chưa có route review/publish tương ứng. Không được coi candidate này là đã duyệt hoặc cho Data Core truy xuất.
 - Endpoint nhận danh sách tên-only tiếp tục yêu cầu ADMIN/SUPER_ADMIN và nay gắn actor ID. Endpoint thu thập trực tiếp trang nguồn trả trạng thái 410 DISABLED_PENDING_SAFETY_REVIEW; không còn gọi fetcher từ đường API.
 - Đã gỡ hàm thu thập mạng khỏi module extractor; extractor chỉ còn chức năng đối chiếu nội dung đầu vào trong bộ nhớ với danh sách tên chuẩn và trả về tên khớp. Không tự truy cập mạng.
 - Bảng riêng cũ, nếu tồn tại trong DB, được giữ nguyên không đọc/ghi/xóa; chưa chạy migration hoặc cleanup. Đây là lựa chọn không phá hủy dữ liệu.
 - Đã cập nhật test để xác nhận không tạo bảng riêng, chỉ chấp nhận chuỗi tên, chống ghi lặp và không đưa nội dung trang vào payload.
-- Giới hạn còn phải xác minh: loại record mới trong `warehouse_records` cần được kiểm tra tương thích với toàn bộ quy trình review/approval/publish hiện có; chưa chạy CI trên head mới nhất và chưa kiểm tra log/telemetry ở hạ tầng. Do đó chưa bật crawler, chưa chạy pilot 100 domain, chưa đánh dấu gói này DONE.
+- Giới hạn còn phải xử lý: chưa có quy trình review/approval/publish cho loại candidate này; chưa có bằng chứng generic pipeline chấp nhận loại record mới. Workflow `HDVIA Championship QA` trên head `170941363f89755cea90950eeb06765a2aceaec8` đã SUCCESS, nhưng chưa có bằng chứng `Data Regression` hoặc `2.1 Self QA` trên cùng head. Chưa kiểm tra log/telemetry ở hạ tầng. Do đó chưa bật crawler, chưa chạy pilot 100 domain, chưa cho candidate vào truy xuất, chưa đánh dấu gói này DONE.
 - Các thay đổi runtime chỉ ở nhánh release/PR #55; không deploy Production. PR vẫn Draft.
 
 **Commits triển khai:** `5d53e0b5`, `a05b903f`, `b15f7b78`, `30e974d7`, `84760e4e`, `f1e7ae2a`, `9be7582b`, `019fd75f`.
