@@ -79,7 +79,7 @@ def test_typed_counts_require_year_scope_and_exact_identity(monkeypatch):
     assert ConversationIntelligenceEngine().answer(q)["data_status"]=="UNKNOWN"
     monkeypatch.setattr(m,"load_typed_claims",lambda:[{**base,"as_of":"2025","scope":"Phạm vi QA giả lập"}])
     r=ConversationIntelligenceEngine().answer(q)
-    assert "123.456 người" in r["answer"] and "2025" in r["answer"] and r["data_status"]=="VERIFIED"
+    assert "120 nghìn người" in r["answer"] and "2025" in r["answer"] and r["data_status"]=="VERIFIED"
     assert ConversationIntelligenceEngine().answer(q.replace("2025","2024"))["data_status"]=="UNKNOWN"
 
 def test_operational_routing_remains_specialist():

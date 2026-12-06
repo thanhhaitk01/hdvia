@@ -25,8 +25,8 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
 
     def test_current_plan_excludes_reconciled_cells(self):
         plan=build_plan()
-        report=read(ROOT,"data/qa/phase2_coverage_v8.json")
-        self.assertEqual(plan["total_tasks"],922)
+        report=read(ROOT,"data/qa/phase2_coverage_v9.json")
+        self.assertEqual(plan["total_tasks"],911)
         self.assertEqual(plan["total_tasks"],report["coverage"]["NEEDS_SOURCE_RESEARCH"])
         self.assertEqual({(r["entity_id"],r["topic_id"]) for r in plan["tasks"]},{(r["entity_id"],r["topic_id"]) for r in report["records"] if r["state"]=="NEEDS_SOURCE_RESEARCH"})
         self.assertEqual(plan["verified_cells_added"],0)

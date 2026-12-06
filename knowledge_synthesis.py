@@ -39,6 +39,8 @@ def collect_facet(rows, value_for_row, facet):
             # Exact text comparison (with whitespace normalization only)
             # preserves distinctions such as dates, units and punctuation.
             key=" ".join(value.split())
+            if facet=="topic:31/population_total" and type(row.get("value")) is int:
+                key=(key,row["value"])  # rounded presentation must not hide numeric conflicts
             if key not in unique: unique[key]=[value,[]]
             unique[key][1].append(row)
         if len(unique)!=1:

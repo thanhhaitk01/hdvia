@@ -271,8 +271,21 @@ def _typed_value(row, job, year):
         # Counts must be numbers, not prose that happens to mention a number.
         if job["facet"] in {"topic:31/population_total","topic:31/ethnic_count"}:
             if isinstance(value,bool) or not isinstance(value,int) or value<0: return ""
-            unit="người" if job["facet"].endswith("population_total") else "dân tộc"
-            return f"{value:,}".replace(",",".")+f" {unit} (mốc {as_of}; phạm vi: {scope})."
+            if job["facet"]=="topic:31/population_total":
+                if value>=1_000_000:
+                    tenth=(value+50_000)//100_000
+                    display=str(tenth//10)+(","+str(tenth%10) if tenth%10 else "")+" triệu"
+                elif value>=100_000:
+                    display=str((value+5_000)//10_000*10)+" nghìn"
+                elif value>=10_000:
+                    display=str((value+500)//1_000)+" nghìn"
+                elif value>=1_000:
+                    display=str((value+50)//100*100).replace(" ","")+""
+                    display=f"{int(display):,}".replace(",",".")
+                else:
+                    display=str(value)
+                return f"Khoảng {display} người (mốc {as_of}; phạm vi: {scope})."
+            return f"{value:,}".replace(",",".")+f" dân tộc (mốc {as_of}; phạm vi: {scope})."
         return ""  # no unsupported numeric schema conversion
     return value.strip() if isinstance(value,str) and value.strip() else ""
 

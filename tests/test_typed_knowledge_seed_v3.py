@@ -119,7 +119,8 @@ def test_phase2_scoped_provincial_claims_consumed(question,entity_id,marker,monk
 
 def test_phase2_resolution_snapshot_has_23_complete_pairs_and_date_scope():
     from knowledge_cognition import _typed_value
-    rows=[r for r in load_typed_claims() if r.get("coverage_scope")=="DATED_ADMINISTRATIVE_RESOLUTION_2025"]
+    archive=json.loads((ROOT/"data/qa/phase2_coverage_v9.json").read_text(encoding="utf-8"))["population_snapshot"]["archived_legal_population_claims"]
+    rows=[r for r in load_typed_claims() if r.get("coverage_scope")=="DATED_ADMINISTRATIVE_RESOLUTION_2025"]+archive
     assert len(rows)==46
     assert len({r["entity_id"] for r in rows})==23
     for r in rows:
@@ -133,15 +134,15 @@ def test_phase2_resolution_snapshot_has_23_complete_pairs_and_date_scope():
             assert "2025-06-12" in _typed_value(r,job,"2025")
 
 @pytest.mark.parametrize("name,expected",[
-    ("Thành phố Đà Nẵng","3.065.628"),
-    ("Tỉnh Ninh Bình","4.412.264"),
-    ("Thành phố Hồ Chí Minh","14.002.598"),
+    ("Thành phố Đà Nẵng","2,9 triệu"),
+    ("Tỉnh Ninh Bình","3,8 triệu"),
+    ("Thành phố Hồ Chí Minh","13,8 triệu"),
 ])
 def test_phase2_dated_population_actual_answer(name,expected,monkeypatch):
     for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
         monkeypatch.setenv(flag,"0")
     r=ConversationIntelligenceEngine().answer(f"Dân số của {name} năm 2025 là bao nhiêu?")
-    assert expected in r["answer"] and "2025-06-12" in r["answer"],r
+    assert expected in r["answer"] and "2025" in r["answer"] and "Khoảng" in r["answer"],r
     assert "không phải số dân hiện tại" in r["answer"]
 
 
@@ -423,16 +424,16 @@ def test_phase2_conservation_plan_preserves_dated_transition_scope():
     assert report["coverage"]["accepted"]==0
 
 
-def test_phase2_entire_review_queue_partitions_coverage_and_quarantines_population():
+def test_phase2_entire_review_queue_partitions_coverage_and_resolves_population():
     from scripts.phase2_bulk_acquisition import build_plan
     plan=build_plan()
-    report=json.loads((ROOT/"data/qa/phase2_coverage_v8.json").read_text(encoding="utf-8"))
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v9.json").read_text(encoding="utf-8"))
     population=json.loads((ROOT/"data/qa/phase2_coverage_v6.json").read_text(encoding="utf-8"))["population_candidates"]
     key=lambda r:(r["entity_id"],r["topic_id"])
     gaps={key(r) for r in plan["tasks"]}
     depth={key(r) for r in plan["depth_review_tasks"]}
-    assert len(gaps)==len(plan["tasks"])==922
-    assert len(depth)==len(plan["depth_review_tasks"])==438
+    assert len(gaps)==len(plan["tasks"])==911
+    assert len(depth)==len(plan["depth_review_tasks"])==449
     assert not gaps & depth
     assert gaps | depth == {key(r) for r in report["records"]}
     assert plan["total_review_queue"]==1360
@@ -440,9 +441,9 @@ def test_phase2_entire_review_queue_partitions_coverage_and_quarantines_populati
     assert all(r["publication_authorized"] is False and r["source_bundle_ids"] for r in plan["tasks"]+plan["depth_review_tasks"])
     assert all(r["existing_knowledge_ids"] and r["review_requirements"] for r in plan["depth_review_tasks"])
     found={r["entity_id"]:r["population_candidate"] for r in plan["tasks"] if r["population_candidate"] is not None}
-    assert plan["population_candidate_cells"]==len(found)==11
-    assert found=={r["entity_id"]:r for r in population}
-    assert all(r["status"]=="CANDIDATE_REVIEW" and r["publication_authorized"] is False for r in found.values())
+    assert plan["population_candidate_cells"]==len(found)==0
+    assert all(r["publication_authorized"] is False for r in population)
+    assert {r["entity_id"] for r in population} <= {r["entity_id"] for r in plan["depth_review_tasks"] if r["topic_id"]=="topic:31"}
 
 
 def test_phase2_river_basin_batch_dated_scope():
@@ -458,3 +459,19 @@ def test_phase2_river_basin_batch_dated_scope():
         assert "không phải danh mục đầy đủ" in r["value"] and r["human_approved"] is False
         job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
         assert _typed_value(r,job,"2024") and not _typed_value(r,job,"2026")
+
+
+def test_phase2_population_estimate_34_provinces_and_no_false_current_year():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v9.json").read_text(encoding="utf-8"))
+    rows=[r for r in load_typed_claims() if r["topic_id"]=="topic:31/population_total" and r["entity_id"].startswith("adm:")]
+    assert len(rows)==len({r["entity_id"] for r in rows})==34
+    assert len(report["batch_added"])==11 and len(report["batch_updated"])==23
+    snapshot={r["entity_id"]:r for r in report["population_snapshot"]["rows"]}
+    for r in rows:
+        assert r["value"]==snapshot[r["entity_id"]]["population_estimate"]
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        shown=_typed_value(r,job,"2025")
+        assert shown.startswith("Khoảng ") and "2025" in shown
+        assert not _typed_value(r,job,"2026")
+        assert "không phải số dân hiện tại" in shown
