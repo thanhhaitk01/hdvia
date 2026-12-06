@@ -13,6 +13,7 @@ BASE=os.path.dirname(__file__)
 ROOT=os.path.join(BASE,"data","warehouse")
 SCHEMA=os.path.join(ROOT,"schema_v2.json")
 SEED=os.path.join(ROOT,"seed_v2.json")
+COMMUNE_CATALOG=os.path.join(ROOT,"commune_catalog_2026.json")
 COLLECTIONS=("administrative","destinations","knowledge","experiences","weather_risk","journeys","market","lineage")
 
 ID_FIELDS={
@@ -28,7 +29,73 @@ def load(path, default):
     except (FileNotFoundError,json.JSONDecodeError): return default
 
 def schema(): return load(SCHEMA,{"collections":{}})
-def seed(): return load(SEED,{k:[] for k in COLLECTIONS})
+def seed():
+    data=load(SEED,{k:[] for k in COLLECTIONS})
+    if not os.path.exists(COMMUNE_CATALOG):
+        return data
+    catalog=load(COMMUNE_CATALOG,None)
+    if not isinstance(catalog,dict):
+        raise ValueError("Danh mục xã/phường/đặc khu bị thiếu hoặc không đọc được")
+    units=catalog.get("units")
+    expected=int(catalog.get("count") or 0)
+    if not isinstance(units,list) or expected!=3321 or len(units)!=expected:
+        raise ValueError("Danh mục cấp xã không đủ 3.321 bản ghi theo hợp đồng dữ liệu")
+    administrative=data.setdefault("administrative",[])
+    province_by_code={str(r.get("code")):r for r in administrative if len(str(r.get("code") or ""))==2}
+    existing_by_id={str(r.get("admin_id")):r for r in administrative if r.get("admin_id")}
+    seen=set()
+    type_counts={}
+    new_records=[]
+    new_lineage=[]
+    source_ref=str(catalog.get("official_source_url") or "")+"; "+str(catalog.get("dataset_source_url") or "")
+    snapshot=str(catalog.get("data_as_of") or "")
+    updated=str(catalog.get("built_at") or "2026-11-02")+"T00:00:00Z"
+    for unit in units:
+        code=str(unit.get("code") or "")
+        name=str(unit.get("name") or "").strip()
+        province_code=str(unit.get("province_code") or "")
+        province_name=str(unit.get("province_name") or "").strip()
+        unit_type=str(unit.get("type") or "").strip().lower()
+        if len(code)!=5 or not code.isdigit() or code in seen or not name:
+            raise ValueError("Mã/tên đơn vị cấp xã bị thiếu, sai định dạng hoặc trùng")
+        parent=province_by_code.get(province_code)
+        if not parent:
+            raise ValueError("Đơn vị cấp xã tham chiếu tỉnh không tồn tại: "+province_code)
+        if unit_type not in {"xã","phường","đặc khu"}:
+            raise ValueError("Loại đơn vị cấp xã không hợp lệ: "+unit_type)
+        seen.add(code)
+        type_counts[unit_type]=(type_counts.get(unit_type,0)+1)
+        admin_id="adm:"+code
+        record={
+            "admin_id":admin_id,"code":code,"slug":"xa-"+code,"name":name,"type":unit_type,
+            "region":parent.get("region") or "Việt Nam","province_code":province_code,
+            "province_name":province_name or parent.get("name"),"parent_admin_id":parent.get("admin_id"),
+            "level":"commune","aliases":[],"formed_from":[],"effective_from":snapshot,
+            "effective_date_basis":"catalog_snapshot_as_of","reference_as_of":snapshot,
+            "status":"ACTIVE","evidence_status":"SOURCE_COMPILED_REFERENCE",
+            "verification_status":"ROW_LEVEL_LEGAL_REVIEW_PENDING","source":source_ref,"updated_at":updated
+        }
+        prior=existing_by_id.get(admin_id)
+        if prior:
+            if str(prior.get("name"))!=name or str(prior.get("parent_admin_id") or "")!=str(record["parent_admin_id"]):
+                raise ValueError("Mã đơn vị cấp xã xung đột với bản ghi đã có: "+code)
+        else:
+            new_records.append(record)
+        new_lineage.append({
+            "lineage_id":"lin:administrative:"+admin_id,
+            "record_ref":"administrative:"+admin_id,
+            "source":source_ref,"source_type":"OFFICIAL_INDEX_PLUS_CC_BY_4_REFERENCE",
+            "collected_at":updated,"version":str(catalog.get("version") or "2026-09-20"),
+            "confidence":"SOURCE_COMPILED_REFERENCE","license":str(catalog.get("license") or "CC BY 4.0"),
+            "status":"ACTIVE","notes":"Chỉ lưu mã, tên, loại và tỉnh trực thuộc; không nhập nội dung mô tả."
+        })
+    if len(seen)!=expected or type_counts!={"xã":2599,"phường":709,"đặc khu":13}:
+        raise ValueError("Tổng số hoặc cơ cấu loại đơn vị cấp xã không khớp danh mục đã kiểm tra")
+    administrative.extend(new_records)
+    lineage=data.setdefault("lineage",[])
+    lineage_ids={str(r.get("lineage_id")) for r in lineage if r.get("lineage_id")}
+    lineage.extend(r for r in new_lineage if r["lineage_id"] not in lineage_ids)
+    return data
 
 def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     if kind not in COLLECTIONS: raise ValueError("Kho dữ liệu không hợp lệ")
@@ -58,8 +125,8 @@ def index_records(records: Iterable[Dict[str,Any]], kind: str):
     field=ID_FIELDS[kind]
     return {str(r.get(field)):r for r in records if r.get(field)}
 
-def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_id=None, destination_id=None, admin_id=None):
-    """Resolve a connected context graph. Returns only linked records, never guessed links."""
+def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_id=None, destination_id=None, admin_id=None, admin_ids=None):
+    """Resolve a connected context graph. Returns only explicit links, never guessed links."""
     out={k:[] for k in COLLECTIONS}
     idx={k:index_records(records_by_kind.get(k,[]),k) for k in COLLECTIONS}
     j=idx["journeys"].get(journey_id) if journey_id else None
@@ -69,15 +136,27 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     else:
         destination_ids=[str(destination_id)] if destination_id else []
     destinations=[idx["destinations"][x] for x in destination_ids if x in idx["destinations"]]
-    if admin_id: admin_ids=[str(admin_id)]
-    else: admin_ids=sorted({str(d.get("admin_id")) for d in destinations if d.get("admin_id")})
-    admins=[idx["administrative"][x] for x in admin_ids if x in idx["administrative"]]
-    out["destinations"]=destinations; out["administrative"]=admins
-    destset=set(destination_ids); adminset=set(admin_ids)
-    out["knowledge"]=[r for r in records_by_kind.get("knowledge",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in adminset]
-    out["experiences"]=[r for r in records_by_kind.get("experiences",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in adminset]
-    out["weather_risk"]=[r for r in records_by_kind.get("weather_risk",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in adminset]
-    out["market"]=[r for r in records_by_kind.get("market",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in adminset or str(r.get("admin_id"))=="GLOBAL"]
+    exact_admin_ids={str(x) for x in (admin_ids or []) if x}
+    if admin_id:
+        exact_admin_ids.add(str(admin_id))
+    exact_admin_ids.update(str(d.get("admin_id")) for d in destinations if d.get("admin_id"))
+    all_admin_ids=set(exact_admin_ids)
+    for aid in list(exact_admin_ids):
+        admin=idx["administrative"].get(aid)
+        parent_id=admin.get("parent_admin_id") if admin else None
+        if parent_id:
+            all_admin_ids.add(str(parent_id))
+    admins=[idx["administrative"][aid] for aid in sorted(all_admin_ids) if aid in idx["administrative"]]
+    out["destinations"]=destinations
+    out["administrative"]=admins
+    destset=set(destination_ids)
+    # Child administrative rows do not inherit parent-province knowledge automatically.
+    # This prevents a province-level fact from being presented as a commune-specific fact.
+    knowledge_adminset=set(exact_admin_ids)
+    out["knowledge"]=[r for r in records_by_kind.get("knowledge",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
+    out["experiences"]=[r for r in records_by_kind.get("experiences",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
+    out["weather_risk"]=[r for r in records_by_kind.get("weather_risk",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
+    out["market"]=[r for r in records_by_kind.get("market",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset or str(r.get("admin_id"))=="GLOBAL"]
     refs={f"{k}:{r.get(ID_FIELDS[k])}" for k,rows in out.items() for r in rows if r.get(ID_FIELDS[k]) and k!="lineage"}
     out["lineage"]=[r for r in records_by_kind.get("lineage",[]) if str(r.get("record_ref")) in refs]
     return out
