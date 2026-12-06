@@ -358,11 +358,10 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "independent reference review of candidate questions and facts",
-          "frozen independent review revisions",
-          "scoring answers against approved references",
-          "acceptance decision; no phase transition until approved",
-          "supplemental factual probe results and human semantic review"
+          "CI verification of two factual routing fixes and review handoff regression tests",
+          "independent reviewer assessment of source-backed references",
+          "score actual answers against frozen approved references",
+          "human acceptance decision"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -420,9 +419,28 @@
           "cases": 10,
           "source": "UNESCO World Heritage Centre",
           "commit": "8664c1869353036de60343be7de8353bd0617b7b",
-          "status": "CI_PENDING",
+          "status": "FIX_PENDING_CI",
           "official_accuracy": null,
-          "independent_human_reviewed": 0
+          "independent_human_reviewed": 0,
+          "baseline_marker_matches": 8,
+          "baseline_marker_missing": 2,
+          "run_id": 47661897469,
+          "missing_cases": [
+            "heritage:07",
+            "heritage:10"
+          ],
+          "fix_commit": "bb04dfccade53ee808949e989c61253ff0603127"
+        },
+        "independent_review_handoff": {
+          "run_id": 47661897469,
+          "artifact_id": 15992308382,
+          "question_count": 10000,
+          "batches": 50,
+          "batch_size": 200,
+          "approved": 0,
+          "scored": 0,
+          "gate": "BLOCKED_PENDING_REVIEW_OR_SCORING",
+          "phase_locked": false
         }
       },
       {
