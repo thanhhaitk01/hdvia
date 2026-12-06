@@ -197,18 +197,18 @@ def init_db():
     # after deployment while preserving any data already entered by an admin.
     if admin_id:
         seed = warehouse_seed()
-        legacy_identity_fields = {
-            "destinations": ("slug", "destination_id"),
-            "knowledge": ("knowledge_id", "title"),
-            "guide_scripts": ("title",),
-            "experiences": ("experience_id", "title"),
-            "media": ("media_id",),
+        legacy_identity_groups = {
+            "destinations": (("slug",), ("destination_id",)),
+            "knowledge": (("knowledge_id",), ("title", "place")),
+            "guide_scripts": (("title", "place"),),
+            "experiences": (("experience_id",), ("title", "place")),
+            "media": (("media_id",),),
         }
         for kind in COLLECTIONS:
-            fields = legacy_identity_fields.get(kind, ("id",))
+            groups = legacy_identity_groups.get(kind, (("id",),))
             insert_missing_warehouse_records(
-                c, kind=kind, id_field=fields[0],
-                identity_fields=fields, records=seed.get(kind, []),
+                c, kind=kind, id_field=groups[0][0],
+                identity_groups=groups, records=seed.get(kind, []),
                 admin_id=admin_id, now=now, default_status="DRAFT"
             )
     # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
@@ -228,21 +228,21 @@ def init_db():
         admin_id = admin_row[0] if admin_row else None
     if admin_id:
         core_seed_data = core_seed()
-        core_identity_fields = {
-            "administrative": ("admin_id", "code"),
-            "destinations": ("destination_id", "slug"),
-            "knowledge": ("knowledge_id", "title"),
-            "experiences": ("experience_id", "title"),
-            "weather_risk": ("risk_id",),
-            "journeys": ("journey_id",),
-            "market": ("market_id",),
-            "lineage": ("lineage_id",),
+        core_identity_groups = {
+            "administrative": (("admin_id",), ("code",)),
+            "destinations": (("destination_id",), ("slug",)),
+            "knowledge": (("knowledge_id",), ("title", "place")),
+            "experiences": (("experience_id",), ("title", "place")),
+            "weather_risk": (("risk_id",),),
+            "journeys": (("journey_id",),),
+            "market": (("market_id",),),
+            "lineage": (("lineage_id",),),
         }
         for kind in CORE_COLLECTIONS:
-            fields = core_identity_fields[kind]
+            groups = core_identity_groups[kind]
             insert_missing_warehouse_records(
-                c, kind=kind, id_field=fields[0],
-                identity_fields=fields, records=core_seed_data.get(kind, []),
+                c, kind=kind, id_field=groups[0][0],
+                identity_groups=groups, records=core_seed_data.get(kind, []),
                 admin_id=admin_id, now=now, default_status="ACTIVE"
             )
     # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
@@ -258,30 +258,30 @@ def init_db():
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
         for _kind in COLLECTIONS:
-            _fields = {
-                "destinations": ("slug", "destination_id"),
-                "knowledge": ("knowledge_id", "title"),
-                "guide_scripts": ("title",),
-                "experiences": ("experience_id", "title"),
-                "media": ("media_id",),
-            }.get(_kind, ("id",))
+            _groups = {
+                "destinations": (("slug",), ("destination_id",)),
+                "knowledge": (("knowledge_id",), ("title", "place")),
+                "guide_scripts": (("title", "place"),),
+                "experiences": (("experience_id",), ("title", "place")),
+                "media": (("media_id",),),
+            }.get(_kind, (("id",),))
             insert_missing_warehouse_records(
-                c, kind=_kind, id_field=_fields[0], identity_fields=_fields,
+                c, kind=_kind, id_field=_groups[0][0], identity_groups=_groups,
                 records=auto_legacy.get(_kind, []), admin_id=admin_id, now=now
             )
         for _kind in CORE_COLLECTIONS:
-            _fields = {
-                "administrative": ("admin_id", "code"),
-                "destinations": ("destination_id", "slug"),
-                "knowledge": ("knowledge_id", "title"),
-                "experiences": ("experience_id", "title"),
-                "weather_risk": ("risk_id",),
-                "journeys": ("journey_id",),
-                "market": ("market_id",),
-                "lineage": ("lineage_id",),
+            _groups = {
+                "administrative": (("admin_id",), ("code",)),
+                "destinations": (("destination_id",), ("slug",)),
+                "knowledge": (("knowledge_id",), ("title", "place")),
+                "experiences": (("experience_id",), ("title", "place")),
+                "weather_risk": (("risk_id",),),
+                "journeys": (("journey_id",),),
+                "market": (("market_id",),),
+                "lineage": (("lineage_id",),),
             }[_kind]
             insert_missing_warehouse_records(
-                c, kind=_kind, id_field=_fields[0], identity_fields=_fields,
+                c, kind=_kind, id_field=_groups[0][0], identity_groups=_groups,
                 records=auto_core.get(_kind, []), admin_id=admin_id, now=now
             )
         c.commit()
