@@ -1,0 +1,80 @@
+import json
+from pathlib import Path
+import pytest
+from conversation_engine import ConversationIntelligenceEngine
+import knowledge_cognition as cognition
+from knowledge_recognition import taxonomy
+
+ROOT=Path(__file__).resolve().parents[1]
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    for key in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"): monkeypatch.setenv(key,"0")
+
+def row(value,slot=None,year=None,**kw):
+    return {"entity_id":"dst:hue","topic_id":"topic:09","status":"VERIFIED","sources":["https://example.invalid/qa"],"provenance":[{"source":"QA"}],"value":value,"claim_slot":slot,"event_year":year,**kw}
+
+def test_locked_contract_ids_are_preserved():
+    lock=json.loads((ROOT/"data/beta3_contract_lock.json").read_text())
+    seed=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
+    assert set(lock["topic_ids"])<={t["id"] for t in taxonomy()}
+    assert {(r["knowledge_id"],r["entity_id"],r["topic_id"]) for r in lock["seed_claim_identities"]}<={(r["knowledge_id"],r["entity_id"],r["topic_id"]) for r in seed}
+    assert lock["release_ready"] is False
+    for group in lock["groups"]:
+        assert all((ROOT/p).is_file() for p in group["gates"])
+
+def test_complementary_atomic_facts_ordered_and_provenance_retained(monkeypatch):
+    a=row("Sự kiện QA thứ nhất","first_event",1802,knowledge_id="qa:1")
+    b=row("Sự kiện QA thứ hai","second_event",1945,knowledge_id="qa:2")
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[b,a,{**a,"knowledge_id":"qa:3"}])
+    r=ConversationIntelligenceEngine().answer("Lịch sử Huế")
+    assert r["data_status"]=="VERIFIED"
+    assert r["answer"].index("1802")<r["answer"].index("1945")
+    assert r["answer"].count("Sự kiện QA thứ nhất")==1
+    assert r["cognition"]["synthesis"]["facts"]==2
+    assert set(r["knowledge_evidence"][0]["claim_ids"])=={"qa:1","qa:3"}
+    assert r["knowledge_evidence"][0]["source_urls"]==["https://example.invalid/qa"]
+
+def test_one_conflicting_slot_does_not_erase_independent_fact(monkeypatch):
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[row("Dữ kiện QA A","first"),row("Dữ kiện QA B","first"),row("Dữ kiện độc lập QA","second")])
+    r=ConversationIntelligenceEngine().answer("Lịch sử Huế")
+    assert r["data_status"]=="PARTIAL"
+    assert r["cognition"]["coverage"][0]["status"]=="PARTIAL_CONFLICT"
+    assert r["cognition"]["fulfilled"]==0 and not r["cognition"]["complete"]
+    assert "Dữ kiện độc lập QA" in r["answer"] and "Dữ kiện QA A" not in r["answer"] and "Dữ kiện QA B" not in r["answer"]
+
+def test_unkeyed_and_keyed_unreconciled_claims_fail_closed(monkeypatch):
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[row("Nội dung QA chưa phân rã"),row("Nội dung QA đã phân rã","event")])
+    r=ConversationIntelligenceEngine().answer("Lịch sử Huế")
+    assert r["data_status"]=="UNKNOWN" and r["cognition"]["coverage"][0]["status"]=="CONFLICT"
+
+def test_arbitrary_claim_slots_cannot_bypass_count_conflicts(monkeypatch):
+    base={"entity_id":"dst:hue","topic_id":"topic:31/population_total","as_of":"2025","scope":"QA","status":"VERIFIED","sources":["QA"],"provenance":[{"source":"QA"}]}
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[{**base,"value":123,"claim_slot":"a"},{**base,"value":456,"claim_slot":"b"}])
+    r=ConversationIntelligenceEngine().answer("Dân số Huế năm 2025 là bao nhiêu?")
+    assert r["data_status"]=="UNKNOWN" and r["cognition"]["coverage"][0]["status"]=="CONFLICT"
+
+def test_comparison_is_topic_aligned_and_missing_side_explicit(monkeypatch):
+    r=ConversationIntelligenceEngine().answer("So sánh lịch sử và kinh tế Huế và Hội An")
+    assert r["cognition"]["synthesis"]["layout"]=="TOPIC"
+    assert r["answer"].index("Lịch sử:")<r["answer"].index("Kinh tế:")
+    assert "Chưa đủ dữ liệu để đối chiếu" in r["answer"]
+    assert r["data_status"]=="PARTIAL"
+
+def test_multiple_facets_attach_to_right_subject():
+    r=ConversationIntelligenceEngine().answer("Lịch sử và văn hóa Huế và ẩm thực Hội An")
+    assert r["cognition"]["scope_mode"]=="CLAUSE"
+    assert {(x["subject"],x["topic_id"]) for x in r["cognition"]["coverage"]}=={("Huế","topic:09"),("Huế","topic:18"),("Hội An","topic:26")}
+
+def test_shared_scope_still_applies_all_topics():
+    r=ConversationIntelligenceEngine().answer("Lịch sử và ẩm thực Huế và Hội An")
+    assert r["cognition"]["scope_mode"]=="SHARED"
+    assert r["cognition"]["total"]==4
+
+def test_same_text_across_facets_shown_once_without_losing_coverage(monkeypatch):
+    a=row("Dữ kiện QA giống nhau","one")
+    b={**a,"topic_id":"topic:18","claim_slot":"two"}
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[a,b])
+    r=ConversationIntelligenceEngine().answer("Lịch sử và văn hóa Huế")
+    assert r["answer"].count("Dữ kiện QA giống nhau")==1
+    assert r["cognition"]["fulfilled"]==2 and r["cognition"]["synthesis"]["facts"]==2

@@ -7,6 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from knowledge_recognition import normalize, taxonomy
 from knowledge_layer import load_typed_claims
+from knowledge_synthesis import collect_facet, render_sections, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -154,13 +155,21 @@ def plan_query(query, recognition, primary):
     clauses=re.split(r"(?i)\s+và\s+|[;\n]+",str(query))
     scoped=[]
     if len(clauses)>1 and not excluded and not nongeo and action!="COMPARE":
+        pending=[]
         for clause in clauses:
             cr=recognize(clause)
             cf=_facets(_without_names(clause,cr))
             ce=[e for e in cr["entities"] if e["entity_id"] in {s["entity_id"] for s in subjects}]
-            if not ce or not cf or cr["ambiguities"] or cr["unresolved_specific"]:
+            if cr["ambiguities"] or cr["unresolved_specific"]:
                 scoped=[];break
-            scoped.extend((e,f) for e in ce for f in cf)
+            if not ce and cf:
+                pending.extend(cf);continue
+            if not ce or not cf:
+                # Subject-only conjunction can mean shared scope.
+                scoped=[];break
+            scoped.extend((e,f) for e in ce for f in dict.fromkeys(pending+cf))
+            pending=[]
+        if pending: scoped=[]
     pairs=scoped or [(e,f) for e in subjects for f in facets]
     seen=set();jobs=[]
     for e,f in pairs:
@@ -199,53 +208,46 @@ def synthesize(plan):
     claim_index=defaultdict(list)
     for row in claims:
         claim_index[(row.get("entity_id"),row.get("topic_id"))].append(row)
-    by_entity=defaultdict(list)
-    evidence=[]; coverage=[]; missing=[]; fulfilled=0
+    sections=[]
+    evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     for job in plan["jobs"]:
-        entity=job["entity"]; facet=job["facet"]; label=job["label"]; value=""; source=""
-        eligible=claim_index[(entity["entity_id"],facet)]
-        values=list(dict.fromkeys(v for row in eligible if (v:=_typed_value(row,job,plan.get("year")))))
-        conflict=len(values)>1
-        if len(values)==1:
-            value=values[0];source="HDVIA Verified Knowledge Warehouse"
-        if not value and not conflict and not job["strict"] and not plan.get("year"):
+        entity=job["entity"];facet=job["facet"];label=job["label"]
+        facts,conflicts=collect_facet(claim_index[(entity["entity_id"],facet)],lambda row:_typed_value(row,job,plan.get("year")),facet)
+        if not facts and not conflicts and not job["strict"] and not plan.get("year"):
             cat=entity.get("catalog") or {}
-            field=BY_ID[facet][3]
-            raw=cat.get(field)
-            # Only exact catalog field; no title or text-similarity fallback.
+            raw=cat.get(BY_ID[facet][3]);value=""
             if isinstance(raw,str) and raw.strip(): value=raw.strip()
-            elif field=="highlights" and isinstance(raw,list):
+            elif BY_ID[facet][3]=="highlights" and isinstance(raw,list):
                 value="; ".join(x.strip() for x in raw if isinstance(x,str) and x.strip())
-            if value: source="HDVIA Destination Catalog"
-        state="AVAILABLE" if value else "CONFLICT" if conflict else "MISSING"
-        coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state})
-        if value:
-            by_entity[entity["name"]].append((label,value))
-            fulfilled+=1
-            evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":source,"fact":value[:1200],"confidence":"MEDIUM"})
-        else:
-            missing.append((entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflict else "")))
-    lines=[]
+            if value:
+                facts=[{"slot":"catalog","value":value,"event_year":None,"claim_ids":[],"source_urls":[],"source":"HDVIA Destination Catalog"}]
+        state="PARTIAL_CONFLICT" if facts and conflicts else "CONFLICT" if conflicts else "AVAILABLE" if facts else "MISSING"
+        conflict_count+=len(conflicts)
+        coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state,
+                         "fact_count":len(facts),"conflict_count":len(conflicts)})
+        sections.append({"entity_id":entity["entity_id"],"subject":entity["name"],"label":label,"facet":facet,"facts":facts})
+        if facts and not conflicts: fulfilled+=1
+        for fact in facts:
+            evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":fact["source"],
+                             "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
+                             "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"]})
+        if not facts or conflicts:
+            missing.append((entity["entity_id"],entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflicts else "")))
+    lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
+    if missing:
+        if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
+        for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
+            labels=[label for i,n,label in missing if i==eid]
+            lines.append(f"{name} — chưa đủ thông tin về: "+", ".join(labels)+".")
     script=plan["action"]=="GUIDE_SCRIPT"
     if script:
-        lines.append("Dàn ý thuyết minh theo thông tin hiện có:")
-    elif plan["action"]=="COMPARE":
-        lines.append("Đối chiếu theo cùng các chủ đề:")
-    for name,items in by_entity.items():
-        lines.append(name+":")
-        lines.extend(f"• {label}: {value}" for label,value in items)
-    if missing:
-        if not fulfilled: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
-        for name in dict.fromkeys(n for n,_ in missing):
-            labels=[label for n,label in missing if n==name]
-            lines.append(f"{name} — chưa đủ thông tin về: "+", ".join(labels)+".")
-    if script:
         minutes=plan.get("duration_minutes")
-        # Do not pretend that an outline is a completed script.
         if minutes: lines.append(f"Đây là dàn ý, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
         else: lines.append("Đây là dàn ý theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
     total=len(plan["jobs"])
-    return {"answer":"\n".join(lines),"confidence":"MEDIUM" if fulfilled else "LOW",
-            "data_status":"VERIFIED" if fulfilled==total and total and not script else "PARTIAL" if fulfilled else "UNKNOWN",
+    complete=fulfilled==total and total>0 and not script
+    return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
+            "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
-            "cognition":{"version":VERSION,"action":plan["action"],"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":fulfilled==total and total>0 and not script}}
+            "cognition":{"version":VERSION,"action":plan["action"],"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
+                         "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT"}}}

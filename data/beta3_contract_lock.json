@@ -1,0 +1,303 @@
+{
+  "version": "3.0-lock-1",
+  "policy": "Lock tested contracts, not full coverage or release readiness. Expansions may add data and tests without changing existing stable IDs; reviewed amendments must be documented.",
+  "baseline": "a2890d55513fb9a900302fb4d12a3384e4894907",
+  "groups": [
+    {
+      "id": "recognition",
+      "state": "FOUNDATION_LOCKED",
+      "commit": "599be76e5d3096e1d98bfeaf6a7d20da96f54140",
+      "gates": [
+        "tests/test_knowledge_recognition_v3.py"
+      ],
+      "pending": [
+        "official reconciliation",
+        "new name coverage",
+        "live QA"
+      ]
+    },
+    {
+      "id": "cognition",
+      "state": "FOUNDATION_LOCKED",
+      "commit": "0c52e38785c5fcae1b719717919b7356561ff748",
+      "gates": [
+        "tests/test_knowledge_cognition_v3.py"
+      ],
+      "pending": [
+        "complex scope",
+        "specialist mixed requests",
+        "live QA"
+      ]
+    },
+    {
+      "id": "knowledge_batch_001",
+      "state": "BATCH_CONTRACT_LOCKED",
+      "commit": "a2890d55513fb9a900302fb4d12a3384e4894907",
+      "gates": [
+        "tests/test_typed_knowledge_seed_v3.py"
+      ],
+      "pending": [
+        "more sources and coverage",
+        "independent review",
+        "demographic year and scope",
+        "live QA"
+      ]
+    },
+    {
+      "id": "synthesis",
+      "state": "IN_REVIEW",
+      "gates": [
+        "tests/test_knowledge_synthesis_v3.py"
+      ],
+      "pending": [
+        "full narrative generation",
+        "live QA"
+      ]
+    }
+  ],
+  "topic_ids": [
+    "topic:01",
+    "topic:02",
+    "topic:03",
+    "topic:04",
+    "topic:05",
+    "topic:06",
+    "topic:07",
+    "topic:08",
+    "topic:09",
+    "topic:10",
+    "topic:11",
+    "topic:12",
+    "topic:13",
+    "topic:14",
+    "topic:15",
+    "topic:16",
+    "topic:17",
+    "topic:18",
+    "topic:19",
+    "topic:20",
+    "topic:21",
+    "topic:22",
+    "topic:23",
+    "topic:24",
+    "topic:25",
+    "topic:26",
+    "topic:27",
+    "topic:28",
+    "topic:29",
+    "topic:30",
+    "topic:31",
+    "topic:32",
+    "topic:33",
+    "topic:34",
+    "topic:35",
+    "topic:36",
+    "topic:37",
+    "topic:38",
+    "topic:39",
+    "topic:40"
+  ],
+  "seed_claim_identities": [
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:overview",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:09",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:18",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:27",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:09",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:27",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:18",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:20",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:overview",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:02",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "topic:02"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:16",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "topic:16"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:overview",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:02",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "topic:02"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:09",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:overview",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:09",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:20",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:09",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:18",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:27",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:09",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:27",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:20",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:09",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:18",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:20",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:15",
+      "entity_id": "person:nguyen-du",
+      "topic_id": "topic:15"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:23",
+      "entity_id": "person:nguyen-du",
+      "topic_id": "topic:23"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:15",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:15"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:18",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:23",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:23"
+    },
+    {
+      "knowledge_id": "typed-v3:event:giong-soc-son:topic:19",
+      "entity_id": "event:giong-soc-son",
+      "topic_id": "topic:19"
+    },
+    {
+      "knowledge_id": "typed-v3:belief:tho-mau-tam-phu:topic:20",
+      "entity_id": "belief:tho-mau-tam-phu",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:mieu-ba-chua-xu-nui-sam:topic:20",
+      "entity_id": "poi:local:mieu-ba-chua-xu-nui-sam",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:overview",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:09",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:27",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:09",
+      "entity_id": "dst:hue",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:18",
+      "entity_id": "dst:hue",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-nguyen:topic:11",
+      "entity_id": "dynasty:nha-nguyen",
+      "topic_id": "topic:11"
+    }
+  ],
+  "release_ready": false
+}

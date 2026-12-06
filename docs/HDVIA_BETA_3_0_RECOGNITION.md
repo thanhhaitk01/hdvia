@@ -18,3 +18,6 @@ Search-only aliases use the prior identity review decisions, not canonical publi
 
 ## Knowledge expansion batch 001
 40 explicitly typed claims for 16 recognized entities from official heritage, government and museum sources. Manual source-scoped review (not universal independent corroboration). Reviewed seed consumed by cognition even for single topics. Every claim has entity/topic IDs, source URLs and locators. No statistical figures for demography until territorial scope and period are reconciled. Not a full corpus; scripts remain incomplete and pending research remains open.
+
+## Contract locks and synthesis foundation
+The tested foundation contracts and batch-001 IDs are recorded in `data/beta3_contract_lock.json`; the lock does not prohibit extensions or certify full readiness. Complementary explicit atomic claim slots may compose; disagreements within a slot and unreconciled legacy/keyed mixtures fail closed. Counts cannot bypass conflict checks through slots. Explicit event years order facts; comparisons are grouped by topic and show missing sides; exact repetition is suppressed per entity, evidence trace retained. No new facts or causal conclusions generated. Full script writing, live acceptance and broader knowledge expansion remain open.
