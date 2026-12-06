@@ -78,13 +78,15 @@ class DataCoreBridge:
         for place in places or []:
             key=self._norm(place.get("name") or place.get("place"))
             candidates=list(lookup.get(key, []))
-            if len(candidates)>1:
-                province_code=str(place.get("province_code") or place.get("ma_tinh") or "")
-                province_hint=self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
-                if province_code:
-                    candidates=[r for r in candidates if str(r.get("province_code") or "")==province_code]
-                elif province_hint:
-                    candidates=[r for r in candidates if self._norm(r.get("province_name"))==province_hint]
+            # Apply supplied parent hints even when the name currently has a
+            # single match. This prevents stale/conflicting itinerary context from
+            # silently resolving a place to the wrong administrative unit.
+            province_code=str(place.get("province_code") or place.get("ma_tinh") or "")
+            province_hint=self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
+            if province_code:
+                candidates=[r for r in candidates if str(r.get("province_code") or "")==province_code]
+            if province_hint:
+                candidates=[r for r in candidates if self._norm(r.get("province_name"))==province_hint]
             if len(candidates)==1:
                 aid=str(candidates[0].get("admin_id"))
                 if aid and aid not in resolved:
