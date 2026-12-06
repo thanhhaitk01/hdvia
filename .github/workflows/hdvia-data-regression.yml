@@ -101,11 +101,13 @@ jobs:
       - name: Run Data Core integration regressions
         run: python -m pytest -q tests/test_data_core_integration.py tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py tests/test_administrative_crosswalk_review.py tests/test_destination_parent_resolution.py tests/test_poi_review_queue.py tests/test_knowledge_recognition_v3.py tests/test_knowledge_cognition_v3.py tests/test_knowledge_synthesis_v3.py tests/test_typed_knowledge_seed_v3.py tests/test_knowledge_request_routing_latency.py tests/test_research_completion_ledger_2_4_8.py
       - name: Validate pinned administrative reference snapshot
-        run: python scripts/validate_admin_reference.py
+        run: python scripts/validate_admin_reference.py --output beta3-admin-reference.json
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
       - name: Build Phase 1 question review queue
         run: python scripts/build_beta3_question_review_queue.py
+      - name: Diagnose Phase 1 recognition against external reference
+        run: python scripts/beta3_recognition_diagnostic.py --reference beta3-admin-reference.json
       - name: Retain Phase 1 review queue
         uses: actions/upload-artifact@v4
         with:
@@ -113,6 +115,7 @@ jobs:
           path: |
             beta3-question-review-queue.jsonl
             beta3-question-review-report.json
+            beta3-recognition-diagnostic.json
           retention-days: 14
       - name: Measure offline Beta 3 conversation latency
         run: |
