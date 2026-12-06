@@ -1324,7 +1324,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
             traceback.print_exc()
         except Exception:
             pass
-        return None, f"Journey analysis failed: {type(exc).__name__}: {exc}"
+        return None, "Hiện chưa thể phân tích hành trình. Anh vui lòng thử lại sau."
 
 
 def _trusted_representative_media(destination):
@@ -1733,13 +1733,13 @@ def journey():
                         pass
                 except Exception as exc:
                     # Analysis is still useful even when the ephemeral Vercel SQLite store is unavailable.
-                    error = f"Phân tích thành công nhưng chưa lưu được lịch sử: {exc}"
+                    error = "Phân tích thành công nhưng chưa lưu được lịch sử. Anh có thể tiếp tục xem kết quả."
             if error:
                 flash("Không thể hoàn tất phân tích hành trình. Sếp kiểm tra lại dữ liệu và thử lại.")
         except Exception as exc:
             traceback.print_exc()
             result=None
-            error=f"Không thể hoàn tất phân tích hành trình: {type(exc).__name__}: {exc}"
+            error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
     try:
         return render_template("journey.html",result=result,journey_error=error)
     except Exception:
@@ -1861,7 +1861,8 @@ def knowledge_enrich_api():
         result=SmartKnowledgeAcquirer().acquire(name)
         return jsonify(result), 200 if result.get("ok") else 502
     except Exception as exc:
-        return jsonify({"ok":False,"error":"knowledge_acquisition_error","detail":str(exc)[:180]}),502
+        app.logger.exception("Public knowledge enrichment failed")
+        return jsonify({"ok":False,"error":"knowledge_acquisition_unavailable","message":"Hiện chưa thể bổ sung thông tin địa điểm. Vui lòng thử lại sau."}),502
 
 
 @app.get("/api/v1/place-image")
@@ -1896,7 +1897,7 @@ def place_image_api():
     except Exception as exc:
         return jsonify({
             "ok":False, "name":name, "error":"image_resolution_error",
-            "detail":str(exc)[:180], "resolver_version":VerifiedImageResolver.VERSION
+            "message":"Hiện chưa thể xác minh hình ảnh địa điểm. Vui lòng thử lại sau.", "resolver_version":VerifiedImageResolver.VERSION
         }), 502
 
     verified["entity_resolution"]={
