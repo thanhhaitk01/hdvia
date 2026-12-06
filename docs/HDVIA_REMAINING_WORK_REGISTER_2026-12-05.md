@@ -1435,3 +1435,46 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - CI được kích hoạt trên test commit `b688c50...`: 2.1 Self QA run `47610207152`; Championship QA run `47610207172`; Data Regression run `47610207188`. Trạng thái lúc ghi nhận: cả ba đang chạy, chưa được tính PASS.
 - Giới hạn: chưa kết luận toàn bộ API runtime audit hoàn tất cho tới khi ba workflow kết thúc; cần tiếp tục rà soát các endpoint ngoài nhóm public-api và kiểm tra phân quyền bằng HTTP integration tests.
 - Không thay đổi Production, không merge PR #55, không chuyển Đợt 2.
+
+
+## 8. Sổ khóa trạng thái 7 nhóm — 06/12/2026
+
+Quy tắc chống lặp:
+- Mỗi mục có mã trạng thái. `LOCKED_DONE` nghĩa là đã có bằng chứng và không mở lại/chạy lại thường quy.
+- Chỉ mở lại mục `LOCKED_DONE` khi có thay đổi code/dữ liệu/phụ thuộc liên quan, lỗi hồi quy mới, hoặc bằng chứng mới phủ định kết quả cũ. Khi mở lại phải ghi nguyên nhân, không xóa lịch sử.
+- `PARTIAL` và `BLOCKED_EXTERNAL` không được coi là hoàn thành. Các mục này tiếp tục đúng từ trạng thái đang có; không làm lại phần đã khóa.
+
+### Bằng chứng tích hợp tại head SHA `85cfb13c337ddd3022a90b717e549e801875ca14`
+
+| Nhóm | Mục đã khóa / trạng thái hiện tại | Bằng chứng |
+|---|---|---|
+| 1. Kiểm thử và chất lượng AI | `LOCKED_DONE`: release contract, compile, 2.1 smoke, ma trận 100 hành trình, weather/risk/route/Plan-B, bounded Vietnam tourism question stress matrix, answer contract regression. | Self QA run [47617676415](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676415) — SUCCESS; toàn bộ các bước QA hoàn tất. Hoàng Sa/Trường Sa và chất lượng theo từng miền tri thức vẫn `NOT_VERIFIED`, không gộp vào mục đã khóa. |
+| 2. Dữ liệu hành chính và địa điểm | `PARTIAL`: kiểm tra snapshot hành chính được CI; resolver tên trùng theo mã/tỉnh có regression. Đối chiếu chính thức loại đơn vị và danh mục quốc gia vẫn `BLOCKED_EXTERNAL`. | Data Regression run [47617676387](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676387) — SUCCESS; `validate_admin_reference.py` PASS. Snapshot hiện 3.321 dòng (709 phường, 2.599 xã, 13 đặc khu); chênh lệch phân loại 22 đơn vị so với tham chiếu pháp lý đang ghi nhận ở mục trước, chưa được tự ý sửa hoặc seed. |
+| 3. Hành Trình AI | `PARTIAL`: 100 hành trình và thời tiết/rủi ro/tuyến/Plan-B regression đã khóa; kiểm chứng dữ liệu thực địa, ảnh từng POI và độ phủ mọi ngày/điểm vẫn `NOT_VERIFIED`. | Self QA run [47617676415](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676415) — SUCCESS. |
+| 4. Kiến trúc và cơ sở dữ liệu | `PARTIAL`: regression Data Core, kiểm tra snapshot và warehouse self-audit đã khóa ở trạng thái PASS. Migration dry-run, staging DB độc lập, backup/restore/rollback và xử lý duplicate vật lý vẫn `BLOCKED_EXTERNAL`. | Data Regression run [47617676387](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676387) — SUCCESS. Không có thao tác ghi/migration Production. |
+| 5. Tài khoản và bảo mật | `PARTIAL`: source-level guards và các HTTP integration tests đã được đưa vào codebase; ma trận HTTP runtime 401/403/200 cho anonymous/USER/ADMIN/SUPER_ADMIN và kiểm thử OAuth end-to-end vẫn `NOT_VERIFIED`. | Được bao phủ một phần bởi Data Regression run [47617676387](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676387) — SUCCESS; PASS của CI không thay thế pilot OAuth/role trên môi trường triển khai. |
+| 6. Cuộc thi và Vinh danh | `PARTIAL`: Championship regression và release contract đã khóa PASS. Kho 200 câu VERIFIED, lịch khai mạc, opt-in PII, tải/concurrency và quy trình khiếu nại chưa đủ bằng chứng. | Championship run [47617676493](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676493) — SUCCESS. |
+| 7. Điều kiện phát hành | `PARTIAL`: ba workflow trên cùng head đều SUCCESS. PR vẫn Draft, chưa merge; browser PC/mobile, pilot tuyến thực tế, monitoring/restore và chính sách phát hành còn thiếu. | Data Regression [47617676387](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676387), Championship [47617676493](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676493), Self QA [47617676415](https://github.com/thanhhaitk01/hdvia/actions/runs/47617676415) — đều SUCCESS. |
+
+### Khóa các lần chạy đã hoàn thành
+
+Các run sau được ghi `LOCKED_DONE` ở đúng head SHA nêu trên; không chạy lại chỉ để lặp báo cáo:
+- `47617676387` — Data Regression: tất cả bước focused regression, Data Core integration, pinned administrative snapshot và warehouse self-audit đều SUCCESS.
+- `47617676493` — Championship QA: regression tests và release contract đều SUCCESS.
+- `47617676415` — HDVIA 2.1 Self QA: release contract, compile, smoke, 100-itinerary matrix, weather/risk/route/Plan-B, bounded stress matrix, answer contract và QA release summary đều SUCCESS.
+
+### Kiểm soát lệch nhánh — chưa hợp nhất
+
+So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e4eba22de7dbb2463384bd20af1b59fb963a77` cho thấy main ahead 8 commits, release ahead 392 commits; 8 commit chênh lệch chỉ sửa các snapshot/state JSON được workflow tạo ra (learning candidates, cache, manifest, workflow state, coordinate index...), không thấy file mã nguồn trong danh sách compare. Không merge/rebase mù các snapshot này vào release; cần quy định đồng bộ state riêng để tránh nhiễu lịch sử và diff lớn. Chưa thay đổi workflow ở mục này.
+
+### Việc tiếp tục theo thứ tự — không mở lại mục đã khóa
+
+1. Nhóm 1: giữ các QA checks đã khóa; chỉ bổ sung kiểm thử còn thiếu cho Hoàng Sa/Trường Sa và miền tri thức chưa có bằng chứng.
+2. Nhóm 2: xử lý đối chiếu pháp lý chính thức 22 đơn vị; giữ resolver tên trùng theo province/code, không dùng tên đơn lẻ làm khóa.
+3. Nhóm 3: mở rộng kiểm chứng dữ liệu thực địa/ảnh POI và toàn bộ ngày/điểm, không lặp ma trận 100 hành trình nếu không có thay đổi liên quan.
+4. Nhóm 4: hoàn thiện inventory/duplicate reconciliation ở chế độ đọc; chờ staging DB độc lập và bằng chứng backup/restore trước mọi migration.
+5. Nhóm 5: bổ sung role-based HTTP integration coverage và OAuth verification trên môi trường an toàn.
+6. Nhóm 6: kiểm kê ngân hàng câu hỏi VERIFIED và privacy/load acceptance; không tự sinh câu rồi đánh dấu VERIFIED.
+7. Nhóm 7: browser PC/mobile, pilot HDV, monitoring/restore, policy; chỉ bỏ Draft/merge/Production sau khi mọi cổng đạt.
+
+**Ranh giới an toàn:** chưa có merge, Production deploy, migration DB, seed dữ liệu hành chính chưa đối chiếu, mở crawler/intake, hoặc tự xuất bản VERIFIED/PUBLISHED. Các phụ thuộc cần nguồn chính thức, staging DB/backup riêng, cấu hình OAuth/hosting hoặc HDV pilot được giữ trạng thái `BLOCKED_EXTERNAL` cho tới khi có bằng chứng thực tế.
