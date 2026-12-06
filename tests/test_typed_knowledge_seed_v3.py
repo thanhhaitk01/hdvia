@@ -10,14 +10,19 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def test_seed_identity_and_topic_contract():
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==40
+    locked=json.loads((ROOT/"data/beta3_contract_lock.json").read_text())["seed_claim_identities"]
+    assert len(locked)==40
+    assert len(rows)>=len(locked)
+    assert {(r["knowledge_id"],r["entity_id"],r["topic_id"]) for r in locked}<={(r["knowledge_id"],r["entity_id"],r["topic_id"]) for r in rows}
     assert len({r["knowledge_id"] for r in rows})==len(rows)
     assert len({(r["entity_id"],r["topic_id"]) for r in rows})==len(rows)
     for r in rows:
         subject=recognize(r["entity"])
         assert r["entity_id"] in {x["entity_id"] for x in subject["entities"]},r
         assert r["topic_id"] in BY_ID
-        assert r["status"]=="VERIFIED" and r["verification_method"]=="MANUAL_AUTHORITATIVE_SOURCE_REVIEW"
+        assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
+        if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
+            assert r["human_approved"] is False and r["coverage_scope"]=="SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE"
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -87,3 +92,26 @@ def test_snapshot_reloads_automatically_and_index_is_reused(tmp_path,monkeypatch
         assert first["knowledge_id"] not in {r["knowledge_id"] for r in new_idx[1].get((first["entity_id"],first["topic_id"]),())}
     finally:
         k.load_typed_claims.cache_clear()
+
+
+@pytest.mark.parametrize("question,entity_id,marker",[
+    ("Giới thiệu lịch sử của Thành phố Đà Nẵng.","adm:48","Mỹ Sơn"),
+    ("Giới thiệu di tích của Thành phố Đà Nẵng.","adm:48","1999"),
+    ("Giới thiệu kiến trúc của Thành phố Đà Nẵng.","adm:48","khung gỗ"),
+    ("Giới thiệu tín ngưỡng của Thành phố Đà Nẵng.","adm:48","Shiva"),
+    ("Giới thiệu lịch sử của Thành phố Huế.","adm:46","1802"),
+    ("Giới thiệu di tích của Thành phố Huế.","adm:46","1993"),
+    ("Giới thiệu kiến trúc của Thành phố Huế.","adm:46","Ngự Bình"),
+    ("Giới thiệu tín ngưỡng của Thành phố Huế.","adm:46","Nam Giao"),
+    ("Giới thiệu lịch sử của Tỉnh Ninh Bình.","adm:37","30.000"),
+    ("Giới thiệu địa chất của Tỉnh Ninh Bình.","adm:37","karst"),
+    ("Giới thiệu di tích của Tỉnh Ninh Bình.","adm:37","2014"),
+    ("Giới thiệu điểm du lịch của Tỉnh Ninh Bình.","adm:37","Hoa Lư"),
+])
+def test_phase2_scoped_provincial_claims_consumed(question,entity_id,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    r=ConversationIntelligenceEngine().answer(question)
+    assert marker in r["answer"],r
+    assert r["knowledge_evidence"]
+    assert all(e["entity_id"]==entity_id for e in r["knowledge_evidence"])

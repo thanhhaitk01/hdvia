@@ -352,7 +352,7 @@
       {
         "id": 1,
         "name": "Đánh giá trí tuệ",
-        "status": "BASELINE_COMPLETE_ACCEPTANCE_PENDING",
+        "status": "BASELINE_COMPLETE_ADVANCE_AUTHORIZED_ACCEPTANCE_PENDING",
         "target_questions": 10000,
         "review_queue_generator": "scripts/build_beta3_question_review_queue.py",
         "scoring": "scripts/beta3_review_acceptance.py",
@@ -622,12 +622,57 @@
             "The 8 previously observed religion off-topic verified labels and 2 special-zone reference labels no longer occur; no claim that missing answers are now substantive.",
             "Remaining template keyword overlaps are lexical/contextual; final structural planner checks still match."
           ]
+        },
+        "advance_decision": {
+          "date": "2026-12-06",
+          "scope": "User explicitly approved starting Phase 2 from diagnostic baseline; independent semantic acceptance remains pending.",
+          "official_accuracy": null,
+          "phase_locked": false
         }
       },
       {
         "id": 2,
         "name": "Mở rộng chiều sâu tri thức",
-        "status": "NOT_STARTED"
+        "status": "IN_PROGRESS",
+        "target_topics": 40,
+        "target_provinces": 34,
+        "baseline_gap_pairs": 1360,
+        "batch_001": {
+          "status": "CI_PENDING",
+          "added_source_scoped_claims": 12,
+          "total_seed_claims": 52,
+          "provinces": [
+            "adm:48",
+            "adm:46",
+            "adm:37"
+          ],
+          "topics": [
+            "topic:09",
+            "topic:16",
+            "topic:27",
+            "topic:20",
+            "topic:02",
+            "topic:36"
+          ],
+          "method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+          "human_approved": 0,
+          "seed_file": "data/warehouse/typed_knowledge_seed_v3.json",
+          "test_file": "tests/test_typed_knowledge_seed_v3.py",
+          "source_urls": [
+            "https://whc.unesco.org/en/list/948",
+            "https://whc.unesco.org/en/list/949/",
+            "https://whc.unesco.org/en/list/678",
+            "https://whc.unesco.org/en/list/1438/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+            "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+          ]
+        },
+        "pending": [
+          "verify 12 new scoped province claims in actual answer path",
+          "expand exact entity-topic evidence across 34 provinces and 40 groups",
+          "audit dated quantitative claims and authority of references",
+          "repeat gap diagnostic and semantic evaluation before phase acceptance"
+        ]
       },
       {
         "id": 3,

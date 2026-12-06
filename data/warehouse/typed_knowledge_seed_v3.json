@@ -1009,6 +1009,438 @@
       ],
       "updated_at": "2026-12-06",
       "revision": 1
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:09",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:09",
+      "value": "Trong phạm vi Đà Nẵng sau sắp xếp năm 2025, hai dấu mốc lịch sử đáng chú ý là di sản Chăm Pa tại Mỹ Sơn (đền tháp từ thế kỷ IV đến XIII) và thương cảng Hội An phát triển từ thế kỷ XV đến XIX. Đây là lịch sử của các địa điểm cụ thể, không phải toàn bộ lịch sử thành phố.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949/",
+        "https://whc.unesco.org/en/list/948",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:16",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:16",
+      "value": "Phạm vi thành phố sau hợp nhất năm 2025 bao gồm phố cổ Hội An và thánh địa Mỹ Sơn, hai di sản văn hóa thế giới được ghi danh năm 1999.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948",
+        "https://whc.unesco.org/en/list/949/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:27",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:27",
+      "value": "Hai truyền thống kiến trúc tiêu biểu tại khu vực Quảng Nam trước đây, nay thuộc Đà Nẵng, là nhà phố khung gỗ mái ngói ở Hội An và đền tháp gạch tại Mỹ Sơn. Không nên đồng nhất hai truyền thống này.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948",
+        "https://whc.unesco.org/en/list/949/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:20",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:20",
+      "value": "Mỹ Sơn là nơi còn dấu tích tín ngưỡng Hindu của Chăm Pa, nổi bật là việc thờ Shiva. Đây là dữ kiện lịch sử tôn giáo tại di sản, không phải thống kê tín ngưỡng của cư dân Đà Nẵng hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:09",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:09",
+      "value": "Tại khu vực cố đô Huế, năm 1802 đánh dấu việc đặt kinh đô của Việt Nam thống nhất dưới triều Nguyễn. Vai trò kinh đô kéo dài đến năm 1945. Thành phố trực thuộc trung ương hiện nay bao gồm toàn bộ địa bàn tỉnh Thừa Thiên Huế trước đây.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm",
+          "locator": "Nghị quyết 175/2024/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:16",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:16",
+      "value": "Quần thể di tích Cố đô Huế được UNESCO ghi danh năm 1993, gồm khu kinh thành, các công trình nghi lễ và lăng tẩm triều Nguyễn.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm",
+          "locator": "Nghị quyết 175/2024/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:27",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:27",
+      "value": "Quy hoạch khu cố đô gắn với sông Hương và núi Ngự Bình, kết hợp cảnh quan tự nhiên với tư tưởng quy hoạch phương Đông. Hoàng thành và Tử Cấm thành nằm trong khu vực Kinh thành.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm",
+          "locator": "Nghị quyết 175/2024/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:20",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:20",
+      "value": "Các công trình nghi lễ của triều Nguyễn trong khu vực Huế gồm đàn Nam Giao và chùa Thiên Mụ. Chúng minh họa đời sống tinh thần và nghi lễ lịch sử; không đại diện cho đầy đủ các tôn giáo đang hiện diện tại thành phố.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm",
+          "locator": "Nghị quyết 175/2024/QH15, Điều 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:09",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:09",
+      "value": "Tại khu vực Tràng An của Ninh Bình, khảo cổ hang động ghi nhận dấu tích cư trú và hoạt động của con người trong hơn 30.000 năm. Đây là tư liệu lịch sử tiền sử tại khu di sản, không phải tuổi của đơn vị hành chính tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:02",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:02",
+      "value": "Quần thể Tràng An có địa hình karst đá vôi nhiệt đới, gồm tháp đá, vùng trũng kín và hang thông với hệ thống nước ngầm. Đây là đặc điểm khu di sản, không phải mô tả địa chất của toàn tỉnh sau sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:16",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:16",
+      "value": "Tràng An được ghi danh năm 2014 là di sản hỗn hợp văn hóa và thiên nhiên, bao gồm khu cố đô Hoa Lư và cảnh quan Tràng An – Tam Cốc – Bích Động.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:36",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:36",
+      "value": "Các khu vực tiêu biểu trong quần thể Tràng An là cố đô Hoa Lư và thắng cảnh Tràng An – Tam Cốc – Bích Động. Một hình thức trải nghiệm được hồ sơ di sản mô tả là đi thuyền qua các đoạn thủy đạo trong khối núi đá vôi. Lịch mở cửa và giá vé cần kiểm tra riêng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value, Brief synthesis; inscription metadata",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        },
+        {
+          "source": "Cổng Thông tin điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8, 10; Điều 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "AI đối chiếu dữ kiện hữu hạn và phạm vi địa danh; không phải nghiệm thu độc lập bởi chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }
