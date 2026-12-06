@@ -107,7 +107,8 @@ def discover_entities():
             continue
         status = str(row.get("candidate_status") or "").upper()
         identity_status = str(row.get("identity_resolution_status") or "UNRESOLVED").upper()
-        if status.startswith("HOLD_") or identity_status.startswith("HOLD_"):
+        type_status = str(row.get("type_assignment_status") or "").upper()
+        if status.startswith("HOLD_") or identity_status.startswith("HOLD_") or type_status.startswith("HOLD_"):
             continue
         place_type = str(row.get("primary_place_type_id") or "")
         if place_type.startswith("place_type:rel:"):
