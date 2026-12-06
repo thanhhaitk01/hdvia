@@ -20,6 +20,8 @@ def base_topic(value):
 
 def diagnose(queue, recognizer=recognize, planner=plan_query):
     results=[]
+    failures=defaultdict(Counter)
+    examples={}
     for case in queue:
         group=case["group"]
         if group not in GROUPS: continue
@@ -69,11 +71,17 @@ def diagnose(queue, recognizer=recognize, planner=plan_query):
         except Exception as exc:
             row.update(diagnostic="ERROR",error_type=type(exc).__name__)
         results.append(row)
+        if row["diagnostic"] not in {"TOPIC_PRESENT","PLAN_MATCH"}:
+            key="|".join([group,row["diagnostic"],",".join(sorted(expected_topics))])
+            failures[key][row.get("recognition_status") or "UNKNOWN"]+=1
+            examples.setdefault(key,{"question":case["question"],**row})
     counts=defaultdict(Counter)
     for row in results: counts[row["group"]][row["diagnostic"]]+=1
     return {"scope":"GENERATED_TEMPLATE_STRUCTURAL_DIAGNOSTIC",
             "total":len(results),"groups":{k:dict(v) for k,v in sorted(counts.items())},
             "official_accuracy":None,"independent_reviewed":0,"results":results,
+            "failure_breakdown":{k:dict(v) for k,v in sorted(failures.items())},
+            "failure_examples":examples,
             "limitations":["Expected IDs/topics derive from question construction, not external gold answers.",
                            "TOPIC_PRESENT allows extra topics; extra matches remain visible per case.",
                            "Typed planner only; no live providers, answer quality, or duration delivery tested.",
