@@ -253,9 +253,11 @@ class DataCoreBridge:
         # persisted or published into the warehouse by the bridge.
         runtime_weather = self._runtime_weather_records(journey_result, places, records)
         known_risk_ids = {str(row.get("risk_id")) for row in graph["weather_risk"]}
-        graph["weather_risk"].extend(
-            row for row in runtime_weather if str(row.get("risk_id")) not in known_risk_ids
-        )
+        for row in runtime_weather:
+            risk_id = str(row.get("risk_id") or "")
+            if risk_id and risk_id not in known_risk_ids:
+                graph["weather_risk"].append(row)
+                known_risk_ids.add(risk_id)
         return {
             "version": self.VERSION,
             "destination_ids": destination_ids,
