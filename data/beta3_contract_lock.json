@@ -352,15 +352,14 @@
       {
         "id": 1,
         "name": "Đánh giá trí tuệ",
-        "status": "IN_PROGRESS",
+        "status": "BLOCKED_PENDING_INDEPENDENT_REVIEW",
         "target_questions": 10000,
         "review_queue_generator": "scripts/build_beta3_question_review_queue.py",
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "CI verification of two factual routing fixes and review handoff regression tests",
-          "independent reviewer assessment of source-backed references",
-          "score actual answers against frozen approved references",
+          "independent reviewer assessment of source-backed references (0/10000 approved)",
+          "score actual answers against frozen approved references (0/10000 scored)",
           "human acceptance decision"
         ],
         "diagnostic_baseline": {
@@ -419,21 +418,24 @@
           "cases": 10,
           "source": "UNESCO World Heritage Centre",
           "commit": "8664c1869353036de60343be7de8353bd0617b7b",
-          "status": "FIX_PENDING_CI",
+          "status": "PASSED_MARKER_DIAGNOSTIC",
           "official_accuracy": null,
           "independent_human_reviewed": 0,
           "baseline_marker_matches": 8,
           "baseline_marker_missing": 2,
-          "run_id": 47661897469,
+          "run_id": 47662083454,
           "missing_cases": [
             "heritage:07",
             "heritage:10"
           ],
-          "fix_commit": "bb04dfccade53ee808949e989c61253ff0603127"
+          "fix_commit": "bb04dfccade53ee808949e989c61253ff0603127",
+          "verified_commit": "21e5517d7d56d8c1ab78e131975339527000227e",
+          "marker_matches": 10,
+          "marker_missing": 0
         },
         "independent_review_handoff": {
-          "run_id": 47661897469,
-          "artifact_id": 15992308382,
+          "run_id": 47662083454,
+          "artifact_id": 15993226067,
           "question_count": 10000,
           "batches": 50,
           "batch_size": 200,
@@ -441,7 +443,17 @@
           "scored": 0,
           "gate": "BLOCKED_PENDING_REVIEW_OR_SCORING",
           "phase_locked": false
-        }
+        },
+        "technical_assessment": {
+          "status": "BASELINE_RECORDED",
+          "commit": "21e5517d7d56d8c1ab78e131975339527000227e",
+          "run_id": 47662083454,
+          "workflow_successes": 3,
+          "unittest_passed": 265,
+          "pytest_passed": 166,
+          "limitations": "Technical checks and source-derived markers are not independent semantic accuracy. Evidence depth and learning limitations remain recorded for later phases."
+        },
+        "next_action": "Use exported 200-question packets for independent review; collect reviewer evidence and frozen revisions before scoring. Do not repeat unchanged diagnostic runs as a substitute for independent approval. Preserve the six-phase sequence."
       },
       {
         "id": 2,
