@@ -1510,3 +1510,18 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - PR #55 hiện có mergeable=false, mergeable_state=dirty, 399 commits, 113 changed files; so sánh main SHA 92e4eba22de7dbb2463384bd20af1b59fb963a77 với release head cho thấy main ahead 8 và release ahead 399 kể từ merge base 8ae0079c7ebe87def80386e8b70f5188cc9d8b5a.
 - Tám commit phía main chủ yếu là state JSON do workflow tự động ghi. Các file state tương tự cũng nằm trong PR với thay đổi rất lớn. Không merge/rebase mù, không chọn một phía rồi bỏ dữ liệu. Cần kế hoạch reconcile state snapshots có backup/checksum và review từng nhóm trước khi giải quyết trạng thái dirty.
 - Chưa có thay đổi Production, DB migration, OAuth credentials, crawler/intake, hoặc tự động xuất bản VERIFIED/PUBLISHED.
+
+
+### Nhóm 5 — Kiểm thử phân quyền HTTP thực tế cho API vận hành — 06/12/2026
+
+- Root cause của khoảng trống trước đây: các kiểm tra source-level/AST chỉ xác nhận decorator có mặt, chưa chứng minh request HTTP thực tế bị từ chối/cho phép đúng vai trò.
+- Đã bổ sung Flask test-client runtime tests cho:
+  - /api/v1/public-api/connectivity: anonymous và USER bị 403; ADMIN được phép, probe được stub để không gọi dịch vụ ngoài.
+  - /api/v1/external-world/status: USER bị 403; ADMIN được phép, status được stub.
+  - /api/v1/external-world/provider/test/connect: USER bị 403; ADMIN được phép; connector mutation được stub và xác nhận chỉ gọi sau khi phân quyền.
+- Không dùng credential thật, không kết nối provider, không thay đổi trạng thái connector thật.
+- Test commit ban đầu có lỗi cú pháp line-continuation đã được sửa ngay; commit cuối: 3f9fb998dd79065ea566a2a1c89a49d2c6024778.
+- Data Regression run 47619873167 — SUCCESS; 220 unittest PASS (gồm 4 HTTP runtime role tests), Data Core integration PASS, administrative snapshot validation PASS, warehouse self-audit PASS.
+- Championship QA run 47619873175 — SUCCESS trên cùng head.
+- Nhóm 5: khóa phạm vi API vận hành được kiểm thử ở trên là LOCKED_DONE; OAuth end-to-end, tất cả route USER/ADMIN/SUPER_ADMIN và xác minh tài khoản HDV/đối tác trên môi trường hosting vẫn PARTIAL/NOT_VERIFIED.
+- 2.1 Self QA run 47619873212 trên cùng head vẫn đang thực hiện; Journey weather/risk/route/Plan-B regression chưa kết thúc. Chưa khóa Self QA tổng thể.
