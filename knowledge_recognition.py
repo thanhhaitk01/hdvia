@@ -30,10 +30,16 @@ def _type(name,kind):
 def taxonomy():
     return json.loads((ROOT/"data/knowledge_taxonomy_v3.json").read_text(encoding="utf-8"))["topics"]
 
+@lru_cache(maxsize=512)
+def _keyword_forms(keyword):
+    return " "+normalize(keyword)+" "," "+normalize(keyword,fold=True)+" "
+
 def classify_topics(query):
     q=" "+normalize(query)+" "
     f=" "+normalize(query,fold=True)+" "
-    return [t["id"] for t in taxonomy() if any(" "+normalize(k)+" " in q or " "+normalize(k,fold=True)+" " in f for k in t["keywords"])]
+    return [t["id"] for t in taxonomy()
+            if any(exact in q or folded in f
+                   for exact,folded in map(_keyword_forms,t["keywords"]))]
 
 def _id(prefix,*parts):
     return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
