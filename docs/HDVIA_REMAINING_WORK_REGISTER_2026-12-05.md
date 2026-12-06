@@ -1478,3 +1478,12 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 7. Nhóm 7: browser PC/mobile, pilot HDV, monitoring/restore, policy; chỉ bỏ Draft/merge/Production sau khi mọi cổng đạt.
 
 **Ranh giới an toàn:** chưa có merge, Production deploy, migration DB, seed dữ liệu hành chính chưa đối chiếu, mở crawler/intake, hoặc tự xuất bản VERIFIED/PUBLISHED. Các phụ thuộc cần nguồn chính thức, staging DB/backup riêng, cấu hình OAuth/hosting hoặc HDV pilot được giữ trạng thái `BLOCKED_EXTERNAL` cho tới khi có bằng chứng thực tế.
+
+
+### Bổ sung nguồn hành chính chính thức — 06/12/2026
+
+- Đã kiểm tra trực tiếp cổng danh mục của Cục Thống kê: [Đối chiếu đơn vị hành chính](https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx). Trang hiện hiển thị 34 tỉnh/thành và tổng 3.321 đơn vị ở danh sách đối chiếu; trang lịch sử cũng ghi danh sách hiện hành đến ngày 05/12/2026.
+- Kết quả này xác nhận tổng quy mô 3.321 và 34 tỉnh/thành của snapshot hiện có, nhưng **chưa xác nhận cơ cấu loại hình** 709 phường / 2.599 xã / 13 đặc khu. Không được lấy tổng số khớp để suy ra phân loại đã đúng.
+- Việc đối chiếu 22 đơn vị giữa hai cách phân loại vẫn mở `PARTIAL`: cần xuất/đọc đầy đủ danh mục chính thức 3.321 dòng và so sánh theo mã đơn vị, tên, cấp, mã tỉnh và nghị quyết hiệu lực; không sửa dữ liệu bằng phép bù trừ số lượng.
+- Cổng nghị quyết chính thức: [Nghị quyết 202/2025/QH15 về sắp xếp đơn vị hành chính cấp tỉnh](https://vanban.chinhphu.vn/?classid=0&docid=213930&pageid=27160); [Nghị quyết 1659/NQ-UBTVQH15 về sắp xếp cấp xã thành phố Đà Nẵng](https://vanban.chinhphu.vn/?classid=2&docid=213991&pageid=27160). Danh sách nghị quyết cấp xã tương ứng được liệt kê tại [cổng danh mục Nghị định/Nghị quyết](https://danhmuchanhchinh.nso.gov.vn/NghiDinh.aspx).
+- Trạng thái: xác nhận nguồn chính thức và tổng số `LOCKED_DONE`; xác minh phân loại từng dòng vẫn `PARTIAL`. Không seed Production.
