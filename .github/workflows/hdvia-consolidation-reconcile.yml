@@ -69,13 +69,67 @@ jobs:
               # Arrays and competing scalar edits are deliberately not guessed.
               conflicts.append(path or "/")
               return ours
+          from datetime import datetime, timezone
+          def timestamp(value):
+              if not isinstance(value, str) or not value.endswith("Z"):
+                  raise ValueError("expected UTC timestamp")
+              return datetime.fromisoformat(value.replace("Z", "+00:00"))
+          def pick_snapshot(name, ours, theirs):
+              # Never merge fields from distinct run receipts. Choose an intact,
+              # newer snapshot only under a narrow, explicitly checked contract.
+              if not all(isinstance(x, dict) for x in (ours, theirs)):
+                  return None
+              if set(ours) != set(theirs):
+                  return None
+              if name == "data/acquisition/smart_sync_state.json":
+                  if set(ours) != {"version","cursor","updated_at","target_count"}:
+                      return None
+                  if not all(ours[k] == theirs[k] for k in ("version","target_count")):
+                      return None
+                  if not all(type(x["cursor"]) is int and type(x["target_count"]) is int
+                             and 0 <= x["cursor"] <= x["target_count"] for x in (ours,theirs)):
+                      return None
+                  key = "updated_at"
+              elif name == "data/acquisition/state.json":
+                  if set(ours) != {"last_run","sources","last_stats"} or ours["sources"] != theirs["sources"]:
+                      return None
+                  if not all(isinstance(x["last_stats"], dict) and not x["last_stats"].get("errors", True)
+                             for x in (ours,theirs)):
+                      return None
+                  if set(ours["last_stats"]) != set(theirs["last_stats"]):
+                      return None
+                  key = "last_run"
+              elif name == "data/warehouse/coordinate_index.json":
+                  if set(ours) != {"version","updated_at","policy","records","stats","errors"}:
+                      return None
+                  if not all(ours[k] == theirs[k] for k in ("version","policy","records","errors")):
+                      return None
+                  if not all(isinstance(x["stats"],dict) for x in (ours,theirs)):
+                      return None
+                  if {k:v for k,v in ours["stats"].items() if k != "targets"} != {k:v for k,v in theirs["stats"].items() if k != "targets"}:
+                      return None
+                  key = "updated_at"
+              else:
+                  return None
+              a,b = timestamp(ours[key]),timestamp(theirs[key])
+              if a == b:
+                  return None
+              newer,older = (ours,theirs) if a > b else (theirs,ours)
+              if name == "data/warehouse/coordinate_index.json" and newer["stats"].get("targets",-1) < older["stats"].get("targets",0):
+                  return None
+              return newer
+          old = {"version":"1","cursor":1,"target_count":4,"updated_at":"2026-12-05T00:00:00Z"}
+          new = dict(old,cursor=2,updated_at="2026-12-06T00:00:00Z")
+          assert pick_snapshot("data/acquisition/smart_sync_state.json",old,new) == new
+          assert pick_snapshot("data/acquisition/smart_sync_state.json",old,dict(new,target_count=5)) is None
+          assert pick_snapshot("data/warehouse/autonomous_learning_memory.json",old,new) is None
           assert merge({"a":1},{"a":1,"b":2},{"a":3},"",[]) == {"a":3,"b":2}
           checks=[]
           assert merge({"a":[1]},{"a":[2]},{"a":[3]},"",checks)=={"a":[2]} and checks==["/a"]
           paths = git("diff", "--name-only", "--diff-filter=U", "-z").decode().split("\0")
           report = {"release":git("rev-parse","HEAD").decode().strip(),
                     "main":os.environ["MAIN_SHA"], "resolved":[], "blocked":[],
-                    "policy":"Three-way exact JSON object reconciliation; arrays and competing edits fail closed; no push or publication."}
+                    "policy":"Three-way exact JSON reconciliation; narrow intact snapshot policies for three generated state files; other arrays/competing edits fail closed; no push or publication."}
           for name in filter(None, paths):
               if not name.startswith("data/") or not name.endswith(".json"):
                   report["blocked"].append({"file":name,"reason":"outside data JSON scope"})
@@ -85,8 +139,11 @@ jobs:
                   conflicts = []
                   result = merge(base, ours, theirs, "", conflicts)
                   if conflicts:
-                      report["blocked"].append({"file":name,"count":len(conflicts),"paths":conflicts})
-                      continue
+                      result = pick_snapshot(name, ours, theirs)
+                      if result is None:
+                          report["blocked"].append({"file":name,"count":len(conflicts),"paths":conflicts})
+                          continue
+                      report.setdefault("intact_snapshot_selections",[]).append({"file":name,"selected":"release" if result is ours else "main","policy":"newer intact run receipt; no field mixing; original refs retained"})
                   data = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                   assert parse(data) == result
                   target = out / "resolved" / name
