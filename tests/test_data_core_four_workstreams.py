@@ -8,7 +8,7 @@ from copilot import CopilotEngine
 def test_four_workstreams_core_graph_is_integrity_checked():
     report=graph_integrity_report(seed())
     assert report["ok"] is True
-    assert report["counts"]["administrative"]==34
+    assert report["counts"]["administrative"]==3355
     assert report["counts"]["destinations"]>=10
     assert report["counts"]["knowledge"]>=10
     assert report["counts"]["experiences"]>=10
@@ -55,3 +55,18 @@ def test_copilot_reads_context_instead_of_only_returning_generic_text():
     assert result["context"]["data_core_counts"]["destinations"]>=10
     assert "Đà Nẵng" in result["answer"] or "Huế" in result["answer"]
     assert result["recommendations"]
+
+
+def test_commune_reference_catalog_is_complete_and_linked_to_all_provinces():
+    graph=seed()
+    provinces={str(r.get("code")):r for r in graph["administrative"] if len(str(r.get("code") or ""))==2}
+    communes=[r for r in graph["administrative"] if len(str(r.get("code") or ""))==5]
+    assert len(provinces)==34
+    assert len(communes)==3321
+    assert len({r["code"] for r in communes})==3321
+    assert all(r.get("parent_admin_id") in {p.get("admin_id") for p in provinces.values()} for r in communes)
+    counts={}
+    for row in communes:
+        counts[row["type"]]=counts.get(row["type"],0)+1
+    assert counts=={"phường":709,"xã":2599,"đặc khu":13}
+    assert graph_integrity_report(graph)["ok"] is True
