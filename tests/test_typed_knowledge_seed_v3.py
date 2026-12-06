@@ -64,3 +64,26 @@ def test_seed_revision_revocation_and_missing_ledger(tmp_path,monkeypatch):
         k.load_typed_claims.cache_clear()
         assert first["knowledge_id"] not in {x["knowledge_id"] for x in k.load_typed_claims()}
     finally: k.load_typed_claims.cache_clear()
+
+
+def test_snapshot_reloads_automatically_and_index_is_reused(tmp_path,monkeypatch):
+    import knowledge_layer as k
+    import knowledge_cognition as c
+    ledger=tmp_path/"ledger.jsonl"
+    monkeypatch.setattr(k,"VERIFIED_KNOWLEDGE_FILE",str(ledger))
+    k.load_typed_claims.cache_clear()
+    try:
+        before=k.load_typed_claims()
+        assert before is k.load_typed_claims()
+        idx=c._typed_index()
+        assert idx is c._typed_index()
+        first=before[0]
+        ledger.write_text(json.dumps({**first,"status":"REVOKED","revision":2})+"\n",encoding="utf-8")
+        after=k.load_typed_claims()
+        assert after is not before
+        assert first["knowledge_id"] not in {r["knowledge_id"] for r in after}
+        new_idx=c._typed_index()
+        assert new_idx is not idx and new_idx is c._typed_index()
+        assert first["knowledge_id"] not in {r["knowledge_id"] for r in new_idx[1].get((first["entity_id"],first["topic_id"]),())}
+    finally:
+        k.load_typed_claims.cache_clear()
