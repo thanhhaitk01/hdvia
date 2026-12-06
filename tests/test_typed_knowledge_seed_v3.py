@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025"}
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -249,3 +249,42 @@ def test_phase2_bulk_seed_consumed_for_selected_topics(question,entity,marker,mo
     assert marker in r["answer"],r
     assert r["knowledge_evidence"]
     assert all(e["entity_id"]==entity for e in r["knowledge_evidence"])
+
+
+def test_phase2_bulk_coverage_distinguishes_region_context_subtopic_and_depth():
+    from knowledge_cognition import _typed_value
+    audit=json.loads((ROOT/"data/qa/phase2_coverage_v2.json").read_text(encoding="utf-8"))
+    assert len(audit["records"])==len({(r["entity_id"],r["topic_id"]) for r in audit["records"]})==1360
+    assert len(audit["regional_memberships"])==34
+    assert audit["legal_values_checked"]==46 and audit["legal_mismatches"]==0
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    for item in audit["records"]:
+        assert item["independent_depth_accepted"] is False
+        for kid in item["knowledge_ids"]:
+            r=current[kid]
+            assert r["entity_id"]==item["entity_id"]
+            assert r["topic_id"].split("/")[0]==item["topic_id"]
+            if item["state"]=="REGIONAL_CONTEXT_ONLY":
+                assert r["coverage_scope"]=="DATED_REGIONAL_PLAN_CONTEXT"
+                assert "không phải kết quả" in r["value"]
+                job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+                assert _typed_value(r,job,"2026") and not _typed_value(r,job,"2025")
+    assert audit["coverage"]["REGIONAL_CONTEXT_ONLY"]==33
+    assert audit["coverage"]["accepted"]==0
+
+@pytest.mark.parametrize("name,code,marker",[
+    ("Tỉnh Cao Bằng","04","610/QĐ-TTg"),
+    ("Thành phố Hà Nội","01","612/QĐ-TTg"),
+    ("Tỉnh Nghệ An","40","613/QĐ-TTg"),
+    ("Tỉnh Gia Lai","52","614/QĐ-TTg"),
+    ("Tỉnh Tây Ninh","80","615/QĐ-TTg"),
+    ("Tỉnh Cà Mau","96","616/QĐ-TTg"),
+])
+def test_phase2_region_plan_actual_answer_is_not_realized_achievement(name,code,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    result=ConversationIntelligenceEngine().answer(f"Giới thiệu định hướng phát triển của {name}.")
+    assert marker in result["answer"],result
+    assert "không phải kết quả" in result["answer"]
+    assert result["knowledge_evidence"]
+    assert all(e["entity_id"]=="adm:"+code for e in result["knowledge_evidence"])

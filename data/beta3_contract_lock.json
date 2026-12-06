@@ -680,9 +680,8 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 006 regression",
-          "expand 726 research-only cells and increase depth of all scoped seed cells",
-          "resolve current administrative scope and dynamic service facts before use",
+          "verify batch 006 full-run and batch 007 regression",
+          "collect province-specific evidence in empty cells, strengthen regional-context and subtopic cells",
           "independent semantic acceptance"
         ],
         "batch_002": {
@@ -794,12 +793,21 @@
         },
         "coverage": {
           "province_count": 34,
-          "province_topic_rows": 152,
+          "province_topic_rows": 185,
           "distinct_base_topics": 40,
-          "full_province_topic_coverage": false
+          "base_topic_pairs": 185,
+          "full_province_topic_coverage": false,
+          "classification": {
+            "total": 1360,
+            "NEEDS_SOURCE_RESEARCH": 1175,
+            "REGIONAL_CONTEXT_ONLY": 33,
+            "SUBTOPIC_EVIDENCE_ONLY": 24,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 128,
+            "accepted": 0
+          }
         },
         "batch_006": {
-          "status": "CI_PENDING",
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
           "scope": "ONE_BULK_COMMIT_FOR_ALL_23_MISSING_TOPIC_GROUPS",
           "new_claims": 56,
           "total_seed_claims": 192,
@@ -816,6 +824,29 @@
           "limitations": [
             "Scoped examples do not establish complete province coverage; historical legal names use the 2025 date; planning objectives are not realized achievements.",
             "Actual answer routing for all new topics and independent semantic quality remain unverified."
+          ],
+          "run_id": 47666790875
+        },
+        "batch_007": {
+          "status": "CI_PENDING",
+          "scope": "REGIONAL_CONTEXT_AND_SOURCE_RECONCILIATION",
+          "new_claims": 33,
+          "seed_total": 225,
+          "regional_memberships": 34,
+          "legal_area_population_values_checked": 46,
+          "legal_mismatches": 0,
+          "coverage_file": "data/qa/phase2_coverage_v2.json",
+          "coverage": {
+            "total": 1360,
+            "NEEDS_SOURCE_RESEARCH": 1175,
+            "REGIONAL_CONTEXT_ONLY": 33,
+            "SUBTOPIC_EVIDENCE_ONLY": 24,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 128,
+            "accepted": 0
+          },
+          "limitations": [
+            "33 records are regional context only; not province-specific depth.",
+            "No independent semantic acceptance."
           ]
         }
       },

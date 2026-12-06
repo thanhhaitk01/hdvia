@@ -5320,6 +5320,897 @@
       "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
       "human_approved": false,
       "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:35",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Cao Bằng thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:35",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Điện Biên thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:35",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Lạng Sơn thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:35",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Lai Châu thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:35",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Lào Cai thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:35",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Phú Thọ thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:35",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Sơn La thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:35",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Thái Nguyên thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:35",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Tuyên Quang thuộc phạm vi quy hoạch vùng Trung du và miền núi phía Bắc theo Quyết định 610/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế xanh, liên kết vùng và nâng chất lượng nhân lực. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 610/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:35",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:35",
+      "value": "Thành phố Hà Nội thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Quy hoạch nhấn mạnh vai trò trung tâm văn hóa, giáo dục, khoa học và kinh tế của Hà Nội. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:35",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:35",
+      "value": "Thành phố Hải Phòng thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:35",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Ninh Bình thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:35",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Hưng Yên thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:35",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:35",
+      "value": "Thành phố Bắc Ninh thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:35",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:35",
+      "value": "Thành phố Quảng Ninh thuộc phạm vi quy hoạch vùng Đồng bằng sông Hồng theo Quyết định 612/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: đổi mới sáng tạo, phát triển đô thị và công nghiệp hiện đại. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 612/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:35",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:35",
+      "value": "Thành phố Huế thuộc phạm vi quy hoạch vùng Bắc Trung Bộ theo Quyết định 613/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế biển, hạ tầng và khả năng thích ứng thiên tai. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 613/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:35",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Thanh Hóa thuộc phạm vi quy hoạch vùng Bắc Trung Bộ theo Quyết định 613/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế biển, hạ tầng và khả năng thích ứng thiên tai. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 613/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:35",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Nghệ An thuộc phạm vi quy hoạch vùng Bắc Trung Bộ theo Quyết định 613/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế biển, hạ tầng và khả năng thích ứng thiên tai. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 613/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:35",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Hà Tĩnh thuộc phạm vi quy hoạch vùng Bắc Trung Bộ theo Quyết định 613/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế biển, hạ tầng và khả năng thích ứng thiên tai. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 613/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:35",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Quảng Trị thuộc phạm vi quy hoạch vùng Bắc Trung Bộ theo Quyết định 613/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kinh tế biển, hạ tầng và khả năng thích ứng thiên tai. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 613/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:35",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Quảng Ngãi thuộc phạm vi quy hoạch vùng Duyên hải Nam Trung Bộ và Tây Nguyên theo Quyết định 614/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kết nối biển với cao nguyên, du lịch và nông nghiệp công nghệ cao. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 614/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:35",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Gia Lai thuộc phạm vi quy hoạch vùng Duyên hải Nam Trung Bộ và Tây Nguyên theo Quyết định 614/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kết nối biển với cao nguyên, du lịch và nông nghiệp công nghệ cao. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 614/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:35",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Đắk Lắk thuộc phạm vi quy hoạch vùng Duyên hải Nam Trung Bộ và Tây Nguyên theo Quyết định 614/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kết nối biển với cao nguyên, du lịch và nông nghiệp công nghệ cao. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 614/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:35",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Khánh Hòa thuộc phạm vi quy hoạch vùng Duyên hải Nam Trung Bộ và Tây Nguyên theo Quyết định 614/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kết nối biển với cao nguyên, du lịch và nông nghiệp công nghệ cao. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 614/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:35",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Lâm Đồng thuộc phạm vi quy hoạch vùng Duyên hải Nam Trung Bộ và Tây Nguyên theo Quyết định 614/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: kết nối biển với cao nguyên, du lịch và nông nghiệp công nghệ cao. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 614/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:35",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:35",
+      "value": "Thành phố Hồ Chí Minh thuộc phạm vi quy hoạch vùng Đông Nam Bộ theo Quyết định 615/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: công nghiệp công nghệ cao, logistics và kinh tế số. Quy hoạch xác định vai trò đầu tàu kinh tế số và trung tâm tài chính của Thành phố Hồ Chí Minh. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 615/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:35",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:35",
+      "value": "Thành phố Đồng Nai thuộc phạm vi quy hoạch vùng Đông Nam Bộ theo Quyết định 615/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: công nghiệp công nghệ cao, logistics và kinh tế số. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 615/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:35",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Tây Ninh thuộc phạm vi quy hoạch vùng Đông Nam Bộ theo Quyết định 615/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: công nghiệp công nghệ cao, logistics và kinh tế số. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 615/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:35",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:35",
+      "value": "Thành phố Cần Thơ thuộc phạm vi quy hoạch vùng Đồng bằng sông Cửu Long theo Quyết định 616/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: nông nghiệp bền vững và hạ tầng thích ứng khí hậu. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 616/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:35",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:35",
+      "value": "Tỉnh An Giang thuộc phạm vi quy hoạch vùng Đồng bằng sông Cửu Long theo Quyết định 616/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: nông nghiệp bền vững và hạ tầng thích ứng khí hậu. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 616/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:35",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Đồng Tháp thuộc phạm vi quy hoạch vùng Đồng bằng sông Cửu Long theo Quyết định 616/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: nông nghiệp bền vững và hạ tầng thích ứng khí hậu. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 616/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:35",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Cà Mau thuộc phạm vi quy hoạch vùng Đồng bằng sông Cửu Long theo Quyết định 616/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: nông nghiệp bền vững và hạ tầng thích ứng khí hậu. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 616/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:35",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:35",
+      "value": "Tỉnh Vĩnh Long thuộc phạm vi quy hoạch vùng Đồng bằng sông Cửu Long theo Quyết định 616/QĐ-TTg ngày 04/04/2026. Hướng phát triển cấp vùng đến 2030: nông nghiệp bền vững và hạ tầng thích ứng khí hậu. Đây là mục tiêu quy hoạch vùng, không phải kết quả thực hiện hoặc quy hoạch riêng của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/thu-tuong-chinh-phu-phe-duyet-dieu-chinh-quy-hoach-6-vung-thoi-ky-thoi-ky-2021-2030-tam-nhin-den-2050-102260404235148383.htm",
+          "locator": "Quyết định 616/QĐ-TTg: phạm vi quy hoạch và mục tiêu đến 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Đối chiếu địa phương thuộc phạm vi vùng và mục tiêu tại ngày ban hành; không xác nhận kết quả thực hiện."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "as_of": "2026-04-04",
+      "coverage_scope": "DATED_REGIONAL_PLAN_CONTEXT",
+      "human_approved": false
     }
   ]
 }
