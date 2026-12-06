@@ -1263,3 +1263,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Đây là quyết định thiết kế/tài liệu, **chưa phải runtime implementation**. Chưa có route duyệt, registry nguồn được xác minh, lineage promotion hay test end-to-end; crawler tiếp tục DISABLED và candidate không được publish.
 
 **Bước kế tiếp:** thiết kế route quản trị duyệt ghép theo đúng schema hiện tại, kiểm tra transaction/audit/permissions bằng DB test cô lập; sau đó mới triển khai nếu mọi điều kiện có thể được kiểm chứng mà không sửa Production.
+
+
+### Bộ phân giải gợi ý ghép tên-only, không tự duyệt — 06/12/2026
+
+- Thêm `tour_reference_review.py`: chuẩn hóa dấu/alias và chỉ tìm khớp chính xác trên destination/admin có trạng thái ACTIVE/PUBLISHED. Không fuzzy-match, không tạo entity, không sửa DB, không phê duyệt và không publish.
+- Nếu có đúng một ID khớp, kết quả chỉ là `SUGGESTED_UNIQUE_MATCH` để người quản trị xem xét; nếu 0 hoặc nhiều ID (kể cả cùng tên khác tỉnh hoặc trùng giữa destination/admin), kết quả `UNRESOLVED` kèm lý do và danh sách match.
+- Thêm 5 test cho alias không dấu, tên trùng hai tỉnh, loại candidate khỏi tập match, không fuzzy-match và tên rỗng.
+- Commits: `b3a0e2e3144e564b6ed8de9cafbf60c8debe6d8e` (module), `8a4d35df0f60ae6404517c57751481136fc8d6b0` (tests).
+- **Giới hạn:** module chưa được nối vào route/UI; chưa có domain registry 100 công ty được xác minh; chưa có thao tác duyệt/ghi lineage nguyên tử; chưa chạy CI trên head này. Do đó đây là bước nền an toàn, chưa phải workflow phê duyệt hoàn chỉnh. Candidate vẫn không được truy xuất/publish; crawler tiếp tục tắt.
