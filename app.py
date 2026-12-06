@@ -1960,18 +1960,39 @@ def public_api_connectivity():
     lon = request.args.get("lon", default=108.3268, type=float)
     return jsonify(OPEN_API_ADAPTER.probe_connectivity(place, lat, lon))
 
+# Public responses expose capabilities only. Provider identities, endpoints, policies,
+# limits, trust scores and configuration state remain server-side administrative data.
+_PUBLIC_DATA_CAPABILITIES = {
+    "GEOGRAPHY": "Thông tin địa lý và địa danh",
+    "HISTORY": "Lịch sử và bối cảnh",
+    "CULTURE": "Văn hóa và di sản",
+    "TOURISM": "Điểm tham quan và dịch vụ du lịch",
+    "ROUTE": "Tuyến đường và thời gian di chuyển",
+    "WEATHER": "Thời tiết và điều kiện môi trường",
+    "SAFETY": "Thông tin an toàn hành trình",
+    "MEDIA": "Tư liệu hình ảnh đã kiểm tra quyền sử dụng",
+    "FOOD": "Ẩm thực địa phương",
+    "FESTIVAL": "Lễ hội và sự kiện"
+}
+
 @app.get("/api/v1/public-api/catalog")
 def public_api_catalog():
-    return jsonify({"ok": True, "version": API_LAYER_VERSION, "providers": list_registered_sources()})
+    return jsonify({"ok": True, "capabilities": list(_PUBLIC_DATA_CAPABILITIES.values())})
 
 @app.get("/api/v1/public-api/sources")
 def public_api_sources():
-    domain = request.args.get("domain", "").strip() or None
-    return jsonify({"ok": True, "version": HDVIA_RELEASE_VERSION, "sources": list_registered_sources(domain=domain)})
+    domain = (request.args.get("domain", "") or "").strip().upper()
+    if domain and domain not in _PUBLIC_DATA_CAPABILITIES:
+        return jsonify({"ok": False, "error": "Nhóm dữ liệu không hợp lệ.", "code": "INVALID_DATA_DOMAIN"}), 400
+    rows = ([{"domain": domain, "capability": _PUBLIC_DATA_CAPABILITIES[domain]}]
+            if domain else [{"domain": k, "capability": v} for k, v in _PUBLIC_DATA_CAPABILITIES.items()])
+    return jsonify({"ok": True, "capabilities": rows})
 
 @app.get("/api/v1/public-api/sources/status")
 def public_api_sources_status():
-    return jsonify(source_registry_status())
+    # Deliberately aggregate-only: never reveal provider IDs, URLs, keys,
+    # configuration state, failure details, quotas or internal topology.
+    return jsonify({"ok": True, "service": "available", "detail": "Thông tin dịch vụ du lịch được cung cấp theo yêu cầu."})
 
 def _public_api_coords():
     """Parse and validate geographic query parameters for public data endpoints."""
