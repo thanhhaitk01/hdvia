@@ -5,6 +5,7 @@ relationships and builds module-ready context; it does not duplicate warehouse d
 """
 from __future__ import annotations
 import json
+import hashlib
 import re
 import unicodedata
 from typing import Any, Dict, Iterable, List
@@ -70,7 +71,7 @@ class DataCoreBridge:
         return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
     def resolve_destination_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
-        records = records or self.load_active()
+        records = self.load_active() if records is None else records
         destinations = records.get("destinations", [])
         # Aliases can collide after administrative boundary changes. Never let
         # iteration order silently choose one destination for an ambiguous name.
@@ -93,34 +94,144 @@ class DataCoreBridge:
         return ids
 
     def resolve_admin_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
-        """Resolve exact commune names; repeated names require an explicit province hint."""
-        records = records or self.load_active()
-        admins = records.get("administrative", [])
-        lookup: Dict[str, List[Dict[str, Any]]] = {}
-        for row in admins:
+        """Resolve exact commune identities without guessing across provinces."""
+        records = self.load_active() if records is None else records
+        lookup = {}
+        for row in records.get("administrative", []):
             aid = row.get("admin_id")
-            if not aid or str(row.get("admin_level") or "") not in {"commune", "special_zone"}:
+            level = row.get("admin_level") or row.get("level")
+            if not aid or level not in {"commune", "special_zone"}:
                 continue
             for value in [row.get("name"), row.get("slug"), *(row.get("aliases") or [])]:
                 key = self._norm(value)
                 if key:
-                    lookup.setdefault(key, []).append(row)
-        resolved=[]
+                    lookup.setdefault(key, {}).setdefault(str(aid), []).append(row)
+        resolved = []
         for place in places or []:
-            key=self._norm(place.get("name") or place.get("place"))
-            candidates=list(lookup.get(key, []))
-            if len(candidates)>1:
-                province_code=str(place.get("province_code") or place.get("ma_tinh") or "")
-                province_hint=self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
-                if province_code:
-                    candidates=[r for r in candidates if str(r.get("province_code") or "")==province_code]
-                elif province_hint:
-                    candidates=[r for r in candidates if self._norm(r.get("province_name"))==province_hint]
-            if len(candidates)==1:
-                aid=str(candidates[0].get("admin_id"))
-                if aid and aid not in resolved:
-                    resolved.append(aid)
+            if not isinstance(place, dict):
+                continue
+            key = self._norm(place.get("name") or place.get("place"))
+            candidates = lookup.get(key, {})
+            province_code = str(place.get("province_code") or place.get("ma_tinh") or "")
+            province_hint = self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
+            ids = [aid for aid, rows in candidates.items() if all(
+                (not province_code or str(row.get("province_code") or "") == province_code)
+                and (not province_hint or self._norm(row.get("province_name")) == province_hint)
+                for row in rows)]
+            if len(ids) == 1 and ids[0] not in resolved:
+                resolved.append(ids[0])
         return resolved
+
+    def _runtime_weather_records(self, journey_result, places, records):
+        """Attach supplied journey weather/risk as read-only, provenance-labelled graph rows."""
+        weather_source = journey_result.get("weather") or {}
+        risk_source = journey_result.get("risk_map") or {}
+        destination_by_id = {
+            str(row.get("destination_id")): row
+            for row in records.get("destinations", [])
+            if row.get("destination_id")
+        }
+        admin_by_id = {
+            str(row.get("admin_id")): row
+            for row in records.get("administrative", [])
+            if row.get("admin_id")
+        }
+
+        def values_for_place(source, place_name):
+            if isinstance(source, dict):
+                for key, value in source.items():
+                    if self._norm(key) == self._norm(place_name):
+                        if isinstance(value, list):
+                            return [item for item in value if isinstance(item, dict)]
+                        return [value] if isinstance(value, dict) else []
+            if isinstance(source, list):
+                return [
+                    item for item in source
+                    if isinstance(item, dict)
+                    and self._norm(item.get("place") or item.get("name")) == self._norm(place_name)
+                ]
+            return []
+
+        def make_id(destination_id, admin_id, observed_at, kind, index=0):
+            identity = "|".join((destination_id or "", admin_id or "", observed_at, kind, str(index)))
+            digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+            return "risk:journey:" + digest
+
+        generated = []
+        for place in places or []:
+            if not isinstance(place, dict):
+                continue
+            place_name = str(place.get("name") or place.get("place") or "").strip()
+            if not place_name:
+                continue
+            destination_ids = self.resolve_destination_ids([place], records)
+            admin_ids = self.resolve_admin_ids([place], records)
+            destination_id = destination_ids[0] if len(destination_ids) == 1 else None
+            admin_id = admin_ids[0] if len(admin_ids) == 1 else None
+            destination = destination_by_id.get(destination_id) if destination_id else None
+            admin = admin_by_id.get(admin_id) if admin_id else None
+            location_code = str(
+                place.get("location_code")
+                or (admin or {}).get("code")
+                or (destination or {}).get("province_code")
+                or ""
+            )
+            if not location_code or not (destination_id or admin_id):
+                continue
+
+            weather_rows = values_for_place(weather_source, place_name)
+            risk_rows = values_for_place(risk_source, place_name)
+            weather_dates = []
+            for index, weather in enumerate(weather_rows):
+                observed_at = str(
+                    weather.get("observed_at") or weather.get("date") or weather.get("time") or ""
+                ).strip()
+                if not observed_at:
+                    continue
+                weather_dates.append(observed_at)
+                risk_level = str(
+                    weather.get("risk_level")
+                    or next((r.get("risk_level") or r.get("level") for r in risk_rows if r.get("risk_level") or r.get("level")), "")
+                    or "UNASSESSED"
+                ).upper()
+                generated.append({
+                    "risk_id": make_id(destination_id, admin_id, observed_at, "forecast", index),
+                    "destination_id": destination_id,
+                    "admin_id": admin_id,
+                    "location_code": location_code,
+                    "observed_at": observed_at,
+                    "forecast_type": "LIVE_JOURNEY",
+                    "temperature_c": weather.get("temperature_c", weather.get("temperature_2m")),
+                    "rain_probability": weather.get("rain_probability", weather.get("precipitation_probability")),
+                    "wind_kmh": weather.get("wind_kmh", weather.get("wind_speed_10m")),
+                    "hazards": weather.get("hazards") or [],
+                    "risk_level": risk_level,
+                    "plan_b": weather.get("plan_b"),
+                    "source": weather.get("source") or "journey_runtime_weather",
+                    "status": "ACTIVE",
+                })
+
+            for index, risk in enumerate(risk_rows):
+                observed_at = str(
+                    risk.get("observed_at")
+                    or (weather_dates[0] if weather_dates else "")
+                ).strip()
+                if not observed_at:
+                    continue
+                generated.append({
+                    "risk_id": make_id(destination_id, admin_id, observed_at, "risk", index),
+                    "destination_id": destination_id,
+                    "admin_id": admin_id,
+                    "location_code": location_code,
+                    "observed_at": observed_at,
+                    "forecast_type": "LIVE_JOURNEY_RISK",
+                    "hazards": risk.get("hazards") or [],
+                    "risk_level": str(risk.get("risk_level") or risk.get("level") or "UNASSESSED").upper(),
+                    "plan_b": risk.get("plan_b"),
+                    "source": risk.get("source") or "journey_runtime_risk_assessment",
+                    "status": "ACTIVE",
+                })
+        return generated
 
     def journey_context(self, journey_result: Dict[str, Any]) -> Dict[str, Any]:
         records=self.load_active()
@@ -141,6 +252,15 @@ class DataCoreBridge:
                     rid=row.get(field)
                     if rid and not any(existing.get(field)==rid for existing in graph[kind]):
                         graph[kind].append(row)
+        # Runtime weather is attached to this journey's context only; it is not
+        # persisted or published into the warehouse by the bridge.
+        runtime_weather = self._runtime_weather_records(journey_result, places, records)
+        known_risk_ids = {str(row.get("risk_id")) for row in graph["weather_risk"]}
+        for row in runtime_weather:
+            risk_id = str(row.get("risk_id") or "")
+            if risk_id and risk_id not in known_risk_ids:
+                graph["weather_risk"].append(row)
+                known_risk_ids.add(risk_id)
         return {
             "version": self.VERSION,
             "destination_ids": destination_ids,
