@@ -65,3 +65,22 @@ class TourReferenceReviewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_cross_domain_same_name_is_ambiguous(self):
+        result = suggest_existing_entity_matches(
+            "An Bình",
+            destinations=[{"destination_id": "dst:an-binh", "name": "An Bình", "status": "ACTIVE"}],
+            administrative=[{"admin_id": "adm:an-binh", "name": "An Bình", "status": "ACTIVE"}],
+        )
+        self.assertEqual(result["status"], "UNRESOLVED")
+        self.assertEqual(result["reason"], "AMBIGUOUS_EXACT_NAME")
+        self.assertEqual(len(result["matches"]), 2)
+
+    def test_empty_and_malformed_records_are_ignored(self):
+        result = suggest_existing_entity_matches(
+            "Huế",
+            destinations=[None, {"destination_id": "", "name": "Huế", "status": "ACTIVE"}],
+            administrative=[{"admin_id": "adm:hue", "name": "Huế", "status": "ACTIVE"}],
+        )
+        self.assertEqual(result["status"], "SUGGESTED_UNIQUE_MATCH")
+        self.assertEqual(result["matches"][0]["entity_id"], "adm:hue")
