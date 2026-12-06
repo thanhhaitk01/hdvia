@@ -302,7 +302,26 @@ def test_phase2_batch008_source_scope_and_candidate_quarantine():
         assert row["human_approved"] is False
         assert _typed_value(row,{"entity":{"entity_id":row["entity_id"]},"facet":row["topic_id"]},None)
     assert len(report["candidate_records"])==3
-    assert all(r["status"]=="CANDIDATE_REVIEW" and r["knowledge_id"] not in current for r in report["candidate_records"])
+    # Historical candidates must never leak their unverified payload into the
+    # live warehouse. A later, independently sourced claim can fill the same
+    # stable entity/topic slot without promoting that candidate.
+    later=json.loads((ROOT/"data/qa/phase2_coverage_v7.json").read_text(encoding="utf-8"))
+    selected={c["knowledge_id"]:c for c in later["conservation_snapshot"]["selected"]}
+    for candidate in report["candidate_records"]:
+        assert candidate["status"]=="CANDIDATE_REVIEW"
+        kid=candidate["knowledge_id"]
+        if kid not in current:
+            continue
+        row=current[kid]
+        assert kid in selected and kid in later["batch_added"]
+        assert row["status"]=="VERIFIED"
+        assert row["evidence_grade"]=="AUTHORITATIVE_SOURCE_SCOPED"
+        assert row["coverage_scope"]=="DATED_CONSERVATION_PLAN_METADATA"
+        assert row["value"]!=candidate["value"]
+        assert set(row["sources"]).isdisjoint(candidate["sources"])
+        assert all(p["url"] not in candidate["sources"] for p in row["provenance"])
+        assert row["human_approved"] is False
+        assert row["as_of"]=="2024-11-08"
     assert report["coverage"]["accepted"]==0
     assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==1160
 
@@ -402,3 +421,25 @@ def test_phase2_conservation_plan_preserves_dated_transition_scope():
         assert not _typed_value(r,job,"2026")
     assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==932
     assert report["coverage"]["accepted"]==0
+
+
+def test_phase2_entire_review_queue_partitions_coverage_and_quarantines_population():
+    from scripts.phase2_bulk_acquisition import build_plan
+    plan=build_plan()
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v7.json").read_text(encoding="utf-8"))
+    population=json.loads((ROOT/"data/qa/phase2_coverage_v6.json").read_text(encoding="utf-8"))["population_candidates"]
+    key=lambda r:(r["entity_id"],r["topic_id"])
+    gaps={key(r) for r in plan["tasks"]}
+    depth={key(r) for r in plan["depth_review_tasks"]}
+    assert len(gaps)==len(plan["tasks"])==932
+    assert len(depth)==len(plan["depth_review_tasks"])==428
+    assert not gaps & depth
+    assert gaps | depth == {key(r) for r in report["records"]}
+    assert plan["total_review_queue"]==1360
+    assert plan["independent_accepted_cells"]==plan["verified_cells_added"]==0
+    assert all(r["publication_authorized"] is False and r["source_bundle_ids"] for r in plan["tasks"]+plan["depth_review_tasks"])
+    assert all(r["existing_knowledge_ids"] and r["review_requirements"] for r in plan["depth_review_tasks"])
+    found={r["entity_id"]:r["population_candidate"] for r in plan["tasks"] if r["population_candidate"] is not None}
+    assert plan["population_candidate_cells"]==len(found)==11
+    assert found=={r["entity_id"]:r for r in population}
+    assert all(r["status"]=="CANDIDATE_REVIEW" and r["publication_authorized"] is False for r in found.values())
