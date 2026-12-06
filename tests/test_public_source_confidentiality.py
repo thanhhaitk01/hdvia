@@ -1,7 +1,10 @@
 """Regression guards for keeping source operations metadata out of public responses."""
 import ast
 import unittest
+from unittest.mock import patch
 from pathlib import Path
+
+import app as hdvia_app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,6 +138,57 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
         for forbidden in ("https://", "api.", "provider", "credential", "token", "secret"):
             self.assertNotIn(forbidden, serialized)
 
+
+
+
+class PublicRoleHTTPIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.client = hdvia_app.app.test_client()
+
+    def test_connectivity_denies_anonymous_and_regular_user(self):
+        with patch.object(hdvia_app, "current_user", return_value=None):
+            anonymous = self.client.get("/api/v1/public-api/connectivity")
+        self.assertEqual(anonymous.status_code, 403)
+
+        with patch.object(hdvia_app, "current_user", return_value={"id": 7, "role": "USER"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="USER"):
+            user = self.client.get("/api/v1/public-api/connectivity")
+        self.assertEqual(user.status_code, 403)
+
+    def test_connectivity_allows_admin_without_exposing_live_probe_in_test(self):
+        with patch.object(hdvia_app, "current_user", return_value={"id": 1, "role": "ADMIN"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="ADMIN"), \\
+             patch.object(hdvia_app.OPEN_API_ADAPTER, "probe_connectivity",
+                          return_value={"ok": True, "providers": []}):
+            response = self.client.get("/api/v1/public-api/connectivity")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"ok": True, "providers": []})
+
+    def test_external_world_status_denies_user_and_allows_admin(self):
+        with patch.object(hdvia_app, "current_user", return_value={"id": 7, "role": "USER"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="USER"):
+            denied = self.client.get("/api/v1/external-world/status")
+        self.assertEqual(denied.status_code, 403)
+
+        with patch.object(hdvia_app, "current_user", return_value={"id": 1, "role": "ADMIN"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="ADMIN"), \\
+             patch.object(hdvia_app.external_world, "status", return_value={"providers": []}):
+            allowed = self.client.get("/api/v1/external-world/status")
+        self.assertEqual(allowed.status_code, 200)
+
+    def test_external_connector_mutation_is_admin_only_and_stubbed(self):
+        with patch.object(hdvia_app, "current_user", return_value={"id": 7, "role": "USER"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="USER"):
+            denied = self.client.post("/api/v1/external-world/provider/test/connect")
+        self.assertEqual(denied.status_code, 403)
+
+        with patch.object(hdvia_app, "current_user", return_value={"id": 1, "role": "ADMIN"}), \\
+             patch.object(hdvia_app, "effective_role", return_value="ADMIN"), \\
+             patch.object(hdvia_app.external_world, "connect",
+                          return_value={"ok": True, "provider": "test"}) as connect:
+            allowed = self.client.post("/api/v1/external-world/provider/test/connect")
+        self.assertEqual(allowed.status_code, 200)
+        connect.assert_called_once_with("test")
 
 if __name__ == "__main__":
     unittest.main()
