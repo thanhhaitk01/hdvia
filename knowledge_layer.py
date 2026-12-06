@@ -18,8 +18,19 @@ VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_kno
 TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
 
 
-@lru_cache(maxsize=1)
+def _file_revision(path):
+    """Metadata check only; no full-file read on a cache hit."""
+    try:
+        st=os.stat(path)
+        return (str(path),st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    except OSError:
+        return (str(path),None)
+
 def load_typed_claims():
+    return _load_typed_claims_revision(_file_revision(TYPED_SEED_FILE),_file_revision(VERIFIED_KNOWLEDGE_FILE))
+
+@lru_cache(maxsize=1)
+def _load_typed_claims_revision(seed_revision,ledger_revision):
     """Latest explicitly typed claims only; never infer topic IDs from text.
 
     Older ledger entries remain available through the legacy reader. This
@@ -30,7 +41,7 @@ def load_typed_claims():
     # Later ledger revisions can replace/revoke the same ID; no fallback to
     # an earlier verified revision if the latest record is revoked.
     try:
-        with open(TYPED_SEED_FILE, encoding="utf-8") as stream:
+        with open(seed_revision[0], encoding="utf-8") as stream:
             seed=json.load(stream)
         for row in seed.get("records",[]):
             if isinstance(row,dict) and row.get("knowledge_id"):
@@ -38,7 +49,7 @@ def load_typed_claims():
     except (OSError,ValueError,TypeError):
         pass
     try:
-        with open(VERIFIED_KNOWLEDGE_FILE, encoding="utf-8") as stream:
+        with open(ledger_revision[0], encoding="utf-8") as stream:
             for line in stream:
                 try: row=json.loads(line)
                 except (ValueError, TypeError): continue
@@ -47,6 +58,10 @@ def load_typed_claims():
     except OSError:
         pass
     return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
+
+# Preserve the existing test/admin cache-clear interface.
+load_typed_claims.cache_clear = _load_typed_claims_revision.cache_clear
+load_typed_claims.cache_info = _load_typed_claims_revision.cache_info
 
 
 
