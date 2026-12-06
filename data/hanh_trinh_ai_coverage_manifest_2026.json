@@ -48,7 +48,7 @@
     "province_level_seeded": 34,
     "commune_level_reference": 3321,
     "commune_level_seeded_records": 0,
-    "status": "REFERENCE_ONLY_AT_COMMUNE_LEVEL",
-    "note": "Manifest xác nhận phạm vi 3.321 đơn vị hành chính cấp xã, nhưng bản ZIP này chưa chứa bộ bản ghi xã/phường/đặc khu đầy đủ. Hệ thống không được phép coi 3.321 đơn vị là đã nạp vào kho dữ liệu."
+    "status": "REFERENCE_ONLY_PENDING_OFFICIAL_RECONCILIATION",
+    "note": "Danh mục tham chiếu 3.321 mã/tên đang được giữ ở trạng thái chờ đối chiếu từng dòng với Cục Thống kê. Snapshot nguồn mở hiện có cơ cấu loại đơn vị 2.599 xã, 709 phường, 13 đặc khu, khác cơ cấu chính thức được công bố 2.621 xã, 687 phường, 13 đặc khu. Không nhập vào kho chạy và không tính là đã seed cho tới khi xử lý xong 22 trường hợp phân loại."
   }
 }
