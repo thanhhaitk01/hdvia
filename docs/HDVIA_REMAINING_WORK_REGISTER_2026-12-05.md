@@ -1525,3 +1525,11 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Championship QA run 47619873175 — SUCCESS trên cùng head.
 - Nhóm 5: khóa phạm vi API vận hành được kiểm thử ở trên là LOCKED_DONE; OAuth end-to-end, tất cả route USER/ADMIN/SUPER_ADMIN và xác minh tài khoản HDV/đối tác trên môi trường hosting vẫn PARTIAL/NOT_VERIFIED.
 - 2.1 Self QA run 47619873212 trên cùng head vẫn đang thực hiện; Journey weather/risk/route/Plan-B regression chưa kết thúc. Chưa khóa Self QA tổng thể.
+
+
+### Kiểm tra Preview mới nhất — 06/12/2026
+
+- Vercel Preview của nhánh release đã ở trạng thái READY trên commit 0ba89fb37bbd1f6dbee8c3dc6accea4efffc8c56.
+- Preview URL: https://hdvia-pr6kj0thp-thanhhaitk01.vercel.app
+- Đây chỉ là build Preview; không chứng minh luồng trình duyệt PC/mobile, OAuth, persistent DB, quyền thực tế hoặc Production đã đạt.
+- Browser smoke trên Preview vẫn NOT_VERIFIED do chưa có phiên browser QA được thực hiện; không tiêu hao thêm công cụ browser có tính phí trong lần này.
