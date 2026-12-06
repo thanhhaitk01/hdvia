@@ -98,15 +98,50 @@ def validate_payloads(
     if distinct_old_codes < 10000:
         warnings.append(f"distinct_old_codes_below_10000:{distinct_old_codes}")
 
+    scope_categories: dict[str, int] = {}
+    missing_old_code_by_scope: dict[str, int] = {}
+    old_code_targets: dict[str, set[str]] = {}
+    for row in mappings:
+        scope = str(row.get("pham_vi", "")).strip().casefold()
+        if scope == "toàn bộ":
+            category = "WHOLE"
+        elif scope == "một phần":
+            category = "PARTIAL"
+        elif scope == "phần còn lại":
+            category = "REMAINDER"
+        elif scope.startswith("phần còn lại sau khi sáp nhập vào"):
+            category = "REMAINDER_WITH_TARGETS"
+        elif scope.startswith("đến "):
+            category = "TEMPORAL_REFERENCE"
+        elif scope.startswith("do "):
+            category = "ADMINISTRATIVE_NOTE"
+        elif scope.startswith("bao gồm"):
+            category = "GEOGRAPHIC_NOTE"
+        else:
+            category = "MANUAL_REVIEW"
+        scope_categories[category] = scope_categories.get(category, 0) + 1
+        old_code = str(row.get("ma_xa_cu", "")).strip()
+        new_code = str(row.get("ma_xa_moi", "")).strip()
+        if not old_code:
+            missing_old_code_by_scope[category] = missing_old_code_by_scope.get(category, 0) + 1
+        else:
+            old_code_targets.setdefault(old_code, set()).add(new_code)
+
     unusual_scope = [
         row for row in mappings
-        if str(row.get("pham_vi", "")) not in {"toàn bộ", "một phần", "phần còn lại"}
+        if str(row.get("pham_vi", "")).strip() not in {"toàn bộ", "một phần", "phần còn lại"}
     ]
     partial_rows = [
         row for row in mappings
         if "một phần" in str(row.get("pham_vi", ""))
         or "phần còn lại" in str(row.get("pham_vi", ""))
     ]
+    multi_target_codes = {code: targets for code, targets in old_code_targets.items() if len(targets) > 1}
+    rows_for_multi_target_codes = sum(
+        1 for row in mappings
+        if str(row.get("ma_xa_cu", "")).strip() in multi_target_codes
+    )
+    max_targets_per_old_code = max((len(targets) for targets in old_code_targets.values()), default=0)
     exact_rows = {
         tuple(str(row.get(k, "")) for k in (
             "ma_xa_cu", "ma_xa_moi", "pham_vi", "ten_xa_cu", "ten_xa_moi"
@@ -174,6 +209,11 @@ def validate_payloads(
             "mapping_rows_without_old_code": rows_without_old_code,
             "mapping_rows_with_partial_or_remainder_scope": len(partial_rows),
             "mapping_rows_with_nonstandard_scope_note": len(unusual_scope),
+            "mapping_scope_categories": scope_categories,
+            "mapping_rows_without_old_code_by_scope_category": missing_old_code_by_scope,
+            "old_codes_with_multiple_new_targets": len(multi_target_codes),
+            "rows_for_old_codes_with_multiple_new_targets": rows_for_multi_target_codes,
+            "max_new_targets_per_old_code": max_targets_per_old_code,
             "duplicate_exact_mapping_rows": duplicate_exact_rows,
             "mapping_targets_missing": len(missing_new_refs),
             "core_province_drift": len(core_drift),
