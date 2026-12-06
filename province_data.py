@@ -17,7 +17,8 @@ def load_provinces_current():
 
 # Keep the dated 2025 snapshot available for historical lookups and compatibility.
 PROVINCES_2025=load_provinces_2025()["provinces"]
-PROVINCES_CURRENT=load_provinces_current()["provinces"]
+PROVINCE_CATALOG_CURRENT=load_provinces_current()
+PROVINCES_CURRENT=PROVINCE_CATALOG_CURRENT["provinces"]
 BY_PROVINCE_SLUG={p['slug']:p for p in PROVINCES_CURRENT}
 BY_PROVINCE_NAME={p['name'].lower():p for p in PROVINCES_CURRENT}
 BY_PROVINCE_ALIAS={a.lower():p for p in PROVINCES_CURRENT for a in p.get('aliases',[])}
