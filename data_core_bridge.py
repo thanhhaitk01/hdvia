@@ -197,7 +197,7 @@ class DataCoreBridge:
                     "admin_id": admin_id,
                     "location_code": location_code,
                     "observed_at": observed_at,
-                    "forecast_type": "LIVE_JOURNEY_FORECAST",
+                    "forecast_type": "LIVE_JOURNEY",
                     "temperature_c": weather.get("temperature_c", weather.get("temperature_2m")),
                     "rain_probability": weather.get("rain_probability", weather.get("precipitation_probability")),
                     "wind_kmh": weather.get("wind_kmh", weather.get("wind_speed_10m")),
