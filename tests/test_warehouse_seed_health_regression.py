@@ -134,6 +134,28 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertEqual(json.loads(rows[0][0])["overview"], "Legacy curated")
         connection.close()
 
+    def test_same_title_and_place_with_distinct_auto_revision_ids_is_preserved(self):
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
+            "created_by INTEGER, created_at TEXT, updated_at TEXT)"
+        )
+        rows = [
+            {"knowledge_id": "kn:revision-a", "title": "Cao Bằng", "place": "Cao Bằng", "content": "Bản A"},
+            {"knowledge_id": "kn:revision-b", "title": "Cao Bằng", "place": "Cao Bằng", "content": "Bản B"},
+        ]
+        inserted = insert_missing_warehouse_records(
+            connection, kind="knowledge", id_field="knowledge_id",
+            identity_groups=(("knowledge_id",),), records=rows,
+            admin_id=1, now=lambda: "2026-12-06T00:00:00Z"
+        )
+        self.assertEqual(inserted, 2)
+        self.assertEqual(
+            connection.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
+            2,
+        )
+        connection.close()
+
     def test_same_title_at_different_places_is_not_collapsed(self):
         connection = sqlite3.connect(":memory:")
         connection.execute(
