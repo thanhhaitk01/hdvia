@@ -1,6 +1,5 @@
 """Historical administrative crosswalk: candidates only, never authoritative routing."""
 from pathlib import Path
-from collections import defaultdict
 import json
 
 ROOT = Path(__file__).resolve().parent / "data" / "warehouse"
@@ -38,4 +37,8 @@ def suggest_historical_code(old_code, *, root=ROOT):
     targets = {r["new_code"] for r in matches}
     if not matches:
         status = "NOT_FOUND"
-    elif len(targets) > 1 or any(r["scope"] != "...[truncated]
+    elif len(targets) > 1 or any(r["scope"] != "whole" for r in matches):
+        status = "AMBIGUOUS_OR_PARTIAL_REVIEW"
+    else:
+        status = "UNVERIFIED_REFERENCE_MATCH"
+    return {"status": status, "candidates": matches, "auto_assign": False}
