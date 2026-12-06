@@ -25,3 +25,14 @@ def test_34_provinces_seeded():
     rows=seed()['administrative']
     assert len(rows)==34
     assert len({r['code'] for r in rows})==34
+
+
+def test_core_schema_declares_the_correct_stable_id_field_for_every_domain():
+    from data_core import ID_FIELDS
+
+    collections = schema()["collections"]
+    assert set(collections) == set(ID_FIELDS)
+    for kind, id_field in ID_FIELDS.items():
+        assert id_field in collections[kind]["required"]
+        assert id_field in collections[kind]["fields"]
+    assert "knowledg_id" not in collections["knowledge"]["fields"]
