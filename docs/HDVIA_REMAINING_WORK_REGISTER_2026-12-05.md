@@ -1412,3 +1412,14 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - CI chạy trên code head `d498d42b3708622138b8232a4f6d480b3519eaf1`: Championship QA PASS; Data Regression và 2.1 Self QA đang chạy tại thời điểm ghi nhận.
 - Giới hạn xác minh: đây là kiểm tra mã nguồn và CI; chưa có HTTP integration test với Flask test client cho payload thực tế. Không đánh dấu kiểm tra API runtime hoàn tất.
 - PR #55 tiếp tục Draft; không merge, không cập nhật Production, không chuyển Đợt 2.
+
+
+### Mở rộng rà soát API dữ liệu công khai — 06/12/2026
+
+- Rà soát tiếp các endpoint `/api/v1/public-api/*`: weather, geocode, air quality, marine, search-place, route, sun, OSM, OpenTripMap, Wikipedia, Wikidata, country và destination enrichment.
+- Phát hiện nguyên nhân chung: nhiều route trả trực tiếp envelope của adapter, làm lộ tên provider, HTTP status, latency, số lần thử, lỗi kỹ thuật, cờ bật/tắt và metadata vận hành; endpoint destination enrichment còn lồng nhiều envelope như vậy.
+- Đã thêm bộ lọc response dùng chung: chỉ trả dữ liệu nghiệp vụ, attribution và thời điểm lấy dữ liệu; lỗi trả thông báo chung. Destination enrichment lọc từng envelope lồng nhau và bỏ danh sách nguồn vận hành.
+- Code commit: `fab3fc54e7cc26d63e23e771e5f07ee4fde4cdef`; AST guards commit: `55643b74a185f226a4e2d7274e5ba991b6851a2e`.
+- Các endpoint nghiệp vụ vẫn giữ payload dữ liệu và attribution; không loại bỏ liên kết/giấy phép có giá trị cho người dùng.
+- Chưa đánh dấu runtime API audit hoàn tất: cần Flask HTTP integration tests để kiểm tra JSON response thực tế, gồm success/failure, disabled provider, nested enrichment và authorization.
+- CI cho code head mới nhất cần chờ hoàn tất trước khi kết luận.
