@@ -3470,6 +3470,350 @@
       "revision": 1,
       "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:02",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:02",
+      "value": "Công viên địa chất Non nước Cao Bằng có các dạng địa hình karst nhiệt đới phát triển trên đá vôi. Tại khu Lũng Luông, hóa thạch cúc đá khoảng 260 triệu năm tuổi cung cấp dấu tích môi trường biển cổ.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Highlights; Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:04",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:04",
+      "value": "Hệ thống hồ Thang Hen được UNESCO mô tả gồm 36 hồ tự nhiên liên thông, phản ánh đặc điểm thủy văn karst. Thác Bản Giốc là cảnh quan nổi bật của công viên địa chất. Không suy ra mực nước hoặc điều kiện tham quan hiện tại từ mô tả này.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Celebrating Earth Heritage",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:25",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:25",
+      "value": "UNESCO giới thiệu nghề làm giấy truyền thống của cộng đồng Nùng An tại xóm Địa Trên, sử dụng vỏ cây May Sla để tạo giấy phục vụ sinh hoạt tín ngưỡng. Đây là một ví dụ nghề thủ công trong Công viên địa chất Non nước Cao Bằng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO",
+          "url": "https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark",
+          "locator": "Highlights; Sustaining Local Communities",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:16",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:16",
+      "value": "Quần thể di tích lịch sử Chiến trường Điện Biên Phủ được xếp hạng di tích quốc gia đặc biệt năm 2009, thuộc nhóm di tích đầu tiên nhận hạng này. Ý nghĩa của quần thể gắn với sự kiện lịch sử năm 1954 và việc bảo tồn ký ức lịch sử.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/bao-ton-ton-tao-di-tich-lich-su-quoc-gia-dac-biet-chien-truong-dien-bien-phu-102244626.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/bao-ton-ton-tao-di-tich-lich-su-quoc-gia-dac-biet-chien-truong-dien-bien-phu-102244626.htm",
+          "locator": "Đoạn kết bài, 12/09/2018",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:22",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:22",
+      "value": "Điện Biên là một trong những địa phương thực hành nghệ thuật Xòe Thái. Di sản được UNESCO ghi danh năm 2021; các điệu xòe sử dụng nhiều hình thức biểu đạt, chẳng hạn khăn và quạt, góp phần kết nối cộng đồng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm",
+        "https://baochinhphu.vn/trinh-unesco-ho-so-nghe-thuat-xoe-thai-va-nghe-thuat-lam-gom-cua-nguoi-cham-102253458.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm",
+          "locator": "Ngày công bố 15/12/2021; địa bàn thực hành",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/trinh-unesco-ho-so-nghe-thuat-xoe-thai-va-nghe-thuat-lam-gom-cua-nguoi-cham-102253458.htm",
+          "locator": "Đoạn giới thiệu nghệ thuật Xòe Thái",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:22",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:22",
+      "value": "Lai Châu thuộc vùng thực hành nghệ thuật Xòe Thái được UNESCO ghi danh năm 2021. Xòe xuất hiện trong sinh hoạt văn hóa, lễ hội và giao lưu cộng đồng. Việc giới thiệu cần tôn trọng tập quán của cộng đồng sở tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm",
+        "https://baochinhphu.vn/trinh-unesco-ho-so-nghe-thuat-xoe-thai-va-nghe-thuat-lam-gom-cua-nguoi-cham-102253458.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm",
+          "locator": "Ngày công bố 15/12/2021; địa bàn thực hành",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/trinh-unesco-ho-so-nghe-thuat-xoe-thai-va-nghe-thuat-lam-gom-cua-nguoi-cham-102253458.htm",
+          "locator": "Mô tả vai trò cộng đồng",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:22",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:22",
+      "value": "Sơn La là một trong các địa phương Tây Bắc lưu giữ nghệ thuật Xòe Thái. Ghi danh UNESCO năm 2021 là mốc công nhận di sản chung, không phải danh hiệu riêng của tỉnh Sơn La.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://en.baochinhphu.vn/xoe-thai-accredited-as-unesco-intangible-cultural-heritage-of-humanity-11142919.htm",
+          "locator": "Ngày công bố 15/12/2021; địa bàn thực hành",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:05",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:05",
+      "value": "Công viên địa chất Lạng Sơn có cảnh quan núi đá và thung lũng, với hang Thẩm Khuyên là một ví dụ về địa điểm lưu dấu cư trú thời tiền sử. Đây là mô tả trong hồ sơ phát triển công viên địa chất năm 2024, không khẳng định tình trạng khai thác hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/khai-thac-phat-trien-du-lich-ben-vung-cong-vien-dia-chat-lang-son-102240402210847263.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/khai-thac-phat-trien-du-lich-ben-vung-cong-vien-dia-chat-lang-son-102240402210847263.htm",
+          "locator": "Đoạn mô tả cảnh quan và hang động",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:20",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:20",
+      "value": "Đền Bắc Lệ là một địa điểm thực hành tín ngưỡng thờ Mẫu Tam phủ được giới thiệu trong hồ sơ phát triển Công viên địa chất Lạng Sơn năm 2024.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/khai-thac-phat-trien-du-lich-ben-vung-cong-vien-dia-chat-lang-son-102240402210847263.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/khai-thac-phat-trien-du-lich-ben-vung-cong-vien-dia-chat-lang-son-102240402210847263.htm",
+          "locator": "Đoạn mô tả các điểm thờ Mẫu Tam phủ",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:26",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:26",
+      "value": "Tri thức dân gian Phở Hà Nội được đưa vào danh mục di sản văn hóa phi vật thể quốc gia theo Quyết định 2328/QĐ-BVHTTDL ngày 09/08/2024. Mốc ghi danh này không tự xác định nơi phát sinh đầu tiên của món phở.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm",
+          "locator": "Đoạn liệt kê quyết định ngày 09/08/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:26",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:26",
+      "value": "Tri thức dân gian Mì Quảng của tỉnh Quảng Nam trước sắp xếp được công nhận di sản văn hóa phi vật thể quốc gia theo Quyết định 2327/QĐ-BVHTTDL ngày 09/08/2024. Theo Nghị quyết 202/2025/QH15, địa bàn Quảng Nam hợp nhất với Đà Nẵng; cần giữ tên gọi di sản và phạm vi lịch sử.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm",
+          "locator": "Đoạn liệt kê quyết định ngày 09/08/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:26",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:26",
+      "value": "Tri thức dân gian Phở Nam Định được đưa vào danh mục di sản văn hóa phi vật thể quốc gia theo Quyết định 2326/QĐ-BVHTTDL ngày 09/08/2024. Sau sắp xếp năm 2025, địa bàn Nam Định thuộc tỉnh Ninh Bình mới; tên di sản vẫn là Phở Nam Định.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/chao-luon-nghe-an-duoc-dua-vao-danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-la-thong-tin-sai-su-that-102240814201627908.htm",
+          "locator": "Đoạn liệt kê quyết định ngày 09/08/2024",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 1 khoản 8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện hữu hạn từ nội dung nguồn đọc được; không phải nghiệm thu chuyên gia, không suy rộng toàn tỉnh."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
     }
   ]
 }

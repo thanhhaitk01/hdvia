@@ -680,9 +680,9 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 003 and 004",
-          "expand other topics including source-backed cuisine and craft examples",
-          "verify dated scope and substantive depth",
+          "verify batch 003 through 005",
+          "expand missing thematic evidence; prioritize high-quality primary sources",
+          "check province-topic coverage and semantic accuracy separately",
           "independent semantic acceptance"
         ],
         "batch_002": {
@@ -760,6 +760,41 @@
             "Some UNESCO item pages blocked direct access; Ví Giặm claims limited to indexed UNESCO descriptions and decision; other claims supported by readable government sources and accessible pottery dossier.",
             "Selected examples only, not full provincial coverage or current event schedule."
           ]
+        },
+        "batch_005": {
+          "status": "CI_PENDING",
+          "new_claims": 12,
+          "seed_total": 136,
+          "province_codes": [
+            "04",
+            "11",
+            "12",
+            "14",
+            "20",
+            "01",
+            "48",
+            "37"
+          ],
+          "topics": [
+            "topic:02",
+            "topic:04",
+            "topic:25",
+            "topic:16",
+            "topic:22",
+            "topic:05",
+            "topic:20",
+            "topic:26"
+          ],
+          "human_approved": 0,
+          "limitations": [
+            "Selected facts only, not full coverage or independent expert acceptance. No live event information."
+          ]
+        },
+        "coverage": {
+          "province_count": 34,
+          "province_topic_rows": 96,
+          "distinct_base_topics": 17,
+          "full_province_topic_coverage": false
         }
       },
       {
