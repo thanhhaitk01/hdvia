@@ -15,7 +15,7 @@ from media_defaults import media_for_slug
 from media_warehouse import license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
-from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
+from province_data import PROVINCES_2025, PROVINCES_CURRENT, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
@@ -685,13 +685,14 @@ def destinations_api():
 
 @app.get("/api/v1/provinces")
 def provinces_api():
-    """Official 34-province administrative data effective from 2025-07-01."""
+    """Return the current 34-province administrative catalogue."""
+    current_catalog = json.load(open(os.path.join(BASE, "data", "province_catalog_2026.json"), encoding="utf-8"))
     return jsonify({
-        "scope":"VIETNAM_ADMIN_2025",
-        "effective_date":"2025-07-01",
-        "source":"Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-        "count":len(PROVINCES_2025),
-        "provinces":PROVINCES_2025,
+        "scope":"VIETNAM_ADMIN_CURRENT",
+        "effective_date":current_catalog.get("effective_date"),
+        "source":current_catalog.get("source"),
+        "count":len(PROVINCES_CURRENT),
+        "provinces":PROVINCES_CURRENT,
     })
 
 @app.get("/api/v1/provinces/<slug>")
