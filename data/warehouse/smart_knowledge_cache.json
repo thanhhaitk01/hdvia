@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T04:58:03Z",
+  "updated_at": "2026-12-06T09:54:04Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -154,9 +154,18 @@
         "input": "Tháp Bà Ponagar",
         "normalized": "thap ba ponagar",
         "canonical_name": "Tháp Bà Ponagar",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q600269",
+          "label": "Po Nagar",
+          "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Tháp Bà Ponagar"
+          }
+        },
         "queries": [
           {
             "query": "Tháp Bà Ponagar",
@@ -180,11 +189,11 @@
         "name": "Tháp Bà Ponagar",
         "image_url": "https://api.openverse.org/v1/images/3563c63a-7098-49b4-af12-58acfe1b2010/thumb/",
         "confidence": "HIGH",
-        "score": 99,
+        "score": 99.0,
         "title": "Tháp bà Ponagar",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Tháp_bà_Ponagar",
-        "entity_id": null,
+        "source_url": "https://www.flickr.com/photos/7997148@N05/5657000538",
+        "entity_id": "Q600269",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -201,29 +210,38 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 13,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
           "retrieved_at": null
         }
       },
-      "source_count": 1,
+      "source_count": 2,
       "sources": [
+        "Wikidata",
         "openverse"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.625,
-          "status": "LOW",
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T09:50:03Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-05T01:33:06Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T09:50:03Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -231,7 +249,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T01:33:06Z",
+      "acquired_at": "2026-12-06T09:50:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lai châu": {
@@ -1374,7 +1392,7 @@
             "category": "information",
             "type": "guidepost",
             "place_rank": 30,
-            "importance": 0.000029588006408743685,
+            "importance": 2.9588006408743685e-05,
             "addresstype": "information",
             "name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385",
             "display_name": "Bắc Ninh <=; ⬆️ Chỉ Đạo; => ĐT.385, Đường tỉnh 385, Cát Bé, Đại Đồng, 17607, Việt Nam",
@@ -1404,7 +1422,7 @@
             "category": "information",
             "type": "guidepost",
             "place_rank": 30,
-            "importance": 0.000029588006408743685,
+            "importance": 2.9588006408743685e-05,
             "addresstype": "information",
             "name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh",
             "display_name": "ĐT.385 <=; ⬆️ Lạc Đạo; => Bắc Ninh, Đường tỉnh 385, Thôn Nghĩa Lộ, Dốc Nghĩa, Nghĩa Lộ, Đại Đồng, 17607, Việt Nam",
@@ -4656,7 +4674,7 @@
             "category": "historic",
             "type": "tomb",
             "place_rank": 30,
-            "importance": 0.00006297627222090512,
+            "importance": 6.297627222090512e-05,
             "addresstype": "historic",
             "name": "Lăng Khải Định",
             "display_name": "Lăng Khải Định, Đại Nam, Tổ dân phố 3, Phường Thủy Xuân, Hương Thuỷ, Thành phố Huế, Việt Nam",
@@ -4810,7 +4828,7 @@
             "category": "building",
             "type": "yes",
             "place_rank": 30,
-            "importance": 0.00006819180590519596,
+            "importance": 6.819180590519596e-05,
             "addresstype": "building",
             "name": "Hills",
             "display_name": "Hills, Calle Ovigildo Herrera Marcucci, Villa Lilla, San Francisco, Distrito de Panamá, Provincia de Panamá, 0816, Panamá",
@@ -4844,7 +4862,7 @@
             "category": "railway",
             "type": "tram_stop",
             "place_rank": 30,
-            "importance": 0.00005648813611042981,
+            "importance": 5.648813611042981e-05,
             "addresstype": "railway",
             "name": "Hills",
             "display_name": "Hills, Butmirska cesta, Butmir, Ilidža, Općina Ilidža, Kanton Sarajevo, Federacija Bosne i Hercegovine, 71210, Bosna i Hercegovina / Босна и Херцеговина",
@@ -4879,7 +4897,7 @@
             "category": "railway",
             "type": "tram_stop",
             "place_rank": 30,
-            "importance": 0.00005648813611042981,
+            "importance": 5.648813611042981e-05,
             "addresstype": "railway",
             "name": "Hills",
             "display_name": "Hills, Butmirska cesta, Pejton, Ilidža, Općina Ilidža, Kanton Sarajevo, Federacija Bosne i Hercegovine, 71210, Bosna i Hercegovina / Босна и Херцеговина",
@@ -7579,7 +7597,7 @@
             "category": "office",
             "type": "construction_company",
             "place_rank": 30,
-            "importance": 0.000040000762951049326,
+            "importance": 4.0000762951049326e-05,
             "addresstype": "office",
             "name": "Mỹ Sơn",
             "display_name": "Mỹ Sơn, Quốc lộ 1, Xã Nam Phước, Thành phố Đà Nẵng, 51506, Việt Nam",
@@ -7610,7 +7628,7 @@
             "category": "amenity",
             "type": "kindergarten",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "amenity",
             "name": "Mỹ Sơn",
             "display_name": "Mỹ Sơn, Quốc lộ 27, Mỹ Sơn, Xã Mỹ Sơn, Tỉnh Khánh Hòa, Việt Nam",
@@ -7817,7 +7835,7 @@
             "category": "building",
             "type": "yes",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "building",
             "name": "Nhà máy Thuỷ điện Bản Giốc",
             "display_name": "Nhà máy Thuỷ điện Bản Giốc, Quốc lộ 4A, Cô Mông, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7848,7 +7866,7 @@
             "category": "tourism",
             "type": "hotel",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "tourism",
             "name": "Saigon Ban Gioc Resort",
             "display_name": "Saigon Ban Gioc Resort, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7879,7 +7897,7 @@
             "category": "tourism",
             "type": "hotel",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "tourism",
             "name": "Ban Gioc Riverside Hotel",
             "display_name": "Ban Gioc Riverside Hotel, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7910,7 +7928,7 @@
             "category": "amenity",
             "type": "restaurant",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "amenity",
             "name": "Phuong Cuu Thac Ban Gioc",
             "display_name": "Phuong Cuu Thac Ban Gioc, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -7941,7 +7959,7 @@
             "category": "tourism",
             "type": "guest_house",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "tourism",
             "name": "Homestay Giốc Rùng",
             "display_name": "Homestay Giốc Rùng, ĐT.211, Xã Đình Phong, Tỉnh Cao Bằng, Việt Nam",
@@ -7971,7 +7989,7 @@
             "category": "amenity",
             "type": "parking",
             "place_rank": 30,
-            "importance": 0.00003750133516437045,
+            "importance": 3.750133516437045e-05,
             "addresstype": "amenity",
             "name": "Ban Gioc car parking",
             "display_name": "Ban Gioc car parking, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
@@ -8569,22 +8587,465 @@
       ],
       "acquired_at": "2026-12-06T04:58:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "chợ nổi cái răng": {
+      "name": "Chợ nổi Cái Răng",
+      "canonical_name": "Chợ nổi Cái Răng",
+      "entity_resolution": {
+        "input": "Chợ nổi Cái Răng",
+        "normalized": "cho noi cai rang",
+        "canonical_name": "Chợ nổi Cái Răng",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q10748803",
+          "label": "Cái Răng Floating Market",
+          "description": "Floating market in Vietnam",
+          "match": {
+            "type": "label",
+            "language": "vi",
+            "text": "Chợ nổi Cái Răng"
+          }
+        },
+        "queries": [
+          {
+            "query": "Chợ nổi Cái Răng",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 259240670,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 1455066447,
+            "lat": "10.0023957",
+            "lon": "105.7443925",
+            "category": "amenity",
+            "type": "marketplace",
+            "place_rank": 30,
+            "importance": 6.129930571445818e-05,
+            "addresstype": "amenity",
+            "name": "Chợ nổi Cái Răng",
+            "display_name": "Chợ nổi Cái Răng, Nguyễn Việt Dũng, Khu vực Yên Thuận, Phường Cái Răng, Thành phố Cần Thơ, 94908, Việt Nam",
+            "address": {
+              "amenity": "Chợ nổi Cái Răng",
+              "road": "Nguyễn Việt Dũng",
+              "quarter": "Khu vực Yên Thuận",
+              "city_district": "Phường Cái Răng",
+              "city": "Thành phố Cần Thơ",
+              "ISO3166-2-lvl4": "VN-CT",
+              "postcode": "94908",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.9994873",
+              "10.0054833",
+              "105.7436088",
+              "105.7467370"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Chợ nổi Cái Răng",
+        "image_url": "https://api.openverse.org/v1/images/f4cfcb2a-4fc3-4c4d-be47-e53b69b43e01/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Chợ nổi Cái Răng",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/8673578801",
+        "entity_id": "Q10748803",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Chợ nổi Cái Răng"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 10,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-nc",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:48:02Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:48:02Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:48:02Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T09:48:02Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "cố đô hoa lư": {
+      "name": "Cố đô Hoa Lư",
+      "canonical_name": "Cố đô Hoa Lư",
+      "entity_resolution": {
+        "input": "Cố đô Hoa Lư",
+        "normalized": "co do hoa lu",
+        "canonical_name": "Cố đô Hoa Lư",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q2421186",
+          "label": "Hoa Lư Ancient Capital",
+          "description": "ancient capital of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "vi",
+            "text": "Cố đô Hoa Lư"
+          }
+        },
+        "queries": [
+          {
+            "query": "Cố đô Hoa Lư",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": null,
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 239214203,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "way",
+            "osm_id": 1362974362,
+            "lat": "20.2834830",
+            "lon": "105.8995986",
+            "category": "historic",
+            "type": "city",
+            "place_rank": 30,
+            "importance": 0.38936877137464093,
+            "addresstype": "historic",
+            "name": "Cố đô Hoa Lư",
+            "display_name": "Cố đô Hoa Lư, Tràng An, Phường Tây Hoa Lư, Tỉnh Ninh Bình, 08210, Việt Nam",
+            "address": {
+              "historic": "Cố đô Hoa Lư",
+              "road": "Tràng An",
+              "suburb": "Phường Tây Hoa Lư",
+              "state": "Tỉnh Ninh Bình",
+              "ISO3166-2-lvl4": "VN-18",
+              "postcode": "08210",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.2710339",
+              "20.2946631",
+              "105.8871639",
+              "105.9163356"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Cố đô Hoa Lư",
+        "image_url": "https://api.openverse.org/v1/images/25abd258-8cc6-44c3-b96e-820012d64e60/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Cổng Đông Cố đô Hoa Lư, Ninh Bình",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=93539051",
+        "entity_id": "Q2421186",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Cổng Đông Cố đô Hoa Lư, Ninh Bình"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 5,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "openverse"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:52:05Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:52:05Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:52:05Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T09:52:05Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
+    },
+    "cát bà": {
+      "name": "Cát Bà",
+      "canonical_name": "Cát Bà",
+      "entity_resolution": {
+        "input": "Cát Bà",
+        "normalized": "cat ba",
+        "canonical_name": "Cát Bà",
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q993402",
+          "label": "Cát Bà Island",
+          "description": "island in Haiphong, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Cát Bà Island"
+          }
+        },
+        "queries": [
+          {
+            "query": "Cát Bà",
+            "reason": "original"
+          }
+        ]
+      },
+      "coordinates": {
+        "lat": 20.72779,
+        "lon": 107.04819
+      },
+      "wikipedia": {
+        "vi_extract": "",
+        "en_extract": ""
+      },
+      "knowledge_blocks": [],
+      "related_entities": [],
+      "web_sources": [],
+      "osm": {
+        "results": [
+          {
+            "place_id": 238549262,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 12304599423,
+            "lat": "20.7239613",
+            "lon": "107.0497823",
+            "category": "amenity",
+            "type": "bus_station",
+            "place_rank": 30,
+            "importance": 6.315022507052747e-05,
+            "addresstype": "amenity",
+            "name": "Cát Bà",
+            "display_name": "Cát Bà, Phố Cát Bà, Đặc khu Cát Hải, Thành phố Hải Phòng, 05418, Việt Nam",
+            "address": {
+              "amenity": "Cát Bà",
+              "road": "Phố Cát Bà",
+              "town": "Đặc khu Cát Hải",
+              "city": "Thành phố Hải Phòng",
+              "ISO3166-2-lvl4": "VN-HP",
+              "postcode": "05418",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.7239113",
+              "20.7240113",
+              "107.0497323",
+              "107.0498323"
+            ]
+          }
+        ]
+      },
+      "representative_image": {
+        "ok": true,
+        "name": "Cát Bà",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Cat_Ba_Vietnam-Feb06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Cat Ba Vietnam-Feb06.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Cat_Ba_Vietnam-Feb06.jpg",
+        "entity_id": "Q993402",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present"
+          ],
+          "title": "File:Cat Ba Vietnam-Feb06.jpg"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 1,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 2.5",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
+      "sources": [
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
+      ],
+      "confidence": "MEDIUM",
+      "source_assessments": [
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:54:04Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:54:04Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T09:54:04Z"
+        }
+      ],
+      "status": "REFERENCE",
+      "research_depth": "BOUNDED",
+      "domains_researched": [
+        "history",
+        "culture",
+        "food",
+        "tourism"
+      ],
+      "acquired_at": "2026-12-06T09:54:04Z",
+      "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
   "last_run": {
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 14,
-    "next_cursor": 18,
+    "cursor": 18,
+    "next_cursor": 22,
     "targets": [
-      "Mỹ Sơn",
-      "Bản Giốc",
-      "Pác Bó",
-      "Đồng Văn"
+      "Chợ nổi Cái Răng",
+      "Tháp Bà Ponagar",
+      "Cố đô Hoa Lư",
+      "Cát Bà"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 1
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55

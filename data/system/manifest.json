@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-06T08:54:30Z",
+  "updated_at": "2026-12-06T09:57:18Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -14,27 +14,27 @@
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 199170,
-      "record_count": 138
+      "bytes": 213696,
+      "record_count": 149
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 26523,
+      "bytes": 28679,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
       "exists": true,
-      "bytes": 7147,
-      "record_count": 15
+      "bytes": 24610,
+      "record_count": 52
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 13979,
+      "bytes": 31915,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 309595,
+      "bytes": 316449,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -54,7 +54,7 @@
     },
     "data/hanh_trinh_ai_coverage_manifest_2026.json": {
       "exists": true,
-      "bytes": 1934,
+      "bytes": 1847,
       "record_count": 0
     },
     "data/knowledge_base.json": {
@@ -70,6 +70,11 @@
     "data/province_catalog_2025.json": {
       "exists": true,
       "bytes": 16023,
+      "record_count": 0
+    },
+    "data/province_catalog_2026.json": {
+      "exists": true,
+      "bytes": 16680,
       "record_count": 0
     },
     "data/system/self_qa_report.json": {
@@ -124,17 +129,17 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 448838,
+      "bytes": 482433,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 2020037,
+      "bytes": 2161676,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
       "exists": true,
-      "bytes": 555114,
+      "bytes": 564071,
       "record_count": 0
     },
     "data/warehouse/coordinate_index.json": {
@@ -249,8 +254,8 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 267529,
-      "record_count": 49
+      "bytes": 281667,
+      "record_count": 52
     },
     "data/warehouse/validated_knowledge.jsonl": {
       "exists": true,

@@ -7,7 +7,7 @@
     "continuous": true
   },
   "questions": {
-    "generated": 11044
+    "generated": 11110
   },
   "research": {
     "generated": 300,
@@ -484,7 +484,7 @@
     "loop_state": "RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH",
     "internet_acquisition": "2.4.1_HARDENED"
   },
-  "entities_scanned": 502,
+  "entities_scanned": 505,
   "poi_candidates_loaded": 446,
   "candidate_research_scope": "ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
 }
