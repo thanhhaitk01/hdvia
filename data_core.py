@@ -202,12 +202,31 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     out["destinations"]=destinations
     out["administrative"]=admins
     destset=set(destination_ids)
-    # Parent province is displayed for context, but its facts are not asserted as commune-specific.
-    knowledge_adminset=set(exact_admin_ids)
-    out["knowledge"]=[r for r in records_by_kind.get("knowledge",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
-    out["experiences"]=[r for r in records_by_kind.get("experiences",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
-    out["weather_risk"]=[r for r in records_by_kind.get("weather_risk",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset]
-    out["market"]=[r for r in records_by_kind.get("market",[]) if str(r.get("destination_id")) in destset or str(r.get("admin_id")) in knowledge_adminset or str(r.get("admin_id"))=="GLOBAL"]
+    # Preserve explicitly linked parent-level context, but label its scope so callers
+    # cannot present a province fact as a commune-specific fact.
+    def scoped_records(kind):
+        selected=[]
+        for row in records_by_kind.get(kind,[]):
+            admin_ref=str(row.get("admin_id") or "")
+            destination_ref=str(row.get("destination_id") or "")
+            if destination_ref in destset:
+                scope="destination_context"
+            elif admin_ref in exact_admin_ids:
+                scope="direct_admin"
+            elif admin_ref in all_admin_ids:
+                scope="parent_admin_context"
+            elif kind=="market" and admin_ref=="GLOBAL":
+                scope="global_context"
+            else:
+                continue
+            item=dict(row)
+            item["_context_scope"]=scope
+            selected.append(item)
+        return selected
+    out["knowledge"]=scoped_records("knowledge")
+    out["experiences"]=scoped_records("experiences")
+    out["weather_risk"]=scoped_records("weather_risk")
+    out["market"]=scoped_records("market")
     refs={f"{k}:{r.get(ID_FIELDS[k])}" for k,rows in out.items() for r in rows if r.get(ID_FIELDS[k]) and k!="lineage"}
     out["lineage"]=[r for r in records_by_kind.get("lineage",[]) if str(r.get("record_ref")) in refs]
     return out
