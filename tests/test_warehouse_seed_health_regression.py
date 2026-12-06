@@ -113,3 +113,39 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_legacy_and_core_records_share_natural_identity_without_overwrite(self):
+        import sqlite3
+        from warehouse_bootstrap import insert_missing_warehouse_records
+
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
+            "created_by INTEGER, created_at TEXT, updated_at TEXT)"
+        )
+        now = lambda: "2026-12-06T00:00:00Z"
+        self.assertEqual(
+            insert_missing_warehouse_records(
+                connection, kind="destinations", id_field="slug",
+                identity_fields=("slug", "destination_id"),
+                records=[{"slug": "hoi-an", "overview": "Legacy curated"}],
+                admin_id=1, now=now, default_status="DRAFT"
+            ),
+            1,
+        )
+        self.assertEqual(
+            insert_missing_warehouse_records(
+                connection, kind="destinations", id_field="destination_id",
+                identity_fields=("destination_id", "slug"),
+                records=[{"destination_id": "dst:hoi-an", "slug": "hoi-an", "overview": "Core copy"}],
+                admin_id=1, now=now
+            ),
+            0,
+        )
+        rows = connection.execute(
+            "SELECT payload_json FROM warehouse_records WHERE kind='destinations'"
+        ).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(json.loads(rows[0][0])["overview"], "Legacy curated")
+        connection.close()
