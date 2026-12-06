@@ -7,6 +7,7 @@ on:
       - 'data/qa/phase2_source_bundles.json'
       - 'data/qa/phase2_heritage_candidates.json'
       - 'data/qa/phase2_coverage_v3.json'
+      - 'data/qa/phase2_coverage_v4.json'
   workflow_dispatch:
 permissions:
   contents: read

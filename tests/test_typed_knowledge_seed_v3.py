@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT"}
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025","DATED_REGIONAL_PLAN_CONTEXT","DATED_HERITAGE_REGISTER_METADATA"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -320,3 +320,30 @@ def test_phase2_batch008_actual_answers(question,entity,marker,monkeypatch):
     assert marker in result["answer"],result
     assert result["knowledge_evidence"]
     assert all(e["entity_id"]==entity for e in result["knowledge_evidence"])
+
+
+def test_phase2_historical_register_metadata_scope():
+    from knowledge_cognition import _typed_value
+    report=json.loads((ROOT/"data/qa/phase2_coverage_v4.json").read_text(encoding="utf-8"))
+    live={r["knowledge_id"]:r for r in load_typed_claims()}
+    snapshot=json.loads((ROOT/"data/qa/phase2_heritage_candidates.json").read_text(encoding="utf-8"))
+    assert len(report["records"])==1360
+    source_rows={r["source_row"]:r for r in snapshot["records"]}
+    for c in report["reconciled_register_cells"]:
+        r=live[c["knowledge_id"]]
+        assert r["coverage_scope"]=="DATED_HERITAGE_REGISTER_METADATA"
+        assert r["human_approved"] is False and c["independent_accepted"] is False
+        assert "không phải danh mục đầy đủ hiện nay" in r["value"]
+        assert r["as_of"]=="2023-05-08"
+        assert 1<=len(c["source_entries"])<=2
+        for e in c["source_entries"]:
+            prior=source_rows[e["source_row"]]
+            assert prior["title"]==e["title"] and prior["decision"]==e["decision"]
+            assert e["decision"] in r["value"]
+            assert any(p["entity_id"]==r["entity_id"] for p in prior["province_links"])
+        job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+        assert _typed_value(r,job,None)
+        assert not _typed_value(r,job,"2026")
+    assert len(report["reconciled_register_cells"])==103
+    assert report["coverage"]["HISTORICAL_REGISTER_METADATA_ONLY"]==103
+    assert report["coverage"]["NEEDS_SOURCE_RESEARCH"]==1057
