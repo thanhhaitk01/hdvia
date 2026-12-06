@@ -1,0 +1,104 @@
+import json
+from pathlib import Path
+
+from data_core import seed, graph_integrity_report
+
+
+def test_commune_catalog_contains_only_name_identity_fields_and_attribution():
+    path=Path(__file__).resolve().parents[1]/"data"/"warehouse"/"commune_catalog_2026.json"
+    catalog=json.loads(path.read_text(encoding="utf-8"))
+    assert catalog["count"]==3321
+    assert catalog["license"]=="CC BY 4.0"
+    assert catalog["data_as_of"]=="2026-09-20"
+    assert len(catalog["units"])==3321
+    expected={"code","name","type","province_code","province_name"}
+    assert all(set(row)==expected for row in catalog["units"])
+    assert len({row["code"] for row in catalog["units"]})==3321
+
+
+def test_commune_catalog_is_complete_and_linked_to_all_34_provinces(verified_catalog_graph):
+    graph=verified_catalog_graph
+    provinces={str(r.get("code")):r for r in graph["administrative"] if len(str(r.get("code") or ""))==2}
+    communes=[r for r in graph["administrative"] if len(str(r.get("code") or ""))==5]
+    assert len(provinces)==34
+    assert len(communes)==3321
+    assert len({r["code"] for r in communes})==3321
+    province_ids={p.get("admin_id") for p in provinces.values()}
+    assert all(r.get("parent_admin_id") in province_ids for r in communes)
+    counts={}
+    for row in communes:
+        counts[row["type"]]=counts.get(row["type"],0)+1
+    assert counts=={"phường":709,"xã":2599,"đặc khu":13}
+    assert graph_integrity_report(graph)["ok"] is True
+
+
+def test_duplicate_commune_names_require_province_context_and_resolve_exactly():
+    path=Path(__file__).resolve().parents[1]/"data"/"warehouse"/"commune_catalog_2026.json"
+    catalog=json.loads(path.read_text(encoding="utf-8"))
+    grouped={}
+    for row in catalog["units"]:
+        grouped.setdefault(row["name"],[]).append(row)
+    duplicate=next(rows for rows in grouped.values()
+                   if len({r["province_code"] for r in rows})>1)
+    records={"administrative":[
+        {"admin_id":"adm:"+r["code"],"code":r["code"],"name":r["name"],
+         "province_code":r["province_code"],"province_name":r["province_name"],
+         "level":"commune","aliases":[]}
+        for r in duplicate
+    ]}
+    from data_core_bridge import DataCoreBridge
+    bridge=DataCoreBridge(lambda: None)
+    assert bridge.resolve_admin_ids([{"name":duplicate[0]["name"]}],records)==[]
+    for row in duplicate:
+        assert bridge.resolve_admin_ids(
+            [{"name":row["name"],"province_code":row["province_code"]}],records
+        )==["adm:"+row["code"]]
+
+
+def test_conflicting_province_hint_never_resolves_even_for_unique_name():
+    from data_core_bridge import DataCoreBridge
+    bridge=DataCoreBridge(lambda: None)
+    records={"administrative":[
+        {"admin_id":"adm:99999","name":"Xã Kiểm Thử Độc Nhất",
+         "province_code":"68","province_name":"Tỉnh Lâm Đồng",
+         "level":"commune","aliases":[]}
+    ]}
+    assert bridge.resolve_admin_ids(
+        [{"name":"Xã Kiểm Thử Độc Nhất","province_code":"79"}],records
+    )==[]
+
+
+def test_commune_parent_names_match_canonical_34_province_catalog():
+    root=Path(__file__).resolve().parents[1]
+    catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
+    provinces=json.loads((root/"data"/"province_catalog_2026.json").read_text(encoding="utf-8"))["provinces"]
+    names={str(p["code"]):p["name"] for p in provinces}
+    assert all(row["province_name"]==names.get(str(row["province_code"]))
+               for row in catalog["units"])
+
+
+def test_candidate_old_to_current_crosswalk_is_complete_scoped_and_not_authoritative():
+    root=Path(__file__).resolve().parents[1]
+    index=json.loads((root/"data"/"warehouse"/"admin_crosswalk_candidates"/"index.json").read_text(encoding="utf-8"))
+    catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
+    current_codes={str(row["code"]) for row in catalog["units"]}
+    assert index["verification_status"]=="candidate_unverified_against_official_row_level_crosswalk"
+    assert "không dùng làm căn cứ pháp lý" in index["usage_policy"]
+    assert len(index["files"])==34
+    records=[]
+    for item in index["files"]:
+        path=root/item["path"]
+        payload=json.loads(path.read_text(encoding="utf-8"))
+        assert payload["new_province_code"]==item["new_province_code"]
+        assert len(payload["records"])==item["rows"]
+        records.extend(payload["records"])
+    assert len(records)==10618
+    assert all(str(row["new_code"]) in current_codes for row in records)
+    assert all(row["scope"] in {"whole","part","remainder","unknown"} for row in records)
+    assert all(set(row)=={
+        "old_code","old_name","old_district","old_province",
+        "new_code","new_name","new_province_code","new_province_name","scope"
+    } for row in records)
+    assert sum(not row["old_code"] for row in records)==32
+    assert sum(row["scope"]=="unknown" for row in records)==22
+    assert index["counts"]["rows"]==len(records)

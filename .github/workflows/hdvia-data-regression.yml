@@ -18,6 +18,10 @@ on:
       - "journey_engine/**"
       - "persistent_db.py"
       - "warehouse.py"
+      - "warehouse_bootstrap.py"
+      - "db_migrations.py"
+      - "administrative_crosswalk_review.py"
+      - "poi_review_queue.py"
       - "data_core.py"
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
@@ -45,6 +49,10 @@ on:
       - "journey_engine/**"
       - "persistent_db.py"
       - "warehouse.py"
+      - "warehouse_bootstrap.py"
+      - "db_migrations.py"
+      - "administrative_crosswalk_review.py"
+      - "poi_review_queue.py"
       - "data_core.py"
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
@@ -73,7 +81,7 @@ jobs:
       - name: Install pytest for function-style Data Core regressions
         run: python -m pip install pytest
       - name: Run Data Core integration regressions
-        run: python -m pytest -q tests/test_data_core_integration.py
+        run: python -m pytest -q tests/test_data_core_integration.py tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py tests/test_administrative_crosswalk_review.py tests/test_destination_parent_resolution.py tests/test_poi_review_queue.py
       - name: Validate pinned administrative reference snapshot
         run: python scripts/validate_admin_reference.py
       - name: Run actual warehouse self-audit

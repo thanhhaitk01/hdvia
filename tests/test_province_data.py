@@ -24,3 +24,14 @@ def test_catalog_source_and_effective_date():
     assert d["effective_date"] == "2025-07-01"
     assert "Nghị quyết 202/2025/QH15" in d["source"]
     assert d["count"] == 34
+
+
+def test_current_2026_province_status_and_historical_aliases():
+    from province_data import PROVINCES_CURRENT
+    assert len(PROVINCES_CURRENT)==34
+    assert resolve_province("Thành phố Quảng Ninh")["code"]=="22"
+    assert resolve_province("Tỉnh Quảng Ninh")["name"]=="Thành phố Quảng Ninh"
+    assert resolve_province("Thành phố Bắc Ninh")["code"]=="24"
+    assert resolve_province("Tỉnh Bắc Ninh")["name"]=="Thành phố Bắc Ninh"
+    assert resolve_province("Thành phố Đồng Nai")["code"]=="75"
+    assert resolve_province("Tỉnh Đồng Nai")["name"]=="Thành phố Đồng Nai"

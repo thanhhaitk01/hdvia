@@ -20,6 +20,7 @@ from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
+from db_migrations import apply_migrations
 from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context, graph_integrity_report
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
@@ -174,14 +175,14 @@ def init_db():
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
     """)
-    # Legal consent migration for existing installations.
-    cols = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
-    if "terms_accepted_at" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
-    if "terms_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
-    if "session_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
+    # Serialize versioned schema migrations before concurrent runtime bootstrap.
+    c.commit()
+    if getattr(c, "backend", "sqlite") == "postgres":
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
+    else:
+        c.execute("BEGIN IMMEDIATE")
+    apply_migrations(c, now=now)
+    c.commit()
     c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")

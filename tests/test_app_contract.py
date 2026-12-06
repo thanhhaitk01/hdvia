@@ -32,3 +32,12 @@ def test_release_version_and_unified_destination_contract():
     html=(root/'templates/base.html').read_text(encoding='utf-8')
     assert 'href="/journey"' in html
     assert 'Điểm đến & thông tin' not in html
+
+
+def test_public_province_api_uses_current_catalog_not_historical_snapshot():
+    src=(ROOT/'app.py').read_text(encoding='utf8')
+    route=src.split('@app.get("/api/v1/provinces")',1)[1].split('@app.get("/api/v1/provinces/<slug>")',1)[0]
+    assert 'PROVINCE_CATALOG_CURRENT' in route
+    assert 'PROVINCES_CURRENT' in route
+    assert 'VIETNAM_ADMIN_2026' in route
+    assert 'PROVINCES_2025' not in route

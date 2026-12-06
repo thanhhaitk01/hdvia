@@ -91,3 +91,27 @@ def test_generated_experience_ids_use_place_and_season():
     second = validate("experiences", {**base, "place": "Huế", "season": "Mùa hè"})
     third = validate("experiences", {**base, "place": "Đà Nẵng", "season": "Mùa mưa"})
     assert len({first["experience_id"], second["experience_id"], third["experience_id"]}) == 3
+
+
+def test_34_provinces_and_3321_communes_seeded(verified_catalog_graph):
+    from collections import Counter
+    from data_core import seed
+    rows=verified_catalog_graph['administrative']
+    provinces=[r for r in rows if r.get('level')=='province' or len(str(r.get('code') or ''))==2]
+    communes=[r for r in rows if r.get('admin_level')=='commune']
+    assert len(provinces)==34
+    assert len({r['code'] for r in provinces})==34
+    assert len(communes)==3321
+    assert len({r['code'] for r in communes})==3321
+    assert Counter(r['type'] for r in communes)=={'xã':2599,'phường':709,'đặc khu':13}
+
+
+def test_core_schema_declares_the_correct_stable_id_field_for_every_domain():
+    from data_core import ID_FIELDS
+
+    collections = schema()["collections"]
+    assert set(collections) == set(ID_FIELDS)
+    for kind, id_field in ID_FIELDS.items():
+        assert id_field in collections[kind]["required"]
+        assert id_field in collections[kind]["fields"]
+    assert "knowledg_id" not in collections["knowledge"]["fields"]
