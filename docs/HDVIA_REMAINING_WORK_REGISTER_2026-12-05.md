@@ -1382,3 +1382,11 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Commits: `1bf9ac252ad5c26a8c0008765426bf6873943ed9` (API route permissions + build info); `52ba2970201374e2fd719f5390c965426fb71ec6` (tests).
 - Còn phải kiểm tra các route phụ như external-world response/error bodies, public API adapter payloads và openapi status; kiểm thử HTTP 401/403/200 bằng test client với user roles; không được coi AST tests là bằng chứng runtime authorization.
 - Không merge PR #55, không Production deploy; mọi connector mutation vẫn chỉ dành admin và không chạy thao tác thực tế trong lần rà soát này.
+
+
+### Root-cause xử lý lỗi regression cho kiểm thử bảo mật — 06/12/2026
+
+- Data Regression run `47606387670` thất bại ở 3 assertions mới (208 tests): helper AST chỉ tìm function cấp module nên không tìm thấy `plan_user_query` vốn là method trong class; 2 kiểm tra decorator so chuỗi cứng với dấu nháy không khớp cách AST serialize.
+- Đây là lỗi của test harness, không phải lỗi compile hay lỗi chức năng đã chứng minh. Các test nghiệp vụ khác trong batch chạy qua; không được bỏ qua failure.
+- Sửa helper tìm function bằng `ast.walk` để bao gồm method lồng trong class; kiểm tra decorator bằng cấu trúc AST và literal role arguments thay vì so chuỗi.
+- Commit sửa test: `1eaabfacb7ab87084ee896da70c292ee29a9c741`. Cần đợi Data Regression chạy lại; chỉ xác nhận sau khi toàn bộ focused tests và warehouse self-audit hoàn tất.
