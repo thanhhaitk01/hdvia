@@ -180,7 +180,8 @@ def plan_query(query, recognition, primary):
         specific=any(x.startswith(NUMERIC_PREFIX) or x.endswith("/origin") for x in facets)
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
-    return {"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
+    guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
+    return {"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -200,6 +201,44 @@ def _typed_value(row, job, year):
             return f"{value:,}".replace(",",".")+f" {unit} (mốc {as_of}; phạm vi: {scope})."
         return ""  # no unsupported numeric schema conversion
     return value.strip() if isinstance(value,str) and value.strip() else ""
+
+def render_guide_narrative(plan, sections):
+    """First narration layer: speakable paragraphs, never invent a fact or route.
+
+    The synthesis contract is unchanged. Only source-reviewed warehouse facts
+    are used in spoken text; coverage and duration limitations stay explicit.
+    """
+    mode=plan.get("guide_mode") or "GENERAL"
+    grouped=defaultdict(list)
+    for section in sections:
+        for fact in section["facts"]:
+            if fact["source"]=="HDVIA Verified Knowledge Warehouse" and fact.get("source_urls"):
+                grouped[(section["entity_id"],section["subject"])].append((section["label"],fact))
+    if not grouped:
+        return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
+    title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}[mode]
+    lines=[title+" — bản nháp theo dữ kiện hiện có", ""]
+    if mode=="ON_COACH":
+        lines.append("Kính thưa quý khách, trong hành trình này, xin mời quý khách cùng tìm hiểu về những chủ đề sau.")
+    elif mode=="ON_SITE":
+        lines.append("Kính thưa quý khách, trước khi khám phá, chúng ta hãy cùng tìm hiểu những nét đáng chú ý về địa điểm này.")
+    else:
+        lines.append("Kính thưa quý khách, sau đây là những thông tin giới thiệu về chủ đề của chúng ta.")
+    for (_,name),items in grouped.items():
+        lines.extend(["", "Xin mời quý khách cùng tìm hiểu về "+name+"."])
+        seen=set()
+        by_label=defaultdict(list)
+        for label,fact in items:
+            value=" ".join(fact["value"].split())
+            if not value or value in seen: continue
+            seen.add(value)
+            by_label[label].append(value if value.endswith((".", "!", "?","…")) else value+".")
+        for label,values in by_label.items():
+            lines.extend(["", "Về "+label.lower()+", "+" ".join(values)])
+    lines.extend(["", "Cảm ơn quý khách đã lắng nghe."])
+    if mode=="ON_COACH":
+        lines.append("Chưa xác minh thứ tự tuyến hoặc các địa phương đi qua; lời dẫn không khẳng định vị trí hiện tại của đoàn.")
+    return lines
 
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
@@ -233,7 +272,7 @@ def synthesize(plan):
                              "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"]})
         if not facts or conflicts:
             missing.append((entity["entity_id"],entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflicts else "")))
-    lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
+    lines=render_guide_narrative(plan,sections) if plan["action"]=="GUIDE_SCRIPT" else render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
     if missing:
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
         for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
@@ -242,12 +281,12 @@ def synthesize(plan):
     script=plan["action"]=="GUIDE_SCRIPT"
     if script:
         minutes=plan.get("duration_minutes")
-        if minutes: lines.append(f"Đây là dàn ý, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
-        else: lines.append("Đây là dàn ý theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
+        if minutes: lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
+        else: lines.append("Đây là bản nháp theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
     total=len(plan["jobs"])
     complete=fulfilled==total and total>0 and not script
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
             "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
-            "cognition":{"version":VERSION,"action":plan["action"],"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
+            "cognition":{"version":VERSION,"action":plan["action"],"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT"}}}
