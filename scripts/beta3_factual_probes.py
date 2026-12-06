@@ -60,6 +60,7 @@ def run(engine=None):
             rows.append(row)
     return {"scope":"SOURCE_DERIVED_FACTUAL_MARKER_PROBES","total":len(rows),
             "counts":dict(Counter(r["diagnostic"] for r in rows)),"results":rows,
+            "failure_examples":[{k:r.get(k) for k in ("id","question","expected","answer","data_status","missing_markers","diagnostic")} for r in rows if r["diagnostic"]!="MARKERS_PRESENT"],
             "official_accuracy":None,"independent_human_reviewed":0,
             "limitations":["Source-derived expected concepts; source overlap with HDVIA seed is possible.",
                            "Marker presence cannot exclude contradictory or additional false statements.",
