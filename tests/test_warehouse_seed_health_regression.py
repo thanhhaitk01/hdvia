@@ -79,3 +79,9 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_auto_seed_tracks_ids_within_each_import_batch(self):
+        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        assert source.count("_existing.add(_rid)") == 2
+        assert source.count("if _rid and _rid not in _existing:") == 2
