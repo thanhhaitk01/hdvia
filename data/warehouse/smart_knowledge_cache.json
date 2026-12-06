@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T10:28:00Z",
+  "updated_at": "2026-12-06T10:45:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -463,9 +463,18 @@
         "input": "Sơn La",
         "normalized": "son la",
         "canonical_name": "Sơn La",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q33379",
+          "label": "Sơn La",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Sơn La"
+          }
+        },
         "queries": [
           {
             "query": "Sơn La",
@@ -487,7 +496,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238989325,
+            "place_id": 236556104,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903291,
@@ -514,7 +523,7 @@
             ]
           },
           {
-            "place_id": 425509506,
+            "place_id": 426284577,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487088,
@@ -526,7 +535,7 @@
             "importance": 0.42336934103650703,
             "addresstype": "city",
             "name": "Sơn La",
-            "display_name": "Sơn La, Tỉnh Sơn La, Việt Nam",
+            "display_name": "Sơn La, Phường Tô Hiệu, Tỉnh Sơn La, Việt Nam",
             "address": {
               "city": "Sơn La",
               "state": "Tỉnh Sơn La",
@@ -548,11 +557,11 @@
         "name": "Sơn La",
         "image_url": "https://api.openverse.org/v1/images/2172e1be-f96e-4da2-83ee-fac25e4be804/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Child Under Umbrella on Bike, Sơn La Vietnam",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Child_Under_Umbrella_on_Bike,_Sơn_La_Vietnam",
-        "entity_id": null,
+        "source_url": "https://www.flickr.com/photos/96142515@N00/31574044504",
+        "entity_id": "Q33379",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -576,28 +585,37 @@
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:28Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:38:38Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:38:38Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:28Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:38:38Z"
         }
       ],
       "status": "REFERENCE",
@@ -608,7 +626,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:28Z",
+      "acquired_at": "2026-12-06T10:38:38Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lào cai": {
@@ -642,7 +660,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 237767093,
+            "place_id": 238483428,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903400,
@@ -669,7 +687,7 @@
             ]
           },
           {
-            "place_id": 426444530,
+            "place_id": 425509074,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14109301789,
@@ -698,7 +716,7 @@
             ]
           },
           {
-            "place_id": 234994673,
+            "place_id": 238665417,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19428203,
@@ -734,10 +752,10 @@
         "name": "Lào Cai",
         "image_url": "https://api.openverse.org/v1/images/4ee3ace4-f212-4a7d-adee-3afd6dd4d68a/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Baguette_&_Chocolat,_Sa_Pa,_Lào_Cai_Province,_Vietnam",
+        "source_url": "https://www.flickr.com/photos/94735786@N00/16451964906",
         "entity_id": null,
         "evidence": {
           "distance_km": null,
@@ -755,7 +773,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 7,
         "provenance": {
           "source": "openverse",
           "license": "by-nc-nd",
@@ -773,17 +791,17 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:30Z"
+          "assessed_at": "2026-12-06T10:41:01Z"
         },
         {
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:30Z"
+          "assessed_at": "2026-12-06T10:41:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -794,7 +812,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:30Z",
+      "acquired_at": "2026-12-06T10:41:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thái nguyên": {
@@ -804,9 +822,18 @@
         "input": "Thái Nguyên",
         "normalized": "thai nguyen",
         "canonical_name": "Thái Nguyên",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10825744",
+          "label": "Thái Nguyên",
+          "description": "commune in Thái Thụy District, Thái Bình Province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Thái Nguyên"
+          }
+        },
         "queries": [
           {
             "query": "Thái Nguyên",
@@ -915,58 +942,68 @@
       "representative_image": {
         "ok": true,
         "name": "Thái Nguyên",
-        "image_url": "https://api.openverse.org/v1/images/6cc400ae-5c98-4fdd-87ad-a3739cacf846/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Tr%C6%B0ng_V%C6%B0%C6%A1ng%2C_tp._Th%C3%A1i_Nguy%C3%AAn%2C_Th%C3%A1i_Nguy%C3%AAn%2C_Vietnam_-_panoramio_%2814%29_%28fixed%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89,
-        "title": "Một góc phường Đồng Quang, thành phố Thái Nguyên",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Một_góc_phường_Đồng_Quang,_thành_phố_Thái_Nguyên",
-        "entity_id": null,
+        "score": 100.0,
+        "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Trưng_Vương,_tp._Thái_Nguyên,_Thái_Nguyên,_Vietnam_-_panoramio_(14)_(fixed).jpg",
+        "entity_id": "Q10825744",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.954,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_1km"
           ],
-          "title": "Một góc phường Đồng Quang, thành phố Thái Nguyên"
+          "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "commons_search",
+          "license": "CC BY 3.0",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_search"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:33Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:43:04Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:43:04Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:33Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:43:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -977,7 +1014,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:33Z",
+      "acquired_at": "2026-12-06T10:43:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lạng sơn": {
@@ -987,9 +1024,18 @@
         "input": "Lạng Sơn",
         "normalized": "lang son",
         "canonical_name": "Lạng Sơn",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q33383",
+          "label": "Lạng Sơn",
+          "description": "provincial city of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Lạng Sơn"
+          }
+        },
         "queries": [
           {
             "query": "Lạng Sơn",
@@ -1011,7 +1057,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 235201027,
+            "place_id": 237736233,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 5522596,
@@ -1038,7 +1084,7 @@
             ]
           },
           {
-            "place_id": 431478975,
+            "place_id": 431102130,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4055201266,
@@ -1050,7 +1096,7 @@
             "importance": 0.46205620667076136,
             "addresstype": "city",
             "name": "Lạng Sơn",
-            "display_name": "Lạng Sơn, Phường Đông Kinh, Tỉnh Lạng Sơn, 25106, Việt Nam",
+            "display_name": "Lạng Sơn, Tỉnh Lạng Sơn, 25106, Việt Nam",
             "address": {
               "city": "Lạng Sơn",
               "state": "Tỉnh Lạng Sơn",
@@ -1068,23 +1114,75 @@
           }
         ]
       },
-      "representative_image": null,
-      "source_count": 1,
+      "representative_image": {
+        "ok": true,
+        "name": "Lạng Sơn",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/36/L%E1%BA%A1ng_S%C6%A1n.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "confidence": "HIGH",
+        "score": 100.0,
+        "title": "File:Lạng Sơn.JPG",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Lạng_Sơn.JPG",
+        "entity_id": "Q33383",
+        "evidence": {
+          "distance_km": 1.523,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_le_3km"
+          ],
+          "title": "File:Lạng Sơn.JPG"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 1,
+        "provenance": {
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 3.0",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
       "sources": [
-        "OpenStreetMap"
+        "Wikidata",
+        "OpenStreetMap",
+        "wikidata_p18"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.788,
-          "status": "MEDIUM",
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:45:01Z"
+        },
+        {
+          "score": 0.888,
+          "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-05T08:02:35Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:45:01Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T10:45:01Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -1092,7 +1190,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:35Z",
+      "acquired_at": "2026-12-06T10:45:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng ninh": {
@@ -9550,13 +9648,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 22,
-    "next_cursor": 26,
+    "cursor": 26,
+    "next_cursor": 30,
     "targets": [
-      "Cao Bằng",
-      "Tuyên Quang",
-      "Điện Biên",
-      "Lai Châu"
+      "Sơn La",
+      "Lào Cai",
+      "Thái Nguyên",
+      "Lạng Sơn"
     ],
     "error_details": [],
     "partial_profiles": 4
