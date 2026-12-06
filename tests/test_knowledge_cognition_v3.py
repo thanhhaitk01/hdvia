@@ -140,3 +140,34 @@ def test_deep_narration_modes_from_plan():
         q="Viết bài thuyết minh lịch sử Huế "+phrase
         plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
         assert plan and plan["guide_mode"]==mode
+
+
+def test_guide_quality_is_not_fake_certification():
+    import knowledge_cognition as m
+    fact={"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.invalid/qa"],"value":"Dữ kiện QA đã duyệt.","event_year":None}
+    sections=[{"entity_id":"qa","subject":"Địa danh QA","facet":"topic:09","label":"Lịch sử","facts":[fact,fact]}]
+    lines,report=m.build_guide_narrative({"guide_mode":"ON_COACH","guide_audience":"STUDENTS","duration_minutes":5},sections)
+    answer=" ".join(lines)
+    assert "Các em thân mến" in answer and answer.count(fact["value"])==1
+    assert report["fact_count"]==1 and report["supported_facets"]==1
+    assert report["duration_fit"] is False and report["human_scores"] is None
+    assert sum(report["rubric_max"].values())==100 and not report["accepted"]
+    assert not report["route_verified"] and "Chưa xác minh thứ tự tuyến" in answer
+
+def test_guide_budget_does_not_cut_verified_claim():
+    import knowledge_cognition as m
+    fact={"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.invalid/qa"],"value":" ".join(["QA"]*200),"event_year":None}
+    sections=[{"entity_id":"qa","subject":"Địa danh QA","facet":"topic:09","label":"Lịch sử","facts":[fact]}]
+    lines,report=m.build_guide_narrative({"duration_minutes":1},sections)
+    assert report["fact_count"]==0 and report["omitted_for_duration"]==1
+    assert fact["value"] not in " ".join(lines) and not report["accepted"]
+
+def test_guide_catalog_not_counted_as_verified_coverage(monkeypatch):
+    import knowledge_cognition as m
+    monkeypatch.setattr(m,"load_typed_claims",lambda:[])
+    entity={"entity_id":"qa","name":"QA","catalog":{"history":"Nội dung chưa duyệt."}}
+    plan={"action":"GUIDE_SCRIPT","duration_minutes":5,"topics":["topic:09"],"scope_mode":"SHARED","jobs":[{"entity":entity,"facet":"topic:09","label":"Lịch sử","strict":False}]}
+    r=m.synthesize(plan)
+    assert r["data_status"]=="UNKNOWN" and r["cognition"]["fulfilled"]==0
+    assert r["cognition"]["guide_quality"]["supported_facets"]==0
+    assert not r["knowledge_evidence"] and "Nội dung chưa duyệt." not in r["answer"]
