@@ -60,32 +60,59 @@ class DataCoreBridge:
                 ids.append(did)
         return ids
 
+    def resolve_admin_ids(self, places: Iterable[Dict[str, Any]], records=None) -> List[str]:
+        """Resolve exact commune names; repeated names require an explicit province hint."""
+        records = records or self.load_active()
+        admins = records.get("administrative", [])
+        lookup: Dict[str, List[Dict[str, Any]]] = {}
+        for row in admins:
+            aid = row.get("admin_id")
+            if not aid or str(row.get("admin_level") or "") not in {"commune", "special_zone"}:
+                continue
+            for value in [row.get("name"), row.get("slug"), *(row.get("aliases") or [])]:
+                key = self._norm(value)
+                if key:
+                    lookup.setdefault(key, []).append(row)
+        resolved=[]
+        for place in places or []:
+            key=self._norm(place.get("name") or place.get("place"))
+            candidates=list(lookup.get(key, []))
+            if len(candidates)>1:
+                province_code=str(place.get("province_code") or place.get("ma_tinh") or "")
+                province_hint=self._norm(place.get("province_name") or place.get("province") or place.get("ten_tinh"))
+                if province_code:
+                    candidates=[r for r in candidates if str(r.get("province_code") or "")==province_code]
+                elif province_hint:
+                    candidates=[r for r in candidates if self._norm(r.get("province_name"))==province_hint]
+            if len(candidates)==1:
+                aid=str(candidates[0].get("admin_id"))
+                if aid and aid not in resolved:
+                    resolved.append(aid)
+        return resolved
+
     def journey_context(self, journey_result: Dict[str, Any]) -> Dict[str, Any]:
         records=self.load_active()
-        destination_ids=self.resolve_destination_ids(journey_result.get("places") or [], records)
-        # Journey results produced by the engine are runtime objects, not warehouse
-        # records. Build a temporary graph anchor so the same resolver is used for
-        # both persisted journeys and live Journey Intelligence output.
+        places=journey_result.get("places") or []
+        destination_ids=self.resolve_destination_ids(places, records)
+        administrative_ids=self.resolve_admin_ids(places, records)
+        graph={k:[] for k in COLLECTIONS}
+        anchors=[]
         if destination_ids:
-            graph=resolve_context(records, destination_id=destination_ids[0])
-            # Merge all destinations/administrative/linked records for multi-stop trips.
-            if len(destination_ids)>1:
-                merged={k:list(v) for k,v in graph.items()}
-                merged["destinations"]=[]; merged["administrative"]=[]
-                merged["knowledge"]=[]; merged["experiences"]=[]; merged["weather_risk"]=[]; merged["market"]=[]; merged["lineage"]=[]
-                for did in destination_ids:
-                    g=resolve_context(records,destination_id=did)
-                    for k in merged:
-                        for row in g[k]:
-                            rid=row.get(ID_FIELDS[k])
-                            if not any(x.get(ID_FIELDS[k])==rid for x in merged[k]):
-                                merged[k].append(row)
-                graph=merged
-        else:
-            graph={k:[] for k in COLLECTIONS}
+            for did in destination_ids:
+                anchors.append(resolve_context(records,destination_id=did,admin_ids=administrative_ids))
+        elif administrative_ids:
+            anchors.append(resolve_context(records,admin_ids=administrative_ids))
+        for anchor in anchors:
+            for kind in COLLECTIONS:
+                field=ID_FIELDS[kind]
+                for row in anchor[kind]:
+                    rid=row.get(field)
+                    if rid and not any(existing.get(field)==rid for existing in graph[kind]):
+                        graph[kind].append(row)
         return {
             "version": self.VERSION,
             "destination_ids": destination_ids,
+            "administrative_ids": administrative_ids,
             "graph": graph,
             "counts": {k:len(v) for k,v in graph.items()},
         }
@@ -96,8 +123,9 @@ class DataCoreBridge:
         result["data_core"]={
             "version": context["version"],
             "destination_ids": context["destination_ids"],
+            "administrative_ids": context["administrative_ids"],
             "counts": context["counts"],
-            "linked": bool(context["destination_ids"]),
+            "linked": bool(context["destination_ids"] or context["administrative_ids"]),
         }
         # Keep full graph available to AI modules without changing the existing
         # Journey UI contract. The graph is additive and read-only.
