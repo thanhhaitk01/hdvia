@@ -181,7 +181,18 @@ def plan_query(query, recognition, primary):
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
     guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
-    return {"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
+    guide_audience="GENERAL"
+    guide_style="STORY"
+    if script:
+        for key, terms in (("STUDENTS",("học sinh","sinh viên")),("FAMILY",("gia đình","trẻ em")),("SPECIALIST",("chuyên gia","nghiên cứu")),("INTERNATIONAL",("khách quốc tế","khách nước ngoài")),("SENIOR",("người cao tuổi","khách lớn tuổi"))):
+            if any(_phrase(masked,t) for t in terms):
+                guide_audience=key
+                break
+        for key, terms in (("ACADEMIC",("học thuật","chuyên đề")),("DISCOVERY",("khám phá","tương tác")),("HUMOR",("hài hước",)),("INSPIRATION",("truyền cảm hứng",))):
+            if any(_phrase(masked,t) for t in terms):
+                guide_style=key
+                break
+    return {"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -202,43 +213,108 @@ def _typed_value(row, job, year):
         return ""  # no unsupported numeric schema conversion
     return value.strip() if isinstance(value,str) and value.strip() else ""
 
-def render_guide_narrative(plan, sections):
-    """First narration layer: speakable paragraphs, never invent a fact or route.
+GUIDE_RUBRIC={"accuracy":25,"depth":15,"storytelling":15,"language":15,"logic":10,"audience":10,"duration":5,"highlights":5}
+# Linguistic estimates count whitespace-separated Vietnamese units, not
+# measured speaking time. Human reviewers must assess spoken delivery.
+GUIDE_UNITS_PER_MINUTE=180
+GUIDE_TOPIC_ORDER=("overview","topic:10","topic:01","topic:02","topic:09","topic:11","topic:12","topic:16","topic:27","topic:18","topic:20","topic:19","topic:23","topic:24","topic:25","topic:26")
+GUIDE_TRANSITIONS={
+    "topic:09":"Để hiểu thêm về chủ đề này, chúng ta cùng tìm về lịch sử.",
+    "topic:27":"Tiếp theo, xin mời quý khách chú ý đến phương diện kiến trúc.",
+    "topic:18":"Bên cạnh những điều vừa tìm hiểu, còn có góc nhìn văn hóa.",
+    "topic:20":"Một phương diện khác đáng tìm hiểu là tín ngưỡng.",
+    "topic:26":"Bây giờ chúng ta chuyển sang câu chuyện ẩm thực.",
+}
+def _guide_fact(fact):
+    return fact.get("source")=="HDVIA Verified Knowledge Warehouse" and bool(fact.get("source_urls")) and bool(str(fact.get("value") or "").strip())
 
-    The synthesis contract is unchanged. Only source-reviewed warehouse facts
-    are used in spoken text; coverage and duration limitations stay explicit.
+def build_guide_narrative(plan, sections):
+    """Bounded extractive narration with a separate, honest QA report.
+
+    No new factual statements, fabricated anecdotes, location cues or causal
+    links are inferred. Full literary rewriting requires independent review.
     """
     mode=plan.get("guide_mode") or "GENERAL"
+    audience=plan.get("guide_audience") or "GENERAL"
+    style=plan.get("guide_style") or "STORY"
     grouped=defaultdict(list)
+    requested={(s["entity_id"],s["facet"]) for s in sections}
+    covered=set()
     for section in sections:
         for fact in section["facts"]:
-            if fact["source"]=="HDVIA Verified Knowledge Warehouse" and fact.get("source_urls"):
-                grouped[(section["entity_id"],section["subject"])].append((section["label"],fact))
+            if _guide_fact(fact):
+                grouped[(section["entity_id"],section["subject"])].append((section["facet"],section["label"],fact))
+                covered.add((section["entity_id"],section["facet"]))
+    report={"version":"3.0-guide-2","audience":audience,"style":style,"mode":mode,
+            "requested_facets":len(requested),"supported_facets":len(covered),
+            "rubric_max":dict(GUIDE_RUBRIC),"human_scores":None,"accepted":False,
+            "review_required":True,"route_verified":False,"spoken_units":0,
+            "estimated_minutes":0,"duration_fit":None,"fact_count":0,
+            "omitted_for_duration":0}
     if not grouped:
-        return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
-    title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}[mode]
-    lines=[title+" — bản nháp theo dữ kiện hiện có", ""]
-    if mode=="ON_COACH":
-        lines.append("Kính thưa quý khách, trong hành trình này, xin mời quý khách cùng tìm hiểu về những chủ đề sau.")
-    elif mode=="ON_SITE":
-        lines.append("Kính thưa quý khách, trước khi khám phá, chúng ta hãy cùng tìm hiểu những nét đáng chú ý về địa điểm này.")
-    else:
-        lines.append("Kính thưa quý khách, sau đây là những thông tin giới thiệu về chủ đề của chúng ta.")
-    for (_,name),items in grouped.items():
-        lines.extend(["", "Xin mời quý khách cùng tìm hiểu về "+name+"."])
-        seen=set()
-        by_label=defaultdict(list)
-        for label,fact in items:
+        return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."],report
+    title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}.get(mode,"Lời thuyết minh")
+    opener={"ON_COACH":"Kính thưa quý khách, trong hành trình này, chúng ta hãy cùng tìm hiểu những câu chuyện về các địa danh được nhắc đến.",
+            "ON_SITE":"Kính thưa quý khách, trước khi khám phá, chúng ta hãy cùng tìm hiểu những nét đáng chú ý về địa điểm này.",
+            "GENERAL":"Kính thưa quý khách, xin mời quý khách cùng khám phá chủ đề hôm nay."}.get(mode,"Kính thưa quý khách, xin mời quý khách cùng tìm hiểu.")
+    if audience=="STUDENTS":
+        opener="Các em thân mến, hôm nay chúng ta cùng khám phá chủ đề này. Hãy thử ghi nhớ một điều khiến các em tò mò nhất."
+    elif audience=="FAMILY":
+        opener="Xin chào cả gia đình, chúng ta hãy cùng tìm hiểu và chia sẻ những điều thú vị trong câu chuyện hôm nay."
+    elif audience=="SPECIALIST" or style=="ACADEMIC":
+        opener="Kính thưa quý khách, chúng ta sẽ lần lượt xem xét các dữ kiện theo từng chủ đề và bối cảnh."
+    elif style=="DISCOVERY":
+        opener+=" Quý khách thử nghĩ xem điều gì làm nên nét riêng của chủ đề này?"
+    closing="Cảm ơn quý khách đã lắng nghe."
+    if style=="INSPIRATION":
+        closing="Mong rằng những điều vừa chia sẻ sẽ gợi thêm sự trân trọng và mong muốn tìm hiểu. Cảm ơn quý khách."
+    minutes=plan.get("duration_minutes")
+    budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
+    spoken=[opener]; used=len(opener.split())+len(closing.split())
+    seen=set()
+    for (eid,name),items in grouped.items():
+        ordered=sorted(items,key=lambda x:(GUIDE_TOPIC_ORDER.index(x[0]) if x[0] in GUIDE_TOPIC_ORDER else len(GUIDE_TOPIC_ORDER), x[2].get("event_year") is None,x[2].get("event_year") or 0))
+        subject_line="Xin mời quý khách cùng tìm hiểu về "+name+"."
+        paragraphs=[]
+        last_facet=None
+        for facet,label,fact in ordered:
             value=" ".join(fact["value"].split())
-            if not value or value in seen: continue
-            seen.add(value)
-            by_label[label].append(value if value.endswith((".", "!", "?","…")) else value+".")
-        for label,values in by_label.items():
-            lines.extend(["", "Về "+label.lower()+", "+" ".join(values)])
-    lines.extend(["", "Cảm ơn quý khách đã lắng nghe."])
+            key=(eid,value)
+            if key in seen: continue
+            seen.add(key)
+            sentence=value if value.endswith((".","!","?","…")) else value+"."
+            transition=GUIDE_TRANSITIONS.get(facet,"Tiếp theo, chúng ta tìm hiểu về "+label.lower()+".") if facet!=last_facet else ""
+            paragraph=(transition+" " if transition else "")+sentence
+            cost=len(paragraph.split())+(len(subject_line.split()) if not paragraphs else 0)
+            if budget is not None and used+cost>budget:
+                report["omitted_for_duration"]+=1
+                continue
+            paragraphs.append(paragraph);used+=cost
+            last_facet=facet
+            report["fact_count"]+=1
+        if paragraphs:
+            spoken.extend([subject_line,*paragraphs])
+    if not report["fact_count"]:
+        return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
+    spoken.append(closing)
+    report["spoken_units"]=sum(len(p.split()) for p in spoken)
+    report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
+    if budget is not None:
+        report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
+    lines=[title+" — bản nháp theo dữ kiện hiện có",""]
+    for paragraph in spoken: lines.extend([paragraph,""])
     if mode=="ON_COACH":
         lines.append("Chưa xác minh thứ tự tuyến hoặc các địa phương đi qua; lời dẫn không khẳng định vị trí hiện tại của đoàn.")
-    return lines
+    if budget is not None:
+        lines.append(f"Thời lượng ước tính khoảng {report['estimated_minutes']:.1f} phút; cần đọc thử để xác nhận.")
+    if report["omitted_for_duration"]:
+        lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
+    if style=="HUMOR":
+        lines.append("Chưa có giai thoại hài hước được kiểm chứng; không tự tạo câu chuyện.")
+    return lines,report
+
+def render_guide_narrative(plan, sections):
+    return build_guide_narrative(plan,sections)[0]
 
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
@@ -252,7 +328,7 @@ def synthesize(plan):
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
         facts,conflicts=collect_facet(claim_index[(entity["entity_id"],facet)],lambda row:_typed_value(row,job,plan.get("year")),facet)
-        if not facts and not conflicts and not job["strict"] and not plan.get("year"):
+        if not facts and not conflicts and not job["strict"] and not plan.get("year") and plan["action"]!="GUIDE_SCRIPT":
             cat=entity.get("catalog") or {}
             raw=cat.get(BY_ID[facet][3]);value=""
             if isinstance(raw,str) and raw.strip(): value=raw.strip()
@@ -260,6 +336,8 @@ def synthesize(plan):
                 value="; ".join(x.strip() for x in raw if isinstance(x,str) and x.strip())
             if value:
                 facts=[{"slot":"catalog","value":value,"event_year":None,"claim_ids":[],"source_urls":[],"source":"HDVIA Destination Catalog"}]
+        if plan["action"]=="GUIDE_SCRIPT":
+            facts=[fact for fact in facts if _guide_fact(fact)]
         state="PARTIAL_CONFLICT" if facts and conflicts else "CONFLICT" if conflicts else "AVAILABLE" if facts else "MISSING"
         conflict_count+=len(conflicts)
         coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state,
@@ -272,7 +350,11 @@ def synthesize(plan):
                              "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"]})
         if not facts or conflicts:
             missing.append((entity["entity_id"],entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflicts else "")))
-    lines=render_guide_narrative(plan,sections) if plan["action"]=="GUIDE_SCRIPT" else render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
+    guide_report=None
+    if plan["action"]=="GUIDE_SCRIPT":
+        lines,guide_report=build_guide_narrative(plan,sections)
+    else:
+        lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
     if missing:
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
         for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
@@ -288,5 +370,5 @@ def synthesize(plan):
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
             "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
-            "cognition":{"version":VERSION,"action":plan["action"],"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
+            "cognition":{"version":VERSION,"action":plan["action"],"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT"}}}
