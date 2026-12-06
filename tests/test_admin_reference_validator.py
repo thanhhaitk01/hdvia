@@ -86,6 +86,37 @@ class AdministrativeReferenceValidatorTests(unittest.TestCase):
         self.assertIn("core_province_drift:1", report["warnings"])
         self.assertEqual(report["core_province_drift_records"][0]["code"], "22")
 
+    def test_scope_categories_and_one_to_many_relationships_are_reported(self):
+        mapping = {
+            "du_lieu_den": "20/09/2026",
+            "giay_phep": "CC BY 4.0",
+            "dong": [
+                {"ma_xa_cu": "00010", "ma_xa_moi": "00001", "pham_vi": "toàn bộ"},
+                {"ma_xa_cu": "00010", "ma_xa_moi": "00002", "pham_vi": "một phần"},
+                {"ma_xa_cu": "00011", "ma_xa_moi": "00002", "pham_vi": "phần còn lại"},
+                {"ma_xa_cu": "00012", "ma_xa_moi": "00001", "pham_vi": "phần còn lại sau khi sáp nhập vào phường Một"},
+                {"ma_xa_cu": "", "ma_xa_moi": "00001", "pham_vi": "đến 20/9/2026"},
+                {"ma_xa_cu": "", "ma_xa_moi": "00002", "pham_vi": "do huyện quản lý"},
+                {"ma_xa_cu": "", "ma_xa_moi": "00001", "pham_vi": "bao gồm cụm đảo"},
+            ],
+        }
+        report = validate_payloads(
+            self.provinces, self.communes, mapping,
+            expected={"provinces": 1, "communes": 2, "legacy_mapping": 7},
+        )
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["counts"]["mapping_scope_categories"], {
+            "WHOLE": 1, "PARTIAL": 1, "REMAINDER": 1,
+            "REMAINDER_WITH_TARGETS": 1, "TEMPORAL_REFERENCE": 1,
+            "ADMINISTRATIVE_NOTE": 1, "GEOGRAPHIC_NOTE": 1,
+        })
+        self.assertEqual(report["counts"]["mapping_rows_without_old_code_by_scope_category"], {
+            "TEMPORAL_REFERENCE": 1, "ADMINISTRATIVE_NOTE": 1, "GEOGRAPHIC_NOTE": 1,
+        })
+        self.assertEqual(report["counts"]["old_codes_with_multiple_new_targets"], 1)
+        self.assertEqual(report["counts"]["rows_for_old_codes_with_multiple_new_targets"], 2)
+        self.assertEqual(report["counts"]["max_new_targets_per_old_code"], 2)
+
     def test_candidate_never_claims_verified(self):
         report = validate_payloads(
             self.provinces, self.communes, self.mapping, expected=self.expected
