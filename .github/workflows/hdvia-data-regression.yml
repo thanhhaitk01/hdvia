@@ -46,6 +46,6 @@ jobs:
       - name: Run focused regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Run focused Data Core, database, warehouse, and commune-catalog pytest regressions
-        run: python -m pytest -q tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_integration.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py
+        run: python -m pytest -q tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_data_core_integration.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
