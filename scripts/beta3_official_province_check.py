@@ -3,6 +3,8 @@ Supplemental source comparison, not the independent approval of the 10k queue.
 The table was transcribed from the government publication, not runtime data.
 """
 import json
+from datetime import date
+import argparse
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -23,10 +25,31 @@ GOLD={
 "80":"Tỉnh Tây Ninh","82":"Tỉnh Đồng Tháp","86":"Tỉnh Vĩnh Long","91":"Tỉnh An Giang",
 "92":"Thành phố Cần Thơ","96":"Tỉnh Cà Mau"}
 
-def run():
+# The 2025 source remains immutable. Later legal name changes retain
+# stable IDs in this comparison; do not rewrite the historical snapshot.
+AMENDMENTS={
+"75":("2026-04-30","Thành phố Đồng Nai","https://xaydungchinhsach.chinhphu.vn/nghi-quyet-so-30-2026-qh16-thanh-lap-thanh-pho-dong-nai-119260430102336551.htm"),
+"22":("2026-09-01","Thành phố Quảng Ninh","https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-36-2026-qh16-thanh-lap-thanh-pho-quang-ninh-tu-1-9-2026-119260903082603583.htm"),
+"24":("2026-09-20","Thành phố Bắc Ninh","https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-39-2026-qh16-thanh-lap-thanh-pho-bac-ninh-tu-20-9-2026-11926090308214813.htm"),
+}
+
+def reference_at(as_of):
+    cutoff=date.fromisoformat(as_of)
+    if cutoff<date.fromisoformat(EFFECTIVE):
+        raise ValueError("date before reference")
+    rows=dict(GOLD)
+    applied={}
+    for code,(effective,name,url) in AMENDMENTS.items():
+        if cutoff>=date.fromisoformat(effective):
+            rows[code]=name
+            applied[code]={"effective":effective,"source":url}
+    return rows,applied
+
+def run(as_of="2026-12-06"):
+    gold,applied=reference_at(as_of)
     current={str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
     results=[]
-    for code,name in sorted(GOLD.items()):
+    for code,name in sorted(gold.items()):
         r=recognize("Xác định đúng đơn vị hành chính "+name)
         ids=[e["entity_id"] for e in r.get("entities",[])]
         catalog_match=normalize(current.get(code,""))==normalize(name)
@@ -34,13 +57,15 @@ def run():
         results.append({"code":code,"name":name,"catalog_match":catalog_match,
                         "recognition_match":recognition_match,"observed_ids":ids})
     return {"scope":"SUPPLEMENTAL_OFFICIAL_PROVINCE_REFERENCE","effective":EFFECTIVE,"source":SOURCE,
-            "total":len(results),"catalog_matches":sum(r["catalog_match"] for r in results),
+            "as_of":as_of,"amendments":applied,"total":len(results),"catalog_matches":sum(r["catalog_match"] for r in results),
             "recognition_matches":sum(r["recognition_match"] for r in results),
-            "extra_catalog_codes":sorted(set(current)-set(GOLD)),"results":results,
-            "limitations":["As-of 2025-07-01 only; not verification of later changes or all communes.",
+            "extra_catalog_codes":sorted(set(current)-set(gold)),"results":results,
+            "limitations":["2025 base plus three dated legal changes; not a comprehensive live legal update or commune verification.",
                            "Not a human-approved factual benchmark or part of the 10000 case score."]}
 
 if __name__=="__main__":
-    result=run()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--as-of",default="2026-12-06")
+    result=run(parser.parse_args().as_of)
     Path("beta3-official-province-check.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in result.items() if k!="results"},ensure_ascii=False,indent=2))
