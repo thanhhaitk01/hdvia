@@ -5,7 +5,8 @@ from data_core import COLLECTIONS,seed,resolve_context
 def test_seed_has_all_eight_domains_and_linked_ids():
     s=seed()
     assert set(s)==set(COLLECTIONS)
-    assert len(s['administrative'])==34
+    assert len([r for r in s['administrative'] if len(str(r.get('code') or ''))==2])==34
+    assert len([r for r in s['administrative'] if r.get('level')=='commune'])==3321
     assert len(s['destinations'])>=3
     assert all(r.get('admin_id') for r in s['destinations'])
     assert all(r.get('destination_id') for r in s['knowledge'])
