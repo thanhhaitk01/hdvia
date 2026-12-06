@@ -254,3 +254,18 @@ def test_explicit_provincial_topic_never_falls_back_to_admin_summary(question,to
     assert topic in p["topics"]
     result=ConversationIntelligenceEngine().answer(question)
     assert "Vietnam Province Catalog 2025" not in result.get("sources",[])
+
+
+@pytest.mark.parametrize("province",["Tỉnh Phú Thọ","Tỉnh Hưng Yên"])
+@pytest.mark.parametrize("phrase,topic",[("tôn giáo, tín ngưỡng","topic:20"),("đình, đền, chùa, miếu, phủ, nhà thờ","topic:21")])
+@pytest.mark.parametrize("template",["Giới thiệu {phrase} của {province}.","{province}: những dữ kiện nào về {phrase} có nguồn đáng tin cậy?"])
+def test_provincial_religion_never_substitutes_generic_tourism_summary(province,phrase,topic,template):
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query
+    from conversation_engine import ConversationIntelligenceEngine
+    q=template.format(phrase=phrase,province=province)
+    plan=plan_query(q,recognize(q),"RELIGION")
+    assert plan is not None and topic in plan["topics"]
+    answer=ConversationIntelligenceEngine().answer(q)
+    assert "phạm vi du lịch:" not in answer["answer"]
+    assert answer.get("cognition") is not None

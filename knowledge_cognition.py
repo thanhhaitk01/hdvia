@@ -205,7 +205,7 @@ def plan_query(query, recognition, primary):
     # Route that explicit facet to exact evidence; do not label an unrelated
     # registry summary as a verified answer. Preserve pure admin/geography
     # requests and existing operational specialists.
-    province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY"}
+    province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY","RELIGION"}
         and len(subjects)==1 and subjects[0].get("entity_type")=="PROVINCE"
         and any(f not in {"topic:01","topic:14","overview"} for f in facets))
     if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or any(f.startswith(NUMERIC_PREFIX) for f in facets)):

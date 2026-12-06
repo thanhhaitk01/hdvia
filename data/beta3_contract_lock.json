@@ -358,9 +358,9 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "verify scoped routing repair and execute full offline answer corpus",
-          "review source-supported semantic facts and missing coverage across groups",
-          "human acceptance decision"
+          "verify provincial religion scope repair",
+          "review raw recognition extra-topic flags and administrative response depth",
+          "source-based semantic review and independent acceptance decision"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -511,16 +511,41 @@
         },
         "actual_answer_audit": {
           "sample_run_id": 47661196201,
-          "artifact_id": 15993226067,
+          "artifact_id": 15993860884,
           "reviewed_self_reported_verified": 19,
           "admin_only_off_topic_in_sample": 14,
           "admin_topic_answers_needing_depth_review": 5,
           "fix": "Route explicit provincial non-admin facets into typed planner rather than registry-only verified response.",
           "full_offline_answer_execution_target": 9000,
           "learning_simulation_target": 1000,
-          "status": "CI_PENDING",
+          "status": "FULL_OFFLINE_EXECUTION_COMPLETE_SCOPE_REPAIR_PENDING",
           "human_approved": 0,
-          "official_accuracy": null
+          "official_accuracy": null,
+          "verified_commit": "68c8c018ab2065c9a5c83677448a65151f060130",
+          "run_id": 47663390078,
+          "executed": 9000,
+          "self_reported_verified": 144,
+          "reference": 2,
+          "unknown": 8854,
+          "errors": 0,
+          "original_admin_only_flag": 0,
+          "reviewed_all_verified_and_reference": 146,
+          "admin_basic_only": 136,
+          "religion_off_topic": 8,
+          "reference_admin_scope_missing": 2,
+          "recognition_pending_official_reconciliation": 1998,
+          "scope_repair": "Extend explicit provincial topic routing to RELIGION; eight regression cases added."
+        },
+        "topic_overmatch_audit": {
+          "scope": "RAW_RECOGNITION_EXTRA_TOPICS_NOT_FINAL_PLAN",
+          "artifact_id": 15993860884,
+          "counts": {
+            "cognition": 606,
+            "synthesis": 518,
+            "complex": 500,
+            "guide": 216
+          },
+          "finding": "Accented homographs and entity names can trigger unrelated taxonomy keywords. Review separately from final plan matches; some extra topics are contextual rather than errors."
         }
       },
       {
