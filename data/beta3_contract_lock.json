@@ -680,9 +680,9 @@
           "independent_accuracy": null
         },
         "pending": [
-          "verify batch 003 through 005",
-          "expand missing thematic evidence; prioritize high-quality primary sources",
-          "check province-topic coverage and semantic accuracy separately",
+          "verify batch 006 regression",
+          "expand 726 research-only cells and increase depth of all scoped seed cells",
+          "resolve current administrative scope and dynamic service facts before use",
           "independent semantic acceptance"
         ],
         "batch_002": {
@@ -705,7 +705,7 @@
           "artifact_id": 15993892570
         },
         "batch_003": {
-          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
+          "status": "PASSED_DATA_REGRESSION",
           "new_claims": 14,
           "seed_total": 112,
           "province_codes": [
@@ -736,7 +736,7 @@
           "run_id": 47665612573
         },
         "batch_004": {
-          "status": "CI_PENDING",
+          "status": "PASSED_DATA_REGRESSION",
           "new_claims": 12,
           "seed_total": 124,
           "province_codes": [
@@ -759,10 +759,11 @@
           "limitations": [
             "Some UNESCO item pages blocked direct access; Ví Giặm claims limited to indexed UNESCO descriptions and decision; other claims supported by readable government sources and accessible pottery dossier.",
             "Selected examples only, not full provincial coverage or current event schedule."
-          ]
+          ],
+          "run_id": 47665903057
         },
         "batch_005": {
-          "status": "CI_PENDING",
+          "status": "PASSED_DATA_REGRESSION",
           "new_claims": 12,
           "seed_total": 136,
           "province_codes": [
@@ -788,13 +789,34 @@
           "human_approved": 0,
           "limitations": [
             "Selected facts only, not full coverage or independent expert acceptance. No live event information."
-          ]
+          ],
+          "run_id": 47666231136
         },
         "coverage": {
           "province_count": 34,
-          "province_topic_rows": 96,
-          "distinct_base_topics": 17,
+          "province_topic_rows": 152,
+          "distinct_base_topics": 40,
           "full_province_topic_coverage": false
+        },
+        "batch_006": {
+          "status": "CI_PENDING",
+          "scope": "ONE_BULK_COMMIT_FOR_ALL_23_MISSING_TOPIC_GROUPS",
+          "new_claims": 56,
+          "total_seed_claims": 192,
+          "topic_groups": 23,
+          "source_backed_initial_examples": 22,
+          "dated_admin_history": 34,
+          "matrix_path": "data/qa/phase2_bulk_23_topic_matrix.json",
+          "matrix_summary": {
+            "total": 782,
+            "with_scoped_seed": 56,
+            "needs_source_research": 726,
+            "full_coverage": 0
+          },
+          "limitations": [
+            "Scoped examples do not establish complete province coverage; historical legal names use the 2025 date; planning objectives are not realized achievements.",
+            "Actual answer routing for all new topics and independent semantic quality remain unverified."
+          ]
         }
       },
       {

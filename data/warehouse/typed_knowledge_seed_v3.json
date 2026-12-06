@@ -3814,6 +3814,1512 @@
       "revision": 1,
       "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
       "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:03",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:03",
+      "value": "Vùng đô thị Huế thường nóng ẩm vào tháng 6–7; mưa kéo dài từ cuối hè sang đầu năm sau, với nguy cơ ngập vào những tháng cuối năm. Đây là mô tả mùa du lịch, không thay thế dự báo thời tiết theo ngày.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hue"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hue",
+          "locator": "Hue Weather",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:07",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:07",
+      "value": "Rừng ngập mặn ven biển Cà Mau có giá trị bảo vệ bờ, giảm xói lở và tạo sinh kế qua mô hình tôm–rừng. Nguồn tài nguyên này cần được bảo tồn; không suy ra trữ lượng hoặc quyền khai thác từ mô tả.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/hieu-qua-tu-cac-du-an-bao-ve-va-phat-trien-rung-ven-bien-102251208154642115.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/hieu-qua-tu-cac-du-an-bao-ve-va-phat-trien-rung-ven-bien-102251208154642115.htm",
+          "locator": "Phát biểu đại diện Sở Nông nghiệp và Môi trường Cà Mau, 08/12/2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:10",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:10",
+      "value": "Một ví dụ địa danh tại Hà Nội: tên hồ Hoàn Kiếm gắn với truyền thuyết Lê Lợi hoàn trả gươm thần; trước đó hồ còn được gọi là Lục Thủy. Đây là cách giải thích tên hồ, không phải nguồn gốc tên Hà Nội.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://sovhtt.hanoi.gov.vn/gioi-thieu/ha-noi-thu-do-viet-nam/"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa và Thể thao Hà Nội",
+          "url": "https://sovhtt.hanoi.gov.vn/gioi-thieu/ha-noi-thu-do-viet-nam/",
+          "locator": "Mục Hồ Hoàn Kiếm",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:11",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:11",
+      "value": "Huế là kinh đô của triều Nguyễn, vương triều quân chủ cuối cùng của Việt Nam, trong 143 năm từ 1802 đến 1945. Các cung điện và lăng tẩm còn lại minh họa thời kỳ này.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hue"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hue",
+          "locator": "See Imperial Vietnam",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:12",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:12",
+      "value": "Ngày 7/5/1954 là mốc chiến thắng Điện Biên Phủ, sự kiện có ý nghĩa lớn đối với tiến trình chấm dứt chiến tranh Đông Dương và đàm phán Genève. Nội dung giới hạn ở ý nghĩa lịch sử, không mô tả chiến thuật.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/ky-niem-57-nam-chien-thang-dien-bien-phu-7-5-1954-7-5-2011-chien-thang-lich-su-dien-bien-phu-vang-mai-khuc-anh-hung-ca-10274697.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/ky-niem-57-nam-chien-thang-dien-bien-phu-7-5-1954-7-5-2011-chien-thang-lich-su-dien-bien-phu-vang-mai-khuc-anh-hung-ca-10274697.htm",
+          "locator": "Tiêu đề và đoạn về ý nghĩa lịch sử",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:13",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:13",
+      "value": "Điện Biên Phủ năm 1954 là dấu mốc của cuộc kháng chiến chống thực dân Pháp; thắng lợi góp phần tạo bước ngoặt dẫn đến Hiệp định Genève. Khi thuyết minh cần đặt sự kiện trong tiến trình lịch sử và hòa bình.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/70-nam-nhin-lai-hiep-dinh-geneve-102240720161919011.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/70-nam-nhin-lai-hiep-dinh-geneve-102240720161919011.htm",
+          "locator": "Phần ý nghĩa lịch sử Hiệp định Genève",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:15",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:15",
+      "value": "Tiên Điền, Hà Tĩnh là quê hương dòng họ của Nguyễn Du (1765–1820), tác giả Truyện Kiều. Không đồng nhất quê quán với nơi sinh; đây là mối liên hệ của danh nhân với địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tiendien.hatinh.gov.vn/vi/bai-viet/ra-mat-truyen-kieu-ban-tien-dien-hanh-trinh-khoa-hoc---van-hoa-va-tinh-than-giu-gin-di-san-gia-toc-di-san-quoc-gia"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin xã Tiên Điền",
+          "url": "https://tiendien.hatinh.gov.vn/vi/bai-viet/ra-mat-truyen-kieu-ban-tien-dien-hanh-trinh-khoa-hoc---van-hoa-va-tinh-than-giu-gin-di-san-gia-toc-di-san-quoc-gia",
+          "locator": "Đoạn mở đầu, công bố 27/11/2025",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:17",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:17",
+      "value": "Không gian quanh hồ Hoàn Kiếm là nơi sinh hoạt công cộng tiêu biểu ở nội đô: người dân đi bộ và tập thể dục, nhất là vào buổi sáng. Đây là một nét đời sống đô thị, không khái quát mọi cư dân Hà Nội.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/northern-vietnam/ha-noi"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/northern-vietnam/ha-noi",
+          "locator": "Join the locals at Hoan Kiem Lake",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:18/customs",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:18/customs",
+      "value": "Tại Phú Thọ, tục tưởng nhớ các vua Hùng gắn với truyền thống thờ cúng tổ tiên. Nghi lễ ở núi Nghĩa Lĩnh và sinh hoạt thờ cúng tại làng xã thể hiện ý thức về cội nguồn; không suy ra chương trình lễ hội hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/tin-nguong-tho-cung-hung-vuong-net-dep-cua-truyen-thong-uong-nuoc-nho-nguon-10270334.htm",
+          "locator": "Các đoạn về không gian tín ngưỡng và thờ tổ tiên",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:23",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:23",
+      "value": "Truyện Kiều của Nguyễn Du có truyền thống lưu truyền bằng nhiều hình thức dân gian và văn bản. Tại Tiên Điền, một bản biên soạn mới được giới thiệu tháng 11/2025, có đối chiếu các bản Nôm và Quốc ngữ; đây là ví dụ bảo tồn di sản văn học tại Hà Tĩnh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tiendien.hatinh.gov.vn/vi/bai-viet/ra-mat-truyen-kieu-ban-tien-dien-hanh-trinh-khoa-hoc---van-hoa-va-tinh-than-giu-gin-di-san-gia-toc-di-san-quoc-gia"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin xã Tiên Điền",
+          "url": "https://tiendien.hatinh.gov.vn/vi/bai-viet/ra-mat-truyen-kieu-ban-tien-dien-hanh-trinh-khoa-hoc---van-hoa-va-tinh-than-giu-gin-di-san-gia-toc-di-san-quoc-gia",
+          "locator": "Đoạn về xuất bản bản Tiên Điền và đối chiếu văn bản",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:24",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:24",
+      "value": "Chuyện Lê Lợi trả gươm thần cho rùa ở hồ Hoàn Kiếm là truyền thuyết gắn với địa danh Hà Nội. Cần kể rõ đây là chuyện dân gian, không phải sự kiện lịch sử có thể kiểm chứng từng chi tiết.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://sovhtt.hanoi.gov.vn/gioi-thieu/ha-noi-thu-do-viet-nam/"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa và Thể thao Hà Nội",
+          "url": "https://sovhtt.hanoi.gov.vn/gioi-thieu/ha-noi-thu-do-viet-nam/",
+          "locator": "Mục Hồ Hoàn Kiếm",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:28",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:28",
+      "value": "Tờ trình điều chỉnh quy hoạch được HĐND Đà Nẵng thông qua ngày 27/02/2026 đặt mục tiêu phát triển du lịch, tài chính và logistics đến năm 2030. Đây là định hướng tại thời điểm công bố, không phải kết quả tăng trưởng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm",
+          "locator": "Đoạn về mục tiêu tổng quát năm 2030",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:29",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:29",
+      "value": "Cà Mau có mô hình nuôi kết hợp tôm, cua và cá dưới tán rừng ngập mặn, gắn hoạt động thủy sản với bảo vệ môi trường. Báo Chính phủ mô tả mô hình này tại Ngày hội Cua tháng 11/2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/ngay-hoi-cua-ca-mau-2025-ton-vinh-san-vat-dat-mui-mo-rong-khong-gian-phat-trien-102251116213532013.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/ngay-hoi-cua-ca-mau-2025-ton-vinh-san-vat-dat-mui-mo-rong-khong-gian-phat-trien-102251116213532013.htm",
+          "locator": "Mục Cua Cà Mau và mô hình kinh tế xanh dưới tán rừng ngập mặn",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:30",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:30",
+      "value": "Trong phương án quy hoạch trình tháng 2/2026, cụm Chu Lai–Tam Kỳ–Núi Thành được định hướng công nghiệp, dịch vụ và logistics. Đó là định hướng không gian, không xác nhận dự án đã hoàn thành.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm",
+          "locator": "Đoạn mô tả cụm động lực phía Nam",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:32",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:32",
+      "value": "Văn Miếu được lập năm 1070, Quốc Tử Giám năm 1076 dưới triều Lý. Năm 1253, việc tuyển chọn người học được mở rộng theo ghi nhận của Báo Chính phủ. Di tích minh họa lịch sử giáo dục, không mô tả chất lượng giáo dục hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/bao-ton-phat-huy-gia-tri-di-tich-van-mieu-quoc-tu-giam-102218437.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/bao-ton-phat-huy-gia-tri-di-tich-van-mieu-quoc-tu-giam-102218437.htm",
+          "locator": "Đoạn lịch sử Quốc Tử Giám",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:33",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:33",
+      "value": "Huế có kết nối giao thông hàng không qua sân bay Phú Bài và đường sắt Bắc–Nam. Có thể kết hợp đi bộ và phương tiện địa phương khi tham quan trung tâm; lịch bay, tàu và giờ di chuyển phải kiểm tra riêng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hue"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hue",
+          "locator": "Hue Transport",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:34",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:34",
+      "value": "Theo Nghị quyết 202/2025/QH15, Quảng Trị sau sắp xếp có ranh giới quốc gia với Lào. Đây là dữ kiện địa lý hành chính công khai; không phải thông tin quân sự hay hoạt động an ninh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:35",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:35",
+      "value": "Phương án điều chỉnh quy hoạch Đà Nẵng được trình tháng 2/2026 hướng tới đô thị sinh thái, thông minh, chuyển đổi số và phát triển bền vững. Các mục tiêu đến năm 2030–2050 không được diễn đạt như thành tựu hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-tai-dinh-hinh-khong-gian-phat-trien-voi-3-cum-dong-luc-102260227154525482.htm",
+          "locator": "Đoạn kết về định hướng đô thị thông minh và sinh thái",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:37",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:37",
+      "value": "Một số trải nghiệm giải trí văn hóa tại Hà Nội gồm tham quan Bảo tàng Mỹ thuật, đi bộ quanh hồ Hoàn Kiếm và khám phá không gian nghệ thuật. Thời gian mở cửa, vé và điều kiện tiếp cận cần xác minh.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/northern-vietnam/ha-noi"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/northern-vietnam/ha-noi",
+          "locator": "Check out the art scene; Join the locals at Hoan Kiem Lake",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:38",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:38",
+      "value": "Ở Hội An thuộc Đà Nẵng sau sắp xếp, có thể phát triển sản phẩm du lịch văn hóa phố cổ kết hợp tham quan nông thôn Trà Quế và Cẩm Thanh. Các trải nghiệm là ví dụ từ cổng du lịch quốc gia, không xác nhận một tour đang bán.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
+          "locator": "Get lost in the Old Town; Cycle in the countryside",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Phạm vi Quảng Nam và Đà Nẵng sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:39",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:39",
+      "value": "Tại Hội An, nhóm dịch vụ phục vụ khách gồm lưu trú, ẩm thực địa phương, taxi và phương tiện đưa đón. Cổng du lịch quốc gia nêu các lựa chọn này; nhà cung cấp, giá, chất lượng và khả năng phục vụ hiện tại phải kiểm tra riêng.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
+          "locator": "Treat your taste buds; Hoi An Transport",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Phạm vi Quảng Nam và Đà Nẵng sau sắp xếp."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:40",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:40",
+      "value": "Một tuyến tham quan văn hóa gợi ý tại Huế có thể kết hợp khu Kinh thành, chùa Thiên Mụ và các lăng triều Nguyễn. Đây là đề xuất tổng hợp từ danh sách điểm tham quan, không phải tuyến đã định tuyến hoặc kiểm tra giờ mở cửa.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/places-to-go/central-vietnam/hue"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/hue",
+          "locator": "See Imperial Vietnam; Explore the city's Buddhist roots; Hue Transport",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE",
+      "human_approved": false
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:14",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: thành phố Hà Nội thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:14",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Cao Bằng thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:14",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Tuyên Quang hình thành từ Tuyên Quang, Hà Giang. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:14",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Điện Biên thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:14",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Lai Châu thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:14",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Sơn La thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:14",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Lào Cai hình thành từ Lào Cai, Yên Bái. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 2",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:14",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Thái Nguyên hình thành từ Thái Nguyên, Bắc Kạn. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 3",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:14",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Lạng Sơn thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:14",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Quảng Ninh thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:14",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Bắc Ninh hình thành từ Bắc Ninh, Bắc Giang. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 5",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:14",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Phú Thọ hình thành từ Phú Thọ, Vĩnh Phúc, Hòa Bình. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 4",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:14",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: thành phố Hải Phòng hình thành từ Hải Phòng, Hải Dương. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 7",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:14",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Hưng Yên hình thành từ Hưng Yên, Thái Bình. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 6",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:14",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Ninh Bình hình thành từ Ninh Bình, Hà Nam, Nam Định. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 8",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:14",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Thanh Hóa thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:14",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Nghệ An thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:14",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: tỉnh Hà Tĩnh thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:14",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Quảng Trị hình thành từ Quảng Trị, Quảng Bình. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 9",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:14",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:14",
+      "value": "Mốc 12/06/2025: thành phố Huế thuộc nhóm 11 đơn vị cấp tỉnh không sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Điều 2, danh sách 11 đơn vị không sắp xếp",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:14",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: thành phố Đà Nẵng hình thành từ Đà Nẵng, Quảng Nam. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 10",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:14",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Quảng Ngãi hình thành từ Quảng Ngãi, Kon Tum. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 11",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:14",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Gia Lai hình thành từ Gia Lai, Bình Định. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 12",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:14",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Khánh Hòa hình thành từ Khánh Hòa, Ninh Thuận. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 13",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:14",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Đắk Lắk hình thành từ Đắk Lắk, Phú Yên. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 15",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:14",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Lâm Đồng hình thành từ Lâm Đồng, Đắk Nông, Bình Thuận. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 14",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:14",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Đồng Nai hình thành từ Đồng Nai, Bình Phước. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 17",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:14",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: thành phố Hồ Chí Minh hình thành từ Thành phố Hồ Chí Minh, Bà Rịa - Vũng Tàu, Bình Dương. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 16",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:14",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Tây Ninh hình thành từ Tây Ninh, Long An. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 18",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:14",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Đồng Tháp hình thành từ Đồng Tháp, Tiền Giang. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 21",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:14",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Vĩnh Long hình thành từ Vĩnh Long, Bến Tre, Trà Vinh. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 20",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:14",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh An Giang hình thành từ An Giang, Kiên Giang. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 23",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:14",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: thành phố Cần Thơ hình thành từ Cần Thơ, Sóc Trăng, Hậu Giang. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 19",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:14",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:14",
+      "value": "Mốc sắp xếp 12/06/2025: tỉnh Cà Mau hình thành từ Cà Mau, Bạc Liêu. Tên, loại đơn vị ở mốc 2025.",
+      "status": "VERIFIED",
+      "verification_method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 22",
+          "reviewed_on": "2026-12-06",
+          "review_scope": "Dữ kiện giới hạn theo nguồn; AI đối chiếu, không phải nghiệm thu chuyên gia."
+        }
+      ],
+      "updated_at": "2026-12-06",
+      "revision": 1,
+      "coverage_scope": "DATED_LEGAL_ADMIN_HISTORY_2025",
+      "human_approved": false,
+      "as_of": "2025-06-12"
     }
   ]
 }

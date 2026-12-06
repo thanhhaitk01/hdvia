@@ -22,7 +22,7 @@ def test_seed_identity_and_topic_contract():
         assert r["topic_id"] in BY_ID
         assert r["status"]=="VERIFIED" and r["verification_method"] in {"MANUAL_AUTHORITATIVE_SOURCE_REVIEW","AI_AUTHORITATIVE_SOURCE_REVIEW"}
         if r["verification_method"]=="AI_AUTHORITATIVE_SOURCE_REVIEW":
-            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025"}
+            assert r["human_approved"] is False and r["coverage_scope"] in {"SCOPED_LOCAL_EXAMPLE_WITHIN_CURRENT_PROVINCE","DATED_ADMINISTRATIVE_RESOLUTION_2025","DATED_LEGAL_ADMIN_HISTORY_2025"}
         assert r["sources"] and all(x.startswith("https://") for x in r["sources"])
         assert all(p["url"] in r["sources"] and p["locator"] for p in r["provenance"])
     assert {r["knowledge_id"] for r in rows}<={r["knowledge_id"] for r in load_typed_claims()}
@@ -203,6 +203,46 @@ def test_phase2_batch004_living_heritage(question,entity,marker,monkeypatch):
     ("Giới thiệu ẩm thực của Tỉnh Ninh Bình.","adm:37","2326"),
 ])
 def test_phase2_batch005_scope_and_food(question,entity,marker,monkeypatch):
+    for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
+        monkeypatch.setenv(flag,"0")
+    r=ConversationIntelligenceEngine().answer(question)
+    assert marker in r["answer"],r
+    assert r["knowledge_evidence"]
+    assert all(e["entity_id"]==entity for e in r["knowledge_evidence"])
+
+
+def test_phase2_bulk_matrix_has_all_23_topics_and_34_provinces_without_fake_completion():
+    from knowledge_cognition import _typed_value
+    matrix=json.loads((ROOT/"data/qa/phase2_bulk_23_topic_matrix.json").read_text(encoding="utf-8"))
+    rows=matrix["records"]
+    assert len(rows)==len({(r["entity_id"],r["topic_id"]) for r in rows})==782
+    assert len({r["entity_id"] for r in rows})==34
+    assert len({r["topic_id"] for r in rows})==23
+    current={r["knowledge_id"]:r for r in load_typed_claims()}
+    for item in rows:
+        assert item["publication_authorized"] is False
+        if item["knowledge_id"]:
+            r=current[item["knowledge_id"]]
+            assert r["entity_id"]==item["entity_id"]
+            assert r["topic_id"].split("/")[0]==item["topic_id"]
+            job={"entity":{"entity_id":r["entity_id"]},"facet":r["topic_id"]}
+            assert _typed_value(r,job,None)
+            if r["topic_id"]=="topic:14":
+                assert _typed_value(r,job,"2025")
+                assert not _typed_value(r,job,"2026")
+        else:
+            assert item["state"]=="NEEDS_SOURCE_RESEARCH"
+    assert matrix["summary"]=={"total":782,"with_scoped_seed":56,"needs_source_research":726,"full_coverage":0}
+
+@pytest.mark.parametrize("question,entity,marker",[
+    ("Giới thiệu triều đại của Thành phố Huế.","adm:46","1802"),
+    ("Giới thiệu văn học của Tỉnh Hà Tĩnh.","adm:42","Truyện Kiều"),
+    ("Giới thiệu kinh tế của Thành phố Đà Nẵng.","adm:48","định hướng"),
+    ("Giới thiệu nông nghiệp của Tỉnh Cà Mau.","adm:96","tôm"),
+    ("Giới thiệu giáo dục của Thành phố Hà Nội.","adm:01","1076"),
+    ("Giới thiệu phong tục của Tỉnh Phú Thọ.","adm:25","tổ tiên"),
+])
+def test_phase2_bulk_seed_consumed_for_selected_topics(question,entity,marker,monkeypatch):
     for flag in ("HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH","HDVIA_AI_AUTO_ENRICH"):
         monkeypatch.setenv(flag,"0")
     r=ConversationIntelligenceEngine().answer(question)
