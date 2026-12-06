@@ -8,10 +8,7 @@ from __future__ import annotations
 import html
 import re
 import unicodedata
-from typing import Any, Callable, Iterable
-
-from data_acquisition import fetch_url
-from tour_reference_store import persist_name_observations
+from typing import Iterable
 
 
 MAX_PAGE_CHARS = 1_000_000
@@ -66,29 +63,3 @@ def extract_known_place_names(markup: str, known_place_names: Iterable[str]) -> 
     return found
 
 
-def collect_names_from_reference_page(
-    *,
-    source_company_id: str,
-    source_url: str,
-    known_place_names: Iterable[str],
-    connection: Any,
-    fetcher: Callable[..., dict[str, Any]] | None = None,
-) -> dict[str, int]:
-    """Fetch one public page transiently and persist only matched place names."""
-    fetch = fetcher or fetch_url
-    page = fetch(source_url, max_bytes=MAX_PAGE_CHARS)
-    content_type = str(page.get("content_type") or "").lower()
-    if "html" not in content_type:
-        raise ValueError("Nguồn tham chiếu phải là trang HTML")
-    raw_markup = page.get("text")
-    names = extract_known_place_names(raw_markup, known_place_names)
-    # Deliberately discard the fetched payload before persistence. Only names
-    # and the sanitized source locator enter the durable observation store.
-    del raw_markup
-    del page
-    return persist_name_observations(
-        connection,
-        source_company_id=source_company_id,
-        source_url=source_url,
-        place_names=names,
-    )
