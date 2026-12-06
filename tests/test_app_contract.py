@@ -21,7 +21,14 @@ def test_beta_all_logged_in_user_permissions_include_core_features():
 
 def test_release_version_and_unified_destination_contract():
     root=Path(__file__).resolve().parents[1]
-    assert (root/'VERSION').read_text(encoding='utf-8').strip() == '1.25.2.1-api-connectivity-live-data-hardened'
+    version=(root/'VERSION').read_text(encoding='utf-8').strip()
+    import re
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?(?:-[a-zA-Z0-9.-]+)?",version)
+    src=(root/'app.py').read_text(encoding='utf-8')
+    assert 'HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text' in src
+    for route in ('/health','/__version'):
+        assert route in src
+    assert 'f"HDVIA BETA {HDVIA_RELEASE_VERSION}"' in src
     html=(root/'templates/base.html').read_text(encoding='utf-8')
     assert 'href="/journey"' in html
     assert 'Điểm đến & thông tin' not in html
