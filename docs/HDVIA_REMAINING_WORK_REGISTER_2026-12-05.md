@@ -1299,3 +1299,11 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Thêm test bảo đảm bản ghi quan sát đã PUBLISHED không xuất hiện trong danh sách candidate.
 - Commits: `56a6a3e87d228eaa731c227d79102775f26d54eb`, `ef43fd873fb9ca0b3d534d1a409eb303477d57d7`, `44c0b4a036e62e9c9b17e0b9f5214e12b5845607`.
 - Kiểm thử CI chưa được kích hoạt/xác nhận ở head mới; giữ PR #55 Draft và không đụng Production. Tiếp theo: viết test endpoint phân quyền + trạng thái 410 và kiểm thử API preview trên fixture DB, rồi mới thiết kế transaction approve/lineage.
+
+
+### Rà soát chất lượng preview và kiểm thử phân giải tên — 06/12/2026
+
+- Bổ sung test phân giải tên: trùng tên giữa hai miền destination/administrative vẫn là AMBIGUOUS; bỏ qua record lỗi/thiếu ID để không tạo kết quả khớp giả.
+- Sửa vòng đời kết nối DB của API `review-preview`: đóng kết nối đọc candidate trước khi DataCoreBridge mở kết nối Core riêng; bảo đảm finally đóng kết nối nếu có lỗi. API tiếp tục chỉ đọc, không duyệt/publish.
+- Commits: `be4cb962f5d60daafa38a641c4364b57859d53e4`, `3dadc7070c9402f8ecb2b5f168c14020ac0e8cb7`.
+- Chưa có CI run trên head hiện tại; các test mới chỉ được thêm vào repo, chưa được thực thi tại đây. Tiếp tục: kiểm thử endpoint với fixture Flask/SQLite và quyền ADMIN/USER trước khi viết route quyết định duyệt.
