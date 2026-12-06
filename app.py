@@ -190,6 +190,7 @@ def init_db():
     c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_warehouse_kind_status_id ON warehouse_records(kind,status,id)")
 
     admin_email=os.environ.get("HDVIA_ADMIN_EMAIL","").strip().lower()
     admin_password=os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD","").strip()
@@ -823,6 +824,17 @@ def hdvia_intelligence_health():
     health_records = hdvia21_orchestrator.health_engine.normalize_records(rows)
     next_layer = hdvia21_orchestrator.health(health_records)
     base["beta_2_1"] = next_layer
+    # The runtime warehouse and the versioned typed corpus are distinct.
+    # An empty QA database must not imply that the shipped corpus is empty,
+    # or that a live database with no usable rows is ready for acceptance.
+    from knowledge_layer import load_typed_claims
+    typed = load_typed_claims()
+    base["knowledge_readiness"] = {
+        "runtime_usable_records": len(health_records),
+        "typed_verified_records": len(typed),
+        "runtime_status": "READY" if health_records else "EMPTY_OR_NO_USABLE_RECORDS",
+        "ready_for_data_qa": bool(health_records and typed),
+    }
     base["version"] = HDVIA_RELEASE_VERSION
     return jsonify(base)
 
