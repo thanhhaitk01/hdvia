@@ -58,3 +58,29 @@ def test_copilot_reads_context_instead_of_only_returning_generic_text():
     assert result["context"]["data_core_counts"]["destinations"]>=3
     assert "Đà Nẵng" in result["answer"] or "Huế" in result["answer"]
     assert result["recommendations"]
+
+
+def test_copilot_uses_ordered_journey_places_and_runtime_risk_map():
+    result = CopilotEngine().compose(
+        user={"role": "GUIDE"},
+        journey={"places": [{"name": "Đà Nẵng"}, {"name": "Hội An"}, {"name": "Đà Nẵng"}],
+                 "risk_map": {"Hội An": {"level": "HIGH"}}},
+        question="Tôi cần chuẩn bị gì?",
+        data_context={"destinations": [{"name": "Hà Nội"}]},
+    )
+    assert "Đà Nẵng – Hội An" in result["answer"]
+    assert "Hội An: cao" in result["answer"]
+    assert "Hà Nội" not in result["answer"]
+    assert result["context"]["risk_count"] == 1
+
+
+def test_copilot_missing_itinerary_does_not_invent_destination_or_safety():
+    result = CopilotEngine().compose(
+        user={"role": "GUIDE"}, journey=None,
+        question="Tôi cần chuẩn bị gì?",
+        data_context={"destinations": [{"name": "Huế"}]},
+    )
+    assert "Chưa có điểm đến cụ thể" in result["answer"]
+    assert "Huế" not in result["answer"]
+    assert "chưa đủ căn cứ" in result["answer"]
+    assert result["context"]["journey_loaded"] is False
