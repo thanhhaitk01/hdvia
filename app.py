@@ -1575,8 +1575,9 @@ def _ai_query_analyze(query):
     journey_like = primary in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
     # Explicit multi-day tour briefs retain the full engine even if a supporting
     # knowledge/weather phrase is ranked first.
-    explicit_tour = "ITINERARY" in intents and bool(re.search(r"(?:lập|phân tích|tối ưu|kiểm tra)\s+(?:lịch trình|hành trình)|\b\d{1,2}\s*ngày\b", q.lower()))
-    if explicit_tour and (not weather_intent or len(places)>1):
+    explicit_tour = "ITINERARY" in intents and bool(re.search(r"(?:lập|phân tích|tối ưu|kiểm tra)\s+(?:lịch trình|hành trình)", q.lower()))
+    compact_tour = "ITINERARY" in intents and not weather_intent and len(places)>1 and bool(re.search(r"\b\d{1,2}\s*ngày\b", q.lower()))
+    if explicit_tour or compact_tour:
         journey_like = True
         weather_intent = False
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))

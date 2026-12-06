@@ -1070,7 +1070,7 @@ class ConversationIntelligenceEngine:
                 "ARCHITECTURE": "kiến trúc",
                 "MEDIA": "hình ảnh và tư liệu truyền thông",
                 "RELATIONSHIPS": "mối liên hệ giữa địa điểm, nhân vật và sự kiện",
-                "CURRENT_STATUS": "tình trạng và thay đổi mới nhất",
+                "CURRENT_STATUS": "tình trạng hôm nay và thay đổi mới nhất",
                 "RISK": "cảnh báo và rủi ro hiện tại",
             }
             place_name = places[0].get("name") or "địa điểm này"

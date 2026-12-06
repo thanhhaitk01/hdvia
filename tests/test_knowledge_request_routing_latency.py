@@ -23,6 +23,7 @@ def adapter(engine):
 def test_history_and_culture_do_not_create_fake_itinerary(monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
     monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","1")
     e=ConversationIntelligenceEngine()
     import conversation_engine as module
     healer=Mock(side_effect=AssertionError("covered topic must not research synchronously"))
@@ -66,3 +67,30 @@ def test_empty_resolved_places_not_re_resolved(monkeypatch):
     r=e.answer("Di sản là gì?",resolved_places=[],detected_intents=["GENERAL_QA"])
     assert r["answer"]
     m.assert_not_called()
+
+def test_seven_day_multi_place_weather_stays_weather(monkeypatch):
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    e=ConversationIntelligenceEngine()
+    run,analyze,_=adapter(e)
+    monkeypatch.setattr(e,"answer",Mock(return_value={"answer":"QA","places":[]}))
+    result,error=run("Dự báo thời tiết 7 ngày Đà Nẵng, Hội An và Huế")
+    assert error is None and result["intent"]=="WEATHER"
+    analyze.assert_called_once()
+    assert analyze.call_args.args[0].startswith("Thời tiết ")
+    assert all(name in analyze.call_args.args[1] for name in ("Đà Nẵng","Hội An","Huế"))
+
+def test_missing_knowledge_can_still_trigger_research(monkeypatch):
+    import conversation_engine as module
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","1")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+    e=ConversationIntelligenceEngine()
+    healer=Mock()
+    healer.return_value.ensure.return_value={"ok":False}
+    monkeypatch.setattr(module,"KnowledgeSelfHealingEngine",healer)
+    monkeypatch.setattr(module,"search_knowledge",lambda *a,**k:[])
+    monkeypatch.setattr(module,"catalog_entries",lambda *a,**k:[])
+    r=e.answer("Lịch sử Làng QA chưa xác minh",resolved_places=[{"name":"Làng QA chưa xác minh","catalog":{},"province":"","region":""}],detected_intents=["HISTORY"])
+    assert r["intent"]=="HISTORY"
+    healer.return_value.ensure.assert_called_once()
+    assert r["data_status"]!="VERIFIED"
