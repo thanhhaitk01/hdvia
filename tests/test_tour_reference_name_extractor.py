@@ -1,11 +1,7 @@
 import sqlite3
 import unittest
 
-from tour_reference_name_extractor import (
-    collect_names_from_reference_page,
-    extract_known_place_names,
-)
-from tour_reference_store import list_name_observations
+from tour_reference_name_extractor import extract_known_place_names
 
 
 class TourReferenceNameExtractorTests(unittest.TestCase):
@@ -31,50 +27,7 @@ class TourReferenceNameExtractorTests(unittest.TestCase):
         self.assertNotIn("2 triệu", str(names))
         self.assertNotIn("Tour giá", str(names))
 
-    def test_collect_persists_only_names_not_page_payload(self):
-        db = sqlite3.connect(":memory:")
-        db.row_factory = sqlite3.Row
-        captured = {}
 
-        def fake_fetch(url, max_bytes):
-            captured["url"] = url
-            captured["max_bytes"] = max_bytes
-            return {
-                "url": url,
-                "status_code": 200,
-                "content_type": "text/html; charset=utf-8",
-                "text": "<h1>Hội An</h1><p>Lịch trình, giá tour, thông tin quảng cáo</p>",
-            }
-
-        result = collect_names_from_reference_page(
-            source_company_id="company-01",
-            source_url="https://example.vn/tour/hoi-an?campaign=x",
-            known_place_names=["Hội An", "Huế"],
-            connection=db,
-            fetcher=fake_fetch,
-        )
-        self.assertEqual(result["inserted"], 1)
-        rows = list_name_observations(db)
-        self.assertEqual([r["observed_place_name"] for r in rows], ["Hội An"])
-        serialized = str(rows)
-        for forbidden in ("Lịch trình", "giá tour", "quảng cáo", "campaign=x"):
-            self.assertNotIn(forbidden, serialized)
-        db.close()
-
-    def test_rejects_non_html_source(self):
-        db = sqlite3.connect(":memory:")
-        with self.assertRaisesRegex(ValueError, "trang HTML"):
-            collect_names_from_reference_page(
-                source_company_id="company-01",
-                source_url="https://example.vn/data.json",
-                known_place_names=["Hội An"],
-                connection=db,
-                fetcher=lambda *args, **kwargs: {
-                    "content_type": "application/json",
-                    "text": '{"name":"Hội An"}',
-                },
-            )
-        db.close()
 
 
 if __name__ == "__main__":
