@@ -197,22 +197,20 @@ def init_db():
     # after deployment while preserving any data already entered by an admin.
     if admin_id:
         seed = warehouse_seed()
-        legacy_id_fields = {"destinations":"slug", "knowledge":"title", "guide_scripts":"title", "experiences":"title", "media":"media_id"}
+        legacy_identity_fields = {
+            "destinations": ("slug", "destination_id"),
+            "knowledge": ("knowledge_id", "title"),
+            "guide_scripts": ("title",),
+            "experiences": ("experience_id", "title"),
+            "media": ("media_id",),
+        }
         for kind in COLLECTIONS:
-            id_field = legacy_id_fields.get(kind, "id")
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in seed.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "DRAFT") or "DRAFT", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
+            fields = legacy_identity_fields.get(kind, ("id",))
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=fields[0],
+                identity_fields=fields, records=seed.get(kind, []),
+                admin_id=admin_id, now=now, default_status="DRAFT"
+            )
     # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
     # Seed is inserted per kind only when that core kind is still empty, so upgrades
     # never duplicate or overwrite curated/admin-entered data.
@@ -230,21 +228,23 @@ def init_db():
         admin_id = admin_row[0] if admin_row else None
     if admin_id:
         core_seed_data = core_seed()
+        core_identity_fields = {
+            "administrative": ("admin_id", "code"),
+            "destinations": ("destination_id", "slug"),
+            "knowledge": ("knowledge_id", "title"),
+            "experiences": ("experience_id", "title"),
+            "weather_risk": ("risk_id", "location_code"),
+            "journeys": ("journey_id",),
+            "market": ("market_id",),
+            "lineage": ("lineage_id", "record_ref"),
+        }
         for kind in CORE_COLLECTIONS:
-            id_field = CORE_ID_FIELDS[kind]
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in core_seed_data.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
+            fields = core_identity_fields[kind]
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=fields[0],
+                identity_fields=fields, records=core_seed_data.get(kind, []),
+                admin_id=admin_id, now=now, default_status="ACTIVE"
+            )
     # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
     # GitHub's continuous learning worker updates data/warehouse/auto_seed.json; Vercel
     # imports only missing stable IDs so new external evidence can reach the runtime warehouse.
@@ -258,15 +258,30 @@ def init_db():
         auto_legacy = auto_seed_data.get("legacy", {})
         auto_core = auto_seed_data.get("core", {})
         for _kind in COLLECTIONS:
-            _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
+            _fields = {
+                "destinations": ("slug", "destination_id"),
+                "knowledge": ("knowledge_id", "title"),
+                "guide_scripts": ("title",),
+                "experiences": ("experience_id", "title"),
+                "media": ("media_id",),
+            }.get(_kind, ("id",))
             insert_missing_warehouse_records(
-                c, kind=_kind, id_field=_id_field,
+                c, kind=_kind, id_field=_fields[0], identity_fields=_fields,
                 records=auto_legacy.get(_kind, []), admin_id=admin_id, now=now
             )
         for _kind in CORE_COLLECTIONS:
-            _id_field = CORE_ID_FIELDS[_kind]
+            _fields = {
+                "administrative": ("admin_id", "code"),
+                "destinations": ("destination_id", "slug"),
+                "knowledge": ("knowledge_id", "title"),
+                "experiences": ("experience_id", "title"),
+                "weather_risk": ("risk_id", "location_code"),
+                "journeys": ("journey_id",),
+                "market": ("market_id",),
+                "lineage": ("lineage_id", "record_ref"),
+            }[_kind]
             insert_missing_warehouse_records(
-                c, kind=_kind, id_field=_id_field,
+                c, kind=_kind, id_field=_fields[0], identity_fields=_fields,
                 records=auto_core.get(_kind, []), admin_id=admin_id, now=now
             )
         c.commit()
