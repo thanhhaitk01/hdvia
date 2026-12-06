@@ -19,6 +19,7 @@ from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVIN
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
+from warehouse_bootstrap import insert_missing_warehouse_records
 from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context, graph_integrity_report
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
@@ -208,30 +209,6 @@ def init_db():
     else:
         c.execute("BEGIN IMMEDIATE")
 
-    # Bootstrap the first curated warehouse seed once on a fresh runtime database.
-    # Existing records are never overwritten. This keeps the demo data available
-    # after deployment while preserving any data already entered by an admin.
-    if admin_id:
-        seed = warehouse_seed()
-        legacy_id_fields = {"destinations":"slug", "knowledge":"title", "guide_scripts":"title", "experiences":"title", "media":"media_id"}
-        for kind in COLLECTIONS:
-            id_field = legacy_id_fields.get(kind, "id")
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in seed.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "DRAFT") or "DRAFT", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
-    # Additive bootstrap for the linked 8-domain data core. Existing rows are preserved.
-    # Seed is inserted per kind only when that core kind is still empty, so upgrades
-    # never duplicate or overwrite curated/admin-entered data.
     admin_row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone() if admin_email else None
     admin_id = admin_row[0] if admin_row else None
     # Reuse an existing active administrator as the audit actor when the optional
@@ -242,23 +219,33 @@ def init_db():
             "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
         ).fetchone()
         admin_id = admin_row[0] if admin_row else None
+    # Core identities take priority: an old legacy row must not suppress a
+    # stable linked record. Do not overwrite user-entered data.
     if admin_id:
         core_seed_data = core_seed()
         for kind in CORE_COLLECTIONS:
             id_field = CORE_ID_FIELDS[kind]
-            existing_ids = {
-                str(json.loads(row["payload_json"]).get(id_field) or "")
-                for row in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (kind,)).fetchall()
-            }
-            for payload in core_seed_data.get(kind, []):
-                record_id = str(payload.get(id_field) or "")
-                if not record_id or record_id in existing_ids:
-                    continue
-                c.execute(
-                    "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (kind, json.dumps(payload, ensure_ascii=False), payload.get("status", "ACTIVE") or "ACTIVE", admin_id, now(), payload.get("updated_at", now()))
-                )
-                existing_ids.add(record_id)
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=id_field, records=core_seed_data.get(kind, []),
+                admin_id=admin_id, now=now
+            )
+    # Bootstrap curated legacy records by contextual identity after the core.
+    if admin_id:
+        seed = warehouse_seed()
+        legacy_identity_groups = {
+            "destinations": (("slug",), ("destination_id",)),
+            "knowledge": (("knowledge_id",), ("title", "place")),
+            "guide_scripts": (("title", "place"),),
+            "experiences": (("experience_id",), ("title", "place")),
+            "media": (("media_id",),),
+        }
+        for kind in COLLECTIONS:
+            groups = legacy_identity_groups.get(kind, (("id",),))
+            insert_missing_warehouse_records(
+                c, kind=kind, id_field=groups[0][0], identity_groups=groups,
+                records=seed.get(kind, []), admin_id=admin_id, now=now,
+                default_status="DRAFT"
+            )
     # Additive autonomous knowledge/media bootstrap. Existing curated rows are never overwritten.
     # GitHub's continuous learning worker updates data/warehouse/auto_seed.json; Vercel
     # imports only missing stable IDs so new external evidence can reach the runtime warehouse.
@@ -274,17 +261,20 @@ def init_db():
         _core_knowledge_rows = auto_core.get("knowledge", []) if isinstance(auto_core.get("knowledge", []), list) else []
         _core_knowledge_ids = {str(x.get("knowledge_id")) for x in _core_knowledge_rows if x.get("knowledge_id")}
         for _kind in COLLECTIONS:
-            _id_field = {"destinations":"slug","knowledge":"knowledge_id","guide_scripts":"title","experiences":"title","media":"media_id"}.get(_kind, "id")
-            _existing = {str(json.loads(r[0]).get(_id_field)) for r in c.execute("SELECT payload_json FROM warehouse_records WHERE kind=?", (_kind,)).fetchall()}
-            for _payload in auto_legacy.get(_kind, []) if isinstance(auto_legacy.get(_kind, []), list) else []:
-                _rid = str(_payload.get(_id_field) or "")
-                # Prefer the linked core representation for generated IDs mirrored
-                # in both stores; never insert the unlinked legacy copy first.
-                if should_skip_legacy_auto_knowledge(_kind, _rid, _core_knowledge_ids):
-                    continue
-                if _rid and _rid not in _existing:
-                    c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
-                    _existing.add(_rid)
+            groups = {
+                "destinations": (("slug",), ("destination_id",)),
+                "knowledge": (("knowledge_id",),),
+                "guide_scripts": (("title", "place"),),
+                "experiences": (("experience_id",),),
+                "media": (("media_id",),),
+            }.get(_kind, (("id",),))
+            rows = auto_legacy.get(_kind, [])
+            rows = [p for p in rows if isinstance(p, dict) and not
+                    should_skip_legacy_auto_knowledge(_kind, str(p.get("knowledge_id") or ""), _core_knowledge_ids)] if isinstance(rows, list) else []
+            insert_missing_warehouse_records(
+                c, kind=_kind, id_field=groups[0][0], identity_groups=groups,
+                records=rows, admin_id=admin_id, now=now
+            )
 
         _core_destination_ids = {
             str(json.loads(r[0]).get("destination_id"))
