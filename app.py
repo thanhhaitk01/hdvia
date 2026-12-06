@@ -2632,6 +2632,28 @@ def data_core_audit():
     finally:
         c.close()
     integrity=graph_integrity_report(core_records)
+    duplicate_groups=[]
+    seen_duplicate_keys=set()
+    for issue in integrity.get("issues",[]):
+        if issue.get("type")!="DUPLICATE_ID":
+            continue
+        kind=str(issue.get("kind") or "")
+        rid=str(issue.get("id") or "")
+        key=(kind,rid)
+        if key in seen_duplicate_keys or kind not in CORE_COLLECTIONS:
+            continue
+        seen_duplicate_keys.add(key)
+        field=CORE_ID_FIELDS[kind]
+        matching=[row for row in core_records.get(kind,[]) if str(row.get(field) or "")==rid]
+        canonical=[json.dumps(row,ensure_ascii=False,sort_keys=True,separators=(",",":")) for row in matching]
+        duplicate_groups.append({
+            "kind":kind,"id":rid,"row_count":len(matching),
+            "distinct_payloads":len(set(canonical)),
+            "sources":sorted({str(row.get("source") or "") for row in matching if row.get("source")}),
+            "destination_ids":sorted({str(row.get("destination_id") or "") for row in matching if row.get("destination_id")}),
+            "titles":sorted({str(row.get("title") or "") for row in matching if row.get("title")}),
+            "record_refs":sorted({str(row.get("record_ref") or "") for row in matching if row.get("record_ref")})
+        })
     issue_groups={}
     issue_samples=[]
     for issue in integrity.get("issues",[]):
@@ -2666,7 +2688,8 @@ def data_core_audit():
             "broken_references":integrity.get("broken_references",0),
             "missing_lineage":integrity.get("missing_lineage",0),
             "issues_by_kind_type":issue_groups,
-            "issue_samples":issue_samples
+            "issue_samples":issue_samples,
+            "duplicate_groups":duplicate_groups
         }
     })
     response.headers["Cache-Control"]="no-store"
