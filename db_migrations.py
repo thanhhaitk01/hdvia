@@ -1,0 +1,48 @@
+"""Small, idempotent schema migration ledger for SQLite and PostgreSQL runtimes."""
+
+
+MIGRATIONS = (
+    (
+        "20261206_001",
+        "add_legal_consent_and_session_version",
+    ),
+)
+
+
+def _columns(connection, table_name):
+    return {
+        str(row["name"])
+        for row in connection.execute(f"PRAGMA table_info({table_name})").fetchall()
+    }
+
+
+def apply_migrations(connection, *, now):
+    """Apply each migration once; callers own the surrounding transaction/commit."""
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations("
+        "version TEXT PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+    )
+    applied = {
+        str(row["version"])
+        for row in connection.execute("SELECT version FROM schema_migrations").fetchall()
+    }
+    completed = []
+    for version, name in MIGRATIONS:
+        if version in applied:
+            continue
+        if version == "20261206_001":
+            columns = _columns(connection, "users")
+            if "terms_accepted_at" not in columns:
+                connection.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
+            if "terms_version" not in columns:
+                connection.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
+            if "session_version" not in columns:
+                connection.execute(
+                    "ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1"
+                )
+        connection.execute(
+            "INSERT INTO schema_migrations(version,name,applied_at) VALUES(?,?,?)",
+            (version, name, now()),
+        )
+        completed.append(version)
+    return completed
