@@ -47,8 +47,16 @@
   "administrative_coverage": {
     "province_level_seeded": 34,
     "commune_level_reference": 3321,
-    "commune_level_seeded_records": 0,
-    "status": "REFERENCE_ONLY_AT_COMMUNE_LEVEL",
-    "note": "Manifest xác nhận phạm vi 3.321 đơn vị hành chính cấp xã, nhưng bản ZIP này chưa chứa bộ bản ghi xã/phường/đặc khu đầy đủ. Hệ thống không được phép coi 3.321 đơn vị là đã nạp vào kho dữ liệu."
+    "commune_level_seeded_records": 3321,
+    "status": "SEEDED_IN_REPOSITORY; RUNTIME_IMPORT_ON_STARTUP",
+    "note": "Danh mục mã/tên/loại/tỉnh trực thuộc đã được bổ sung vào seed tham chiếu; ứng dụng nhập các bản ghi còn thiếu khi khởi động. Nội dung tri thức, mô tả, diện tích, dân số, mã bưu chính và URL từng xã không được nhập. Dữ liệu tham chiếu theo văn bản đến 20/09/2026; chưa thay thế việc xác nhận trạng thái cơ sở dữ liệu Production.",
+    "reference_data_as_of": "2026-09-20",
+    "type_counts": {
+      "xã": 2599,
+      "phường": 709,
+      "đặc khu": 13
+    },
+    "catalog_file": "data/warehouse/commune_catalog_2026.json",
+    "dataset_license": "CC BY 4.0"
   }
 }
