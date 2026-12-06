@@ -1425,3 +1425,13 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - CI cho code head mới nhất cần chờ hoàn tất trước khi kết luận.
 
 - Đã bổ sung HTTP integration tests với Flask test client cho public weather success/failure, nested destination enrichment, knowledge enrichment và place-image. Các bài test kiểm tra payload thực tế và bảo toàn attribution/giấy phép; commit `a5be5420367867bc8e1f71f820cbdfff093b1cdc`. Kết quả CI cho commit test này đang chờ.
+
+### Kiểm tra đầu vào thống nhất cho API dữ liệu công khai — 06/12/2026
+
+- Rà soát toàn bộ nhóm endpoint public đã tìm thấy lỗi cùng nguyên nhân: một số route ép kiểu trực tiếp `lat/lon` và `limit/radius` bằng `float()/int()`, thiếu kiểm tra tham số bắt buộc; dữ liệu sai định dạng có thể gây HTTP 500 thay vì phản hồi 400 có cấu trúc.
+- Đã bổ sung helper dùng chung `_public_api_int()`, tái sử dụng `_public_api_coords()` và `_public_api_query()` cho các route air-quality, marine, search-place, sun, OSM, OpenTripMap places/details, destination enrichment, Wikipedia, Wikidata và country. Các tham số số được giới hạn phạm vi; destination enrichment yêu cầu lat/lon đi theo cặp.
+- Bổ sung Flask test-client regressions cho tọa độ thiếu/sai, query thiếu, limit/radius không hợp lệ, và xác nhận adapter không bị gọi khi đầu vào sai.
+- Code commit: `f955a7587db60de7d35f8fc04020b441ba254ff7`; test commit: `b688c50d98d9b456e517b541ed039b4a02ba278e`.
+- CI được kích hoạt trên test commit `b688c50...`: 2.1 Self QA run `47610207152`; Championship QA run `47610207172`; Data Regression run `47610207188`. Trạng thái lúc ghi nhận: cả ba đang chạy, chưa được tính PASS.
+- Giới hạn: chưa kết luận toàn bộ API runtime audit hoàn tất cho tới khi ba workflow kết thúc; cần tiếp tục rà soát các endpoint ngoài nhóm public-api và kiểm tra phân quyền bằng HTTP integration tests.
+- Không thay đổi Production, không merge PR #55, không chuyển Đợt 2.
