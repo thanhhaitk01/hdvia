@@ -63,7 +63,7 @@ class TourReferenceReviewTests(unittest.TestCase):
         self.assertEqual(result["reason"], "EMPTY_NAME")
 
 
-def test_cross_domain_same_name_is_ambiguous(self):
+    def test_cross_domain_same_name_is_ambiguous(self):
         result = suggest_existing_entity_matches(
             "An Bình",
             destinations=[{"destination_id": "dst:an-binh", "name": "An Bình", "status": "ACTIVE"}],
