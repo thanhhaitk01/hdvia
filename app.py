@@ -15,7 +15,7 @@ from media_defaults import media_for_slug
 from media_warehouse import license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
-from province_data import PROVINCES_2025, BY_PROVINCE_SLUG, resolve_province
+from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from conversation_engine import ConversationIntelligenceEngine
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
@@ -712,11 +712,11 @@ def robots():
 
 @app.get("/sitemap.xml")
 def sitemap():
-    return build_sitemap(DESTINATIONS, PROVINCES_2025), 200, {"Content-Type":"application/xml; charset=utf-8"}
+    return build_sitemap(DESTINATIONS, PROVINCES_CURRENT), 200, {"Content-Type":"application/xml; charset=utf-8"}
 
 @app.get("/thong-tin")
 def public_information():
-    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_2025, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_CURRENT, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -736,7 +736,7 @@ def public_province(slug):
 
 @app.get("/seo/health")
 def seo_health():
-    return jsonify({"ok":True,"version":"HDVIA BETA 2.0","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_2025),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+    return jsonify({"ok":True,"version":"HDVIA BETA 2.0","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
 
 
 @app.get("/destinations")
@@ -760,13 +760,14 @@ def destinations_api():
 
 @app.get("/api/v1/provinces")
 def provinces_api():
-    """Official 34-province administrative data effective from 2025-07-01."""
+    """Current 34-unit administrative name reference, with dated history retained."""
     return jsonify({
-        "scope":"VIETNAM_ADMIN_2025",
-        "effective_date":"2025-07-01",
-        "source":"Nghị quyết 202/2025/QH15; Quyết định 19/2025/QĐ-TTg",
-        "count":len(PROVINCES_2025),
-        "provinces":PROVINCES_2025,
+        "scope":"VIETNAM_ADMIN_2026",
+        "effective_date":PROVINCE_CATALOG_CURRENT["effective_date"],
+        "source":PROVINCE_CATALOG_CURRENT["source"],
+        "source_url":PROVINCE_CATALOG_CURRENT["source_url"],
+        "count":len(PROVINCES_CURRENT),
+        "provinces":PROVINCES_CURRENT,
     })
 
 @app.get("/api/v1/provinces/<slug>")

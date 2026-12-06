@@ -10,7 +10,7 @@ import unicodedata
 from typing import Any, Dict, List
 
 from destination_catalog import DESTINATIONS
-from province_data import PROVINCES_2025
+from province_data import PROVINCES_CURRENT
 from knowledge_layer import search_knowledge
 
 
@@ -66,7 +66,7 @@ def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, An
             destination_hits.append({"score": score, "record": d})
     destination_hits.sort(key=lambda x: -x["score"])
 
-    for p in PROVINCES_2025:
+    for p in PROVINCES_CURRENT:
         score = _score(q, [p.get("name", ""), p.get("slug", ""), *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])])
         if score >= 15:
             province_hits.append({"score": score, "record": p})

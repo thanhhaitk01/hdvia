@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Tuple
 
 from knowledge_layer import search_knowledge, catalog_entries
 from knowledge_self_healing import KnowledgeSelfHealingEngine
-from province_data import PROVINCES_2025
+from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
 from journey_engine.engine import haversine_km

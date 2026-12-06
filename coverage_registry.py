@@ -4,7 +4,7 @@ This registry deliberately separates recognition from verified knowledge. A plac
 be recognized as a tourism hub or landmark without HDVIA pretending it has enough
 curated facts to answer detailed questions about it.
 """
-from province_data import PROVINCES_2025
+from province_data import PROVINCES_CURRENT
 from functools import lru_cache
 from destination_catalog import DESTINATIONS
 
@@ -21,7 +21,7 @@ def _norm(s):
 
 RECOGNIZED_PLACES = {}
 PROVINCE_BY_ALIAS = {}
-for p in PROVINCES_2025:
+for p in PROVINCES_CURRENT:
     province = p.get("name", "")
     for raw in [province, *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])]:
         key = _norm(raw)
@@ -42,7 +42,7 @@ def _admin_record_for_destination(destination_name):
     key = _norm(destination_name)
     if key in PROVINCE_BY_ALIAS:
         return PROVINCE_BY_ALIAS[key]
-    for p in PROVINCES_2025:
+    for p in PROVINCES_CURRENT:
         aliases = [p.get("name", ""), *(p.get("aliases") or []), *(p.get("tourism_hubs") or [])]
         if key and any(_norm(alias) == key for alias in aliases):
             return p
