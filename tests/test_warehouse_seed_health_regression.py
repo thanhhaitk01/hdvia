@@ -57,6 +57,8 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertIn('"destinations": ("slug", "destination_id")', source)
         self.assertIn('"knowledge": ("knowledge_id", "title")', source)
         self.assertIn('"experiences": ("experience_id", "title")', source)
+        self.assertNotIn('"weather_risk": ("risk_id", "location_code")', source)
+        self.assertNotIn('"lineage": ("lineage_id", "record_ref")', source)
         self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
         self.assertNotIn("COUNT(*)", source)
 
