@@ -12,3 +12,16 @@ The 8-domain Data Core is additive to the existing warehouse. Legacy collections
 8. lineage – nguồn, provenance, version, confidence, license, review.
 
 Learning flow: CANDIDATE -> VALIDATED -> REVIEWED -> PUBLISHED. Automated collectors may propose data, but publication remains controlled.
+
+
+## Administrative crosswalk candidates
+
+`data/warehouse/admin_crosswalk_candidates/` contains a candidate old-to-current commune mapping split by current province. It retains only administrative names, codes, old district/province context, and a normalized scope enum. It intentionally excludes free-form source descriptions.
+
+- 10,618 mapping rows across 34 current provinces.
+- 32 rows have no old administrative code in the upstream reference.
+- 463 old-code groups map to more than one current unit; these must never be resolved by name alone.
+- 22 rows have an unclassified scope.
+- Every new target code is present in the current 3,321-unit catalogue.
+
+This is a third-party CC BY 4.0 reference dataset, not an official row-level confirmation. The official NSO comparison interface is the authoritative review surface. Candidate rows must remain non-authoritative and must not drive automatic address conversion until row-level verification against the official comparison table and relevant resolutions is complete.
