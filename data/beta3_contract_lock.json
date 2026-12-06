@@ -1,5 +1,5 @@
 {
-  "version": "3.0-lock-4",
+  "version": "3.0-lock-5",
   "policy": "Lock tested contracts, not full coverage or release readiness. Expansions may add data and tests without changing existing stable IDs; reviewed amendments must be documented.",
   "baseline": "a2890d55513fb9a900302fb4d12a3384e4894907",
   "groups": [
@@ -345,5 +345,52 @@
       "topic_id": "topic:11"
     }
   ],
-  "release_ready": false
+  "release_ready": false,
+  "acceptance_roadmap": {
+    "active_phase": 1,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Đánh giá trí tuệ",
+        "status": "IN_PROGRESS",
+        "target_questions": 10000,
+        "review_queue_generator": "scripts/build_beta3_question_review_queue.py",
+        "scoring": "scripts/beta3_review_acceptance.py",
+        "tests": "tests/test_beta3_phase1_review_queue.py",
+        "pending": [
+          "CI queue validation",
+          "independent reference review",
+          "frozen review revisions",
+          "execution and scoring on approved cases",
+          "coverage and accuracy acceptance"
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Mở rộng chiều sâu tri thức",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 3,
+        "name": "Hoàn thiện thuyết minh",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 4,
+        "name": "Nghiệm thu tự học",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 5,
+        "name": "Nghiệm thu hiệu năng",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 6,
+        "name": "Hợp nhất và chuẩn bị ra mắt",
+        "status": "NOT_STARTED"
+      }
+    ],
+    "policy": "Complete and accept each phase before advancing; candidate prompts are not approved answers or model accuracy."
+  }
 }
