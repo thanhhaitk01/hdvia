@@ -75,7 +75,7 @@ def list_name_observations(connection: Any, *, limit: int = 100) -> list[dict[st
     bounded = max(1, min(int(limit), 500))
     rows = connection.execute(
         """SELECT payload_json FROM warehouse_records
-           WHERE kind=? AND status IN ('CANDIDATE','DRAFT','ACTIVE','PUBLISHED')
+           WHERE kind=? AND status IN ('CANDIDATE','DRAFT')
            ORDER BY id DESC LIMIT ?""",
         (KIND, bounded),
     ).fetchall()
