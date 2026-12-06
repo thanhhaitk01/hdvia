@@ -53,5 +53,9 @@ def test_copilot_reads_context_instead_of_only_returning_generic_text():
     result=CopilotEngine().compose(user={"role":"GUIDE"},journey={"title":"Đà Nẵng Hội An Huế"},question="Tôi cần chuẩn bị gì?",data_context=graph)
     assert result["context"]["data_core_linked"] is True
     assert result["context"]["data_core_counts"]["destinations"]>=10
-    assert "Đà Nẵng" in result["answer"] or "Huế" in result["answer"]
+    assert "Đà Nẵng" in result["answer"]
+    assert "Hội An" in result["answer"]
+    assert "Huế" in result["answer"]
+    assert result["context"]["destination_names"] == ["Đà Nẵng", "Hội An", "Huế"]
+    assert any("thời tiết" in item.lower() for item in result["recommendations"])
     assert result["recommendations"]
