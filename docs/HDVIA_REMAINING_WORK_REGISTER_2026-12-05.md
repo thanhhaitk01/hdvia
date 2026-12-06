@@ -1272,3 +1272,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Thêm 5 test cho alias không dấu, tên trùng hai tỉnh, loại candidate khỏi tập match, không fuzzy-match và tên rỗng.
 - Commits: `b3a0e2e3144e564b6ed8de9cafbf60c8debe6d8e` (module), `8a4d35df0f60ae6404517c57751481136fc8d6b0` (tests).
 - **Giới hạn:** module chưa được nối vào route/UI; chưa có domain registry 100 công ty được xác minh; chưa có thao tác duyệt/ghi lineage nguyên tử; chưa chạy CI trên head này. Do đó đây là bước nền an toàn, chưa phải workflow phê duyệt hoàn chỉnh. Candidate vẫn không được truy xuất/publish; crawler tiếp tục tắt.
+
+
+### API xem trước ghép candidate chỉ đọc — 06/12/2026
+
+- Thêm `GET /api/v1/tour-reference/review-preview`, chỉ ADMIN/SUPER_ADMIN; giới hạn tối đa 200 quan sát mỗi lượt. API lấy dữ liệu Core ACTIVE/PUBLISHED và trả gợi ý khớp chính xác từ `tour_reference_review.py`.
+- API chỉ xem trước: không thay đổi candidate, không tạo destination/admin, không ghi lineage, không phê duyệt, không publish. Mỗi dòng gắn `PENDING_HUMAN_REVIEW`, `publishable=false`; nguồn gắn `UNVERIFIED_REGISTRY_NOT_IMPLEMENTED` do chưa có danh mục domain đã xác minh.
+- Sửa ánh xạ đúng trường `observed_place_name` của observation schema.
+- Commits: `5aba4cfb83cb8eae6ad5551a927a62aaf90b2c5d` (API preview), `bb69243d4af3eaee9fc314b088f5caaad9e68248` (đọc đúng trường tên).
+- **Chưa nghiệm thu:** chưa có kiểm thử tích hợp endpoint/role/DB, chưa chạy CI trên head mới; chưa có route duyệt quyết định, ghi lineage nguyên tử, registry nguồn, audit trail hoặc rollback. Không mở crawler và không coi candidate là dữ liệu dùng được của AI.
