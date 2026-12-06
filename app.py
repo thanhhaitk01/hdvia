@@ -2622,6 +2622,29 @@ def data_core_audit():
     response.headers["Cache-Control"]="no-store"
     return response
 
+@app.get("/api/v1/data-core/health")
+def data_core_health():
+    """Read-only, non-content audit of persistent Data Core records."""
+    c=db()
+    try:
+        counts={}
+        for kind in CORE_COLLECTIONS:
+            row=c.execute(
+                "SELECT COUNT(*) AS total, "
+                "SUM(CASE WHEN status IN ('ACTIVE','PUBLISHED') THEN 1 ELSE 0 END) AS available "
+                "FROM warehouse_records WHERE kind=?",(kind,)
+            ).fetchone()
+            counts[kind]={"total":int(row["total"] or 0),"available":int(row["available"] or 0)}
+        return jsonify({
+            "ok":True,"backend":"postgres" if database_url() else "sqlite",
+            "persistent":bool(database_url()),"collections":counts,
+            "total_records":sum(v["total"] for v in counts.values()),
+            "available_records":sum(v["available"] for v in counts.values()),
+            "content_exposed":False
+        })
+    finally:
+        c.close()
+
 @app.get("/api/v1/data-core/context/<journey_id>")
 def data_core_context(journey_id):
     """Return one linked context graph for a journey across all eight domains."""
