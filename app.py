@@ -2484,36 +2484,14 @@ def data_acquisition_google_search():
 @app.post("/api/v1/tour-reference/observations")
 @login_required
 def tour_reference_observations_ingest():
-    """Accept place-name strings only; this endpoint never fetches source pages."""
+    """Intake is fail-closed until company/domain registry is verified."""
     if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
         return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được nạp dữ liệu."}), 403
-    body = request.get_json(silent=True) or {}
-    if not isinstance(body, dict):
-        return jsonify({"ok": False, "error": "Dữ liệu đầu vào không hợp lệ."}), 400
-    source_company_id = body.get("source_company_id")
-    source_url = body.get("source_url")
-    place_names = body.get("place_names")
-    if not isinstance(place_names, list):
-        return jsonify({"ok": False, "error": "place_names phải là danh sách tên địa điểm."}), 400
-    try:
-        c = db()
-        result = persist_name_observations(
-            c,
-            source_company_id=source_company_id,
-            source_url=source_url,
-            place_names=place_names,
-            created_by=int(current_user()["id"]),
-            observed_at=body.get("observed_at"),
-        )
-        c.close()
-    except (TypeError, ValueError) as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 400
-    except Exception:
-        app.logger.exception("Tour-reference name-only persistence failed")
-        return jsonify({"ok": False, "error": "Không thể lưu quan sát tên địa điểm."}), 500
-    log(current_user()["id"], "TOUR_REFERENCE_NAMES_INGESTED", "TOUR_REFERENCE", None,
-        f"received={result['received']}; inserted={result['inserted']}; duplicates={result['duplicates']}")
-    return jsonify({"ok": True, "status": "CANDIDATE_OBSERVATION", **result}), 201
+    return jsonify({
+        "ok": False,
+        "status": "DISABLED_PENDING_SOURCE_REGISTRY",
+        "error": "Tiếp nhận tên địa điểm đang tạm khóa cho đến khi xác minh danh mục công ty và domain nguồn.",
+    }), 410
 
 
 @app.post("/api/v1/tour-reference/collect")
