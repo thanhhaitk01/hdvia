@@ -1350,3 +1350,14 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Root cause policy drift: source `khamphadisan` trong registry vẫn khai báo `ingest_mode=metadata_and_compact_summary` và data_types editorial/image_reference, trái với yêu cầu chỉ lấy tên địa điểm. Đã đổi sang `ingest_mode=name_only`, data_types tourism/poi, vẫn giữ `MANUAL_REVIEW_ONLY`; commit `5ad021ba5bc552ec94363a7bd43e3b1c758b6dae`.
 - Thêm test governance kiểm tra chính sách trên tại `tests/test_source_registry_governance.py`; commit `809606bdd48951ceef50641b99f34d11946a3b23`.
 - Các thay đổi cần CI xác nhận. Việc đổi metadata registry không tự bật crawler; ingestion tour vẫn fail-closed cho tới khi source registry domain được xác minh và extractor transient có test chứng minh chỉ giữ tên.
+
+
+### Bảo vệ thông tin nội bộ nguồn dữ liệu khỏi API và phản hồi người dùng — 06/12/2026
+
+- Theo yêu cầu người dùng, thông tin nội bộ của mọi nguồn dữ liệu phải được giữ ở phía server/quản trị; người dùng bên ngoài chỉ nhận mô tả năng lực dữ liệu cần thiết cho hành trình.
+- Root cause đã xác định: ba endpoint public `/api/v1/public-api/catalog`, `/api/v1/public-api/sources`, `/api/v1/public-api/sources/status` trả trực tiếp `list_sources()`/`status()`. Payload có thể chứa source ID, base URL, policy, license, attribution, rate limit, trust score và danh sách nguồn đã cấu hình/yêu cầu cấu hình.
+- Đã thay phản hồi ba endpoint bằng danh mục năng lực du lịch tổng quát; endpoint status chỉ trả trạng thái dịch vụ tổng hợp, không có source IDs, URLs, quota, cấu hình hay topology.
+- Đã gỡ `source_registry`, `source_discovery`, `source_expansion` khỏi payload `plan_user_query()` được đính kèm vào phản hồi Journey/CNS. Các module vận hành phía server vẫn dùng registry nội bộ để lập kế hoạch, không cần trả chi tiết này ra UI.
+- Commits: app API sanitization `d65a7ccf39ebeab5740305a1629d1a8354871e65`; orchestration response sanitization `14c2fc1bcf8a3c0fa2576d2811365abd87c1af67`.
+- Chưa chạy CI trên hai commit bảo mật mới; chưa kiểm tra HTTP runtime/response snapshots trên Preview. Cần bổ sung regression tests cho cả ba endpoint và Journey/CNS, dò JSON/HTML/network errors/logs để phát hiện rò rỉ source ID, URL, policy, credentials/config state, rate limit, trust score, stack trace hoặc exception. Cũng cần rà soát endpoint connectivity và error handlers trước khi tuyên bố hoàn tất.
+- Không thay đổi Production, không bật crawler, không mở intake, không merge PR #55.
