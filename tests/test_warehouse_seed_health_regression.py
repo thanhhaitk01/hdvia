@@ -1,8 +1,10 @@
 import json
+import sqlite3
 import unittest
 from pathlib import Path
 
 from knowledge_health import KnowledgeHealth
+from warehouse_bootstrap import insert_missing_warehouse_records
 
 
 class WarehouseSeedHealthRegressionTests(unittest.TestCase):
@@ -37,11 +39,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
                 "status": "CANDIDATE",
                 "payload_json": json.dumps({"place": "Huế", "content": "Chưa được duyệt."}),
             },
-            {
-                "kind": "knowledge",
-                "status": "ACTIVE",
-                "payload_json": "{malformed",
-            },
+            {"kind": "knowledge", "status": "ACTIVE", "payload_json": "{malformed"},
         ]
         records = KnowledgeHealth.normalize_records(rows)
         self.assertEqual(len(records), 2)
@@ -52,13 +50,12 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertEqual(score["coverage"], 1.0)
         self.assertEqual(score["provenance"], 1.0)
 
-    def test_shared_warehouse_seed_bootstrap_uses_canonical_identity_fields(self):
+    def test_bootstrap_uses_contextual_canonical_identity_groups(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertIn('"destinations": ("slug", "destination_id")', source)
-        self.assertIn('"knowledge": ("knowledge_id", "title")', source)
-        self.assertIn('"experiences": ("experience_id", "title")', source)
-        self.assertNotIn('"weather_risk": ("risk_id", "location_code")', source)
-        self.assertNotIn('"lineage": ("lineage_id", "record_ref")', source)
+        self.assertIn('"knowledge": (("knowledge_id",), ("title", "place"))', source)
+        self.assertIn('"experiences": (("experience_id",), ("title", "place"))', source)
+        self.assertIn('"weather_risk": (("risk_id",),)', source)
+        self.assertIn('"lineage": (("lineage_id",),)', source)
         self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
         self.assertNotIn("COUNT(*)", source)
 
@@ -71,17 +68,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertIn("normalize_records(rows)", block)
         self.assertIn("hdvia21_orchestrator.health(health_records)", block)
 
-
-    def test_auto_seed_uses_one_idempotent_helper_for_both_warehouse_families(self):
-        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
-        self.assertIn("records=auto_legacy.get(_kind, [])", source)
-        self.assertIn("records=auto_core.get(_kind, [])", source)
-
-    def test_seed_batch_deduplicates_ids_and_is_idempotent(self):
-        import sqlite3
-        from warehouse_bootstrap import insert_missing_warehouse_records
-
+    def test_seed_batch_deduplicates_stable_ids_and_is_idempotent(self):
         connection = sqlite3.connect(":memory:")
         connection.execute(
             "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
@@ -112,15 +99,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         )
         connection.close()
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_legacy_and_core_records_share_natural_identity_without_overwrite(self):
-        import sqlite3
-        from warehouse_bootstrap import insert_missing_warehouse_records
-
         connection = sqlite3.connect(":memory:")
         connection.execute(
             "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
@@ -130,7 +109,7 @@ if __name__ == "__main__":
         self.assertEqual(
             insert_missing_warehouse_records(
                 connection, kind="destinations", id_field="slug",
-                identity_fields=("slug", "destination_id"),
+                identity_groups=(("slug",), ("destination_id",)),
                 records=[{"slug": "hoi-an", "overview": "Legacy curated"}],
                 admin_id=1, now=now, default_status="DRAFT"
             ),
@@ -139,7 +118,7 @@ if __name__ == "__main__":
         self.assertEqual(
             insert_missing_warehouse_records(
                 connection, kind="destinations", id_field="destination_id",
-                identity_fields=("destination_id", "slug"),
+                identity_groups=(("destination_id",), ("slug",)),
                 records=[{"destination_id": "dst:hoi-an", "slug": "hoi-an", "overview": "Core copy"}],
                 admin_id=1, now=now
             ),
@@ -151,3 +130,37 @@ if __name__ == "__main__":
         self.assertEqual(len(rows), 1)
         self.assertEqual(json.loads(rows[0][0])["overview"], "Legacy curated")
         connection.close()
+
+    def test_same_title_at_different_places_is_not_collapsed(self):
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE warehouse_records(kind TEXT, payload_json TEXT, status TEXT, "
+            "created_by INTEGER, created_at TEXT, updated_at TEXT)"
+        )
+        now = lambda: "2026-12-06T00:00:00Z"
+        groups = (("knowledge_id",), ("title", "place"))
+        rows = [
+            {"knowledge_id": "kn:hue", "title": "Lịch sử địa phương", "place": "Huế"},
+            {"knowledge_id": "kn:hoi-an", "title": "Lịch sử địa phương", "place": "Hội An"},
+        ]
+        inserted = insert_missing_warehouse_records(
+            connection, kind="knowledge", id_field="knowledge_id",
+            identity_groups=groups, records=rows, admin_id=1, now=now
+        )
+        self.assertEqual(inserted, 2)
+        duplicate = insert_missing_warehouse_records(
+            connection, kind="knowledge", id_field="knowledge_id",
+            identity_groups=groups,
+            records=[{"knowledge_id": "kn:other", "title": "Lịch sử địa phương", "place": "Huế"}],
+            admin_id=1, now=now
+        )
+        self.assertEqual(duplicate, 0)
+        self.assertEqual(
+            connection.execute("SELECT COUNT(*) FROM warehouse_records").fetchone()[0],
+            2,
+        )
+        connection.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
