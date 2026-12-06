@@ -1,24 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Hành Trình AI – HDVIA
-<script>
-(function(){
-  const q = (document.getElementById('query')?.value || '').toLowerCase();
-  const has = (...words)=>words.some(w=>q.includes(w));
-  const showWeather = has('thời tiết','weather','mưa','nắng','nhiệt độ','gió');
-  const showRisk = has('cảnh báo','nguy cơ','bão','mưa lớn','gió mạnh','an toàn');
-  const showPlanB = has('phương án','plan b','dự phòng','nếu mưa','thay thế');
-  const showBrief = has('thuyết minh','kể chuyện','câu chuyện','giới thiệu','nói với khách');
-  document.querySelectorAll('.journey-integrated-section').forEach(el=>{
-    const title=(el.innerText||'').toLowerCase();
-    if(title.includes('thời tiết') && !showWeather) el.hidden=true;
-  });
-  document.querySelectorAll('.journey-risk-list').forEach(el=>{if(!showRisk)el.hidden=true;});
-  document.querySelectorAll('.journey-backup-list').forEach(el=>{if(!showPlanB)el.hidden=true;});
-  document.querySelectorAll('.journey-briefing-section').forEach(el=>{if(!showBrief)el.hidden=true;});
-})();
-</script>
-
-{% endblock %}
+{% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block content %}
 <section class="journey-page journey-layout">
   <section class="ai-assistant-shell">
@@ -254,6 +235,142 @@
 {% block scripts %}
 
 <script>
+function renderStructuredResult(result){
+  if(!result || typeof result!=='object') return null;
+  const panel=document.createElement('section');
+  panel.className='ai-itinerary-details chat-structured-result';
+  const add=(parent,tag,cls,value)=>{
+    if(value===undefined||value===null||String(value).trim()==='') return null;
+    const node=document.createElement(tag);
+    if(cls) node.className=cls;
+    node.textContent=String(value);
+    parent.appendChild(node);
+    return node;
+  };
+  const addList=(parent,items)=>{
+    if(!Array.isArray(items)||!items.length) return;
+    const ul=document.createElement('ul');
+    items.forEach(item=>add(ul,'li','',typeof item==='string'?item:(item.text||item.title||item.name||'')));
+    if(ul.children.length) parent.appendChild(ul);
+  };
+  const destinations=Array.isArray(result.destination_context)?result.destination_context:[];
+  const places=Array.isArray(result.places)?result.places:[];
+  const days=Array.isArray(result.days)?result.days:[];
+  const weather=result.weather&&typeof result.weather==='object'?result.weather:{};
+  const risks=result.risk_map&&typeof result.risk_map==='object'?result.risk_map:{};
+  const plans=Array.isArray(result.plan_b)?result.plan_b:[];
+  const briefings=Array.isArray(result.briefing)?result.briefing:[];
+  const byName=new Map();
+  [...destinations,...places].forEach(item=>{
+    if(item&&item.name) byName.set(String(item.name).trim().toLowerCase(),item);
+  });
+  const title=add(panel,'h3','journey-chat-result-title',result.title||'Thông tin hành trình');
+  add(panel,'p','journey-chat-result-meta',
+    [result.start_date, result.confidence?'Độ tin cậy: '+result.confidence:'', result.data_status?'Dữ liệu: '+result.data_status:''].filter(Boolean).join(' · '));
+  if(days.length){
+    add(panel,'h4','journey-chat-section-title','Lịch trình và thông tin theo từng ngày');
+    days.forEach((day,index)=>{
+      const card=document.createElement('article'); card.className='journey-day-intel';
+      const dayNo=day.day||index+1;
+      add(card,'h4','journey-day-route-title','Ngày '+dayNo+' · '+(day.text||((day.places||[]).join(' → '))));
+      const routeMeta=[
+        day.distance_km!==undefined?day.distance_km+' km': '',
+        day.estimated_drive_minutes!==undefined?day.estimated_drive_minutes+' phút di chuyển':'',
+        day.recommended_buffer_minutes?'Dự phòng '+day.recommended_buffer_minutes+' phút':''
+      ].filter(Boolean).join(' · ');
+      add(card,'p','journey-day-route-meta',routeMeta);
+      (Array.isArray(day.places)?day.places:[]).forEach(placeName=>{
+        const name=typeof placeName==='string'?placeName:(placeName.name||'');
+        if(!name) return;
+        const info=byName.get(name.trim().toLowerCase())||{};
+        const place=document.createElement('section'); place.className='journey-place-main';
+        add(place,'h5','journey-place-title','📍 '+name);
+        add(place,'p','journey-place-overview',info.overview||info.description);
+        const facts=document.createElement('div'); facts.className='journey-fact-grid';
+        const fact=(label,value)=>{
+          if(Array.isArray(value)) value=value.join(' · ');
+          if(value) {const cell=document.createElement('div');add(cell,'b','',label);add(cell,'span','',value);facts.appendChild(cell);}
+        };
+        fact('Điểm nổi bật',info.highlights);
+        fact('Văn hóa',info.culture);
+        fact('Lịch sử',info.history);
+        fact('Ẩm thực',info.food);
+        fact('Kinh nghiệm HDV',info.best_for);
+        if(facts.children.length) place.appendChild(facts);
+        const forecast=weather[name];
+        if(Array.isArray(forecast)&&forecast.length){
+          const dayIndex=Math.max(0,Math.min(forecast.length-1,Number(dayNo)-1||0));
+          const w=forecast[dayIndex]||forecast[0]||{};
+          const weatherLine=[w.condition,w.tmax!==undefined?'Cao '+w.tmax+'°':'',w.tmin!==undefined?'Thấp '+w.tmin+'°':'',w.rain!==undefined?'Mưa '+w.rain+'%':'',w.wind!==undefined?'Gió '+w.wind+' km/h':''].filter(Boolean).join(' · ');
+          const weatherCard=document.createElement('div');weatherCard.className='journey-integrated-section';
+          add(weatherCard,'b','','☁ Thời tiết '+name);add(weatherCard,'p','',weatherLine||'Chưa có dữ liệu dự báo cho ngày này.');
+          place.appendChild(weatherCard);
+        }
+        const risk=risks[name];
+        if(risk){
+          const riskCard=document.createElement('div');riskCard.className='journey-risk-list';
+          add(riskCard,'b','','⚠ Cảnh báo '+name+(risk.level?' · '+risk.level:''));
+          add(riskCard,'p','',risk.reason||risk.action||'Cần kiểm tra điều kiện thực tế trước khi khởi hành.');
+          if(risk.action)add(riskCard,'small','','Khuyến nghị: '+risk.action);
+          place.appendChild(riskCard);
+        }
+        card.appendChild(place);
+      });
+      plans.filter(plan=>String(plan.day)===String(dayNo)).forEach(plan=>{
+        const node=document.createElement('div');node.className='journey-backup-list';
+        add(node,'b','','🛡 Phương án dự phòng');
+        add(node,'p','',plan.action||'Chưa có nội dung phương án dự phòng.');
+        if(plan.plan_c)add(node,'p','',plan.plan_c);
+        card.appendChild(node);
+      });
+      briefings.filter(brief=>String(brief.day)===String(dayNo)).forEach(brief=>{
+        const node=document.createElement('div');node.className='journey-briefing-section';
+        add(node,'b','','🎙 Thuyết minh – Ngày '+dayNo);
+        addList(node,brief.talking_points||[]);
+        add(node,'p','',brief.hdv_check?'Lưu ý cho HDV: '+brief.hdv_check:'');
+        card.appendChild(node);
+      });
+      panel.appendChild(card);
+    });
+  }else if(destinations.length||places.length){
+    add(panel,'h4','journey-chat-section-title','Thông tin điểm đến');
+    [...destinations,...places].forEach(info=>{
+      if(!info||!info.name)return;
+      const card=document.createElement('article');card.className='journey-place-main';
+      add(card,'h5','journey-place-title','📍 '+info.name);
+      add(card,'p','journey-place-overview',info.overview||info.description);
+      const facts=document.createElement('div');facts.className='journey-fact-grid';
+      const fact=(label,value)=>{if(Array.isArray(value))value=value.join(' · ');if(value){const cell=document.createElement('div');add(cell,'b','',label);add(cell,'span','',value);facts.appendChild(cell);}};
+      fact('Điểm nổi bật',info.highlights);fact('Văn hóa',info.culture);fact('Lịch sử',info.history);fact('Ẩm thực',info.food);fact('Kinh nghiệm HDV',info.best_for);
+      if(facts.children.length)card.appendChild(facts);
+      panel.appendChild(card);
+    });
+  }
+  if(Array.isArray(result.recommendations)&&result.recommendations.length){
+    add(panel,'h4','journey-chat-section-title','Khuyến nghị của HDVIA');addList(panel,result.recommendations);
+  }
+  const evidence=Array.isArray(result.knowledge_evidence)?result.knowledge_evidence:(Array.isArray(result.evidence)?result.evidence:[]);
+  if(evidence.length){
+    const section=document.createElement('div');section.className='journey-integrated-section';
+    add(section,'h4','','Nguồn tham chiếu và căn cứ');
+    evidence.slice(0,8).forEach(item=>{
+      if(!item||typeof item!=='object')return;
+      const row=document.createElement('p');
+      const label=item.title||item.name||item.claim||item.summary||'Tài liệu tham chiếu';
+      const url=item.source_url||item.url;
+      if(typeof url==='string'&&url.startsWith('https://')){
+        const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;row.appendChild(link);
+      }else row.textContent=label;
+      section.appendChild(row);
+    });
+    if(section.children.length>1)panel.appendChild(section);
+  }
+  const hasContent=panel.children.length>1 || days.length>0 || destinations.length>0 || places.length>0;
+  return hasContent?panel:null;
+}
+</script>
+
+<script>
 (function(){
   const form=document.getElementById('journey-chat-form');
   const input=document.getElementById('query');
@@ -296,11 +413,8 @@
       if(!response.ok||!data.ok)throw new Error(data.error||'Không thể nhận phản hồi từ HDVIA.');
       pending.querySelector('p').textContent=data.answer||'HDVIA đã hoàn tất yêu cầu.';
       suggestions(data.predicted_questions);
-      if(data.result&&data.result.days&&data.result.days.length){
-        const note=document.createElement('p');note.className='hdvia-chat-result-note';
-        note.textContent='HDVIA đã tạo dữ liệu hành trình chi tiết. Kết quả đã được lưu trong lịch sử hành trình.';
-        pending.appendChild(note);
-      }
+      const structured=renderStructuredResult(data.result);
+      if(structured){log.appendChild(structured);structured.scrollIntoView({block:'nearest',behavior:'smooth'});}
     }catch(error){
       pending.querySelector('p').textContent=error.message+' Nội dung đã gửi; anh có thể nhập lại để thử lần nữa.';
     }finally{
