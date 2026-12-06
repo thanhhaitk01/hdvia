@@ -1361,3 +1361,13 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Commits: app API sanitization `d65a7ccf39ebeab5740305a1629d1a8354871e65`; orchestration response sanitization `14c2fc1bcf8a3c0fa2576d2811365abd87c1af67`.
 - Chưa chạy CI trên hai commit bảo mật mới; chưa kiểm tra HTTP runtime/response snapshots trên Preview. Cần bổ sung regression tests cho cả ba endpoint và Journey/CNS, dò JSON/HTML/network errors/logs để phát hiện rò rỉ source ID, URL, policy, credentials/config state, rate limit, trust score, stack trace hoặc exception. Cũng cần rà soát endpoint connectivity và error handlers trước khi tuyên bố hoàn tất.
 - Không thay đổi Production, không bật crawler, không mở intake, không merge PR #55.
+
+
+### Khóa rò rỉ qua health và connectivity, thêm kiểm thử bảo mật API nguồn — 06/12/2026
+
+- Rà soát sâu hơn phát hiện thêm hai endpoint: `/api/v1/public-api/health` trả toàn bộ `OPEN_API_ADAPTER.status()` (có tên provider và trạng thái bật/tắt); `/api/v1/public-api/connectivity` chạy probe trực tiếp và trả provider ID, HTTP status, latency, cache/freshness và lỗi chi tiết cho khách chưa đăng nhập.
+- Đã đổi health công khai thành trạng thái dịch vụ tổng quát; endpoint connectivity chỉ cho ADMIN/SUPER_ADMIN truy cập vì đây là chẩn đoán vận hành nội bộ.
+- Thêm `tests/test_public_source_confidentiality.py` với 5 guard kiểm tra: public catalog/sources/status không gọi registry nội bộ; health không trả adapter config; connectivity phải có role gate; CNS planning không xuất trường registry/discovery/expansion; capability catalog không chứa URL/provider/credential.
+- Commits: `8ec3efb0fadd487134f97b8b0e70340cf3630a69` (route protection), `b36444ac02ff5300113b4e9f987d9c2abe750e03` (tests).
+- Đây là source-level regression guards, chưa thay thế HTTP integration test với Flask client/role fixtures. Cần CI xác nhận trên cùng head và runtime test ADMIN/USER/anonymous; chưa kết luận toàn bộ public data endpoint payloads đều đã loại hết provider metadata.
+- Không thay đổi Production, không merge PR #55.
