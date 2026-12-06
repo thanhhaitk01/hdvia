@@ -52,20 +52,13 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertEqual(score["coverage"], 1.0)
         self.assertEqual(score["provenance"], 1.0)
 
-    def test_shared_warehouse_seed_bootstrap_uses_stable_ids_not_kind_counts(self):
+    def test_shared_warehouse_seed_bootstrap_uses_canonical_identity_fields(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        core_start = source.index("core_seed_data = core_seed()")
-        core_end = source.index("# Additive autonomous knowledge/media bootstrap", core_start)
-        core_block = source[core_start:core_end]
-        self.assertIn("CORE_ID_FIELDS[kind]", core_block)
-        self.assertIn("existing_ids", core_block)
-        self.assertNotIn("COUNT(*)", core_block)
-        legacy_start = source.index("seed = warehouse_seed()")
-        legacy_end = source.index("# Additive bootstrap for the linked 8-domain data core", legacy_start)
-        legacy_block = source[legacy_start:legacy_end]
-        self.assertIn("legacy_id_fields", legacy_block)
-        self.assertIn("existing_ids", legacy_block)
-        self.assertNotIn("COUNT(*)", legacy_block)
+        self.assertIn('"destinations": ("slug", "destination_id")', source)
+        self.assertIn('"knowledge": ("knowledge_id", "title")', source)
+        self.assertIn('"experiences": ("experience_id", "title")', source)
+        self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
+        self.assertNotIn("COUNT(*)", source)
 
     def test_health_endpoint_scores_real_active_warehouse_rows(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
