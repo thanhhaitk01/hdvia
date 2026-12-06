@@ -44,6 +44,24 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
         for internal_field in ('"source_registry"', '"source_discovery"', '"source_expansion"'):
             self.assertNotIn(internal_field, source)
 
+    def test_external_world_operations_are_admin_only(self):
+        protected = (
+            "external_world_status", "external_world_provider_connect",
+            "external_world_provider_disconnect", "external_world_agent_audit",
+            "external_world_pull", "external_world_push",
+            "external_world_ai_orchestrate", "external_world_agent_execute",
+        )
+        for name in protected:
+            node = _function(self.app_tree, name)
+            decorators = [ast.unparse(d) for d in node.decorator_list]
+            self.assertTrue(any('role_required("ADMIN", "SUPER_ADMIN")' in d for d in decorators), name)
+
+    def test_public_build_info_hides_deployment_topology(self):
+        node = _function(self.app_tree, "build_info")
+        source = ast.get_source_segment(self.app_source, node)
+        for internal_field in ('"python_entrypoint"', '"deployment_mode"', '"phases"', '"modules"'):
+            self.assertNotIn(internal_field, source)
+
     def test_public_capability_catalog_contains_no_provider_endpoints(self):
         node = next(n for n in self.app_tree.body if isinstance(n, ast.Assign)
                     and any(isinstance(t, ast.Name) and t.id == "_PUBLIC_DATA_CAPABILITIES" for t in n.targets))
