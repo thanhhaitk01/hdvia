@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T11:27:01Z",
+  "updated_at": "2026-12-06T12:44:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -2005,9 +2005,18 @@
         "input": "Hưng Yên",
         "normalized": "hung yen",
         "canonical_name": "Hưng Yên",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q36235",
+          "label": "Hưng Yên",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Hưng Yên"
+          }
+        },
         "queries": [
           {
             "query": "Hưng Yên",
@@ -2029,7 +2038,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238888720,
+            "place_id": 237149642,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1901032,
@@ -2062,11 +2071,11 @@
         "name": "Hưng Yên",
         "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Khu_Công_Nghiệp_Phố_Nói_A-_Hưng_Yên",
-        "entity_id": null,
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=69614642",
+        "entity_id": "Q36235",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -2083,35 +2092,44 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 4,
+        "candidates_considered": 5,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:45Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:37:02Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:37:02Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:45Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:37:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -2122,7 +2140,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:45Z",
+      "acquired_at": "2026-12-06T12:37:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thanh hóa": {
@@ -2132,9 +2150,18 @@
         "input": "Thanh Hóa",
         "normalized": "thanh hoa",
         "canonical_name": "Thanh Hóa",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q36512",
+          "label": "Thanh Hóa",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Thanh Hóa"
+          }
+        },
         "queries": [
           {
             "query": "Thanh Hóa",
@@ -2142,7 +2169,10 @@
           }
         ]
       },
-      "coordinates": null,
+      "coordinates": {
+        "lat": 19.8,
+        "lon": 105.76667
+      },
       "wikipedia": {
         "vi_extract": "",
         "en_extract": ""
@@ -2153,7 +2183,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239346447,
+            "place_id": 239211956,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898590,
@@ -2186,11 +2216,11 @@
         "name": "Thanh Hóa",
         "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
         "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/wiki/Chợ_Đò_Lèn,_Hà_Trung,_Thanh_Hóa",
-        "entity_id": null,
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=87995319",
+        "entity_id": "Q36512",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -2207,35 +2237,44 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 6,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:59Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:39:04Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:39:04Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T08:02:59Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-06T12:39:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -2246,7 +2285,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:02:59Z",
+      "acquired_at": "2026-12-06T12:39:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "nghệ an": {
@@ -2256,9 +2295,18 @@
         "input": "Nghệ An",
         "normalized": "nghe an",
         "canonical_name": "Nghệ An",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q10743290",
+          "label": "Nghe An – Soviet Nghe Tinh Museum",
+          "description": "history museum in Nghệ An Province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Nghe An – Soviet Nghe Tinh Museum"
+          }
+        },
         "queries": [
           {
             "query": "Nghệ An",
@@ -2306,22 +2354,31 @@
         ]
       },
       "representative_image": null,
-      "source_count": 1,
+      "source_count": 2,
       "sources": [
+        "Wikidata",
         "OpenStreetMap"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.788,
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T12:41:04Z"
+        },
+        {
+          "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-05T08:03:02Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-06T12:41:04Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -2329,7 +2386,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:03:02Z",
+      "acquired_at": "2026-12-06T12:41:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hà tĩnh": {
@@ -2372,7 +2429,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238971210,
+            "place_id": 239280771,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898458,
@@ -2399,7 +2456,7 @@
             ]
           },
           {
-            "place_id": 427706337,
+            "place_id": 428081393,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14172975430,
@@ -2432,33 +2489,35 @@
       "representative_image": {
         "ok": true,
         "name": "Hà Tĩnh",
-        "image_url": "https://api.openverse.org/v1/images/4da3f840-daad-407b-a481-bca3232c3403/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/H%C3%A0_T%C4%A9nh_Province_scenery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89,
-        "title": "Hà Tĩnh Province scenery",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=38619801",
+        "score": 100.0,
+        "title": "File:Hà Tĩnh Province scenery.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hà_Tĩnh_Province_scenery.jpg",
         "entity_id": "Q33351",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 13.388,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_far"
           ],
-          "title": "Hà Tĩnh Province scenery"
+          "title": "File:Hà Tĩnh Province scenery.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
@@ -2466,7 +2525,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -2474,25 +2533,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:36:02Z"
+          "assessed_at": "2026-12-06T12:44:00Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:36:02Z"
+          "assessed_at": "2026-12-06T12:44:00Z"
         },
         {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T08:36:02Z"
+          "assessed_at": "2026-12-06T12:44:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -2503,7 +2562,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T08:36:02Z",
+      "acquired_at": "2026-12-06T12:44:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng trị": {
@@ -9703,16 +9762,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 30,
-    "next_cursor": 34,
+    "cursor": 34,
+    "next_cursor": 38,
     "targets": [
-      "Quảng Ninh",
-      "Bắc Ninh",
-      "Phú Thọ",
-      "Hải Phòng"
+      "Hưng Yên",
+      "Thanh Hóa",
+      "Nghệ An",
+      "Hà Tĩnh"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
