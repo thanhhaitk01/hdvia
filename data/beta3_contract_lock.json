@@ -358,11 +358,11 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "dated provincial reference rerun",
           "independent reference review of candidate questions and facts",
           "frozen independent review revisions",
           "scoring answers against approved references",
-          "acceptance decision; no phase transition until approved"
+          "acceptance decision; no phase transition until approved",
+          "supplemental factual probe results and human semantic review"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -410,8 +410,19 @@
           "baseline_effective": "2025-07-01",
           "current_reference_as_of": "2026-12-06",
           "amendment_test_commit": "f945e2892232ab52e71e9cef1c7468ae0cf3a091",
-          "verification": "CI_PENDING",
-          "note": "Three name differences explained by resolutions 30/2026/QH16, 36/2026/QH16, 39/2026/QH16. Do not regress current catalog."
+          "verification": "PASSED_REFERENCE_COMPARISON",
+          "note": "Three name differences explained by resolutions 30/2026/QH16, 36/2026/QH16, 39/2026/QH16. Do not regress current catalog.",
+          "current_matches": 34,
+          "run_id": 47661464099
+        },
+        "source_factual_probes": {
+          "script": "scripts/beta3_factual_probes.py",
+          "cases": 10,
+          "source": "UNESCO World Heritage Centre",
+          "commit": "8664c1869353036de60343be7de8353bd0617b7b",
+          "status": "CI_PENDING",
+          "official_accuracy": null,
+          "independent_human_reviewed": 0
         }
       },
       {
