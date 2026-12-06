@@ -2512,14 +2512,20 @@ def tour_reference_collect_page():
 def tour_reference_observations_list():
     if effective_role(current_user()) not in ("ADMIN", "SUPER_ADMIN"):
         return jsonify({"ok": False, "error": "Chỉ ADMIN/SUPER_ADMIN được xem dữ liệu này."}), 403
+    c = None
     try:
         limit = max(1, min(int(request.args.get("limit", 100)), 500))
         c = db()
         rows = list_name_observations(c, limit=limit)
-        c.close()
         return jsonify({"ok": True, "count": len(rows), "records": rows})
     except (TypeError, ValueError):
         return jsonify({"ok": False, "error": "Giới hạn truy vấn không hợp lệ."}), 400
+    except Exception:
+        app.logger.exception("Tour-reference observation listing failed")
+        return jsonify({"ok": False, "error": "Không thể đọc danh sách quan sát địa điểm."}), 500
+    finally:
+        if c is not None:
+            c.close()
 
 
 @app.get("/api/v1/tour-reference/review-preview")
