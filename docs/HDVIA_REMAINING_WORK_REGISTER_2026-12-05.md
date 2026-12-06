@@ -1341,3 +1341,12 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Không chạy migration, không tạo backup giả định, không thực hiện restore/rollback trên Production. Các việc này cần snapshot/backup được xác định rõ và môi trường an toàn để kiểm thử.
 - Rà soát quyền API tour-reference: các endpoint danh sách/xem trước/nạp đều yêu cầu đăng nhập và ADMIN/SUPER_ADMIN; intake/collector trả 410 fail-closed; preview chỉ trả đề xuất `publishable=false`. Endpoint danh sách vừa được bổ sung `finally` để đóng kết nối. Tuy nhiên chưa có HTTP integration tests với USER/ADMIN/anonymous trên app fixture, nên kiểm tra quyền ở mức đọc code, chưa phải runtime verification.
 - Trạng thái Đợt 1 giữ nguyên IN PROGRESS; không merge PR #55 và không triển khai Production.
+
+
+### Sửa lệch cấu hình 2.1 Self QA và chính sách nguồn POI — 06/12/2026
+
+- Root cause: workflow `.github/workflows/hdvia-2-0-self-qa.yml` chỉ lắng nghe push/PR vào `main`; PR #55 nhắm nhánh release nên 2.1 Self QA không tự chạy trên release head, dù workflow có lịch schedule/dispatch.
+- Đã thêm nhánh `release/hdvia-public-launch-2026-12-07` vào cả push và pull_request trigger; commit `987630d146252d736887a75e54911ab3e618b921`.
+- Root cause policy drift: source `khamphadisan` trong registry vẫn khai báo `ingest_mode=metadata_and_compact_summary` và data_types editorial/image_reference, trái với yêu cầu chỉ lấy tên địa điểm. Đã đổi sang `ingest_mode=name_only`, data_types tourism/poi, vẫn giữ `MANUAL_REVIEW_ONLY`; commit `5ad021ba5bc552ec94363a7bd43e3b1c758b6dae`.
+- Thêm test governance kiểm tra chính sách trên tại `tests/test_source_registry_governance.py`; commit `809606bdd48951ceef50641b99f34d11946a3b23`.
+- Các thay đổi cần CI xác nhận. Việc đổi metadata registry không tự bật crawler; ingestion tour vẫn fail-closed cho tới khi source registry domain được xác minh và extractor transient có test chứng minh chỉ giữ tên.
