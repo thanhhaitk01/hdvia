@@ -7,6 +7,7 @@ on:
       - "self_qa_engine.py"
       - "data_core.py"
       - "data_core_bridge.py"
+      - "app.py"
       - "data/warehouse/commune_catalog_2026.json"
       - "data/hanh_trinh_ai_coverage_manifest_2026.json"
       - "scripts/refresh_data_manifest.py"
