@@ -176,7 +176,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         duplicate = insert_missing_warehouse_records(
             connection, kind="knowledge", id_field="knowledge_id",
             identity_groups=groups,
-            records=[{"knowledge_id": "kn:other", "title": "Lịch sử địa phương", "place": "Huế"}],
+            records=[{"knowledge_id": "kn:hue", "title": "Lịch sử địa phương bản cập nhật", "place": "Huế"}],
             admin_id=1, now=now
         )
         self.assertEqual(duplicate, 0)
