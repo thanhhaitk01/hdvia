@@ -2098,30 +2098,36 @@ def public_api_country():
     return jsonify(country(request.args.get("q", "")))
 
 @app.get("/api/v1/external-world/status")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_status():
     return jsonify({"ok": True, "version": API_LAYER_VERSION, "layers": {
         "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
 @app.post("/api/v1/external-world/provider/<provider>/connect")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
 @app.post("/api/v1/external-world/provider/<provider>/disconnect")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
 @app.get("/api/v1/external-world/agent/audit")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
 @app.post("/api/v1/external-world/sync/pull")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/sync/push")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -2130,12 +2136,14 @@ def external_world_push():
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/ai/orchestrate")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
 @app.post("/api/v1/external-world/agent/execute")
+@role_required("ADMIN", "SUPER_ADMIN")
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
     requested_dry=body.get("dry_run", True)
@@ -2247,7 +2255,8 @@ def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA 
 
 @app.get("/__version")
 def build_info():
-    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","python_entrypoint":"app.py","deployment_mode":"vercel-zero-config","phases":{"A":"AI Copilot Foundation","B":"External Connect Foundation","C":"AI Agent Foundation","D":"Open API Foundation","E":"Mobile Native Contract"}})
+    # Public build identity only; deployment topology and internal module inventory stay private.
+    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}"})
 
 
 @app.post("/api/v1/journey/feedback")
