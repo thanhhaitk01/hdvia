@@ -1250,3 +1250,16 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Các thay đổi runtime chỉ ở nhánh release/PR #55; không deploy Production. PR vẫn Draft.
 
 **Commits triển khai:** `5d53e0b5`, `a05b903f`, `b15f7b78`, `30e974d7`, `84760e4e`, `f1e7ae2a`, `9be7582b`, `019fd75f`.
+
+
+### Quyết định thiết kế an toàn cho vòng đời candidate tham chiếu tour — 06/12/2026
+
+- Đã rà soát schema Core: `destinations` bắt buộc destination_id, slug, name, admin_id, province_code, type và overview. Một quan sát tên-only không đủ dữ kiện để tạo destination mới; không được điền giả các trường còn thiếu.
+- Chốt quy tắc: observation chỉ là tín hiệu phát hiện tên. Khi có công cụ duyệt, chỉ cho phép ghép với entity destination/admin đã tồn tại nếu khớp duy nhất; 0 hoặc nhiều kết quả phải giữ UNRESOLVED. Không tự tạo entity, không thêm overview/tọa độ/tri thức từ trang tour.
+- Duyệt ghép phải là thao tác người có quyền, ghi actor/thời gian/lý do/phiên bản và tạo lineage bổ sung trong cùng transaction. Observation gốc giữ nguyên lịch sử candidate; không tin trạng thái do client gửi.
+- Chỉ lineage được duyệt mới có thể ACTIVE/PUBLISHED. Candidate không được DataCoreBridge, API kho dữ liệu hay Hành Trình AI truy xuất trước khi được duyệt và liên kết hợp lệ.
+- source_company_id phải khớp registry domain đã duyệt; hiện chưa có bằng chứng registry 100 domain được xác minh. Cần chặn URL ngoài registry/redirect ngoài miền, bỏ query/fragment và từ chối URL chứa thông tin đăng nhập.
+- Đã ghi quy tắc vào `docs/TOUR_REFERENCE_DISCOVERY_SPEC.md`, commit `c968ace6a3a2038e5038552259b4aa353e86814e`.
+- Đây là quyết định thiết kế/tài liệu, **chưa phải runtime implementation**. Chưa có route duyệt, registry nguồn được xác minh, lineage promotion hay test end-to-end; crawler tiếp tục DISABLED và candidate không được publish.
+
+**Bước kế tiếp:** thiết kế route quản trị duyệt ghép theo đúng schema hiện tại, kiểm tra transaction/audit/permissions bằng DB test cô lập; sau đó mới triển khai nếu mọi điều kiện có thể được kiểm chứng mà không sửa Production.
