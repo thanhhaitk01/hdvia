@@ -1,0 +1,124 @@
+"""HDVIA 3.0 recognition foundation. Name identity is NOT fact verification.
+Read-only, deterministic local index; no external requests or publication.
+"""
+from __future__ import annotations
+import json, re, unicodedata, hashlib
+from pathlib import Path
+from functools import lru_cache
+from collections import defaultdict
+from coverage_registry import RECOGNIZED_PLACES
+from province_data import PROVINCES_CURRENT
+
+ROOT=Path(__file__).resolve().parent
+NON_GEOGRAPHIC={"PERSON","FESTIVAL","BELIEF","FOOD","DYNASTY","HISTORIC_EVENT"}
+VERSION="3.0-recognition-foundation-1"
+
+def normalize(value, *, fold=False):
+    s=unicodedata.normalize("NFC",str(value or "")).casefold()
+    if fold:
+        s="".join(c for c in unicodedata.normalize("NFD",s) if unicodedata.category(c)!="Mn").replace("đ","d")
+    return " ".join(re.findall(r"[^\W_]+",s,flags=re.UNICODE))
+
+def _type(name,kind):
+    n=normalize(name)
+    if kind!="landmark": return "DESTINATION"
+    for prefix,typ in (("chùa","PAGODA"),("đình","COMMUNAL_HOUSE"),("đền","TEMPLE"),("miếu","SHRINE"),("văn miếu","SHRINE"),("nhà thờ","CHURCH"),("sông","RIVER"),("vịnh","BAY"),("đảo","ISLAND"),("bán đảo","PENINSULA"),("hang","CAVE"),("động","CAVE"),("lăng","HISTORIC_SITE"),("đại nội","HISTORIC_SITE"),("phố cổ","HERITAGE_SITE")):
+        if n==prefix or n.startswith(prefix+" "): return typ
+    return "LANDMARK"
+
+@lru_cache(maxsize=1)
+def taxonomy():
+    return json.loads((ROOT/"data/knowledge_taxonomy_v3.json").read_text(encoding="utf-8"))["topics"]
+
+def classify_topics(query):
+    q=" "+normalize(query)+" "
+    f=" "+normalize(query,fold=True)+" "
+    return [t["id"] for t in taxonomy() if any(" "+normalize(k)+" " in q or " "+normalize(k,fold=True)+" " in f for k in t["keywords"])]
+
+def _id(prefix,*parts):
+    return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
+
+def _add(index,alias,row):
+    for folded in (False,True):
+        key=normalize(alias,fold=folded)
+        if key:
+            index[folded][key].setdefault(row["entity_id"],row)
+
+@lru_cache(maxsize=1)
+def build_index():
+    index={False:defaultdict(dict),True:defaultdict(dict)}
+    # Preserve existing catalog/coverage IDs and parent references, not name-only
+    # merges across different administrative contexts.
+    for alias,old in RECOGNIZED_PLACES.items():
+        name=old["name"]; typ=_type(name,old.get("kind"))
+        catalog=old.get("catalog") or {}
+        eid=("dst:"+catalog["slug"]) if catalog.get("slug") else _id("rec",typ,name,old.get("admin_unit") or old.get("province"),old.get("parent_destination"))
+        row={**old,"entity_id":eid,"entity_type":typ,"recognition_status":"CATALOG" if catalog else "NAME_REFERENCE","is_geographic":True}
+        _add(index,alias,row)
+        # Explicit contextual alias for named landmarks, e.g. Đại Nội Huế.
+        if typ!="DESTINATION" and old.get("parent_destination"):
+            parent=old["parent_destination"]
+            if normalize(parent) not in normalize(name):
+                _add(index,name+" "+parent,row)
+    # Distinct administrative entity IDs. Full administrative names are indexed;
+    # bare province names retain legacy destination semantics.
+    for p in PROVINCES_CURRENT:
+        row={"entity_id":"adm:"+str(p["code"]),"name":p["name"],"entity_type":"PROVINCE","kind":"administrative","province":p["name"],"admin_unit":p["name"],"admin_type":p["type"],"region":p.get("region"),"recognition_status":"ADMIN_REFERENCE","is_geographic":True}
+        _add(index,p["name"],row)
+    units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
+    for u in units:
+        row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
+        _add(index,u["name"],row)
+    for item in json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]:
+        typ=item["type"]; geo=typ not in NON_GEOGRAPHIC
+        row={"entity_id":item["id"],"name":item["name"],"entity_type":typ,"kind":"landmark" if geo else "non_geographic","is_geographic":geo,"recognition_status":"NAME_REFERENCE","topics":item["topics"],"province":"","region":""}
+        for alias in [item["name"],*item["aliases"]]:
+            _add(index,alias,row)
+    # First-token index; bounded span walk, exact matches before accent folding.
+    starts={}
+    for folded,rows in index.items():
+        groups=defaultdict(list)
+        for key in rows:
+            parts=tuple(key.split());groups[parts[0]].append(parts)
+        starts[folded]={k:sorted(v,key=len,reverse=True) for k,v in groups.items()}
+    return index,starts
+
+def recognize(query):
+    index,starts=build_index()
+    words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
+    mentions=[]; ambiguous=[]; seen=set(); i=0
+    while i<len(words):
+        candidates=[]
+        for folded,seq in ((False,words),(True,folded_words)):
+            if i>=len(seq): continue
+            for parts in starts[folded].get(seq[i],()):
+                n=len(parts)
+                if tuple(seq[i:i+n])==parts:
+                    candidates.append((n,not folded,list(index[folded][" ".join(parts)].values())))
+                    break
+        if not candidates:
+            i+=1;continue
+        n,_,rows=max(candidates,key=lambda x:(x[0],x[1]))
+        # Exact same alias may refer to multiple real entities. A province mention
+        # in the remaining words can disambiguate same-name communes; otherwise
+        # never select a candidate arbitrarily.
+        if len(rows)>1:
+            remaining=" "+" ".join(words[:i]+words[i+n:])+" "
+            scoped=[r for r in rows if r.get("province") and " "+normalize(r["province"].removeprefix("Tỉnh ").removeprefix("Thành phố "))+" " in remaining]
+            if len(scoped)==1: rows=scoped
+        if len(rows)>1:
+            ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})
+        else:
+            row=rows[0]
+            if row["entity_id"] not in seen:
+                mentions.append(dict(row));seen.add(row["entity_id"])
+        i+=n
+    topics=classify_topics(query)
+    for m in mentions:
+        topics.extend(m.get("topics",[]))
+    q=normalize(query,fold=True)
+    purpose="LOOKUP"
+    if re.search(r"\b(thuyet minh|kich ban)\b",q): purpose="GUIDE_SCRIPT"
+    elif re.search(r"\b(lap hanh trinh|lap lich trinh|phan tich hanh trinh)\b",q): purpose="ITINERARY"
+    elif re.search(r"\b(so sanh)\b",q): purpose="COMPARE"
+    return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"ambiguities":ambiguous,"topics":list(dict.fromkeys(topics)),"purpose":purpose}

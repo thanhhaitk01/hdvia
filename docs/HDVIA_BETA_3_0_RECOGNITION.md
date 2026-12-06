@@ -1,0 +1,12 @@
+# HDVIA BETA 3.0 – Bộ Nhận Diện Tri Thức
+
+Status: foundation, NOT release-ready.
+
+- 40 approved topic groups; population (31) includes 10 subtopics.
+- Local name recognition and exact token boundaries, accented/unaccented aliases, stable recognition IDs, contextual long matches. Existing destination IDs preserved.
+- 34 province records and 3,321 commune names are source references; unresolved legal reconciliation remains pending. The registry does not publish staging names as verified facts.
+- Named non-geographic QA subjects are recognition-only; no unverified biography, festival, food, or belief content is fabricated.
+- Ambiguities fail closed; unrelated destination knowledge must not be used for unresolved subjects.
+- Existing specialist and research engines are retained. Next: authoritative typed evidence/identity reconciliation, multi-topic synthesis, durable research handoff, provider time budgets, sequential live QA. This foundation does not complete all six recognition layers, the full 40-domain knowledge warehouse, or Beta 3.0.
+
+No production changes until regression and live acceptance pass.

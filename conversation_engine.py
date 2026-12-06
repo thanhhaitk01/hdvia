@@ -13,6 +13,7 @@ from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
+from knowledge_recognition import recognize
 from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
@@ -457,11 +458,20 @@ class ConversationIntelligenceEngine:
         # Longest-match registry covers all 34 current province records, tourism hubs
         # and catalogued landmarks while preserving the distinction between a
         # recognized name and a place for which detailed facts are actually curated.
-        for item in resolve_known_place(q):
-            key=_norm(item.get("name"))
+        recognition = recognize(query)
+        if recognition["ambiguities"]:
+            return []
+        for item in recognition["entities"]:
+            if not item.get("is_geographic"):
+                continue
+            key=item["entity_id"]
             if key in seen: continue
             seen.add(key)
             found.append(item)
+        # Recognized subjects are resolved locally, even when detailed facts
+        # are missing. Never confuse a person, belief or festival with a place.
+        if recognition["entities"]:
+            return found[:8]
 
         # IMPORTANT: recognition must not stop at the curated registry boundary.
         # If a legitimate tourism place is missing from the local registry, resolve
@@ -525,6 +535,8 @@ class ConversationIntelligenceEngine:
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
         return {
             "primary": primary,
+            "recognition": {k:v for k,v in recognize(query).items() if k != "entities"},
+            "recognized_subjects": [{"entity_id":e["entity_id"],"name":e["name"],"type":e["entity_type"],"status":e["recognition_status"]} for e in recognize(query)["entities"]],
             "requested_dimensions": requested or [primary.lower()],
             "places": [p.get("name") for p in places],
             "place_count": len(places),
@@ -635,6 +647,22 @@ class ConversationIntelligenceEngine:
             }
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        # Typed recognition is distinct from verified content. Unsupported
+        # non-geographic or ambiguous subjects fail closed, before retrieval.
+        recognition = recognize(q)
+        non_geo = [e for e in recognition["entities"] if not e.get("is_geographic")]
+        if recognition["ambiguities"] or non_geo:
+            if recognition["ambiguities"]:
+                names = ", ".join(dict.fromkeys(c["name"] for a in recognition["ambiguities"] for c in a["candidates"]))
+                answer = "Tên đối tượng có nhiều khả năng trùng nhau: " + names + ". Vui lòng bổ sung địa phương hoặc loại đối tượng để xác định đúng."
+            else:
+                names = ", ".join(e["name"] for e in non_geo)
+                answer = "HDVIA đã nhận diện " + names + ", nhưng hiện chưa có đủ tri thức đã kiểm chứng về đúng đối tượng để trả lời chi tiết."
+            return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                    "places":[],"answer":answer,"confidence":"LOW","data_status":"UNKNOWN",
+                    "sources":[],"knowledge_evidence":[],"knowledge_enrichment":None,"self_healing":None,
+                    "predicted_questions":[],"routing":self._answer_scope(primary,[],q),
+                    "query_contract":self._query_contract(q,primary,[])}
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
@@ -952,6 +980,10 @@ class ConversationIntelligenceEngine:
                     if hit_id and hit_id not in seen_hit_ids:
                         hits.append(catalog_hit)
                         seen_hit_ids.add(hit_id)
+        if not places:
+            # Unresolved or non-geographic subject must not inherit unrelated
+            # destination prose just because generic intent words matched.
+            hits=[]
         if places:
             place_names={_norm(p.get("name")) for p in places}
             # Match evidence to the resolved entity itself. A parent city's prose

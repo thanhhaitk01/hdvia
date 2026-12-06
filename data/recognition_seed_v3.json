@@ -1,0 +1,145 @@
+{
+  "version": "3.0-foundation",
+  "policy": "Recognition-only names from QA cases; no verified facts, locality or canonical publication.",
+  "entities": [
+    {
+      "id": "person:nguyen-du",
+      "name": "Nguyễn Du",
+      "type": "PERSON",
+      "aliases": [],
+      "topics": [
+        "topic:15",
+        "topic:23"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "person:nguyen-trai",
+      "name": "Nguyễn Trãi",
+      "type": "PERSON",
+      "aliases": [],
+      "topics": [
+        "topic:15",
+        "topic:23"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "event:giong-soc-son",
+      "name": "Lễ hội Gióng ở Sóc Sơn",
+      "type": "FESTIVAL",
+      "aliases": [
+        "Lễ hội Gióng ở Sóc Sơn",
+        "Hội Gióng Sóc Sơn",
+        "Lễ hội Gióng Sóc Sơn"
+      ],
+      "topics": [
+        "topic:19"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "belief:tho-mau-tam-phu",
+      "name": "Tín ngưỡng thờ Mẫu Tam phủ",
+      "type": "BELIEF",
+      "aliases": [
+        "Thờ Mẫu Tam phủ",
+        "Tục thờ Mẫu Tam phủ"
+      ],
+      "topics": [
+        "topic:20"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "poi:local:dinh-bang",
+      "name": "Đình Đình Bảng",
+      "type": "COMMUNAL_HOUSE",
+      "aliases": [
+        "Đình làng Đình Bảng"
+      ],
+      "topics": [
+        "topic:21",
+        "topic:27"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "poi:local:den-hung",
+      "name": "Đền Hùng",
+      "type": "TEMPLE",
+      "aliases": [],
+      "topics": [
+        "topic:16",
+        "topic:21"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "poi:local:cu-chi",
+      "name": "Địa đạo Củ Chi",
+      "type": "HISTORIC_SITE",
+      "aliases": [],
+      "topics": [
+        "topic:13",
+        "topic:16"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "poi:local:mieu-ba-chua-xu-nui-sam",
+      "name": "Miếu Bà Chúa Xứ Núi Sam",
+      "type": "SHRINE",
+      "aliases": [],
+      "topics": [
+        "topic:20",
+        "topic:21"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "food:bun-bo-hue",
+      "name": "Bún bò Huế",
+      "type": "FOOD",
+      "aliases": [],
+      "topics": [
+        "topic:26"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "dynasty:nha-nguyen",
+      "name": "Nhà Nguyễn",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Nguyễn",
+        "Triều đại nhà Nguyễn"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
+      "id": "river:song-huong",
+      "name": "Sông Hương",
+      "type": "RIVER",
+      "aliases": [],
+      "topics": [
+        "topic:04"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    }
+  ]
+}

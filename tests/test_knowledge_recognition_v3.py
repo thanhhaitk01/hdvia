@@ -1,0 +1,69 @@
+import pytest
+from unittest.mock import Mock
+from knowledge_recognition import recognize, taxonomy, build_index
+from conversation_engine import ConversationIntelligenceEngine
+
+def test_taxonomy_has_all_40_groups_and_population_detail():
+    rows=taxonomy()
+    assert len(rows)==len({x["id"] for x in rows})==40
+    assert len(next(x for x in rows if x["id"]=="topic:31")["children"])==10
+    r=recognize("Huế có bao nhiêu dân số, bao nhiêu dân tộc cùng sinh sống?")
+    assert "topic:31" in r["topics"]
+
+@pytest.mark.parametrize("query,entity,typ",[
+    ("Nguyễn Du cuộc đời và sự nghiệp","Nguyễn Du","PERSON"),
+    ("Nguyen Trai văn hóa Việt Nam","Nguyễn Trãi","PERSON"),
+    ("Lễ hội Gióng ở Sóc Sơn","Lễ hội Gióng ở Sóc Sơn","FESTIVAL"),
+    ("Đình làng Đình Bảng","Đình Đình Bảng","COMMUNAL_HOUSE"),
+    ("Đền Hùng","Đền Hùng","TEMPLE"),
+    ("Chùa Thiên Mụ","Chùa Thiên Mụ","PAGODA"),
+    ("Văn Miếu – Quốc Tử Giám","Văn Miếu – Quốc Tử Giám","SHRINE"),
+    ("Miếu Bà Chúa Xứ Núi Sam","Miếu Bà Chúa Xứ Núi Sam","SHRINE"),
+    ("Địa đạo Củ Chi","Địa đạo Củ Chi","HISTORIC_SITE"),
+    ("Bún bò Huế","Bún bò Huế","FOOD"),
+    ("Nhà Nguyễn","Nhà Nguyễn","DYNASTY"),
+    ("Sông Hương","Sông Hương","RIVER"),
+    ("Đại Nội Huế","Đại Nội","HISTORIC_SITE"),
+    ("Vịnh Hạ Long","Vịnh Hạ Long","BAY"),
+])
+def test_subject_type_and_longest_span(query,entity,typ):
+    r=recognize(query)
+    assert r["status"]=="RECOGNIZED",r
+    assert [(x["name"],x["entity_type"]) for x in r["entities"]]==[(entity,typ)],r
+
+def test_admin_index_keeps_staging_status_and_distinct_ids():
+    r=recognize("Phường Ba Đình")
+    assert any(x["entity_type"]=="COMMUNE" and x["recognition_status"]=="PENDING_OFFICIAL_RECONCILIATION" for x in r["entities"])
+    assert recognize("Thành phố Hà Nội")["entities"][0]["entity_id"]=="adm:01"
+
+def test_route_preserves_multiple_entities():
+    r=recognize("Đà Nẵng - Hội An - Huế")
+    assert [x["name"] for x in r["entities"]]==["Đà Nẵng","Hội An","Huế"]
+
+def test_no_external_resolution_for_local_landmark(monkeypatch):
+    import conversation_engine as m
+    spy=Mock(side_effect=AssertionError("local recognition must not call provider"))
+    monkeypatch.setattr(m,"EntityResolver",spy)
+    e=ConversationIntelligenceEngine()
+    assert e.resolve_places("Chùa Thiên Mụ")[0]["name"]=="Chùa Thiên Mụ"
+    assert e.resolve_places("Nguyễn Du")==[]
+    spy.assert_not_called()
+
+def test_person_never_uses_unrelated_destination_facts(monkeypatch):
+    import conversation_engine as m
+    spy=Mock(return_value=[{"destination":"Hội An","title":"Hội An","category":"văn hóa","summary":"sai đối tượng","status":"VERIFIED"}])
+    monkeypatch.setattr(m,"search_knowledge",spy)
+    e=ConversationIntelligenceEngine()
+    r=e.answer("Giới thiệu cuộc đời và sự nghiệp Nguyễn Du")
+    assert "Nguyễn Du" in r["answer"] and "Hội An" not in r["answer"]
+    assert r["data_status"]=="UNKNOWN" and r["places"]==[]
+    spy.assert_not_called()
+
+def test_unknown_subject_cannot_inherit_other_places(monkeypatch):
+    import conversation_engine as m
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+    monkeypatch.setattr(m,"search_knowledge",lambda *a,**k:[{"destination":"Hội An","title":"Hội An văn hóa","category":"văn hóa","summary":"sai đối tượng","status":"VERIFIED"}])
+    e=ConversationIntelligenceEngine()
+    r=e.answer("Văn hóa của đối tượng QA không tồn tại",resolved_places=[],detected_intents=["CULTURE"])
+    assert "Hội An" not in r["answer"] and r["data_status"]!="VERIFIED"
