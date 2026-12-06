@@ -1,4 +1,3 @@
-import sqlite3
 import unittest
 
 from tour_reference_name_extractor import extract_known_place_names
@@ -26,8 +25,6 @@ class TourReferenceNameExtractorTests(unittest.TestCase):
         self.assertEqual(names, ["Bảo tàng Chăm"])
         self.assertNotIn("2 triệu", str(names))
         self.assertNotIn("Tour giá", str(names))
-
-
 
 
 if __name__ == "__main__":
