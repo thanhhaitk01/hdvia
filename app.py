@@ -51,6 +51,7 @@ from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
 from warehouse_bootstrap import insert_missing_warehouse_records
+from db_migrations import apply_migrations
 from github_actions_oidc import verify_weather_watch_oidc
 from github_actions_oidc import verify_weather_watch_oidc
 
@@ -171,14 +172,8 @@ def init_db():
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
     """)
-    # Legal consent migration for existing installations.
-    cols = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
-    if "terms_accepted_at" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
-    if "terms_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
-    if "session_version" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
+    # Versioned, idempotent migrations are applied before identity/permission defaults.
+    apply_migrations(c, now=now)
     c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")
