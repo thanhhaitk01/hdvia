@@ -358,10 +358,11 @@
         "scoring": "scripts/beta3_review_acceptance.py",
         "tests": "tests/test_beta3_phase1_review_queue.py",
         "pending": [
-          "independent reference review",
-          "frozen review revisions",
-          "execution and scoring on approved cases",
-          "coverage and accuracy acceptance"
+          "dated provincial reference rerun",
+          "independent reference review of candidate questions and facts",
+          "frozen independent review revisions",
+          "scoring answers against approved references",
+          "acceptance decision; no phase transition until approved"
         ],
         "diagnostic_baseline": {
           "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
@@ -384,7 +385,34 @@
           "The 2000 typed evidence prompts use provincial administrative IDs; existing destination/person claims are not interchangeable with them.",
           "Learning simulation is limited to 17 supported topic mappings and does not establish actual runtime reachability or publication.",
           "Phase 2 and Phase 4 must address the respective coverage and learning findings only after Phase 1 acceptance."
-        ]
+        ],
+        "answer_sample": {
+          "commit": "14e8e0298b1d307d6cf31aecc234db838cc069c9",
+          "run_id": 47661196201,
+          "artifact_id": 15992935306,
+          "scope": "OFFLINE_UNSCORED",
+          "cases": 600,
+          "self_reported_verified": 19,
+          "unknown": 581,
+          "errors": 0,
+          "independent_reviewed": 0
+        },
+        "handoff": {
+          "unique_gaps": 1935,
+          "phase2_typed_evidence_pairs": 1360,
+          "phase4_unsupported_learning_pairs": 575,
+          "artifact": "beta3-phase1-gap-handoff.json",
+          "status": "NEEDS_REVIEW"
+        },
+        "official_province_reference": {
+          "baseline_matches": 31,
+          "total": 34,
+          "baseline_effective": "2025-07-01",
+          "current_reference_as_of": "2026-12-06",
+          "amendment_test_commit": "f945e2892232ab52e71e9cef1c7468ae0cf3a091",
+          "verification": "CI_PENDING",
+          "note": "Three name differences explained by resolutions 30/2026/QH16, 36/2026/QH16, 39/2026/QH16. Do not regress current catalog."
+        }
       },
       {
         "id": 2,
