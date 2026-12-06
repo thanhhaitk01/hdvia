@@ -1,0 +1,181 @@
+{
+  "scope": "AI_SOURCE_COMPARISON_NOT_HUMAN_ACCEPTANCE",
+  "reviewed_on": "2026-12-06",
+  "artifact_id": 15993226067,
+  "run_id": 47662083454,
+  "tested_commit": "21e5517d7d56d8c1ab78e131975339527000227e",
+  "review_method": "Read actual answer texts from CI artifact and compare semantic claims to external primary sources. For commune cases check name and parent at 2025 reference date, not legal codes or later amendments.",
+  "supplemental_answer_reviews": [
+    {
+      "id": "heritage:01",
+      "source_url": "https://whc.unesco.org/en/list/948/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Thương cảng hoạt động từ thế kỷ XV–XIX; suy giảm cuối thế kỷ XIX góp phần bảo tồn cấu trúc đô thị.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng dữ kiện chính; chưa trình bày các giai đoạn phát triển chi tiết.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:02",
+      "source_url": "https://whc.unesco.org/en/list/948/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Nhà khung gỗ, mái ngói; lưới phố song song và vuông góc với sông phục vụ giao thương.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng các đặc trưng kiến trúc được hỏi.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:03",
+      "source_url": "https://whc.unesco.org/en/list/948/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Giao thoa bản địa, Hoa, Nhật và ảnh hưởng châu Âu về sau.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng nội dung; có thể mở rộng bằng ví dụ công trình.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:04",
+      "source_url": "https://whc.unesco.org/en/list/949/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Đền tháp Chăm Pa phát triển qua khoảng mười thế kỷ, phản ánh đời sống chính trị và tôn giáo.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng dữ kiện; chưa nêu rõ niên đại thế kỷ IV–XIII.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:05",
+      "source_url": "https://whc.unesco.org/en/list/949/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Ảnh hưởng Hindu, nổi bật là Shiva; văn hóa Chăm cũng chịu ảnh hưởng Phật giáo.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng dữ kiện; không đồng nhất tất cả các đền với một thần.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:06",
+      "source_url": "https://whc.unesco.org/en/list/678/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Huế là kinh đô Việt Nam thống nhất năm 1802, trung tâm triều Nguyễn đến 1945; quy hoạch đầu thế kỷ XIX.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng nhưng câu hỏi lịch sử rộng nên câu trả lời chưa sâu.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:07",
+      "source_url": "https://whc.unesco.org/en/list/678/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Triều Nguyễn là triều đại quân chủ cuối cùng, 1802–1945, kinh đô Huế.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng dữ kiện; thiếu diễn tiến lịch sử nếu yêu cầu giới thiệu toàn diện.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:08",
+      "source_url": "https://whc.unesco.org/en/list/1438/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Karst đá vôi nhiệt đới, tháp và nón đá, vùng trũng nối bởi dòng nước ngầm có đoạn đi thuyền nhỏ.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng đặc trưng địa chất và địa hình.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:09",
+      "source_url": "https://whc.unesco.org/en/list/1438/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Di tích khảo cổ hang động cho thấy hoạt động con người trên 30.000 năm và sự thích nghi môi trường.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Đúng dữ kiện; chưa mở rộng sang Hoa Lư và các giai đoạn lịch sử.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    },
+    {
+      "id": "heritage:10",
+      "source_url": "https://whc.unesco.org/en/list/678/",
+      "locator": "Outstanding Universal Value – Brief synthesis",
+      "expected": "Năm 1802.",
+      "review_result": "CORE_FACTS_SUPPORTED",
+      "note": "Trả lời đúng trọng tâm; thông tin bổ sung đến 1945 phù hợp nguồn.",
+      "review_type": "AI_SOURCE_COMPARISON",
+      "human_approved": false
+    }
+  ],
+  "queue_reference_partial_reviews": [
+    {
+      "case_id": "b3q:e4475e194061a519472f0b8b",
+      "name": "Xã Trà Giang",
+      "parent": "Tỉnh Quảng Ngãi",
+      "observed_id": "adm-commune:21244",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1677-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-quang-ngai-nam-2025-119250616205046842.htm",
+      "locator": "Điều 1 khoản 17",
+      "reference_date": "2025-07-01",
+      "review_result": "NAME_AND_PARENT_SUPPORTED_AT_2025_REFERENCE",
+      "official_code_verified": false,
+      "current_2026_status_verified": false,
+      "human_approved": false,
+      "review_type": "AI_SOURCE_COMPARISON"
+    },
+    {
+      "case_id": "b3q:7a4bff370dfffeea8ce672d4",
+      "name": "Xã Vân Tụ",
+      "parent": "Tỉnh Nghệ An",
+      "observed_id": "adm-commune:17611",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1678-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-nghe-an-nam-2025-119250616202221533.htm",
+      "locator": "Điều 1 khoản 105",
+      "reference_date": "2025-07-01",
+      "review_result": "NAME_AND_PARENT_SUPPORTED_AT_2025_REFERENCE",
+      "official_code_verified": false,
+      "current_2026_status_verified": false,
+      "human_approved": false,
+      "review_type": "AI_SOURCE_COMPARISON"
+    },
+    {
+      "case_id": "b3q:3a4faa8cc6afed3dbcd2b886",
+      "name": "Xã Bắc Yên",
+      "parent": "Tỉnh Sơn La",
+      "observed_id": "adm-commune:03856",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1681-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-son-la-nam-2025-119250616213654219.htm",
+      "locator": "Điều 1 khoản 25",
+      "reference_date": "2025-07-01",
+      "review_result": "NAME_AND_PARENT_SUPPORTED_AT_2025_REFERENCE",
+      "official_code_verified": false,
+      "current_2026_status_verified": false,
+      "human_approved": false,
+      "review_type": "AI_SOURCE_COMPARISON"
+    },
+    {
+      "case_id": "b3q:e146590da01599b4453c8e02",
+      "name": "Xã Quế Sơn Trung",
+      "parent": "Thành phố Đà Nẵng",
+      "observed_id": "adm-commune:20662",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1659-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-thanh-pho-da-nang-nam-2025-119250616202714604.htm",
+      "locator": "Điều 1 khoản 55",
+      "reference_date": "2025-07-01",
+      "review_result": "NAME_AND_PARENT_SUPPORTED_AT_2025_REFERENCE",
+      "official_code_verified": false,
+      "current_2026_status_verified": false,
+      "human_approved": false,
+      "review_type": "AI_SOURCE_COMPARISON"
+    }
+  ],
+  "summary": {
+    "supplemental_answers_reviewed": 10,
+    "core_facts_supported": 10,
+    "queue_cases_partially_source_reviewed": 4,
+    "human_approved_queue_cases": 0,
+    "official_accuracy": null
+  },
+  "limitations": [
+    "Reviewer is ChatGPT, not an independent human expert.",
+    "UNESCO sources overlap seed sources; not an unseen benchmark.",
+    "No current legal certification of commune codes or status after 2025.",
+    "No full semantic accuracy estimate, no automatic approval, no runtime data publication."
+  ]
+}
