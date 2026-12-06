@@ -1401,3 +1401,14 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Bổ sung AST regression tests cho các đường lỗi này.
 - Commits: `1ff056d8dda0f65ba517776af34bb23e09bdee82` (sanitize responses); `abdd7584c290b79184960218802d836177853e87` (regression tests).
 - Chưa xác minh HTTP runtime response bằng Flask test client/browser; cần bổ sung role/response integration coverage. Không coi source-level tests là kiểm chứng runtime đầy đủ.
+
+
+## Cập nhật rà soát API công khai — 06/12/2026
+
+- Đã rà soát luồng trả dữ liệu của `/api/v1/knowledge/enrich` và `/api/v1/place-image`.
+- Phát hiện nguyên nhân: hai endpoint công khai trả trực tiếp payload nội bộ của bộ thu nhận kiến thức/bộ phân giải ảnh. Payload có thể chứa metadata vận hành như cách phân giải thực thể, ID thực thể, bằng chứng chấm điểm, phiên bản resolver, số ứng viên, danh sách nguồn và đánh giá nguồn.
+- Đã xử lý tại commit `074c9f39a3e6c14f90c39d22aa083a1eb3c618da`: thêm allowlist cho hồ sơ kiến thức; giữ nội dung kiến thức và trích dẫn/giấy phép cần thiết, loại metadata discovery/điều phối nội bộ. Ảnh công khai chỉ giữ URL ảnh đã xác minh, tên/độ tin cậy ở mức người dùng, liên kết nguồn và giấy phép; bỏ entity ID, evidence nội bộ, chi tiết pixel-verification, resolver version và số ứng viên.
+- Bổ sung AST regression guards tại commit `d498d42b3708622138b8232a4f6d480b3519eaf1`.
+- CI chạy trên code head `d498d42b3708622138b8232a4f6d480b3519eaf1`: Championship QA PASS; Data Regression và 2.1 Self QA đang chạy tại thời điểm ghi nhận.
+- Giới hạn xác minh: đây là kiểm tra mã nguồn và CI; chưa có HTTP integration test với Flask test client cho payload thực tế. Không đánh dấu kiểm tra API runtime hoàn tất.
+- PR #55 tiếp tục Draft; không merge, không cập nhật Production, không chuyển Đợt 2.
