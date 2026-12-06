@@ -104,6 +104,16 @@ jobs:
         run: python scripts/validate_admin_reference.py
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
+      - name: Build Phase 1 question review queue
+        run: python scripts/build_beta3_question_review_queue.py
+      - name: Retain Phase 1 review queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta3-phase1-question-review
+          path: |
+            beta3-question-review-queue.jsonl
+            beta3-question-review-report.json
+          retention-days: 14
       - name: Measure offline Beta 3 conversation latency
         run: |
           python scripts/benchmark_beta3_offline.py --repeats 20 > beta3-performance.json
