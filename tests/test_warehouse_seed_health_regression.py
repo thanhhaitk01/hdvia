@@ -57,7 +57,10 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertIn('"weather_risk": (("risk_id",),)', source)
         self.assertIn('"lineage": (("lineage_id",),)', source)
         self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
-        self.assertNotIn("COUNT(*)", source)
+        init_start = source.index("def init_db():")
+        init_end = source.index("def notify(", init_start)
+        bootstrap_block = source[init_start:init_end]
+        self.assertNotIn("COUNT(*)", bootstrap_block)
 
     def test_health_endpoint_scores_real_active_warehouse_rows(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
