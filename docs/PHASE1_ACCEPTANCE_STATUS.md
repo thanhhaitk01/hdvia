@@ -7,7 +7,7 @@ Status is evidence-based. A code change or Preview deployment is not equivalent 
 | 1 | Architecture and end-to-end data flow | Legacy 5-collection contract and linked 8-domain Core contract inspected; both persist through `warehouse_records`. Bootstrap identity mismatch identified and corrected in code. | PARTIAL – regression runs pending; live data-flow audit remains |
 | 2 | Administrative ID synchronization | Current catalogue has 3,321 units, unique codes and 34 province parents; resolution requires province context for ambiguous names. | PARTIAL – full runtime synchronization not yet proven |
 | 3 | Automatic links / seeded references | Earlier branch work records 98 auto-seeded links. | PARTIAL – requires current warehouse integrity audit |
-| 4 | Legacy/Core bootstrap | Shared helper now handles initial curated and autonomous seed paths; canonical aliases cover shared kinds. Tests added for repeat imports and duplicate Hội An destination. | CODE FIXED – CI pending; production-row reconciliation pending |
+| 4 | Legacy/Core bootstrap | Shared helper now handles initial curated and autonomous seed paths. Stable IDs are preferred; title-based natural keys include place context; time-series risk and lineage records use their own stable IDs. Tests cover repeat imports, duplicate Hội An destination, and same title at different places. | CODE FIXED – CI pending; production-row reconciliation pending |
 | 5 | Duplicate names and aliases | Name collisions are not resolved by name alone; parent province context is required. | PARTIAL – broader alias collision audit pending |
 | 6 | SQLite fallback | SQLite remains fallback when no PostgreSQL URL is configured; PostgreSQL SQL translation tests added. | CODE PATH COVERED – CI pending; runtime fallback test pending |
 | 7 | 3,321 commune catalogue | 3,321 current rows, unique 5-digit codes, 34 parent provinces, expected type distribution. | DATASET CHECKED – CI/runtime import confirmation pending |
@@ -24,12 +24,12 @@ Status is evidence-based. A code change or Preview deployment is not equivalent 
 - Latest working branch: `fix/commune-admin-catalog-2026`.
 - Latest changes remain in Draft PR #57; not merged.
 - Vercel Preview for the current branch commit was Ready; this is not Production validation.
-- Latest CI runs for the current head are queued. Do not mark tests complete until their final conclusions and job steps are available.
+- Latest CI runs were queued for the preceding branch head; the newest contextual-identity commit still needs its own completed regression evidence. Do not mark tests complete until the exact head SHA has successful workflow conclusions.
 - No live Neon data access, production backup/restore, rollback drill, or authenticated PC/Mobile acceptance is claimed.
 
 ## Next execution order
 
-1. Let the current Data Regression and HDVIA 2.1 Self QA runs finish; resolve any failures before more code changes.
+1. Run Data Regression and HDVIA 2.1 Self QA against the exact latest branch SHA; resolve any failures before further changes.
 2. Verify every old/new crosswalk row against the official NSO comparison source using names and codes only; retain legal references separately and never import descriptive commentary.
 3. Run a live, read-only PostgreSQL inventory and reconcile Legacy/Core counts and stable identities.
 4. Only after the inventory, prepare a controlled backup, isolated restore, and rollback rehearsal.
