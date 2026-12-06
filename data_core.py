@@ -186,16 +186,19 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
     else:
         destination_ids=[str(destination_id)] if destination_id else []
     destinations=[idx["destinations"][x] for x in destination_ids if x in idx["destinations"]]
-    exact_admin_ids={str(x) for x in (admin_ids or []) if x}
+    explicit_admin_ids={str(x) for x in (admin_ids or []) if x}
     if admin_id:
-        exact_admin_ids.add(str(admin_id))
-    exact_admin_ids.update(str(d.get("admin_id")) for d in destinations if d.get("admin_id"))
-    all_admin_ids=set(exact_admin_ids)
-    for aid in list(exact_admin_ids):
+        explicit_admin_ids.add(str(admin_id))
+    # A destination admin_id identifies its parent province, not every record in that province.
+    destination_parent_ids={str(d.get("admin_id")) for d in destinations if d.get("admin_id")}
+    parent_admin_ids=set(destination_parent_ids)
+    for aid in explicit_admin_ids:
         admin=idx["administrative"].get(aid)
         parent_id=admin.get("parent_admin_id") if admin else None
         if parent_id:
-            all_admin_ids.add(str(parent_id))
+            parent_admin_ids.add(str(parent_id))
+    parent_admin_ids.difference_update(explicit_admin_ids)
+    all_admin_ids=explicit_admin_ids|parent_admin_ids
     admins=[idx["administrative"][aid] for aid in sorted(all_admin_ids) if aid in idx["administrative"]]
     level_order={"province":0,"district":1,"commune":2,"special_zone":2}
     admins.sort(key=lambda r:(level_order.get(str(r.get("admin_level") or "province"),1),str(r.get("code") or "")))
@@ -209,11 +212,14 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
         for row in records_by_kind.get(kind,[]):
             admin_ref=str(row.get("admin_id") or "")
             destination_ref=str(row.get("destination_id") or "")
-            if destination_ref in destset:
+            if destination_ref:
+                # A record attached to another destination must not leak through a shared province.
+                if destination_ref not in destset:
+                    continue
                 scope="destination_context"
-            elif admin_ref in exact_admin_ids:
+            elif admin_ref in explicit_admin_ids:
                 scope="direct_admin"
-            elif admin_ref in all_admin_ids:
+            elif admin_ref in parent_admin_ids:
                 scope="parent_admin_context"
             elif kind=="market" and admin_ref=="GLOBAL":
                 scope="global_context"
