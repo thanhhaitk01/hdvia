@@ -1,55 +1,56 @@
-# HDVIA – 8 Data Warehouses
+# HDVIA – Data Warehouse Architecture and Phase 1 Reconciliation
 
-The 8-domain Data Core is additive to the existing warehouse. Legacy collections remain available for compatibility.
+## Linked Core: 8 domains
 
-1. administrative – master data hành chính/địa danh, versioned by effective date.
-2. destinations – điểm đến, linked by province_code.
-3. knowledge – tri thức + nội dung thuyết minh.
-4. experiences – kinh nghiệm HDV có kiểm duyệt.
-5. weather_risk – thời tiết, cảnh báo, rủi ro, Plan B.
-6. journeys – hành trình và dữ liệu vận hành tổng hợp.
-7. market – phân khúc, nhu cầu, tín hiệu thị trường.
-8. lineage – nguồn, provenance, version, confidence, license, review.
+The 8-domain Data Core is additive to the existing Legacy warehouse. It provides stable IDs and explicit references; the bridge resolves context for Journey AI without duplicating the source records.
 
-Learning flow: CANDIDATE -> VALIDATED -> REVIEWED -> PUBLISHED. Automated collectors may propose data, but publication remains controlled.
+1. `administrative` – administrative master data and effective-date references.
+2. `destinations` – destinations linked to administrative units.
+3. `knowledge` – destination knowledge and guide narration.
+4. `experiences` – reviewed guide experience.
+5. `weather_risk` – weather observations, warnings, risks and Plan B.
+6. `journeys` – itinerary and operational journey data.
+7. `market` – market segments and demand signals.
+8. `lineage` – source, provenance, version, confidence, license and review state.
 
+Learning flow: CANDIDATE -> VALIDATED -> REVIEWED -> PUBLISHED. Automated collectors may propose records; they do not publish directly.
 
 ## Administrative crosswalk candidates
 
-`data/warehouse/admin_crosswalk_candidates/` contains a candidate old-to-current commune mapping split by current province. It retains only administrative names, codes, old district/province context, and a normalized scope enum. It intentionally excludes free-form source descriptions.
+`data/warehouse/admin_crosswalk_candidates/` contains a candidate old-to-current commune mapping split by current province. It retains administrative names, codes, old district/province context and a normalized scope enum; it excludes free-form source descriptions.
 
 - 10,618 mapping rows across 34 current provinces.
 - 32 rows have no old administrative code in the upstream reference.
-- 463 old-code groups map to more than one current unit; these must never be resolved by name alone.
+- 463 old-code groups have more than one target; these cannot be resolved by name alone.
 - 22 rows have an unclassified scope.
-- Every new target code is present in the current 3,321-unit catalogue.
+- Every new target code exists in the current 3,321-unit catalogue.
 
-This is a third-party CC BY 4.0 reference dataset, not an official row-level confirmation. The official NSO comparison interface is the authoritative review surface. Candidate rows must remain non-authoritative and must not drive automatic address conversion until row-level verification against the official comparison table and relevant resolutions is complete.
-
-
-## Legacy/Core reconciliation – Phase 1
-
-The repository has two schema contracts, not thirteen independent physical databases:
-
-- Legacy contract: 5 collections — `destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`.
-- Linked Core contract: 8 domains — `administrative`, `destinations`, `knowledge`, `experiences`, `weather_risk`, `journeys`, `market`, `lineage`.
-- The three overlapping kind names are `destinations`, `knowledge`, and `experiences`. The union is 10 distinct kind namespaces.
-- Runtime persistence currently stores both families in the shared `warehouse_records` table. Legacy compatibility remains; the eight-domain graph is additive.
-
-The root cause of duplicate logical rows was that seed paths used different ID fields for the same overlapping kinds (for example, legacy `slug` versus Core `destination_id`, and legacy `title` versus Core `knowledge_id`). Bootstrap now routes curated and autonomous seed batches through one idempotent helper that checks shared natural identity aliases for the overlapping kinds. Existing records are not overwritten; first-seen curated content is retained. Regression coverage includes a legacy/Core duplicate destination and repeated seed execution.
-
-This reconciles bootstrap identity handling; it does not yet prove that every historical production row has been deduplicated. A live database inventory and row-level comparison remain required before the Legacy/Core migration gate can be accepted.
-
+This is a third-party CC BY 4.0 reference dataset, not an official row-level confirmation. The official National Statistics Office comparison interface is available at https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx. Candidate rows must remain non-authoritative and must not drive automatic address conversion until individually verified against the official comparison data and relevant resolutions.
 
 ## Legacy/Core reconciliation
 
-The runtime has two logical schema families, not thirteen independent physical databases:
+The repository has two logical schema families, not thirteen independent physical databases:
 
-- Legacy: 5 logical collections — `destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`.
-- Core: 8 logical domains — `administrative`, `destinations`, `knowledge`, `experiences`, `weather_risk`, `journeys`, `market`, `lineage`.
-- Three logical names are shared (`destinations`, `knowledge`, `experiences`), leaving 10 distinct logical collection names in the union.
-- Both families are persisted in the same `warehouse_records` table, distinguished by the `kind` column. The Core bridge reads this table; it is not a separate database.
+- Legacy: 5 collections – `destinations`, `knowledge`, `guide_scripts`, `experiences`, `media`.
+- Core: 8 domains – `administrative`, `destinations`, `knowledge`, `experiences`, `weather_risk`, `journeys`, `market`, `lineage`.
+- Three names overlap: `destinations`, `knowledge`, `experiences`. The union is 10 distinct logical kind names.
+- Both families persist through the same runtime `warehouse_records` table, distinguished by `kind`. The Core bridge reads this table; it is not a separate database.
 
-The stable ID contract is defined in `data_core.ID_FIELDS`. Each Core schema entry must list that ID in both `required` and `fields`. The `knowledge` schema's stable ID field is `knowledge_id`.
+### Duplicate-bootstrap root cause and fix
 
-This reconciliation describes the logical architecture. It does not yet certify that every existing production row has been reconciled, deduplicated, or migrated without loss; that requires a live database inventory and row-level comparison.
+The original root cause was inconsistent identity contracts between the seed paths: for example, Legacy destinations used `slug` while Core destinations used `destination_id`; Legacy knowledge did not always have a stable ID while Core knowledge used `knowledge_id`.
+
+The shared bootstrap helper now supports alternative identity groups:
+- Curated seed rows use stable IDs where present and contextual natural keys such as `(title, place)` only where needed to reconcile a Legacy/Core overlap.
+- Autonomous learning rows use their stable IDs only. They may contain distinct content revisions with the same title and place, so title/place alone must not collapse them.
+- Time-series weather/risk and lineage/event records are keyed by their own stable IDs; they are not deduplicated by location or parent record.
+- Existing curated records are not overwritten. The first existing row remains the retained record when a duplicate identity is encountered.
+
+Current autonomous seed audit:
+- 127 Legacy knowledge candidates and 127 Core knowledge candidates share the same stable-ID set across the two representations.
+- The Legacy knowledge set contains 18 title/place clusters with 24 additional records; content variants are not byte-identical. They are retained under distinct stable IDs pending content-level review rather than silently discarded.
+- 14 Legacy media records are present in the autonomous seed.
+
+Regression tests cover stable-ID idempotency, Legacy/Core destination overlap, same-title records at different places, and same-title/same-place autonomous revisions with distinct IDs.
+
+This is a code-level bootstrap reconciliation, not proof that every existing production row has been deduplicated or migrated without loss. A live database inventory and row-level comparison remain required before accepting the Legacy/Core migration gate.
