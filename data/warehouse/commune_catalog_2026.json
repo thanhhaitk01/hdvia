@@ -23270,8 +23270,240 @@
     "source_url": "https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx",
     "source_snapshot_seen": "2026-12-06",
     "source_reported_total": 3321,
-    "official_type_counts_reported_by_NA": "xã 2621; phường 687; đặc khu 13",
-    "staged_dataset_type_counts": "xã 2599; phường 709; đặc khu 13",
-    "discrepancy": "22 units are classified differently between the staged CC BY 4.0 dataset and the official reported type totals; do not import until row-level reconciliation is complete."
+    "baseline_2025_type_counts": {
+      "Xã": 2621,
+      "Phường": 687,
+      "Đặc khu": 13
+    },
+    "current_2026_type_counts": {
+      "Phường": 709,
+      "Xã": 2599,
+      "Đặc khu": 13
+    },
+    "legal_type_change_reconciliation": "22/22 names and new types matched to the two resolutions",
+    "commune_type_changes": [
+      {
+        "code": "26326",
+        "province_code": "75",
+        "old_name": "Xã Dầu Giây",
+        "new_name": "Phường Dầu Giây",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "25363",
+        "province_code": "75",
+        "old_name": "Xã Đồng Phú",
+        "new_name": "Phường Đồng Phú",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "25270",
+        "province_code": "75",
+        "old_name": "Xã Lộc Ninh",
+        "new_name": "Phường Lộc Ninh",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26368",
+        "province_code": "75",
+        "old_name": "Xã Long Thành",
+        "new_name": "Phường Long Thành",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26485",
+        "province_code": "75",
+        "old_name": "Xã Nhơn Trạch",
+        "new_name": "Phường Nhơn Trạch",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "25357",
+        "province_code": "75",
+        "old_name": "Xã Tân Khai",
+        "new_name": "Phường Tân Khai",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26116",
+        "province_code": "75",
+        "old_name": "Xã Tân Phú",
+        "new_name": "Phường Tân Phú",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26248",
+        "province_code": "75",
+        "old_name": "Xã Trảng Bom",
+        "new_name": "Phường Trảng Bom",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26170",
+        "province_code": "75",
+        "old_name": "Xã Trị An",
+        "new_name": "Phường Trị An",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "26425",
+        "province_code": "75",
+        "old_name": "Xã Xuân Lộc",
+        "new_name": "Phường Xuân Lộc",
+        "effective_from": "2026-04-30",
+        "legal_basis": "237/NQ-UBTVQH16",
+        "source_url": "https://chinhphu.vn/?classid=2&docid=217876&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "07294",
+        "province_code": "24",
+        "old_name": "Xã Bố Hạ",
+        "new_name": "Phường Bố Hạ",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09313",
+        "province_code": "24",
+        "old_name": "Xã Chi Lăng",
+        "new_name": "Phường Chi Lăng",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09454",
+        "province_code": "24",
+        "old_name": "Xã Gia Bình",
+        "new_name": "Phường Gia Bình",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "07840",
+        "province_code": "24",
+        "old_name": "Xã Hiệp Hòa",
+        "new_name": "Phường Hiệp Hòa",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "07399",
+        "province_code": "24",
+        "old_name": "Xã Kép",
+        "new_name": "Phường Kép",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "07375",
+        "province_code": "24",
+        "old_name": "Xã Lạng Giang",
+        "new_name": "Phường Lạng Giang",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "07444",
+        "province_code": "24",
+        "old_name": "Xã Lục Nam",
+        "new_name": "Phường Lục Nam",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09496",
+        "province_code": "24",
+        "old_name": "Xã Lương Tài",
+        "new_name": "Phường Lương Tài",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09475",
+        "province_code": "24",
+        "old_name": "Xã Nhân Thắng",
+        "new_name": "Phường Nhân Thắng",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09292",
+        "province_code": "24",
+        "old_name": "Xã Phù Lãng",
+        "new_name": "Phường Phù Lãng",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09319",
+        "province_code": "24",
+        "old_name": "Xã Tiên Du",
+        "new_name": "Phường Tiên Du",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      },
+      {
+        "code": "09193",
+        "province_code": "24",
+        "old_name": "Xã Yên Phong",
+        "new_name": "Phường Yên Phong",
+        "effective_from": "2026-09-20",
+        "legal_basis": "388/NQ-UBTVQH16",
+        "source_url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160",
+        "code_source": "CC BY 4.0 reference; official code cross-check pending"
+      }
+    ],
+    "official_row_crosscheck": "PENDING",
+    "discrepancy": "The 22-type difference is explained by effective 2026 resolutions, not missing records. Full official code/name/parent row comparison remains pending."
   }
 }

@@ -94,7 +94,7 @@ def seed():
             "confidence":"SOURCE_COMPILED_REFERENCE","license":str(catalog.get("license") or "CC BY 4.0"),
             "status":"ACTIVE","notes":"Chỉ lưu mã, tên, loại và tỉnh trực thuộc; không nhập nội dung mô tả."
         })
-    if len(seen)!=expected or type_counts!={"xã":2621,"phường":687,"đặc khu":13}:
+    if len(seen)!=expected or type_counts!={"xã":2599,"phường":709,"đặc khu":13}:
         raise ValueError("Tổng số hoặc cơ cấu loại đơn vị cấp xã không khớp danh mục đã kiểm tra")
     administrative.extend(new_records)
     lineage=data.setdefault("lineage",[])
