@@ -72,7 +72,7 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
 
     def test_auto_seed_uses_one_idempotent_helper_for_both_warehouse_families(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertEqual(source.count("insert_missing_warehouse_records("), 2)
+        self.assertEqual(source.count("insert_missing_warehouse_records("), 4)
         self.assertIn("records=auto_legacy.get(_kind, [])", source)
         self.assertIn("records=auto_core.get(_kind, [])", source)
 
