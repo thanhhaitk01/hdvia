@@ -23264,5 +23264,14 @@
       "province_code": "96",
       "province_name": "Tỉnh Cà Mau"
     }
-  ]
+  ],
+  "verification_status": "PENDING_OFFICIAL_RECONCILIATION",
+  "official_reconciliation": {
+    "source_url": "https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx",
+    "source_snapshot_seen": "2026-12-06",
+    "source_reported_total": 3321,
+    "official_type_counts_reported_by_NA": "xã 2621; phường 687; đặc khu 13",
+    "staged_dataset_type_counts": "xã 2599; phường 709; đặc khu 13",
+    "discrepancy": "22 units are classified differently between the staged CC BY 4.0 dataset and the official reported type totals; do not import until row-level reconciliation is complete."
+  }
 }
