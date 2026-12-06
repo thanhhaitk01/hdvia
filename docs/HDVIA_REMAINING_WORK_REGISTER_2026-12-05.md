@@ -1423,3 +1423,5 @@ Commit hiệu chỉnh chính trên nhánh release: `8500d00eebe4d25be518a3b07975
 - Các endpoint nghiệp vụ vẫn giữ payload dữ liệu và attribution; không loại bỏ liên kết/giấy phép có giá trị cho người dùng.
 - Chưa đánh dấu runtime API audit hoàn tất: cần Flask HTTP integration tests để kiểm tra JSON response thực tế, gồm success/failure, disabled provider, nested enrichment và authorization.
 - CI cho code head mới nhất cần chờ hoàn tất trước khi kết luận.
+
+- Đã bổ sung HTTP integration tests với Flask test client cho public weather success/failure, nested destination enrichment, knowledge enrichment và place-image. Các bài test kiểm tra payload thực tế và bảo toàn attribution/giấy phép; commit `a5be5420367867bc8e1f71f820cbdfff093b1cdc`. Kết quả CI cho commit test này đang chờ.
