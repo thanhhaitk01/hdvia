@@ -103,6 +103,32 @@ def _without_names(query, recognition):
         for i in range(span["start"],min(span["end"],len(words))): words[i]=""
     return " ".join(w for w in words if w)
 
+# A single per-process index for each immutable warehouse snapshot. Do not
+# hash every claim per request; test/custom mutable loaders bypass the cache.
+from threading import Lock
+_typed_index_lock=Lock()
+_typed_index_snapshot=None
+_typed_index_data=None
+
+def _typed_index():
+    global _typed_index_snapshot, _typed_index_data
+    claims=load_typed_claims()
+    def build():
+        by_pair=defaultdict(list)
+        subjects=set()
+        for row in claims:
+            eid=row.get("entity_id")
+            subjects.add(eid)
+            by_pair[(eid,row.get("topic_id"))].append(row)
+        return frozenset(subjects),{k:tuple(v) for k,v in by_pair.items()}
+    if not isinstance(claims,tuple):
+        return build()
+    with _typed_index_lock:
+        if claims is not _typed_index_snapshot:
+            _typed_index_data=build()
+            _typed_index_snapshot=claims
+        return _typed_index_data
+
 def plan_query(query, recognition, primary):
     """Return bounded local work units or None for existing operational routes."""
     if primary in OPERATIONAL or recognition.get("ambiguities") or recognition.get("unresolved_specific"):
@@ -135,7 +161,7 @@ def plan_query(query, recognition, primary):
     # Typed evidence is preferred even for one-domain requests. This is the
     # bridge from a published source-reviewed claim to the actual answer path.
     subject_ids={e["entity_id"] for e in subjects}
-    typed_subjects={r.get("entity_id") for r in load_typed_claims()} & subject_ids
+    typed_subjects=_typed_index()[0] & subject_ids
     if not facets and typed_subjects:
         facets=["overview"]
     exact=any(_phrase(masked,p) for p in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm"))
@@ -319,15 +345,12 @@ def render_guide_narrative(plan, sections):
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
     to unrelated place facts or claim that an incomplete response is complete."""
-    claims=load_typed_claims()
-    claim_index=defaultdict(list)
-    for row in claims:
-        claim_index[(row.get("entity_id"),row.get("topic_id"))].append(row)
+    _,claim_index=_typed_index()
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
-        facts,conflicts=collect_facet(claim_index[(entity["entity_id"],facet)],lambda row:_typed_value(row,job,plan.get("year")),facet)
+        facts,conflicts=collect_facet(claim_index.get((entity["entity_id"],facet),()),lambda row:_typed_value(row,job,plan.get("year")),facet)
         if not facts and not conflicts and not job["strict"] and not plan.get("year") and plan["action"]!="GUIDE_SCRIPT":
             cat=entity.get("catalog") or {}
             raw=cat.get(BY_ID[facet][3]);value=""
