@@ -108,3 +108,56 @@ def test_public_image_response_hides_resolver_internals(monkeypatch):
     assert payload["provenance"]["license"] == "CC BY-SA 4.0"
     for key in ("entity_id", "evidence", "visual_verification", "resolver_version", "entity_resolution"):
         assert key not in payload
+
+
+def test_public_coordinate_endpoints_reject_missing_or_invalid_coordinates(monkeypatch):
+    def should_not_call(*args, **kwargs):
+        raise AssertionError("provider must not be called for invalid coordinates")
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "air_quality", should_not_call)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "marine", should_not_call)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "sun", should_not_call)
+    client = app_module.app.test_client()
+    for path in (
+        "/api/v1/public-api/air-quality",
+        "/api/v1/public-api/marine?lat=15.8",
+        "/api/v1/public-api/sun?lat=999&lon=108.3",
+    ):
+        response = client.get(path)
+        assert response.status_code == 400
+        assert response.get_json()["code"] == "INVALID_COORDINATES"
+
+
+def test_public_search_endpoints_reject_missing_query_and_bad_limits(monkeypatch):
+    def should_not_call(*args, **kwargs):
+        raise AssertionError("search must not be called for invalid input")
+    monkeypatch.setattr(app_module, "search_place", should_not_call)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "osm_search", should_not_call)
+    monkeypatch.setattr(app_module, "wikipedia_search", should_not_call)
+    monkeypatch.setattr(app_module, "wikidata_search", should_not_call)
+    client = app_module.app.test_client()
+    for path in (
+        "/api/v1/public-api/search-place",
+        "/api/v1/public-api/osm?q=HoiAn&limit=abc",
+        "/api/v1/public-api/wikipedia?q=HoiAn&limit=0",
+        "/api/v1/public-api/wikidata?q=HoiAn&limit=999",
+    ):
+        response = client.get(path)
+        assert response.status_code == 400
+
+
+def test_public_destination_and_opentripmap_inputs_are_validated(monkeypatch):
+    def should_not_call(*args, **kwargs):
+        raise AssertionError("provider must not be called for invalid input")
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "enrich_destination", should_not_call)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "opentripmap_places", should_not_call)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "opentripmap_details", should_not_call)
+    client = app_module.app.test_client()
+    for path in (
+        "/api/v1/public-api/destination/enrich",
+        "/api/v1/public-api/destination/enrich?q=HoiAn&lat=15.8",
+        "/api/v1/public-api/opentripmap/places?lat=nope&lon=108.3",
+        "/api/v1/public-api/opentripmap/places?lat=15.8&lon=108.3&radius=abc",
+        "/api/v1/public-api/opentripmap/details",
+    ):
+        response = client.get(path)
+        assert response.status_code == 400
