@@ -276,6 +276,7 @@ def init_db():
                 _rid = str(_payload.get(_id_field) or "")
                 if _rid and _rid not in _existing:
                     c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), _payload.get("updated_at", now())))
+                    _existing.add(_rid)
         c.commit()
 
     # Additive identity/permission defaults. Existing users and content are preserved.
