@@ -92,13 +92,66 @@ def build_plan(root=ROOT, coverage_path="data/qa/phase2_coverage_v11.json"):
         "depth_review_task_count":len(depth_tasks),"independent_accepted_cells":len(accepted_cells),
         "total_review_queue":len(tasks)+len(depth_tasks),
         "depth_review_tasks":depth_tasks,"tasks":tasks}
+def build_current_handoff(root=ROOT):
+    """Separate remaining research from candidate review without changing the frozen coverage audit."""
+    baseline=build_plan(root)
+    latest=read(root,"data/qa/phase2_multi_source_candidate_batch_v3.json")
+    registry=read(root,"data/qa/phase2_remaining_source_registry_v1.json")
+    deep=read(root,"data/knowledge_deep_facets_v1.json")
+    stat=read(root,"data/qa/phase2_statistical_facet_reference_v1.json")
+    sources={s["id"] for s in deep["sources"]}
+    remaining_list=[(eid,g["topic_id"]) for g in latest["remaining_by_topic"] for eid in g["remaining_entity_ids"]]
+    remaining=set(remaining_list)
+    original={(r["entity_id"],r["topic_id"]) for r in baseline["tasks"]}
+    if len(remaining_list)!=len(remaining) or not remaining<=original:
+        raise ValueError("Invalid current gap ledger")
+    if len(remaining)!=latest["summary"]["remaining_without_candidate"]:
+        raise ValueError("Gap ledger count mismatch")
+    by_topic={g["topic_id"]:g["source_ids"] for g in registry["groups"]}
+    facets=collections.defaultdict(list)
+    for f in deep["facets"]:
+        if not f["source_ids"] or not set(f["source_ids"])<=sources:
+            raise ValueError("Invalid deep source route")
+        facets[f["parent_topic_id"]].append(f["id"])
+    stat_index=collections.defaultdict(list)
+    for r in stat["records"]:
+        if r["publication_authorized"] is not False or r["facet_id"] not in facets[r["topic_id"]]:
+            raise ValueError("Invalid statistical reference")
+        stat_index[(r["entity_id"],r["topic_id"])].append(r)
+    research=[]; candidate_review=[]
+    for row in baseline["tasks"]:
+        cell=(row["entity_id"],row["topic_id"])
+        item={**row,"deep_facet_ids":facets[row["topic_id"]],
+              "source_registry_ids":by_topic.get(row["topic_id"],[]),
+              "statistical_facet_references":stat_index[cell]}
+        if cell in remaining:
+            if not item["source_registry_ids"] or not set(item["source_registry_ids"])<=sources:
+                raise ValueError("Remaining gap has no valid source route")
+            item["state"]="NEEDS_SOURCE_RESEARCH"
+            research.append(item)
+        else:
+            item["state"]="CANDIDATE_REVIEW_REQUIRED"
+            candidate_review.append(item)
+    depth=baseline["depth_review_tasks"]
+    accepted=baseline["independent_accepted_cells"]
+    if len(research)+len(candidate_review)+len(depth)+accepted!=1360:
+        raise ValueError("Current handoff does not partition baseline")
+    return {"version":"phase2-current-handoff-1","scope":"CANDIDATE_LEDGER_ONLY_NOT_INDEPENDENT_ACCEPTANCE",
+            "research_count":len(research),"candidate_review_count":len(candidate_review),
+            "depth_review_count":len(depth),"accepted_count":accepted,
+            "statistical_reference_count":len(stat["records"]),
+            "research_tasks":research,"candidate_review_tasks":candidate_review,
+            "depth_review_tasks":depth,"publication_authorized":False,
+            "limitations":"Uses staged candidate ledger; sources and exact facts still require verification. Does not update runtime or certify coverage."}
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--current-handoff",action="store_true")
     args=p.parse_args()
-    out=build_plan()
+    out=build_current_handoff() if args.current_handoff else build_plan()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps({k:v for k,v in out.items() if k not in {"tasks","depth_review_tasks"}},ensure_ascii=False,indent=2))
+    print(json.dumps({k:v for k,v in out.items() if k not in {"tasks","research_tasks","candidate_review_tasks","depth_review_tasks"}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
     main()
