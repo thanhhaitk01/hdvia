@@ -1,0 +1,81 @@
+name: HDVIA - Phase 5 focused API and visual regression
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-phase5-recheck.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-phase5-recheck
+  cancel-in-progress: false
+jobs:
+  recheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HDVIA_SECRET_KEY: isolated-qa-only-not-production
+      HDVIA_QA_BASE: http://127.0.0.1:8000
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      FLASK_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '26741f5af42061dec62436bff87c346d41d35ba7'
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: '40659c082f9b3c95c87878446d2ab207c26e42f0'
+          path: corrected-qa
+          persist-credentials: false
+      - name: Apply only reviewed contract test
+        run: |
+          test "$(git rev-parse HEAD)" = "26741f5af42061dec62436bff87c346d41d35ba7"
+          cp corrected-qa/qa/api-platform-contract.mjs qa/api-platform-contract.mjs
+          rm -rf corrected-qa
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
+            if [ -n "$(printenv "$key" || true)" ]; then echo "Unexpected production configuration: $key"; exit 1; fi
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright@1.57.0
+          npx playwright@1.57.0 install --with-deps chromium
+      - name: Run independent regression checks without stopping at first failure
+        run: |
+          mkdir -p phase5-evidence
+          PORT=8000 python app.py > "$RUNNER_TEMP/hdvia-local.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS "$HDVIA_QA_BASE/" >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS "$HDVIA_QA_BASE/" >/dev/null
+          set +e
+          node qa/api-contract.mjs > phase5-evidence/location.log 2>&1
+          loc=$?
+          node qa/api-platform-contract.mjs > phase5-evidence/platform.log 2>&1
+          api=$?
+          node qa/journey-intelligence-contract.mjs > phase5-evidence/journey.log 2>&1
+          journey=$?
+          timeout 1200 node qa/visual-qa.mjs > phase5-evidence/visual.log 2>&1
+          visual=$?
+          set -e
+          cat phase5-evidence/location.log phase5-evidence/platform.log phase5-evidence/journey.log phase5-evidence/visual.log
+          printf '{"location":%s,"api":%s,"journey":%s,"visual":%s,"formal_acceptance":"LOCKED"}\n' "$loc" "$api" "$journey" "$visual" | tee phase5-evidence/summary.json
+          test "$loc" = 0 && test "$api" = 0 && test "$journey" = 0 && test "$visual" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-phase5-focused-recheck
+          path: |
+            phase5-evidence/
+            qa-results/report.json
+          retention-days: 14
