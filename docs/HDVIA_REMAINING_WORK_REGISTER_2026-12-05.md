@@ -1552,3 +1552,14 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Không đánh dấu LOCKED_DONE trước khi kiểm thử đạt. Các tệp còn lại, nhánh tính năng, merge main, kiểm thử toàn hệ thống, nghiệm thu và xóa nhánh cũ vẫn chưa hoàn thành.
 
 - Cập nhật đối chiếu kho trí nhớ: Data Regression 47624619313 và Championship QA 47624619303 SUCCESS trên commit 1097c26; Self QA 47624619287 chưa xác nhận hoàn tất. Commit ba74d6bf45634f32ddeea16cb684ebbeba42b62c nhập 60 bản ghi lịch sử append-only (tổng 324, 73 nhóm claim), giữ nguyên trạng thái, hợp nhất 782 nhiệm vụ QUEUED theo định danh scoped; 6 nhiệm vụ bổ sung được bảo toàn, 450 dòng trùng hai snapshot đối chiếu nội dung và thời gian. 60 lượt rekey trên hai snapshot, không phải 60 nhiệm vụ duy nhất. Bản ghi lịch sử các nhánh vẫn được bảo toàn. Chưa xác nhận migration end-to-end và CI trên commit mới; PARTIAL, không merge main trước cổng nghiệm thu.
+
+
+### Cập nhật phạm vi đợt 3 — 07/12/2026: Xác minh HDV và đối tác
+- HDV: ưu tiên tra cứu hệ thống quản lý thẻ hướng dẫn viên chính thức; đối chiếu hồ sơ, chủ thẻ, loại thẻ, thời hạn, phạm vi và trùng lặp.
+- Lữ hành, khách sạn, nhà hàng, vận chuyển: phân biệt doanh nghiệp/hộ kinh doanh; kiểm tra đăng ký, tình trạng hoạt động, quyền đại diện và điều kiện chuyên ngành áp dụng.
+- Shopping du lịch: HDVIA hỗ trợ thu thập căn cứ và đối chiếu; quản trị viên trực tiếp quyết định, kể cả khi có đủ căn cứ. Google Maps/website chỉ bổ trợ, không thay thế giấy tờ chính thức.
+- Chỉ tự duyệt nhóm đủ điều kiện khi có nguồn được phép truy cập, bằng chứng đầy đủ và còn hiệu lực, kiểm tra trùng lặp, cơ chế cập nhật quyền nguyên tử và nhật ký kiểm toán. Không dùng suy đoán Gemini làm căn cứ duy nhất.
+- Quyết định của quản trị viên ưu tiên tuyệt đối: thu hồi quyền, đình chỉ, xóa, cấm đăng ký lại; AI không được tự gỡ khóa hoặc khôi phục tài khoản. Cần kiểm thử quyền quản trị thực tế, chống tranh chấp cập nhật, vô hiệu hóa phiên, bảo vệ dữ liệu cá nhân và quy trình khiếu nại/xóa dữ liệu.
+- Không thay đổi bố cục HDV/Đối tác/Champion đã duyệt. Không lấy giao diện Production cũ làm chuẩn nghiệm thu mới.
+- Bằng chứng hiện có: module auto_verification_policy.py và tests/test_auto_verification_policy.py trên nhánh thử nghiệm qa/phase2-source-audit; commit quy tắc Shopping 90ec3a72f4c53b54c80aad9165a5a60cd05094c4, commit test bbf52bd6db2c3403f6b53c2496b1b8be6e22dd46.
+- Trạng thái: SHADOW_ONLY / NOT_VERIFIED. Chưa có kết nối nguồn chính thức được ủy quyền, chưa có bộ thực thi cấp quyền thật; không xử lý hồ sơ thật hoặc gửi giấy tờ cá nhân vào CI. Đây là cổng bắt buộc đợt 3 trước nghiệm thu 1.0.
