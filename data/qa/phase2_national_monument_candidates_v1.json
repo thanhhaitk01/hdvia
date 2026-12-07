@@ -1,0 +1,2247 @@
+{
+  "version": "phase2-national-monument-candidates-v1",
+  "baseline_commit": "b2f6499f8a4b113a9cc7510ad247143ed6e1bf8d",
+  "retrieved_on": "2026-12-07",
+  "scope": "Tên di tích và metadata quyết định xếp hạng; không phải văn bản thuyết minh hoặc POI đã xác minh.",
+  "publisher": "Cục Di sản văn hóa",
+  "summary": {
+    "source_rows": 118,
+    "historical_rows": 107,
+    "recent_rows": 11,
+    "extension_rows": 2,
+    "designation_candidates": 116,
+    "provinces_with_candidate_mapping": 31,
+    "unmapped_rows": 3,
+    "reported_national_total_as_of_2026_02_11": 149,
+    "accepted_cells": 0
+  },
+  "records": [
+    {
+      "record_id": "dsvh-register-1",
+      "name": "Hoàng thành Thăng Long",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 1,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-2",
+      "name": "Quần thể kiến trúc Cố đô Huế",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 2,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:46"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-3",
+      "name": "Khu đền tháp Mỹ Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 3,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-4",
+      "name": "Đô thị cổ Hội An",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 4,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-5",
+      "name": "Vịnh Hạ Long",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 5,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-6",
+      "name": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 6,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-7",
+      "name": "Đền Hùng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 7,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-8",
+      "name": "Khu lưu niệm Chủ tịch Hồ Chí Minh tại Phủ Chủ tịch",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 8,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-9",
+      "name": "Chiến trường Điện Biên Phủ",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 9,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:11"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-10",
+      "name": "Dinh Độc Lập",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 10,
+      "decision": "1272/QĐ-TTg",
+      "decision_date": "2009-08-12",
+      "province_entity_ids_candidate": [
+        "adm:79"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-11",
+      "name": "Cố đô Hoa Lư",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 11,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-12",
+      "name": "Văn Miếu - Quốc Tử Giám",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 12,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-13",
+      "name": "Côn Sơn - Kiếp Bạc",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 13,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-14",
+      "name": "Thành Nhà Hồ",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 14,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-15",
+      "name": "Những địa điểm Khởi nghĩa Yên Thế",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 15,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-16",
+      "name": "Nhà tù Côn Đảo",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 16,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:79"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-17",
+      "name": "Khu lưu niệm Chủ tịch Hồ Chí Minh tại Kim Liên",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 17,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-18",
+      "name": "Khu lưu niệm Chủ tịch Tôn Đức Thắng tại Mỹ Hòa Hưng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 18,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:91"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-19",
+      "name": "Pác Bó",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 19,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:04"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-20",
+      "name": "Tân Trào",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 20,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:08"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-21",
+      "name": "An toàn khu Định Hóa",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 21,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:19"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-22",
+      "name": "Căn cứ Trung ương Cục miền Nam",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 22,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:80"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-23",
+      "name": "Tràng An - Tam Cốc - Bích Động",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 23,
+      "decision": "548/QĐ-TTg",
+      "decision_date": "2012-05-10",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-24",
+      "name": "Cổ Loa",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 24,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-25",
+      "name": "Đền Trần và Chùa Phổ Minh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 25,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-26",
+      "name": "Bạch Đằng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 26,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-27",
+      "name": "Yên Tử",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 27,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-28",
+      "name": "Lam Kinh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 28,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-29",
+      "name": "Khu lưu niệm Nguyễn Du",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 29,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:42"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-30",
+      "name": "Chùa Keo",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 30,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-31",
+      "name": "Óc Eo - Ba Thê",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 31,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:91"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-32",
+      "name": "Gò Tháp",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 32,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:82"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-33",
+      "name": "Hồ Ba Bể",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 33,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:19"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-34",
+      "name": "Vườn Quốc gia Cát Tiên",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 34,
+      "decision": "1419/QĐ-TTg",
+      "decision_date": "2012-09-27",
+      "province_entity_ids_candidate": [
+        "adm:75"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": "Nguồn chỉ ghi Bình Phước; cần đối chiếu phạm vi liên tỉnh.",
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-35",
+      "name": "Đường Trường Sơn - Đường Hồ Chí Minh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 35,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-36",
+      "name": "Đền Hai Bà Trưng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 36,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-37",
+      "name": "Đền Hát Môn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 37,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-38",
+      "name": "Khu di tích Nhà Trần tại Đông Triều",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 38,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-39",
+      "name": "Rừng Trần Hưng Đạo",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 39,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:04"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-40",
+      "name": "Đôi bờ Hiền Lương - Bến Hải",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 40,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-41",
+      "name": "Thành cổ Quảng Trị và những địa điểm lưu niệm sự kiện 81 ngày đêm năm 1972",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 41,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-42",
+      "name": "Chiến thắng Chương Thiện",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 42,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:92"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-43",
+      "name": "Đền Phù Đổng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 43,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-44",
+      "name": "Hồ Hoàn Kiếm và Đền Ngọc Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 44,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-45",
+      "name": "Đình Tây Đằng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 45,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-46",
+      "name": "Chùa Bút Tháp",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 46,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-47",
+      "name": "Chùa Dâu",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 47,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-48",
+      "name": "Quần đảo Cát Bà",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 48,
+      "decision": "2383/QĐ-TTg",
+      "decision_date": "2013-12-09",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-49",
+      "name": "Khu lăng mộ và đền thờ các vị vua triều Lý",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 49,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-50",
+      "name": "Khu lăng mộ và đền thờ các vị vua triều Trần",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 50,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-51",
+      "name": "Khu đền thờ Tây Sơn - Tam Kiệt",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 51,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:52"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-52",
+      "name": "Địa điểm Chiến thắng Rạch Gầm - Xoài Mút",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 52,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:82"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-53",
+      "name": "Nhà tù Sơn La",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 53,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:14"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-54",
+      "name": "Trại giam Phú Quốc",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 54,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:91"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-55",
+      "name": "Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 55,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-56",
+      "name": "Khu di tích Bà Triệu",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 56,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-57",
+      "name": "Chùa Thầy và khu vực núi đá Sài Sơn, Hoàng Xá, Phượng Cách",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 57,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": "Nguồn ghi Tỉnh Hà Nội; cần kiểm tra địa giới.",
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-58",
+      "name": "Chùa Phật Tích",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 58,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-59",
+      "name": "Khu di tích Phố Hiến",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 59,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-60",
+      "name": "Đền Sóc",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 60,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-61",
+      "name": "Chùa Tây Phương",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 61,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-62",
+      "name": "Khu khảo cổ Cát Tiên",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 62,
+      "decision": "2408/QĐ-TTg",
+      "decision_date": "2014-12-31",
+      "province_entity_ids_candidate": [
+        "adm:68"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-63",
+      "name": "Hang Con Moong và các di tích phụ cận",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 63,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-64",
+      "name": "Mộ Cự Thạch Hàng Gòn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 64,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:75"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-65",
+      "name": "Tháp Chăm Dương Long",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 65,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:52"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-66",
+      "name": "Tháp Bình Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 66,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-67",
+      "name": "Chùa Vĩnh Nghiêm",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 67,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-68",
+      "name": "Đền Trần Thương",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 68,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-69",
+      "name": "Đền thờ Nguyễn Bỉnh Khiêm",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 69,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-70",
+      "name": "Chiến trường Điện Biên Phủ",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 70,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:11"
+      ],
+      "event_type": "EXTENSION",
+      "same_designation_candidate": "dsvh-register-9",
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-71",
+      "name": "Căn cứ Bộ Chỉ huy Quân Giải phóng miền Nam Việt Nam",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 71,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:75"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-72",
+      "name": "Địa đạo Củ Chi",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 72,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:79"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-73",
+      "name": "Tây Thiên - Tam Đảo",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 73,
+      "decision": "2367/QĐ-TTg",
+      "decision_date": "2015-12-23",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-74",
+      "name": "Tháp Hòa Lai",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 74,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:56"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-75",
+      "name": "Tháp Pô Klong Garai",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 75,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:56"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-76",
+      "name": "Phật viện Đồng Dương",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 76,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-77",
+      "name": "Quần thể An Phụ - Kính Chủ - Nhẫm Dương",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 77,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-78",
+      "name": "Chùa Keo Hành Thiện",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 78,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-79",
+      "name": "Chùa Bổ Đà",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 79,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-80",
+      "name": "Mộ và Khu lưu niệm Nguyễn Đình Chiểu",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 80,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:86"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-81",
+      "name": "Khu lưu niệm Phan Bội Châu tại Nam Đàn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 81,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-82",
+      "name": "Khởi nghĩa Bắc Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 82,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:20"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-83",
+      "name": "An toàn khu Chợ Đồn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 83,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:19"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-84",
+      "name": "Địa điểm tổ chức Đại hội đại biểu toàn quốc lần thứ II của Đảng",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 84,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:08"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-85",
+      "name": "Đồng Khởi Bến Tre",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 85,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:86"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-86",
+      "name": "Địa điểm Chiến thắng Đăk Tô - Tân Cảnh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 86,
+      "decision": "2499/QĐ-TTg",
+      "decision_date": "2016-12-22",
+      "province_entity_ids_candidate": [
+        "adm:51"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-87",
+      "name": "Đền Cửa Ông",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 87,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-88",
+      "name": "Văn miếu Mao Điền",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 88,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-89",
+      "name": "Địa điểm về Cuộc khởi nghĩa Ba Tơ",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 89,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:51"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-90",
+      "name": "Địa điểm Chiến thắng Biên giới năm 1950",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 90,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:04"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-91",
+      "name": "Chùa Đọi Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 91,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-92",
+      "name": "Đền Xưa - Chùa Giám - Đền Bia",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 92,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-93",
+      "name": "Thành Điện Hải",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 93,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-94",
+      "name": "Quần thể Hương Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 94,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-95",
+      "name": "Đình Hoành Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 95,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-96",
+      "name": "Đình Chèm",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 96,
+      "decision": "2082/QĐ-TTg",
+      "decision_date": "2017-12-25",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-97",
+      "name": "Tháp Nhạn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 97,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:66"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-98",
+      "name": "Chùa Thái Lạc",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 98,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-99",
+      "name": "Đền thờ Lê Hoàn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 99,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-100",
+      "name": "Đình Tường Phiêu",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 100,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-101",
+      "name": "Đình Thổ Tang",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 101,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-102",
+      "name": "Đình So",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 102,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-103",
+      "name": "Gò Đống Đa",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 103,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-104",
+      "name": "Nhà đày Buôn Mê Thuột",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 104,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:66"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-105",
+      "name": "Đường Trường Sơn - Đường Hồ Chí Minh",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 105,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [],
+      "event_type": "EXTENSION",
+      "same_designation_candidate": "dsvh-register-35",
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-106",
+      "name": "Ngũ Hành Sơn",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 106,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-register-107",
+      "name": "Khu bảo tồn thiên nhiên Na Hang - Lâm Bình",
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+      "source_row": 107,
+      "decision": "1820/QĐ-TTg",
+      "decision_date": "2018-12-24",
+      "province_entity_ids_candidate": [
+        "adm:08"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "notes": null,
+      "publication_authorized": false,
+      "status": "CANDIDATE_REVIEW"
+    },
+    {
+      "record_id": "dsvh-152-2025-1",
+      "name": "Chùa Bối Khê",
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22198",
+      "decision": "152/QĐ-TTg",
+      "decision_date": "2025-01-17",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-152-2025-2",
+      "name": "Đền Xám",
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22198",
+      "decision": "152/QĐ-TTg",
+      "decision_date": "2025-01-17",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-152-2025-3",
+      "name": "Cụm di tích liên quan đến nhà Mạc ở Dương Kinh",
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22198",
+      "decision": "152/QĐ-TTg",
+      "decision_date": "2025-01-17",
+      "province_entity_ids_candidate": [],
+      "event_type": "DESIGNATION",
+      "notes": "Nguồn ghi Dương Kinh, Kiến Thụy, Thái Bình; cần xác minh do không thống nhất địa danh.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-152-2025-4",
+      "name": "Cụm di tích Từ Lương Xâm",
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22198",
+      "decision": "152/QĐ-TTg",
+      "decision_date": "2025-01-17",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-152-2025-5",
+      "name": "Tháp Bà Pô Nagar",
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22198",
+      "decision": "152/QĐ-TTg",
+      "decision_date": "2025-01-17",
+      "province_entity_ids_candidate": [
+        "adm:56"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-1959-2025-1",
+      "name": "Mộ cụ Phó bảng Nguyễn Sinh Sắc",
+      "source_url": "https://dsvh.gov.vn/them-04-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22272",
+      "decision": "1959/QĐ-TTg",
+      "decision_date": "2025-09-11",
+      "province_entity_ids_candidate": [
+        "adm:82"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-1959-2025-2",
+      "name": "Những địa điểm ghi dấu Phong trào Xô Viết Nghệ Tĩnh",
+      "source_url": "https://dsvh.gov.vn/them-04-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22272",
+      "decision": "1959/QĐ-TTg",
+      "decision_date": "2025-09-11",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-1959-2025-3",
+      "name": "Quần thể Tam Chúc",
+      "source_url": "https://dsvh.gov.vn/them-04-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22272",
+      "decision": "1959/QĐ-TTg",
+      "decision_date": "2025-09-11",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-1959-2025-4",
+      "name": "Chùa Cổ Lễ",
+      "source_url": "https://dsvh.gov.vn/them-04-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2025-22272",
+      "decision": "1959/QĐ-TTg",
+      "decision_date": "2025-09-11",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-266-2026-1",
+      "name": "Quần thể di tích đình, chùa, từ chỉ Thổ Hà",
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-cong-nhan-02-di-tich-quoc-gia-dac-biet-dot-19-22338",
+      "decision": "266/QĐ-TTg",
+      "decision_date": "2026-02-11",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-266-2026-2",
+      "name": "Nhà ngục Kon Tum",
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-cong-nhan-02-di-tich-quoc-gia-dac-biet-dot-19-22338",
+      "decision": "266/QĐ-TTg",
+      "decision_date": "2026-02-11",
+      "province_entity_ids_candidate": [
+        "adm:51"
+      ],
+      "event_type": "DESIGNATION",
+      "notes": null,
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "topic_16_candidate_links": [
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-1",
+        "dsvh-register-8",
+        "dsvh-register-12",
+        "dsvh-register-24",
+        "dsvh-register-36",
+        "dsvh-register-37",
+        "dsvh-register-43",
+        "dsvh-register-44",
+        "dsvh-register-45",
+        "dsvh-register-57",
+        "dsvh-register-60",
+        "dsvh-register-61",
+        "dsvh-register-94",
+        "dsvh-register-96",
+        "dsvh-register-100",
+        "dsvh-register-102",
+        "dsvh-register-103",
+        "dsvh-152-2025-1"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:46",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-2"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:48",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-3",
+        "dsvh-register-4",
+        "dsvh-register-76",
+        "dsvh-register-93",
+        "dsvh-register-106"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:22",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-5",
+        "dsvh-register-26",
+        "dsvh-register-27",
+        "dsvh-register-38",
+        "dsvh-register-87"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:44",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-6",
+        "dsvh-register-40",
+        "dsvh-register-41",
+        "dsvh-register-55"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-7",
+        "dsvh-register-66",
+        "dsvh-register-73",
+        "dsvh-register-101"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-9",
+        "dsvh-register-70"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-10",
+        "dsvh-register-16",
+        "dsvh-register-72"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:37",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-11",
+        "dsvh-register-23",
+        "dsvh-register-25",
+        "dsvh-register-68",
+        "dsvh-register-78",
+        "dsvh-register-91",
+        "dsvh-152-2025-2",
+        "dsvh-1959-2025-3",
+        "dsvh-1959-2025-4"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-13",
+        "dsvh-register-48",
+        "dsvh-register-69",
+        "dsvh-register-77",
+        "dsvh-register-88",
+        "dsvh-register-92",
+        "dsvh-152-2025-4"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:38",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-14",
+        "dsvh-register-28",
+        "dsvh-register-56",
+        "dsvh-register-63",
+        "dsvh-register-99"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:24",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-15",
+        "dsvh-register-46",
+        "dsvh-register-47",
+        "dsvh-register-49",
+        "dsvh-register-58",
+        "dsvh-register-67",
+        "dsvh-register-79",
+        "dsvh-266-2026-1"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-17",
+        "dsvh-register-81",
+        "dsvh-register-95",
+        "dsvh-1959-2025-2"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:91",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-18",
+        "dsvh-register-31",
+        "dsvh-register-54"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:04",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-19",
+        "dsvh-register-39",
+        "dsvh-register-90"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-20",
+        "dsvh-register-84",
+        "dsvh-register-107"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-21",
+        "dsvh-register-33",
+        "dsvh-register-83"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:80",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-22"
+      ],
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:42",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-29"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:33",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-30",
+        "dsvh-register-50",
+        "dsvh-register-59",
+        "dsvh-register-98"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:82",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-32",
+        "dsvh-register-52",
+        "dsvh-1959-2025-1"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:75",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-34",
+        "dsvh-register-64",
+        "dsvh-register-71"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:92",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-42"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-51",
+        "dsvh-register-65"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-53"
+      ],
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:68",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-62"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:56",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-74",
+        "dsvh-register-75",
+        "dsvh-152-2025-5"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:86",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-80",
+        "dsvh-register-85"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:20",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-82"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:51",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-86",
+        "dsvh-register-89",
+        "dsvh-266-2026-2"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:66",
+      "topic_id": "topic:16",
+      "candidate_ids": [
+        "dsvh-register-97",
+        "dsvh-register-104"
+      ],
+      "previous_queue": "DEPTH_REVIEW",
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    }
+  ],
+  "limitations": "Danh mục 107 dòng kết thúc 2018; bổ sung 11 dòng theo thông báo 2025–2026. Chưa có các đợt 2019–2024; không coi 116 ứng viên là số lượng di tích duy nhất đã xác minh. Hai dòng mở rộng giữ riêng và tham chiếu bản gốc. Ánh xạ địa giới cấp tỉnh là ứng viên, cần đối chiếu hợp phần, tên hiện hành, trùng POI và danh hiệu UNESCO; không ghi runtime hoặc tăng coverage.",
+  "publication_authorized": false
+}
