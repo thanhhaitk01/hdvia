@@ -163,3 +163,13 @@ def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
     assert upcoming["intent"] == "CURRENT_EVENTS"
     assert upcoming["data_status"] != "VERIFIED"
     assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()
+
+
+def test_curated_explicit_topic_does_not_leak_into_other_domains():
+    from conversation_engine import _knowledge_fact_for_domain
+    from knowledge_layer import exact_place_claims
+    row = next(r for r in exact_place_claims(["Hạ Long"]) if r["id"] == "halong-religion-longtien")
+    assert "Long Tiên" in _knowledge_fact_for_domain(row, "RELIGION")
+    assert _knowledge_fact_for_domain(row, "SERVICE") == ""
+    assert _knowledge_fact_for_domain(row, "CURRENT_STATUS") == ""
+    assert _knowledge_fact_for_domain(row, "FESTIVAL") == ""

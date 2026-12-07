@@ -125,6 +125,11 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     summary = str(item.get("summary") or item.get("content") or "").strip()
     if not summary:
         return ""
+    # Explicit, curated subject tags must not be inferred from an incidental
+    # word in a title or description. Legacy entries retain their old behavior.
+    explicit_domain = str(item.get("domain") or "").strip().upper()
+    if item.get("source_type") == "curated_official_reference" and explicit_domain:
+        return summary if explicit_domain == domain else ""
     category = _norm(" ".join([
         str(item.get("category") or ""),
         str(item.get("topic") or ""),
@@ -1023,7 +1028,11 @@ class ConversationIntelligenceEngine:
                         "HISTORY": "Lịch sử",
                         "CULTURE": "Văn hóa",
                         "FOOD": "Ẩm thực và đặc sản",
-                        "ARCHITECTURE": "Kiến trúc",
+                        "ARCHITECTURE": "Kiến trúc và cảnh quan",
+                        "PEOPLE": "Nhân vật và cộng đồng",
+                        "RELIGION": "Tôn giáo và tín ngưỡng",
+                        "RELATIONSHIPS": "Mối liên hệ",
+                        "FESTIVAL": "Lễ hội và sự kiện",
                         "TOURISM": "Trải nghiệm và tham quan",
                         "DESTINATION": "Tổng quan điểm đến",
                     }.get(primary, "Thông tin theo chủ đề")

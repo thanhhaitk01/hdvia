@@ -904,6 +904,276 @@
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
       ]
+    },
+    {
+      "id": "dn-people-huynh-thuc-khang",
+      "destination": "Đà Nẵng",
+      "category": "Nhân vật",
+      "title": "Huỳnh Thúc Kháng và Thạnh Bình",
+      "summary": "Nhà chí sĩ Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, xưa thuộc Quảng Nam, nay là xã Thạnh Bình, thành phố Đà Nẵng. Nhà lưu niệm tại quê hương là nơi tìm hiểu cuộc đời và sự nghiệp của ông. Đây là địa bàn thành phố hiện hành, không phải khu đô thị Đà Nẵng cũ.",
+      "content": "Nhà chí sĩ Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, xưa thuộc Quảng Nam, nay là xã Thạnh Bình, thành phố Đà Nẵng. Nhà lưu niệm tại quê hương là nơi tìm hiểu cuộc đời và sự nghiệp của ông. Đây là địa bàn thành phố hiện hành, không phải khu đô thị Đà Nẵng cũ.",
+      "keywords": [
+        "Đà Nẵng",
+        "Nhân vật",
+        "Huỳnh Thúc Kháng và Thạnh Bình"
+      ],
+      "domain": "PEOPLE",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang",
+      "source_urls": [
+        "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "hue-people-nguyen",
+      "destination": "Huế",
+      "category": "Nhân vật",
+      "title": "Các vua triều Nguyễn và quần thể lăng tẩm",
+      "summary": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức nằm trong nhóm di tích lăng vua dọc sông Hương, có thể dùng để giới thiệu vai trò của từng vị vua trong lịch sử kinh đô.",
+      "content": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức nằm trong nhóm di tích lăng vua dọc sông Hương, có thể dùng để giới thiệu vai trò của từng vị vua trong lịch sử kinh đô.",
+      "keywords": [
+        "Huế",
+        "Nhân vật",
+        "Các vua triều Nguyễn và quần thể lăng tẩm"
+      ],
+      "domain": "PEOPLE",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/678",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "halong-religion-longtien",
+      "destination": "Hạ Long",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Chùa Long Tiên",
+      "summary": "Chùa Long Tiên ở chân núi Bài Thơ, Hạ Long, là cơ sở tín ngưỡng có truyền thống thờ Phật Bắc Tông và thờ các vị tướng thời Trần. Không nên đánh đồng các hình thức thờ tự này.",
+      "content": "Chùa Long Tiên ở chân núi Bài Thơ, Hạ Long, là cơ sở tín ngưỡng có truyền thống thờ Phật Bắc Tông và thờ các vị tướng thời Trần. Không nên đánh đồng các hình thức thờ tự này.",
+      "keywords": [
+        "Hạ Long",
+        "Tôn giáo – tín ngưỡng",
+        "Chùa Long Tiên"
+      ],
+      "domain": "RELIGION",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+      "source_urls": [
+        "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "dalat-religion",
+      "destination": "Đà Lạt",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Các chùa và cơ sở thờ tự Đà Lạt",
+      "summary": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm trong hệ thống cơ sở Phật giáo. Các công trình tôn giáo của đô thị cao nguyên còn có nhà thờ và cơ sở của các dòng tu Công giáo. Đây là thông tin lịch sử, không phải danh sách cơ sở đang hoạt động theo thời gian thực.",
+      "content": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm trong hệ thống cơ sở Phật giáo. Các công trình tôn giáo của đô thị cao nguyên còn có nhà thờ và cơ sở của các dòng tu Công giáo. Đây là thông tin lịch sử, không phải danh sách cơ sở đang hoạt động theo thời gian thực.",
+      "keywords": [
+        "Đà Lạt",
+        "Tôn giáo – tín ngưỡng",
+        "Các chùa và cơ sở thờ tự Đà Lạt"
+      ],
+      "domain": "RELIGION",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm",
+      "source_urls": [
+        "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "hcm-people-nharong",
+      "destination": "TP. Hồ Chí Minh",
+      "category": "Nhân vật",
+      "title": "Nguyễn Tất Thành và Bến Nhà Rồng",
+      "summary": "Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời bến cảng Sài Gòn ngày 5/6/1911 để ra nước ngoài. Bến Nhà Rồng hiện gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố và là địa danh lịch sử để giới thiệu sự kiện này.",
+      "content": "Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời bến cảng Sài Gòn ngày 5/6/1911 để ra nước ngoài. Bến Nhà Rồng hiện gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố và là địa danh lịch sử để giới thiệu sự kiện này.",
+      "keywords": [
+        "TP. Hồ Chí Minh",
+        "Nhân vật",
+        "Nguyễn Tất Thành và Bến Nhà Rồng"
+      ],
+      "domain": "PEOPLE",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html",
+      "source_urls": [
+        "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "hcm-religion-ngochuang",
+      "destination": "TP. Hồ Chí Minh",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Chùa Ngọc Hoàng",
+      "summary": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại thành phố Hồ Chí Minh. Cổng thông tin du lịch thành phố giới thiệu sinh hoạt dâng hương tại đây và lưu ý khách ăn mặc kín đáo, giữ trật tự, xin phép trước khi quay phim hoặc chụp ảnh trong điện thờ.",
+      "content": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại thành phố Hồ Chí Minh. Cổng thông tin du lịch thành phố giới thiệu sinh hoạt dâng hương tại đây và lưu ý khách ăn mặc kín đáo, giữ trật tự, xin phép trước khi quay phim hoặc chụp ảnh trong điện thờ.",
+      "keywords": [
+        "TP. Hồ Chí Minh",
+        "Tôn giáo – tín ngưỡng",
+        "Chùa Ngọc Hoàng"
+      ],
+      "domain": "RELIGION",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/",
+      "source_urls": [
+        "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "quangngai-people-huynh",
+      "destination": "Quảng Ngãi",
+      "category": "Nhân vật",
+      "title": "Huỳnh Thúc Kháng tại Nghĩa Hành",
+      "summary": "Nhân vật Huỳnh Thúc Kháng gắn với di tích trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành. Ông qua đời tại đây ngày 21/4/1947 khi đang làm nhiệm vụ ở miền Trung. Đây là địa điểm hoạt động cuối đời, không phải quê sinh.",
+      "content": "Nhân vật Huỳnh Thúc Kháng gắn với di tích trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành. Ông qua đời tại đây ngày 21/4/1947 khi đang làm nhiệm vụ ở miền Trung. Đây là địa điểm hoạt động cuối đời, không phải quê sinh.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Nhân vật",
+        "Huỳnh Thúc Kháng tại Nghĩa Hành"
+      ],
+      "domain": "PEOPLE",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
+      "source_urls": [
+        "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "quangngai-religion-thienan",
+      "destination": "Quảng Ngãi",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Các chùa ở Quảng Ngãi",
+      "summary": "Danh mục điểm du lịch của tỉnh có chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt; danh mục không xác nhận giờ mở cửa hoặc tình trạng phục vụ hiện tại.",
+      "content": "Danh mục điểm du lịch của tỉnh có chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt; danh mục không xác nhận giờ mở cửa hoặc tình trạng phục vụ hiện tại.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Tôn giáo – tín ngưỡng",
+        "Các chùa ở Quảng Ngãi"
+      ],
+      "domain": "RELIGION",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
+      "source_urls": [
+        "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
+    },
+    {
+      "id": "quangngai-architecture-landscape",
+      "destination": "Quảng Ngãi",
+      "category": "Kiến trúc – cảnh quan",
+      "title": "Cảnh quan đảo Lý Sơn",
+      "summary": "Cảnh quan của Lý Sơn, thuộc tỉnh Quảng Ngãi, có vách đá bazan và dấu tích địa chất núi lửa. Khi thuyết minh cần phân biệt dạng địa hình tự nhiên với công trình kiến trúc do con người xây dựng; không quy cảnh quan này cho mọi địa điểm trong tỉnh.",
+      "content": "Cảnh quan của Lý Sơn, thuộc tỉnh Quảng Ngãi, có vách đá bazan và dấu tích địa chất núi lửa. Khi thuyết minh cần phân biệt dạng địa hình tự nhiên với công trình kiến trúc do con người xây dựng; không quy cảnh quan này cho mọi địa điểm trong tỉnh.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Kiến trúc – cảnh quan",
+        "Cảnh quan đảo Lý Sơn"
+      ],
+      "domain": "ARCHITECTURE",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source": "Cổng thông tin chính thức",
+      "source_url": "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/"
+      ],
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/",
+          "accessed_at": "2026-12-07",
+          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+        }
+      ]
     }
   ],
   "pending_review_entries": [
@@ -965,27 +1235,6 @@
       "source_urls": [
         "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/dalat/",
         "https://vietnam.travel/things-to-do/highland-escape-coffee-waterfalls-cool-breezes-da-lat/"
-      ],
-      "source_url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/dalat/",
-      "source_type": "curated_official_reference",
-      "status": "PENDING_REVIEW",
-      "reason": "Chưa đối chiếu được nội dung nguồn đủ cho toàn bộ mệnh đề; không dùng trả lời."
-    },
-    {
-      "id": "dalat-religion",
-      "destination": "Đà Lạt",
-      "category": "Tôn giáo – tín ngưỡng",
-      "title": "Các chùa tiêu biểu ở Đà Lạt",
-      "summary": "Chùa Linh Phước ở Trại Mát, Đà Lạt là công trình Phật giáo có nhiều chi tiết trang trí khảm sành sứ. Có thể kết hợp tìm hiểu chùa với trải nghiệm tuyến tàu từ ga Đà Lạt, sau khi kiểm tra lịch hoạt động.",
-      "content": "Chùa Linh Phước ở Trại Mát, Đà Lạt là công trình Phật giáo có nhiều chi tiết trang trí khảm sành sứ. Có thể kết hợp tìm hiểu chùa với trải nghiệm tuyến tàu từ ga Đà Lạt, sau khi kiểm tra lịch hoạt động.",
-      "keywords": [
-        "Đà Lạt",
-        "Tôn giáo – tín ngưỡng",
-        "Các chùa tiêu biểu ở Đà Lạt"
-      ],
-      "source": "Vietnam Tourism",
-      "source_urls": [
-        "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/dalat/"
       ],
       "source_url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/dalat/",
       "source_type": "curated_official_reference",

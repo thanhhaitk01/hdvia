@@ -98,6 +98,8 @@ jobs:
                     "pass_rate": rate, "minimum_pass_rate": 0.70,
                     "quality_score": report.get("quality_score"), "gap_summary": report.get("gap_summary"),
                     "quality_gate_pass": evaluated == 300 and rate >= 0.70,
+                    "full_300_target_pass": evaluated == 300 and int(report.get("passed", 0)) == 300,
+                    "remaining_questions_to_full_target": 300 - int(report.get("passed", 0)),
                     "formal_acceptance": "LOCKED", "production_write": False}
           evidence = Path(os.environ["EVIDENCE_DIR"])
           (evidence / "summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
