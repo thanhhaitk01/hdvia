@@ -1,0 +1,47 @@
+name: HDVIA 1.0 - Phase 2 source content triage
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-phase2-content-triage.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-phase2-content-triage
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: '47765860290'
+      HDVIA_API_USER_AGENT: 'HDVIA-TourismResearch/1.0 (https://github.com/thanhhaitk01/hdvia)'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test safe source retrieval and scope mapping
+        run: |
+          mkdir -p content-evidence
+          set -o pipefail
+          python -m unittest discover -s tests -p test_phase2_source_content_triage.py -v 2>&1 | tee content-evidence/tests.log
+      - name: Download exact discovery artifact
+        run: |
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json conclusion,status,headBranch > source-run.json
+          python -c 'import json; r=json.load(open("source-run.json")); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"'
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-replacement-leads --dir discovery-input
+          test -f discovery-input/report.json
+      - name: Retrieve unique source introductions and official reference leads
+        run: |
+          set -o pipefail
+          python phase2_source_content_triage.py --discovery-report discovery-input/report.json --output content-evidence/triage.json | tee content-evidence/summary.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-phase2-content-triage
+          path: content-evidence/
+          retention-days: 14
