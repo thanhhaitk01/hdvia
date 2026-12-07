@@ -1,0 +1,12 @@
+# HDVIA 1.0 — một nhánh chính
+
+Chỉ đạo 07/12/2026: sau khi hợp nhất đầy đủ, chỉ giữ nhánh main. Không tự tạo nhánh mới khi chưa có yêu cầu rõ ràng của chủ dự án. Tận dụng PR #61 hiện có để chuyển các phần cần thiết. Không xem chính sách này là cơ chế khóa quyền GitHub đã được bật.
+
+## Phạm vi và cổng nghiệm thu
+- UI gốc PC/Mobile, nhận diện và tư duy, thuyết minh, dữ liệu xác minh, đa tuyến/ngày, thời tiết, hình ảnh, phương án B, phân quyền và cuộc thi.
+- 26 quy trình tự động: kiểm chứng runtime, giới hạn nguồn lực, lưu trạng thái, không chi phí AI phát sinh, không tự cấp quyền hoặc công bố dữ kiện chưa xác minh. Self-Update và tham vấn chưa nghiệm thu giữ khóa.
+- Tối ưu tốc độ thực tế, kiểm thử hồi quy cùng SHA; formal_acceptance giữ LOCKED/NO-GO cho đến khi có bằng chứng đầy đủ theo Issue #59.
+- Trước khi xóa mỗi nhánh: đối chiếu mã nguồn, dữ liệu, test và workflow; xác nhận công việc đã chuyển hoặc chủ động loại bỏ theo phạm vi, giữ SHA/đường phục hồi; không xóa main. Không dùng số commit làm bằng chứng tương đương tính năng.
+- Workflow vận hành và hồi quy phải hỗ trợ main, không phụ thuộc nhánh đã xóa. Các workflow QA cũ có artifact/branch cố định phải được hòa giải trước khi dọn nhánh. Hạn chế CI do cập nhật dữ liệu tự động liên tục, không giảm cổng chất lượng.
+
+Trạng thái: đang tích hợp, chưa nghiệm thu và chưa xóa nhánh. Theo dõi tại Issue #59 và PR #61.

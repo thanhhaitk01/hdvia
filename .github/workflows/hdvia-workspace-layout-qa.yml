@@ -11,6 +11,18 @@ on:
       - 'qa/workspace_layout_fixture.py'
       - 'qa/browser/workspace-layout-check.cjs'
       - '.github/workflows/hdvia-workspace-layout-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'templates/journey.html'
+      - 'templates/base.html'
+      - 'static/hdvia-workspace-a.*'
+      - 'static/hdvia-journey-chat.js'
+      - 'journey_workspace_view.py'
+      - 'tests/test_workspace_a.py'
+      - 'qa/workspace_layout_fixture.py'
+      - 'qa/browser/workspace-layout-check.cjs'
+      - '.github/workflows/hdvia-workspace-layout-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
