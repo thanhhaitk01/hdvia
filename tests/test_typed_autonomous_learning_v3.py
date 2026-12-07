@@ -101,5 +101,36 @@ class TypedLearningTests(unittest.TestCase):
             ledger.mark(task,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
             self.assertTrue(ledger.is_completed(task))
 
+    def test_deep_learning_exact_facet_and_same_cap(self):
+        entity={"entity_id":"qa:culture","name":"Văn hóa QA","entity_type":"ARCHAEOLOGICAL_CULTURE",
+                "recognition_status":"NAME_REFERENCE","topics":["topic:09"]}
+        parent={"entity_id":"qa:culture","topic_id":"topic:09","status":"VERIFIED","value":"QA",
+                "sources":["https://example.invalid/a"],"provenance":[{"source":"QA"}]}
+        tasks,report=plan_typed_gaps(self.orch,cap=1,entities=[entity],claims=[parent],
+                                     now=self.now,include_deep=True)
+        self.assertEqual(len(tasks),1)
+        self.assertEqual(tasks[0]["topic_id"],"topic:09/archaeological_cultures")
+        self.assertTrue(tasks[0]["typed_research_review_required"])
+        self.assertEqual(report["deep_scheduled"],1)
+        disabled,_=plan_typed_gaps(self.orch,cap=1,entities=[entity],claims=[parent],now=self.now)
+        self.assertEqual(disabled,[])
+
+    def test_deep_learning_does_not_expand_unmatched_entity_types(self):
+        entity={"entity_id":"qa:unknown","name":"QA","entity_type":"PROVINCE",
+                "recognition_status":"CATALOG","topics":["topic:34"]}
+        tasks,report=plan_typed_gaps(self.orch,cap=20,entities=[entity],claims=[],
+                                     now=self.now,include_deep=True)
+        self.assertEqual(tasks,[])
+        self.assertEqual(report["deep_scheduled"],0)
+
+    def test_deep_learning_prior_review_blocks_duplicate(self):
+        entity={"entity_id":"qa:culture","name":"Văn hóa QA","entity_type":"ARCHAEOLOGICAL_CULTURE",
+                "recognition_status":"NAME_REFERENCE","topics":["topic:09"]}
+        self.ledger.get.return_value={"status":"COMPLETED","evidence_status":"CANDIDATE_REVIEW"}
+        tasks,report=plan_typed_gaps(self.orch,cap=2,entities=[entity],claims=[],
+                                     now=self.now,include_deep=True)
+        self.assertEqual(tasks,[])
+        self.assertEqual(report["scheduled"],0)
+
 if __name__=="__main__":
     unittest.main()

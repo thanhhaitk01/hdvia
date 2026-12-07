@@ -184,7 +184,21 @@ TYPED_DOMAINS={"topic:01":"GEOGRAPHY","topic:02":"GEOGRAPHY","topic:04":"GEOGRAP
     "topic:26":"FOOD","topic:27":"ARCHITECTURE"}
 TYPED_PLACE_TOPICS=("topic:01","topic:09","topic:16","topic:18","topic:26","topic:27")
 
-def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
+# Conservative initial allowlist: only public historical/cultural facts about
+# identified civilian subjects. Not every taxonomy facet is an automatic
+# research target. No change to source access, task cap or publication policy.
+TYPED_DEEP_BY_TYPE={
+    "ARCHAEOLOGICAL_CULTURE":("topic:09/archaeological_cultures",),
+    "DYNASTY":("topic:11/capitals","topic:11/institutions",),
+    "FOOD":("topic:26/origin","topic:26/food_heritage",),
+    "FESTIVAL":("topic:19/festival_origin","topic:19/festival_meaning",),
+    "BELIEF":("topic:20/belief_history",),
+    "PAGODA":("topic:21/site_origin","topic:21/temple_architecture",),
+    "TEMPLE":("topic:21/site_origin","topic:21/temple_architecture",),
+    "COMMUNAL_HOUSE":("topic:21/site_origin","topic:21/temple_architecture",),
+}
+
+def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None, include_deep=False):
     """Bounded candidate-only pilot; exact IDs, no user text or new warehouse.
 
     Pending administrative identities and ambiguous canonical names are excluded.
@@ -192,7 +206,7 @@ def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
     No claim is published from this task without separate curator review.
     """
     from datetime import datetime, timezone, timedelta
-    from knowledge_recognition import build_index, normalize, taxonomy
+    from knowledge_recognition import build_index, normalize, taxonomy, deep_facets
     from knowledge_layer import load_typed_claims
     from knowledge_synthesis import collect_facet
     from collections import defaultdict
@@ -213,13 +227,21 @@ def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
         if row.get("status")=="VERIFIED" and not row.get("valid_to") and row.get("sources") and any(isinstance(p,dict) and p.get("source") for p in row.get("provenance") or []):
             claim_index[(row.get("entity_id"),row.get("topic_id"))].append(row)
     labels={r["id"]:r["label"] for r in taxonomy()}
+    deep_by_id={r["id"]:r for r in deep_facets()} if include_deep else {}
     questions=[]; seen=set(); cooled=0; eligible=0
     for entity in sorted(entities,key=lambda e:e["entity_id"]):
         eid=entity["entity_id"]; name=entity["name"]
         if entity.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION": continue
         topics=entity.get("topics") or (TYPED_PLACE_TOPICS if entity.get("recognition_status")=="CATALOG" else ())
-        for topic in dict.fromkeys(topics):
-            if topic not in TYPED_DOMAINS or topic not in labels or (eid,topic) in seen: continue
+        # Only explicit entity-type matches may generate a deep task.
+        # Never fan out 266 facets across all entities.
+        extra=TYPED_DEEP_BY_TYPE.get(entity.get("entity_type"),()) if include_deep else ()
+        for topic in dict.fromkeys([*topics,*extra]):
+            facet=deep_by_id.get(topic)
+            parent=facet["parent_topic_id"] if facet else topic
+            if parent not in TYPED_DOMAINS or (not facet and topic not in labels) or (eid,topic) in seen: continue
+            if facet and (not facet.get("source_ids") or topic not in extra): continue
+            label=facet["label"] if facet else labels[topic]
             seen.add((eid,topic))
             facts,conflicts=collect_facet(claim_index[(eid,topic)],lambda r:r["value"].strip() if isinstance(r.get("value"),str) else "",topic)
             if facts and not conflicts and all(f.get("source_urls") for f in facts): continue
@@ -227,9 +249,9 @@ def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
             province=str(entity.get("province") or "").strip()
             subject=name+(" ("+province+")" if province and province not in name else "")
             q={"question_id":"typed-gap-v3:"+eid+":"+topic,"entity_id":eid,"entity":name,
-               "entity_type":entity.get("entity_type"),"province":province,"domain":TYPED_DOMAINS[topic],
-               "question":f"{labels[topic]} của {subject} — nguồn và dữ kiện kiểm chứng là gì?",
-               "status":"OPEN","topic_id":topic}
+               "entity_type":entity.get("entity_type"),"province":province,"domain":TYPED_DOMAINS[parent],
+               "question":f"{label} của {subject} — nguồn và dữ kiện kiểm chứng là gì?",
+               "status":"OPEN","topic_id":topic,"typed_research_review_required":True}
             prior=orch.completion_ledger.get(q)
             observed=None
             if prior and prior.get("observed_at"):
@@ -252,8 +274,11 @@ def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None):
     tasks=orch.research.plan(selected,max_tasks=cap)
     by_id={q["question_id"]:q for q in selected}
     for task in tasks:
-        task.update(topic_id=by_id[task["question_id"]]["topic_id"],typed_research_review_required=True)
-    return tasks,{"eligible_gaps":eligible,"cooldown":cooled,"scheduled":len(tasks),"policy":"CANDIDATE_REVIEW_ONLY"}
+        topic=by_id[task["question_id"]]["topic_id"]
+        task.update(topic_id=topic,typed_research_review_required=True)
+    return tasks,{"eligible_gaps":eligible,"cooldown":cooled,"scheduled":len(tasks),
+                  "deep_scheduled":sum(t["topic_id"] in deep_by_id for t in tasks),
+                  "policy":"CANDIDATE_REVIEW_ONLY"}
 
 def main():
     policy=research_policy()
@@ -267,7 +292,10 @@ def main():
     )
     execution_cap=max(1,int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))))
     review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
-    typed_tasks, typed_report = plan_typed_gaps(orch,cap=execution_cap//4)
+    # Explicit opt-in until regression and live review are complete.
+    # Reuse the existing execution cap; no extra calls or scheduled workflow.
+    deep_enabled=__import__("os").environ.get("HDVIA_DEEP_LEARNING_ENABLED","0")=="1"
+    typed_tasks, typed_report = plan_typed_gaps(orch,cap=execution_cap//4,include_deep=deep_enabled)
     result["typed_learning"]=typed_report
     research=result["research"]
     review_ids={t["task_id"] for t in review_tasks}
