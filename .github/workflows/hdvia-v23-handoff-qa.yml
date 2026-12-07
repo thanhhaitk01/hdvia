@@ -24,7 +24,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       HDVIA_API_USER_AGENT: 'HDVIA-PublicResearch/1.0 (https://github.com/thanhhaitk01/hdvia)'
       HDVIA_AUTOMATION_STOP: '0'
-      PRIOR_RUN: ${{ inputs.prior_run }}
+      PRIOR_RUN: ${{ inputs.prior_run || '47775787230' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +35,7 @@ jobs:
       - name: Validate handoff and existing control contracts
         run: |
           set -e
-          for test in test_phase2_v23_handoff.py test_hdvia_automation_control.py test_hdvia_research_feedback.py test_hdvia_checkpoint_recovery.py; do
+          for test in test_phase2_v23_handoff.py test_hdvia_automation_control.py test_hdvia_research_feedback.py test_hdvia_checkpoint_recovery.py test_hdvia_advisory_learning.py; do
             python -m unittest discover -s tests -p "$test" -v
           done
       - name: Restore checkpoint when explicitly requested
@@ -52,6 +52,10 @@ jobs:
       - name: Process public discovery only, persist results after each cell
         run: |
           python phase2_v23_handoff.py --checkpoint handoff-evidence/checkpoint.json --output handoff-evidence/report.json --max-calls 251
+      - name: Automatically assess research outcomes and route consultation requests
+        if: always() && hashFiles('handoff-evidence/report.json') != ''
+        run: |
+          python hdvia_advisory_learning.py --scope qa/phase2-v23-handoff-scope.json --report handoff-evidence/report.json --output handoff-evidence/advisory-requests.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
