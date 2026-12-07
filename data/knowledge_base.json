@@ -143,7 +143,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "dn-religion-quanam",
@@ -178,7 +179,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELIGION"
     },
     {
       "id": "dn-architecture-marble",
@@ -207,7 +209,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "dn-related",
@@ -236,7 +239,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "ha-religion-unesco",
@@ -265,7 +269,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELIGION"
     },
     {
       "id": "ha-architecture-unesco",
@@ -294,7 +299,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "ha-festival",
@@ -323,7 +329,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "ha-related",
@@ -352,7 +359,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "hue-architecture-unesco",
@@ -381,7 +389,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "hue-religion-thienmu",
@@ -410,7 +419,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELIGION"
     },
     {
       "id": "hue-festival",
@@ -439,7 +449,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "hue-related",
@@ -468,7 +479,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "hanoi-architecture-thanglong",
@@ -497,7 +509,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "hanoi-people",
@@ -526,7 +539,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "PEOPLE"
     },
     {
       "id": "hanoi-religion",
@@ -555,7 +569,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELIGION"
     },
     {
       "id": "hanoi-festival",
@@ -584,7 +599,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "hanoi-related",
@@ -613,7 +629,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "halong-architecture",
@@ -642,7 +659,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "halong-related",
@@ -671,7 +689,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "halong-festival",
@@ -700,7 +719,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "dalat-festival",
@@ -729,7 +749,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "dalat-related",
@@ -758,7 +779,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "hcm-festival",
@@ -787,7 +809,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "hcm-architecture",
@@ -816,7 +839,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "ARCHITECTURE"
     },
     {
       "id": "hcm-related",
@@ -845,7 +869,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "quangngai-festival",
@@ -874,7 +899,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "FESTIVAL"
     },
     {
       "id": "quangngai-relationships",
@@ -903,7 +929,8 @@
           "accessed_at": "2026-12-07",
           "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
         }
-      ]
+      ],
+      "domain": "RELATIONSHIPS"
     },
     {
       "id": "dn-people-huynh-thuc-khang",

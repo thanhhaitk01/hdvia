@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -91,29 +92,35 @@ class PlaceContextRegressionTests(unittest.TestCase):
         geocode_mock.assert_called_once()
 
     def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
+        from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
+        today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
         with patch.dict("os.environ", {
             "HDVIA_AUTO_ENTITY_RESOLVE": "0",
             "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0",
+            "HDVIA_LIVE_WEATHER": "1",
         }):
-            with patch("public_apis.geocode", return_value={
-                "ok": True,
-                "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
-            }):
-                with patch("public_apis.weather", return_value={
-                    "ok": True,
-                    "data": {"daily": {
-                        "time": ["2026-12-05"],
-                        "temperature_2m_min": [24],
-                        "temperature_2m_max": [31],
-                        "precipitation_probability_max": [20],
-                        "wind_speed_10m_max": [18],
-                    }},
-                }) as weather_mock:
-                    result = engine.answer("Thời tiết hiện tại và dự báo sắp tới tại Quảng Ngãi thế nào?")
-        self.assertTrue(result["answer"].strip())
+            adapter = OpenAPIAdapter()
+            with patch("conversation_engine.OPEN_API_ADAPTER", adapter), \
+                 patch("public_apis.geocode", return_value={
+                     "ok": True,
+                     "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+                 }) as geocode_mock, \
+                 patch("api_adapters.open_meteo_weather", return_value={
+                     "ok": True,
+                     "data": {"daily": {
+                         "time": [today],
+                         "temperature_2m_min": [24],
+                         "temperature_2m_max": [31],
+                         "precipitation_probability_max": [20],
+                         "wind_speed_10m_max": [18],
+                     }},
+                 }) as weather_mock:
+                result = engine.answer("Thời tiết hiện tại và dự báo sắp tới tại Quảng Ngãi thế nào?")
+        self.assertEqual(result["data_status"], "LIVE")
         self.assertIn("31°C", result["answer"])
-        weather_mock.assert_called_once_with(15.12, 108.8, days=7)
+        geocode_mock.assert_called_once()
+        weather_mock.assert_called_once_with(15.12, 108.8, 7)
 
     def test_generated_questions_always_include_their_place(self):
         questions = QuestionBrain().generate(
@@ -165,12 +172,54 @@ class DomainScopedKnowledgeTests(unittest.TestCase):
 
     def test_architecture_gap_does_not_fall_back_to_food_or_route_summary(self):
         engine = ConversationIntelligenceEngine()
-        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0"}):
+        other_topics = [
+            {"id": "food", "destination": "Đà Nẵng", "category": "Ẩm thực",
+             "summary": "Mì Quảng", "status": "VERIFIED"},
+            {"id": "religion", "destination": "Đà Nẵng", "domain": "RELIGION",
+             "source_type": "curated_official_reference", "status": "VERIFIED",
+             "summary": "Công trình Phật giáo gắn với lễ vía."},
+            {"id": "route", "destination": "Đà Nẵng", "domain": "RELATIONSHIPS",
+             "source_type": "curated_official_reference", "status": "VERIFIED",
+             "summary": "Khung điều hành hành trình qua các công trình."},
+            {"id": "untagged", "destination": "Đà Nẵng", "category": "Kiến trúc",
+             "source_type": "curated_official_reference", "status": "VERIFIED",
+             "summary": "Nội dung chưa được phân loại."},
+        ]
+        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0", "HDVIA_AI_AUTO_ENRICH": "0"}), \
+             patch.object(engine, "resolve_places", return_value=[{"name": "Đà Nẵng"}]), \
+             patch("conversation_engine.search_knowledge", return_value=other_topics), \
+             patch("conversation_engine.exact_place_claims", return_value=other_topics), \
+             patch("conversation_engine.catalog_entries", return_value=[]):
             result = engine.answer("Những đặc điểm kiến trúc đáng chú ý của Đà Nẵng là gì?")
         answer = result["answer"].lower()
+        self.assertEqual(result["data_status"], "UNKNOWN")
         self.assertIn("chưa có đủ bằng chứng chuyên đề", answer)
-        self.assertNotIn("mì quảng", answer)
-        self.assertNotIn("khung điều hành hành trình", answer)
+        for unrelated in ("mì quảng", "khung điều hành hành trình", "lễ vía", "nội dung chưa được phân loại"):
+            self.assertNotIn(unrelated, answer)
+        self.assertFalse(result.get("knowledge_evidence"))
+
+    def test_architecture_uses_only_tagged_architecture_claim_when_available(self):
+        engine = ConversationIntelligenceEngine()
+        with patch.dict("os.environ", {"HDVIA_AUTO_KNOWLEDGE_ENRICH": "0", "HDVIA_AI_AUTO_ENRICH": "0"}):
+            result = engine.answer("Những đặc điểm kiến trúc đáng chú ý của Đà Nẵng là gì?")
+        answer = result["answer"].lower()
+        self.assertEqual(result["intent"], "ARCHITECTURE")
+        self.assertIn("không gian chùa và hang động ngũ hành sơn", answer)
+        for unrelated in ("tín ngưỡng tại ngũ hành sơn", "lễ vía", "sơn trà và ngũ hành sơn", "mì quảng", "khung điều hành hành trình"):
+            self.assertNotIn(unrelated, answer)
+        self.assertTrue(result.get("knowledge_evidence"))
+
+    def test_all_curated_official_claims_are_explicitly_scoped(self):
+        from knowledge_layer import load_knowledge
+        from conversation_engine import _knowledge_fact_for_domain
+        for row in load_knowledge().get("entries", []):
+            if row.get("source_type") != "curated_official_reference":
+                continue
+            self.assertTrue(row.get("domain"), row.get("id"))
+            self.assertTrue(_knowledge_fact_for_domain(row, row["domain"]), row.get("id"))
+            for domain in ("GEOGRAPHY", "ARCHITECTURE", "RELIGION", "PEOPLE", "RELATIONSHIPS", "FESTIVAL", "SERVICE", "CURRENT_STATUS"):
+                if domain != row["domain"]:
+                    self.assertEqual(_knowledge_fact_for_domain(row, domain), "", (row.get("id"), domain))
 
     def test_media_gap_does_not_return_unrelated_destination_text(self):
         engine = ConversationIntelligenceEngine()

@@ -126,11 +126,11 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     summary = str(item.get("summary") or item.get("content") or "").strip()
     if not summary:
         return ""
-    # Explicit, curated subject tags must not be inferred from an incidental
-    # word in a title or description. Legacy entries retain their old behavior.
+    # Official claims must have an explicit subject tag. An untagged claim
+    # cannot fall through to incidental keywords in titles or prose.
     explicit_domain = str(item.get("domain") or "").strip().upper()
-    if item.get("source_type") == "curated_official_reference" and explicit_domain:
-        return summary if explicit_domain == domain else ""
+    if item.get("source_type") == "curated_official_reference":
+        return summary if explicit_domain and explicit_domain == domain else ""
     category = _norm(" ".join([
         str(item.get("category") or ""),
         str(item.get("topic") or ""),
