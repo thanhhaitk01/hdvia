@@ -176,7 +176,7 @@ def recognize(query):
     # Deep terms classify to their stable parents; use name-masked words.
     deep_words=words[:]
     for span in mention_spans:
-        for pos in range(span["start"],span["end"]): deep_words[pos]=""
+        for pos in range(span["start"],span["end"]): deep_words[pos]="zzsubjectboundaryzz"
     deep_query=" "+" ".join(w for w in deep_words if w)+" "
     unaccented=deep_query==(" "+normalize(deep_query,fold=True)+" ")
     for row in deep_facets():

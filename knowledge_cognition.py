@@ -85,7 +85,7 @@ def _term_forms(term):
     return " "+normalize(term)+" ", " "+normalize(term,fold=True)+" "
 
 def _phrase_context(text):
-    normal=normalize(text)
+    normal=normalize(re.sub(r"[;\n]+", " zzclauseboundaryzz ", str(text)))
     return " "+normal+" ",normal==normalize(text,fold=True)
 
 def _phrase_in(context,term):
@@ -147,8 +147,8 @@ def _facets(text):
 def _without_names(query, recognition):
     words=normalize(query).split()
     for span in recognition.get("mention_spans",[]):
-        for i in range(span["start"],min(span["end"],len(words))): words[i]=""
-    return " ".join(w for w in words if w)
+        for i in range(span["start"],min(span["end"],len(words))): words[i]="zzsubjectboundaryzz"
+    return " ".join(words)
 
 # A single per-process index for each immutable warehouse snapshot. Do not
 # hash every claim per request; test/custom mutable loaders bypass the cache.

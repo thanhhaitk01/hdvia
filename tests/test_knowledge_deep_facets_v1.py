@@ -69,3 +69,17 @@ def test_history_seed_recognition_only_and_existing_identity():
         result=recognize(query)
         assert any(e["entity_id"]==eid and not e["is_geographic"] for e in result["entities"])
         assert all(e["recognition_status"]!="VERIFIED" for e in result["entities"])
+
+
+def test_named_subjects_keep_phrase_boundaries(monkeypatch):
+    from knowledge_recognition import recognize
+    q="Văn hóa Huế; ẩm thực Hội An"
+    recognition=recognize(q)
+    monkeypatch.setattr(cognition,"_typed_index",lambda:(frozenset(),{}))
+    plan=plan_query(q,recognition,"HISTORY")
+    assert plan is not None
+    assert set(plan["topics"])=={"topic:18","topic:26"}
+    assert plan["scope_mode"]=="CLAUSE"
+    assert {(j["entity"]["name"],j["facet"]) for j in plan["jobs"]}=={("Huế","topic:18"),("Hội An","topic:26")}
+    assert "topic:26/food_customs" not in _facets("văn hóa; ẩm thực")
+    assert "topic:26/food_customs" in _facets("văn hóa ẩm thực")
