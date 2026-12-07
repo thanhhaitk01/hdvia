@@ -1574,3 +1574,13 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - QA quy tắc xác minh 47768364403: 9 test PASS; vẫn SHADOW_ONLY.
 - Module điều phối lập kế hoạch commit d5d4998094c078ba92861d892657941686ef7266; test a308657f689d37db0b4d22ed656a17556a3f1aee; workflow 3f679b2ad342442b3ec79df998896ea227b4761c. Mục tiêu hiện tại: chuyển artifact tìm nguồn thành hàng đợi kiểm chứng dùng bộ não nghiên cứu sẵn có, kiểm kê 20 quy trình. Chưa nối thực thi live, chưa xác minh 20 quy trình, không đánh dấu DONE.
 - Cổng còn khóa: kiểm chứng tri thức, nguồn xác minh được phép sử dụng, giao dịch cấp/thu hồi quyền thật, giao diện 1.0, regression trên đúng commit tích hợp, pilot, backup/restore/rollback, ngân sách và giám sát. Chỉ merge main sau khi toàn bộ cổng đạt.
+
+
+### 07/12/2026 — Chuyển hàng đợi nghiên cứu sang sàng lọc nội dung
+- Đã đối chiếu trực tiếp master matrix v20: 1.360 ô duy nhất, 34 địa phương x 40 chủ đề; 1.109 ô có ứng viên, 251 ô chỉ có baseline cần bổ sung chiều sâu; mọi ô vẫn publication_authorized=false.
+- Bộ điều phối lập kế hoạch: run 47769743898 PASS (4 test coordinator + 9 test shadow policy), 638 task, 20 nhóm năng lực có tệp liên quan, acceptance_verified=0.
+- Đã thêm phase2_source_content_triage.py (61a954757214f975362b7dd9189f266f31e87d45), tests (6b83568df53eb5b101d4e054faa246e627b0baa2), workflow (d7f849427bfcfd4e67f6e3d3d2fc6dbb55b879b1).
+- Run 47770397010, job 146465221280 SUCCESS: 5 test PASS, 547/547 pageid có phản hồi, 55 lượt gọi API theo lô; 171/638 ô có phần mở đầu phù hợp sơ bộ, 467 ô cần nguồn thay thế hoặc toàn văn; 30 liên kết tên miền gov.vn là lead chưa kiểm chứng. Chỉ lưu metadata, hash nội dung mở đầu và lead; không lưu văn bản nguồn, không tự công bố.
+- Không được suy diễn 171 là số hồ sơ đã xác minh. Artifact discovery không chứa claim gốc; cần ghép từng ứng viên/indicator với master matrix và kiểm tra nội dung, thời gian, địa giới, nguồn độc lập. verified_facts=0 trong run này, formal_acceptance=LOCKED. Không sử dụng lại nội dung nguồn như bằng chứng nếu chưa đối chiếu.
+- So sánh main với nhánh thử nghiệm trước cập nhật sổ: ahead 21, behind 0, main/merge base 26741f5af42061dec62436bff87c346d41d35ba7. Chưa tích hợp toàn bộ thực thi runtime. Không thay UI, không merge main, không deploy, không gọi API AI tính phí.
+- Các cổng phát hành còn giữ khóa: exact claim review; bộ nguồn xác minh hồ sơ được phép truy cập và cấp quyền thực tế; tích hợp 20 quy trình; giao diện PC/mobile mục tiêu; hồi quy toàn bộ trên đúng head, pilot và bằng chứng khôi phục. Không đánh dấu DONE theo trạng thái job đơn lẻ.
