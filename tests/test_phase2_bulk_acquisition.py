@@ -34,12 +34,12 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
 
     def test_current_handoff_preserves_review_gates_and_no_duplicate_research(self):
         plan=build_current_handoff()
-        self.assertEqual(plan["research_count"],475)
-        self.assertEqual(plan["candidate_review_count"],415)
+        self.assertEqual(plan["research_count"],463)
+        self.assertEqual(plan["candidate_review_count"],427)
         self.assertEqual(plan["depth_review_count"],470)
         self.assertEqual(plan["accepted_count"],0)
         self.assertEqual(plan["statistical_reference_count"],272)
-        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),39)
+        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),51)
         tasks=plan["research_tasks"]+plan["candidate_review_tasks"]+plan["depth_review_tasks"]
         self.assertEqual(len({(r["entity_id"],r["topic_id"]) for r in tasks}),1360)
         self.assertTrue(all(r["publication_authorized"] is False for r in tasks))
