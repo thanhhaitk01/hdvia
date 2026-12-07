@@ -1563,3 +1563,14 @@ So sánh head release `85cfb13c337ddd3022a90b717e549e801875ca14` với main `92e
 - Không thay đổi bố cục HDV/Đối tác/Champion đã duyệt. Không lấy giao diện Production cũ làm chuẩn nghiệm thu mới.
 - Bằng chứng hiện có: module auto_verification_policy.py và tests/test_auto_verification_policy.py trên nhánh thử nghiệm qa/phase2-source-audit; commit quy tắc Shopping 90ec3a72f4c53b54c80aad9165a5a60cd05094c4, commit test bbf52bd6db2c3403f6b53c2496b1b8be6e22dd46.
 - Trạng thái: SHADOW_ONLY / NOT_VERIFIED. Chưa có kết nối nguồn chính thức được ủy quyền, chưa có bộ thực thi cấp quyền thật; không xử lý hồ sơ thật hoặc gửi giấy tờ cá nhân vào CI. Đây là cổng bắt buộc đợt 3 trước nghiệm thu 1.0.
+
+
+### 07/12/2026 — Phạm vi HDVIA 1.0: 20 quy trình và nền tảng tự tiến hóa
+- Một nhánh tích hợp qa/phase2-source-audit; không merge/deploy cho tới khi toàn bộ cổng nghiệm thu đạt. Giữ giao diện đã duyệt (PC/mobile, HDV, Đối tác, Champion), quyền quản trị và riêng Shopping duyệt thủ công.
+- 20 quy trình được lập danh mục trong hdvia_automation_coordinator.py: 6 dữ liệu, 4 trí tuệ, 4 hệ sinh thái, 3 Champion, 3 vận hành. Các tệp liên quan không đồng nghĩa hoàn thành tích hợp.
+- Nền tảng tự tiến hóa dùng lại KnowledgeGapEngine, ResearchBrain, LearningPriorityEngine, IntelligenceOrchestrator, bộ nhớ và ledger hiện có; không tự công bố ứng viên, không tự thay mã/kiến trúc, không cấp quyền thật nếu chưa qua kiểm chứng. Gemini tận dụng kết nối hiện có, không gọi API tính phí trong QA; OpenAI sau PROJECT 180.
+- Kiểm thử 5 luồng run 47765427513: foundation/intelligence/ecosystem/competition thành công, release và summarize ban đầu thất bại. Lượt kiểm thử lại release 47766661231 thành công: 2 kiểm thử định vị, 12 API contract, visual 0 failures/consoleErrors/networkErrors, 10 contrastWarnings; chưa đối chiếu đủ giao diện mục tiêu.
+- Tìm nguồn run 47765860290: 638/638 cell có lead, 547 URL Wikipedia duy nhất, verified_facts=0; nguồn chính thức chưa được bổ sung. Đối chiếu mã 34 tỉnh và 40 chủ đề với ma trận v20 đã khớp. Cần kiểm chứng từng dữ kiện/phạm vi, không coi lead là bằng chứng.
+- QA quy tắc xác minh 47768364403: 9 test PASS; vẫn SHADOW_ONLY.
+- Module điều phối lập kế hoạch commit d5d4998094c078ba92861d892657941686ef7266; test a308657f689d37db0b4d22ed656a17556a3f1aee; workflow 3f679b2ad342442b3ec79df998896ea227b4761c. Mục tiêu hiện tại: chuyển artifact tìm nguồn thành hàng đợi kiểm chứng dùng bộ não nghiên cứu sẵn có, kiểm kê 20 quy trình. Chưa nối thực thi live, chưa xác minh 20 quy trình, không đánh dấu DONE.
+- Cổng còn khóa: kiểm chứng tri thức, nguồn xác minh được phép sử dụng, giao dịch cấp/thu hồi quyền thật, giao diện 1.0, regression trên đúng commit tích hợp, pilot, backup/restore/rollback, ngân sách và giám sát. Chỉ merge main sau khi toàn bộ cổng đạt.
