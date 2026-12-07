@@ -127,13 +127,21 @@ def build_current_handoff(root=ROOT):
             if r.get("publication_authorized") is not False or r["facet_id"] not in facets[r["topic_id"]]:
                 raise ValueError("Invalid staged historical reference")
             new_refs[(r["entity_id"],r["topic_id"])].append(r)
+    bulk=read(root,"data/qa/phase2_bulk_register_cross_reference_v1.json")
+    bulk_refs=collections.defaultdict(list)
+    for r in bulk["records"]:
+        cell=(r["entity_id"],r["topic_id"])
+        if cell not in remaining or r.get("publication_authorized") is not False:
+            raise ValueError("Invalid bulk register reference")
+        bulk_refs[cell].append(r)
     research=[]; candidate_review=[]
     for row in baseline["tasks"]:
         cell=(row["entity_id"],row["topic_id"])
         item={**row,"deep_facet_ids":facets[row["topic_id"]],
               "source_registry_ids":by_topic.get(row["topic_id"],[]),
               "statistical_facet_references":stat_index[cell],
-              "current_batch_references":new_refs[cell]}
+              "current_batch_references":new_refs[cell],
+              "bulk_register_references":bulk_refs[cell]}
         if cell in remaining:
             if not item["source_registry_ids"] or not set(item["source_registry_ids"])<=sources:
                 raise ValueError("Remaining gap has no valid source route")
@@ -142,6 +150,7 @@ def build_current_handoff(root=ROOT):
         else:
             item["state"]="CANDIDATE_REVIEW_REQUIRED"
             candidate_review.append(item)
+    research.sort(key=lambda r: (not bool(r["bulk_register_references"]),r["topic_id"],r["entity_id"]))
     depth=baseline["depth_review_tasks"]
     accepted=baseline["independent_accepted_cells"]
     if len(research)+len(candidate_review)+len(depth)+accepted!=1360:
@@ -150,6 +159,8 @@ def build_current_handoff(root=ROOT):
             "research_count":len(research),"candidate_review_count":len(candidate_review),
             "depth_review_count":len(depth),"accepted_count":accepted,
             "statistical_reference_count":len(stat["records"]),
+            "bulk_register_reference_count":len(bulk["records"]),
+            "bulk_register_gap_cells":sum(bool(v) for v in bulk_refs.values()),
             "research_tasks":research,"candidate_review_tasks":candidate_review,
             "depth_review_tasks":depth,"publication_authorized":False,
             "limitations":"Uses staged candidate ledger; sources and exact facts still require verification. Does not update runtime or certify coverage."}

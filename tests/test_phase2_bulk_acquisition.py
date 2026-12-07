@@ -45,6 +45,19 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
         self.assertTrue(all(r["publication_authorized"] is False for r in tasks))
         self.assertTrue(all(r["source_registry_ids"] and r["deep_facet_ids"] for r in plan["research_tasks"]))
 
+    def test_bulk_register_references_prioritize_without_promoting(self):
+        plan=build_current_handoff()
+        rows=read(ROOT,"data/qa/phase2_bulk_register_cross_reference_v1.json")["records"]
+        cells={(r["entity_id"],r["topic_id"]) for r in rows}
+        self.assertEqual(plan["bulk_register_reference_count"],len(rows))
+        self.assertEqual(plan["bulk_register_gap_cells"],len(cells))
+        self.assertEqual(plan["research_count"],463)
+        self.assertEqual(plan["accepted_count"],0)
+        self.assertTrue(all(r["publication_authorized"] is False for r in rows))
+        self.assertEqual({(r["entity_id"],r["topic_id"]) for r in plan["research_tasks"] if r["bulk_register_references"]},cells)
+        self.assertTrue(all(r["bulk_register_references"] for r in plan["research_tasks"][:len(cells)]))
+        self.assertTrue(all(r["state"]=="REFERENCE_ONLY_NEEDS_FACT_REVIEW" for r in rows))
+
     def test_statistical_reference_keeps_original_evidence_and_missing_value(self):
         rows=read(ROOT,"data/qa/phase2_statistical_facet_reference_v1.json")["records"]
         self.assertEqual(len(rows),272)
