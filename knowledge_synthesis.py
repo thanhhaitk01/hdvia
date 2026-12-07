@@ -89,3 +89,43 @@ def render_sections(plan, sections):
             if not values and not sec["facts"] and compare:
                 lines.append("• "+label+": Chưa đủ dữ liệu để đối chiếu.")
     return lines
+
+
+RELATION_TYPES=frozenset(("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL"))
+
+def reviewed_pair_links(rows, left, right, year=None):
+    """Only direct annotations of existing source-reviewed claims; no inferred edges."""
+    groups=defaultdict(list)
+    for row in rows:
+        source=row.get("entity_id")
+        if source not in {left,right} or row.get("status")!="VERIFIED" or row.get("valid_to"):
+            continue
+        if year and str(row.get("event_year") or "")!=year:
+            continue
+        value=row.get("value")
+        if not isinstance(value,str) or not row.get("knowledge_id"):
+            continue
+        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
+        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+            continue
+        for link in row.get("relation_links") or []:
+            if not isinstance(link,dict): continue
+            target=link.get("target_entity_id")
+            kind=link.get("relation_type")
+            excerpt=link.get("excerpt")
+            if ({source,target}!={left,right} or kind not in RELATION_TYPES
+                    or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
+                    or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
+                continue
+            groups[(source,target,kind)].append((excerpt,row))
+    facts=[]; conflicts=0
+    for (source,target,kind),items in sorted(groups.items()):
+        if len({v for v,_ in items})!=1:
+            conflicts+=1
+            continue
+        excerpt,first=items[0]
+        facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
+                      "topic_id":first["topic_id"],"fact":excerpt,
+                      "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
+                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+    return facts,conflicts

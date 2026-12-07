@@ -1,0 +1,14 @@
+{
+  "version": "phase2-direct-relationship-pilot-v1",
+  "status": "STAGING",
+  "baseline_commit": "32fd2714608fac4053616ae237f9ce99774d6b12",
+  "summary": {
+    "annotated_existing_claims": 2,
+    "direct_links": 3,
+    "new_claims": 0,
+    "local_gaps_unchanged": 514,
+    "tests_added": 3
+  },
+  "policy": "Links are exact-ID annotations of existing reviewed text, no independent source verification. No inference of undocumented relationships, operational military content, transitive expansion or causation.",
+  "limitations": "Explicit direct pair requests only, no extra facet, conservative time scope. Reuses existing stored provenance. Regression and live acceptance pending."
+}

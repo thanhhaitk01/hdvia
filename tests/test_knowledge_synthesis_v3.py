@@ -78,3 +78,41 @@ def test_same_text_across_facets_shown_once_without_losing_coverage(monkeypatch)
     r=ConversationIntelligenceEngine().answer("Lịch sử và văn hóa Huế")
     assert r["answer"].count("Dữ kiện QA giống nhau")==1
     assert r["cognition"]["fulfilled"]==2 and r["cognition"]["synthesis"]["facts"]==2
+
+
+def test_pair_links_use_exact_existing_reviewed_claim():
+    from knowledge_recognition import recognize
+    q="Mối liên hệ giữa Nguyễn Du và nhà Nguyễn"
+    plan=cognition.plan_query(q,recognize(q),"HISTORY")
+    assert plan and plan["action"]=="RELATION"
+    result=cognition.synthesize(plan)
+    assert result["data_status"]=="PARTIAL"
+    assert "đi sứ dưới triều Nguyễn" in result["answer"]
+    assert result["knowledge_evidence"][0]["related_entity_id"]=="dynasty:nha-nguyen"
+    assert not result["cognition"]["complete"]
+
+def test_pair_links_never_infer_from_cooccurrence_or_candidate(monkeypatch):
+    from knowledge_recognition import recognize
+    q="Mối liên hệ giữa Nguyễn Du và nhà Nguyễn"
+    plan=cognition.plan_query(q,recognize(q),"HISTORY")
+    assert plan
+    fake={"entity_id":"person:nguyen-du","topic_id":"topic:15","knowledge_id":"qa:link",
+          "status":"VERIFIED","value":"Nguyễn Du và nhà Nguyễn","sources":["https://example.invalid/qa"],
+          "provenance":[{"source":"QA","url":"https://example.invalid/qa","locator":"QA"}]}
+    link={"target_entity_id":"dynasty:nha-nguyen","relation_type":"HISTORICAL_ASSOCIATION",
+          "excerpt":fake["value"],"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[fake,{**fake,"status":"CANDIDATE_REVIEW","relation_links":[link]}])
+    assert cognition.synthesize(plan)["data_status"]=="UNKNOWN"
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[{**fake,"relation_links":[{**link,"excerpt":"Không có trong hồ sơ"}]}])
+    assert cognition.synthesize(plan)["data_status"]=="UNKNOWN"
+
+def test_pair_relation_only_accepts_direct_matching_ids():
+    from knowledge_synthesis import reviewed_pair_links
+    row={"entity_id":"person:a","topic_id":"topic:15","knowledge_id":"qa:a","status":"VERIFIED",
+         "value":"QA","sources":["https://example.invalid/qa"],
+         "provenance":[{"source":"QA","url":"https://example.invalid/qa","locator":"QA"}],
+         "relation_links":[{"target_entity_id":"person:b","relation_type":"HISTORICAL_ASSOCIATION",
+                            "excerpt":"QA","review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]}
+    assert reviewed_pair_links([row],"person:a","person:c")==([],0)
+    assert len(reviewed_pair_links([row],"person:b","person:a")[0])==1
+    assert reviewed_pair_links([row],"person:a","person:b","1802")==([],0)

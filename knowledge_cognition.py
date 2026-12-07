@@ -7,7 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from knowledge_recognition import normalize, taxonomy, deep_facets
 from knowledge_layer import load_typed_claims
-from knowledge_synthesis import collect_facet, render_sections, VERSION as SYNTHESIS_VERSION
+from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -193,6 +193,13 @@ def plan_query(query, recognition, primary):
     action=recognition.get("purpose","LOOKUP")
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
     if script: action="GUIDE_SCRIPT"
+    if action=="LOOKUP" and len(subjects)==2 and not excluded and not facets and any(
+            _phrase(masked,k) for k in ("mối quan hệ","mối liên hệ","liên quan gì","liên hệ gì")):
+        years=list(dict.fromkeys(re.findall(r"\b(?:[1-9]\d{2,3})\b",normalize(query))))
+        return {"version":VERSION,"action":"RELATION","topics":[],"excluded_topics":[],
+                "duration_minutes":None,"scope_mode":"PAIR","jobs":[],
+                "pair_subjects":subjects,"year":years[0] if len(years)==1 else None,
+                "multiple_years":len(years)>1}
     if nongeo and action!="COMPARE":
         # A named person/food/belief may be discussed in a place; the place is
         # not a substitute for the subject itself.
@@ -422,9 +429,39 @@ def build_guide_narrative(plan, sections):
 def render_guide_narrative(plan, sections):
     return build_guide_narrative(plan,sections)[0]
 
+def _synthesize_pair(plan):
+    a,b=plan["pair_subjects"]
+    ids={a["entity_id"]:a["name"],b["entity_id"]:b["name"]}
+    _,index=_typed_index()
+    rows=[r for (eid,_),values in index.items() if eid in ids for r in values]
+    links,conflicts=([],0) if plan.get("multiple_years") else reviewed_pair_links(
+        rows,a["entity_id"],b["entity_id"],plan.get("year"))
+    evidence=[]; lines=[]
+    for link in links:
+        subject=ids[link["entity_id"]]
+        excerpt=link["fact"]
+        lines.append(subject+": "+excerpt.rstrip(".")+".")
+        evidence.append({**link,"subject":subject,"claim_key":link["topic_id"],
+                         "source":"HDVIA Verified Knowledge Warehouse","confidence":"MEDIUM",
+                         "claim_slot":link["relation_type"],"event_year":None})
+    if not links or conflicts:
+        lines.append("Hiện chưa có đủ dữ kiện đã kiểm chứng về mối liên hệ trực tiếp được hỏi.")
+    return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
+            "data_status":"PARTIAL" if evidence else "UNKNOWN","knowledge_evidence":evidence,
+            "sources":list(dict.fromkeys(x["source"] for x in evidence)),
+            "cognition":{"version":VERSION,"action":"RELATION","guide_quality":None,"guide_mode":None,
+                         "topics":[],"excluded_topics":[],"scope_mode":"PAIR","duration_minutes":None,
+                         "fulfilled":int(bool(evidence) and not conflicts),"total":1,"complete":False,
+                         "coverage":[{"entity_id":a["entity_id"],"related_entity_id":b["entity_id"],
+                                      "subject":a["name"],"topic_id":"relation","label":"Mối liên hệ",
+                                      "status":"PARTIAL" if evidence else "MISSING","fact_count":len(evidence),
+                                      "conflict_count":conflicts}],
+                         "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflicts,"layout":"PAIR"}}}
+
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
     to unrelated place facts or claim that an incomplete response is complete."""
+    if plan["action"]=="RELATION": return _synthesize_pair(plan)
     _,claim_index=_typed_index()
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0

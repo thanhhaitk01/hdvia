@@ -672,7 +672,21 @@
         }
       ],
       "updated_at": "2026-12-06",
-      "revision": 1
+      "revision": 1,
+      "relation_links": [
+        {
+          "target_entity_id": "dynasty:nha-nguyen",
+          "relation_type": "HISTORICAL_ASSOCIATION",
+          "excerpt": "Ông có thời gian làm quan và đi sứ dưới triều Nguyễn",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        },
+        {
+          "target_entity_id": "dst:hue",
+          "relation_type": "BIOGRAPHICAL_PLACE",
+          "excerpt": "mất tại Huế năm 1820",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        }
+      ]
     },
     {
       "knowledge_id": "typed-v3:person:nguyen-du:topic:23",
@@ -1008,7 +1022,15 @@
         }
       ],
       "updated_at": "2026-12-06",
-      "revision": 1
+      "revision": 1,
+      "relation_links": [
+        {
+          "target_entity_id": "dst:hue",
+          "relation_type": "HISTORICAL_CAPITAL",
+          "excerpt": "với kinh đô đặt tại Huế",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        }
+      ]
     },
     {
       "knowledge_id": "typed-v3:adm:48:topic:09",
