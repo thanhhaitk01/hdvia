@@ -25,3 +25,17 @@ class ApprovedShellContract(unittest.TestCase):
         for name in ('hdvia-home-desktop-approved.jpg', 'hdvia-home-mobile-approved.jpg'):
             self.assertIn(name, css)
             self.assertTrue((ROOT / "static/backgrounds" / name).is_file())
+
+    def test_consolidated_approved_navigation(self):
+        base = (ROOT / "templates/base.html").read_text(encoding="utf-8")
+        home = (ROOT / "templates/home.html").read_text(encoding="utf-8")
+        css = (ROOT / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
+        self.assertIn("Đăng nhập / Đăng ký", base)
+        self.assertEqual(base.count('rel="stylesheet"'), 4)
+        self.assertNotIn("hdvia-da-nang-scene", home)
+        self.assertEqual(home.count('class="hdvia-path-card '), 4)
+        self.assertIn('grid-template-areas:"brand home account menu"', css)
+        self.assertIn('grid-template-columns:repeat(4,minmax(0,1fr))', css)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', css)
+        self.assertIn('hdvia-path-image{display:none!important;background-image:none!important}', css)
+        self.assertNotIn("https://", css)

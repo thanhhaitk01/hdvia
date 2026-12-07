@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
 {% if request.path == '/journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261206b">{% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=20261207a">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=20261208a">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <div class="app-shell">
@@ -34,12 +34,12 @@
     <a href="/cong-dong"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11 4.5 7.5 8 4l4 4-4 4zM16 13l3.5 3.5L16 20l-4-4 4-4zM11 8h5M8 16h-1"/></svg></span><span>Cộng đồng</span></a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
   </nav>
-  {% if user %}<a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập</span></a>{% endif %}
+  {% if user %}<a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập / Đăng ký</span></a>{% endif %}
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <details class="mobile-menu"><summary aria-label="Mở menu">☰</summary><div class="mobile-menu-panel">
     <a href="/">⌂ Trang chủ</a><a href="/journey">✦ Hành Trình AI</a><a href="/kinh-nghiem">▤ Tri thức du lịch</a><a href="/cong-dong">♢ Cộng đồng</a><a href="/profile">♙ Tài khoản</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
-    {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a>{% endif %}
+    {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a><a href="/register">Đăng ký</a>{% endif %}
   </div></details>
 </header>
 {% if request.path.startswith('/kinh-nghiem') %}<nav class="mobile-module-nav" aria-label="Điều hướng module"><a href="/">⌂ <span>Trang chủ</span></a><a href="/journey">✦ <span>Hành Trình AI</span></a><a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm</span></a><a href="/profile">👤 <span>Tài khoản</span></a></nav>{% endif %}
