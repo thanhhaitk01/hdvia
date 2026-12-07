@@ -99,3 +99,31 @@ def test_connect_uses_sqlite_fallback_when_no_postgres_url_is_configured(monkeyp
     assert connection.execute("SELECT value FROM fallback_check").fetchone()["value"] == "ok"
     connection.close()
     assert database_path.exists()
+
+
+def test_preview_requires_explicit_isolated_database(monkeypatch):
+    import pytest
+    from persistent_db import connect
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("NEON_DATABASE_URL", "postgresql://prod@ep-prod-pooler.example/hdvia")
+    monkeypatch.delenv("HDVIA_PREVIEW_DATABASE_URL", raising=False)
+    assert database_url() == ""
+    with pytest.raises(RuntimeError, match="Isolated preview PostgreSQL"):
+        connect("/tmp/hdvia-preview-test.db")
+    monkeypatch.setenv("HDVIA_PREVIEW_DATABASE_URL", "postgresql://qa@ep-qa.example/hdvia")
+    assert database_url() == "postgresql://qa@ep-qa.example/hdvia"
+
+
+def test_preview_rejects_same_endpoint_even_with_other_role_and_pooling(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("NEON_DATABASE_URL", "postgresql://prod@ep-prod-pooler.example/hdvia")
+    monkeypatch.setenv("HDVIA_PREVIEW_DATABASE_URL", "postgresql://qa@ep-prod.example/hdvia")
+    assert database_url() == ""
+
+
+def test_production_ignores_preview_url(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("NEON_DATABASE_URL", "postgresql://prod.example/hdvia")
+    monkeypatch.setenv("HDVIA_PREVIEW_DATABASE_URL", "postgresql://qa.example/hdvia")
+    assert database_url() == "postgresql://prod.example/hdvia"

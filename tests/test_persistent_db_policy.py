@@ -26,6 +26,12 @@ class PersistentDatabasePolicyTests(unittest.TestCase):
                 finally:
                     connection.close()
 
+    def test_preview_cannot_fall_back_to_production_database(self):
+        with patch.dict(os.environ, {"VERCEL":"1", "VERCEL_ENV":"preview", "NEON_DATABASE_URL":"postgresql://production.example/hdvia"}, clear=True):
+            self.assertEqual(database_url(), "")
+            with self.assertRaisesRegex(RuntimeError, "Isolated preview PostgreSQL"):
+                connect("/tmp/hdvia-preview-test.db")
+
     def test_supported_database_url_names_are_detected(self):
         with patch.dict(os.environ, {"VERCEL": "1", "NEON_DATABASE_URL": "postgresql://example"}, clear=True):
             self.assertEqual(database_url(), "postgresql://example")
