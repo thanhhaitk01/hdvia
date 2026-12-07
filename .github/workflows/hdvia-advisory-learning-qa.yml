@@ -1,0 +1,54 @@
+name: HDVIA 1.0 - advisory learning integration QA
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-advisory-learning-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-advisory-learning
+  cancel-in-progress: false
+jobs:
+  advisory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HDVIA_AUTOMATION_STOP: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify advisory policy and paired evaluation gates
+        run: python -m unittest discover -s tests -p test_hdvia_advisory_learning.py -v
+      - name: Retrieve completed real discovery evidence
+        run: |
+          gh run view 47775787230 --repo "$GITHUB_REPOSITORY" --json status,conclusion,headBranch > prior.json
+          python -c 'import json; r=json.load(open("prior.json")); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"'
+          gh run download 47775787230 --repo "$GITHUB_REPOSITORY" --name hdvia-v23-handoff-evidence --dir input
+      - name: Route consultation requests from real V23 research results
+        run: |
+          mkdir -p advisory-evidence
+          python hdvia_advisory_learning.py --scope qa/phase2-v23-handoff-scope.json --report input/report.json --output advisory-evidence/requests.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('advisory-evidence')
+          r=json.loads((p/'requests.json').read_text())
+          assert r['measurement'].get('depth_with_leads',0)+r['measurement'].get('depth_without_leads',0)==251
+          assert r['request_counts']['INTERNAL_DATA_OWNER']==696 and r['request_counts']['INTERNAL_QA']==413
+          assert len(r['grouped_gemini_requests'])<=1 and r['external_ai_calls']==0 and r['verified_facts']==0 and r['production_write'] is False
+          assert all(x['publication_authorized'] is False and x['advice_is_evidence'] is False for x in r['requests'])
+          print(json.dumps({k:v for k,v in r.items() if k not in {'requests','grouped_gemini_requests'}},ensure_ascii=False))
+          (p/'summary.json').write_text(json.dumps({k:v for k,v in r.items() if k not in {'requests','grouped_gemini_requests'}},ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-advisory-learning-evidence
+          path: advisory-evidence/
+          retention-days: 14
