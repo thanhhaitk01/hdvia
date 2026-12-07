@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p control-evidence
           set -e -o pipefail
-          for test in test_hdvia_automation_coordinator.py test_hdvia_automation_control.py test_auto_verification_policy.py test_phase2_source_content_triage.py; do
+          for test in test_hdvia_automation_coordinator.py test_hdvia_automation_control.py test_auto_verification_policy.py test_phase2_source_content_triage.py test_hdvia_research_feedback.py; do
             python -m unittest discover -s tests -p "$test" -v 2>&1 | tee "control-evidence/${test%.py}.log"
           done
       - name: Retrieve exact previously completed QA artifacts
@@ -44,25 +44,32 @@ jobs:
       - name: Execute bounded first cycle and resume checkpoint in a separate process
         run: |
           set -e
-          for budget in 250 1500 1500; do
+          for budget in 250 1500 1500 1500; do
             i=$((${i:-0}+1))
-            python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint control-evidence/checkpoint.sqlite --output "control-evidence/cycle-$i.json" --max-starts "$budget"
+            python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint control-evidence/checkpoint.sqlite --output "control-evidence/cycle-$i.json" --max-starts "$budget" --feedback
           done
           python - <<'PY'
-          import json
+          import json, sqlite3
           from pathlib import Path
           from hdvia_automation_coordinator import inventory
           p=Path('control-evidence')
-          a,b,c=[json.loads((p/f'cycle-{i}.json').read_text()) for i in (1,2,3)]
+          a,b,c,d=[json.loads((p/f'cycle-{i}.json').read_text()) for i in (1,2,3,4)]
           assert a['starts']==250 and a['after']['checkpointed']==250
-          assert b['before']==a['after'] and b['starts']==1026
-          assert b['after']['states']=={'DONE':1276} and b['after']['review_plans']==638
-          assert c['starts']==0 and c['after']==b['after']
-          assert c['after']['claims']==1276 and c['after']['verified_facts']==0 and c['after']['published_facts']==0
-          assert all(x['external_ai_calls']==0 and x['production_write'] is False and x['formal_acceptance']=='LOCKED' for x in (a,b,c))
+          assert b['before']==a['after'] and b['starts']==1500
+          assert c['before']==b['after'] and c['starts']==164
+          assert c['after']['states']=={'DONE':1914} and c['after']['review_plans']==638 and c['after']['feedback_plans']==638
+          assert d['starts']==0 and d['after']==c['after']
+          assert c['after']['claims']==1914 and c['after']['verified_facts']==0 and c['after']['published_facts']==0
+          with sqlite3.connect(p/'checkpoint.sqlite') as db:
+              feedback=[json.loads(r[0]) for r in db.execute("SELECT result FROM task WHERE stage='RESEARCH_FEEDBACK' AND state='DONE'")]
+          ids=[f['task_id'] for r in feedback for f in r['followup_plans']]
+          assert len(ids)==len(set(ids)) and 638<=len(ids)<=1276
+          assert all(r['outcome']=='RESEARCH_AGAIN' and r['original_claim_required'] is True for r in feedback)
+          (p/'followup-plans.json').write_text(json.dumps(feedback,ensure_ascii=False,indent=2))
+          assert all(x['external_ai_calls']==0 and x['production_write'] is False and x['formal_acceptance']=='LOCKED' for x in (a,b,c,d))
           items=inventory(Path('.'))
           assert len(items)==26 and len({x['id'] for x in items})==26 and not any(x['missing_files'] for x in items)
-          result={'inventory':26,'business_processes':20,'control_processes':6,'local_control_steps':1276,'candidate_review_plans':638,'duplicate_replays':0,'external_ai_calls':0,'new_verified_facts':0,'runtime_acceptance_verified':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'LOCAL_QA_ONLY'}
+          result={'inventory':26,'business_processes':20,'control_processes':6,'local_control_steps':1914,'candidate_review_plans':638,'feedback_cells':638,'next_research_plans':len(ids),'duplicate_replays':0,'external_ai_calls':0,'new_verified_facts':0,'runtime_acceptance_verified':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'LOCAL_QA_ONLY'}
           (p/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
           print(json.dumps(result))
           PY
