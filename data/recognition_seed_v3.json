@@ -1,6 +1,6 @@
 {
   "version": "3.0-foundation",
-  "policy": "Recognition-only names from QA cases; no verified facts, locality or canonical publication.",
+  "policy": "Recognition-only names from QA cases and historical candidate names; no verified facts, locality or canonical publication. Keep existing ID references, including provisional legacy spelling; do not auto-promote names to claims.",
   "entities": [
     {
       "id": "person:nguyen-du",
@@ -148,6 +148,360 @@
         "legacy_name": "Sông Hương",
         "legacy_province": "Thành phố Huế"
       }
+    },
+    {
+      "id": "culture:son-vi",
+      "name": "Văn hóa Sơn Vi",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:hoa-binh",
+      "name": "Văn hóa Hòa Bình",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:bac-son",
+      "name": "Văn hóa Bắc Sơn",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:a-but",
+      "name": "Văn hóa Đa Bút",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:bau-tro",
+      "name": "Văn hóa Bàu Tró",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:hoa-loc",
+      "name": "Văn hóa Hoa Lộc",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:ha-long",
+      "name": "Văn hóa Hạ Long",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:phung-nguyen",
+      "name": "Văn hóa Phùng Nguyên",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:ong-au",
+      "name": "Văn hóa Đồng Đậu",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:go-mun",
+      "name": "Văn hóa Gò Mun",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:ong-son",
+      "name": "Văn hóa Đông Sơn",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:sa-huynh",
+      "name": "Văn hóa Sa Huỳnh",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:oc-eo",
+      "name": "Văn hóa Óc Eo",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "culture:ong-nai",
+      "name": "Văn hóa Đồng Nai",
+      "type": "ARCHAEOLOGICAL_CULTURE",
+      "aliases": [],
+      "topics": [
+        "topic:09"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-ngo",
+      "name": "Nhà Ngô",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Ngô",
+        "Triều đại nhà Ngô"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-inh",
+      "name": "Nhà Đinh",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Đinh",
+        "Triều đại nhà Đinh"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-tien-le",
+      "name": "Nhà Tiền Lê",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Tiền Lê",
+        "Triều đại nhà Tiền Lê"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-ly",
+      "name": "Nhà Lý",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Lý",
+        "Triều đại nhà Lý"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-tran",
+      "name": "Nhà Trần",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Trần",
+        "Triều đại nhà Trần"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-ho",
+      "name": "Nhà Hồ",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Hồ",
+        "Triều đại nhà Hồ"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-le-so",
+      "name": "Nhà Lê sơ",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Lê sơ",
+        "Triều đại nhà Lê sơ"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-mac",
+      "name": "Nhà Mạc",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Mạc",
+        "Triều đại nhà Mạc"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-le-trung-hung",
+      "name": "Nhà Lê Trung Hưng",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Lê Trung Hưng",
+        "Triều đại nhà Lê Trung Hưng"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "dynasty:nha-tay-son",
+      "name": "Nhà Tây Sơn",
+      "type": "DYNASTY",
+      "aliases": [
+        "Triều Tây Sơn",
+        "Triều đại nhà Tây Sơn"
+      ],
+      "topics": [
+        "topic:11"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "person:phan-boi-chau",
+      "name": "Phan Bội Châu",
+      "type": "PERSON",
+      "aliases": [],
+      "topics": [
+        "topic:15"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "person:phan-chau-trinh",
+      "name": "Phan Châu Trinh",
+      "type": "PERSON",
+      "aliases": [],
+      "topics": [
+        "topic:15"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "person:nguyen-thi-thu",
+      "name": "Nguyễn Thị Thứ",
+      "type": "PERSON",
+      "aliases": [],
+      "topics": [
+        "topic:15"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
+      "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
     }
   ]
 }

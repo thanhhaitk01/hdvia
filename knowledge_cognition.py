@@ -76,7 +76,7 @@ FACETS=FACETS+_DEEP_ROWS
 BY_ID={row[0]:row for row in FACETS}
 # Known output requests must not be treated as subject matter.
 OPERATIONAL={"WEATHER","CURRENT_STATUS","ITINERARY","ROUTE","RISK","PLAN_B","PRICE","OPENING_HOURS","ACCESSIBILITY","ENTRY","SERVICE","TOURISM_MANAGEMENT","CURRENT_EVENTS","MEDIA","KNOWLEDGE_GAP","TOURIST_PROFILE"}
-TYPE_DEFAULT={"PERSON":"topic:15","FESTIVAL":"topic:19","BELIEF":"topic:20","FOOD":"topic:26","DYNASTY":"topic:11"}
+TYPE_DEFAULT={"PERSON":"topic:15","FESTIVAL":"topic:19","BELIEF":"topic:20","FOOD":"topic:26","DYNASTY":"topic:11","ARCHAEOLOGICAL_CULTURE":"topic:09/archaeological_cultures"}
 NUMERIC_PREFIX="topic:31/"
 EXACT_FIELDS={"topic:31","topic:26/origin","topic:10","topic:18/customs","topic:15","topic:12","topic:13","topic:34"}
 @lru_cache(maxsize=512)
@@ -99,19 +99,24 @@ def _phrase(text,term):
 def _facets(text):
     context=_phrase_context(text)
     rows=[row[0] for row in FACETS if any(_phrase_in(context,k) for k in row[2])]
-    # A narrow explicit phrase must not also request its parent just because
-    # that parent's keyword is embedded in the phrase. Independent parent
-    # wording is preserved. Never silently widen a narrow request to overview.
-    for parent in dict.fromkeys(f.split("/",1)[0] for f in rows if f in _DEEP_IDS):
-        if parent not in rows: continue
-        remaining=context[0]
+    # Mask matched deep phrases before rechecking generic parent keywords,
+    # including broad terms from another parent ("lịch sử lãnh thổ", for
+    # example, is not a separate request for general local history).
+    # Token spans retain separation and work for accented and plain input.
+    if any(f in _DEEP_IDS for f in rows):
+        tokens=context[0].split()
+        masked=tokens[:]
         for f in rows:
-            if f in _DEEP_IDS and f.startswith(parent+"/"):
-                for term in BY_ID[f][2]:
-                    exact,folded=_term_forms(term)
-                    remaining=remaining.replace(folded if context[1] else exact," ")
-        if not any(_phrase_in((remaining,context[1]),k) for k in BY_ID[parent][2]):
-            rows=[f for f in rows if f!=parent]
+            if f not in _DEEP_IDS: continue
+            for term in BY_ID[f][2]:
+                exact,folded=_term_forms(term)
+                parts=(folded if context[1] else exact).split()
+                for i in range(len(tokens)-len(parts)+1):
+                    if tokens[i:i+len(parts)]==parts:
+                        masked[i:i+len(parts)]=["__deep__"]*len(parts)
+        remaining=(" "+" ".join(masked)+" ",context[1])
+        rows=[f for f in rows if not f.startswith("topic:") or "/" in f
+              or any(_phrase_in(remaining,k) for k in BY_ID[f][2])]
     # A broad history keyword embedded in a named narrower facet is not
     # an additional request. Remove only those token spans before checking
     # whether the user independently asked for general history.

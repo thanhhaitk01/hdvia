@@ -10,7 +10,7 @@ from coverage_registry import RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
 ROOT=Path(__file__).resolve().parent
-NON_GEOGRAPHIC={"PERSON","FESTIVAL","BELIEF","FOOD","DYNASTY","HISTORIC_EVENT"}
+NON_GEOGRAPHIC={"PERSON","FESTIVAL","BELIEF","FOOD","DYNASTY","HISTORIC_EVENT","ARCHAEOLOGICAL_CULTURE"}
 VERSION="3.0-recognition-foundation-1"
 
 def normalize(value, *, fold=False):

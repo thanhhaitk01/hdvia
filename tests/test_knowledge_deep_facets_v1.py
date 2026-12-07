@@ -37,3 +37,35 @@ def test_exclusion_and_two_facets(monkeypatch):
     assert plan
     assert {"topic:29/rice_output","topic:32/school_count"}<=set(plan["topics"])
     assert "topic:29/fishery_output" not in plan["topics"]
+
+
+def test_deep_terms_do_not_invent_extra_general_history_requests():
+    assert _facets("lịch sử lãnh thổ")==["topic:11/territorial_history"]
+    assert _facets("lich su lanh tho")==["topic:11/territorial_history"]
+    assert _facets("lịch sử hình thành làng nghề")==["topic:25/craft_origin"]
+    result=_facets("lịch sử và lịch sử hình thành làng nghề")
+    assert "topic:09" in result
+    assert "topic:25/craft_origin" in result
+
+def test_named_archaeological_culture_is_not_a_province(monkeypatch):
+    from knowledge_recognition import recognize
+    recognition=recognize("Văn hóa Hòa Bình")
+    assert recognition["status"]=="RECOGNIZED"
+    assert len(recognition["entities"])==1
+    entity=recognition["entities"][0]
+    assert entity["entity_id"]=="culture:hoa-binh"
+    assert not entity["is_geographic"]
+    monkeypatch.setattr(cognition,"_typed_index",lambda:(frozenset(),{}))
+    plan=plan_query("Văn hóa Hòa Bình",recognition,"LOOKUP")
+    assert plan and plan["topics"]==["topic:09/archaeological_cultures"]
+    assert synthesize(plan)["data_status"]=="UNKNOWN"
+
+def test_history_seed_recognition_only_and_existing_identity():
+    from knowledge_recognition import recognize
+    for query,eid in [("Nhà Nguyễn","dynasty:nha-nguyen"),
+                      ("Triều Trần","dynasty:nha-tran"),
+                      ("Văn hóa Sa Huỳnh","culture:sa-huynh"),
+                      ("Phan Bội Châu","person:phan-boi-chau")]:
+        result=recognize(query)
+        assert any(e["entity_id"]==eid and not e["is_geographic"] for e in result["entities"])
+        assert all(e["recognition_status"]!="VERIFIED" for e in result["entities"])
