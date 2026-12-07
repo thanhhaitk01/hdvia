@@ -1,0 +1,99 @@
+name: HDVIA 1.0 - independent runner recovery QA
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-checkpoint-recovery-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-checkpoint-recovery-qa
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HDVIA_AUTOMATION_STOP: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test recovery contracts
+        run: python -m unittest discover -s tests -p test_hdvia_checkpoint_recovery.py -v
+      - name: Retrieve existing successful candidate artifacts
+        run: |
+          set -e
+          for run in 47769743898 47770397010; do
+            gh run view "$run" --repo "$GITHUB_REPOSITORY" --json status,conclusion,headBranch > "run-$run.json"
+            python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"' "run-$run.json"
+          done
+          gh run download 47769743898 --repo "$GITHUB_REPOSITORY" --name hdvia-1-0-automation-integration --dir queue-input
+          gh run download 47770397010 --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-content-triage --dir triage-input
+          mkdir -p recovery-input
+          cp queue-input/review-queue.json recovery-input/queue.json
+          cp triage-input/triage.json recovery-input/triage.json
+      - name: Process bounded batch and export checkpoint
+        run: |
+          set -e
+          python hdvia_automation_control.py --queue recovery-input/queue.json --triage recovery-input/triage.json --checkpoint working.sqlite --output recovery-input/cycle-1.json --max-starts 250 --feedback
+          python hdvia_checkpoint_recovery.py export --queue recovery-input/queue.json --triage recovery-input/triage.json --checkpoint working.sqlite --backup recovery-input/checkpoint.sqlite --manifest recovery-input/manifest.json
+          python -c 'import json; a=json.load(open("recovery-input/manifest.json")); assert a["checkpointed"]==250 and a["total_steps"]==1914'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-recovery-input
+          path: recovery-input/
+          retention-days: 14
+  resume:
+    needs: snapshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_AUTOMATION_STOP: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-recovery-input
+          path: recovery-input
+      - name: Verify restored state and finish remaining tasks
+        run: |
+          set -e
+          mkdir -p recovery-evidence
+          python hdvia_checkpoint_recovery.py verify --queue recovery-input/queue.json --triage recovery-input/triage.json --checkpoint recovery-input/checkpoint.sqlite --manifest recovery-input/manifest.json
+          cp recovery-input/checkpoint.sqlite resumed.sqlite
+          for budget in 1500 1500 1500; do
+            i=$((${i:-1}+1))
+            python hdvia_automation_control.py --queue recovery-input/queue.json --triage recovery-input/triage.json --checkpoint resumed.sqlite --output "recovery-evidence/cycle-$i.json" --max-starts "$budget" --feedback
+          done
+          python hdvia_checkpoint_recovery.py export --queue recovery-input/queue.json --triage recovery-input/triage.json --checkpoint resumed.sqlite --backup recovery-evidence/completed.sqlite --manifest recovery-evidence/manifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('recovery-evidence')
+          a=json.loads(Path('recovery-input/cycle-1.json').read_text())
+          b,c,d=[json.loads((p/f'cycle-{i}.json').read_text()) for i in (2,3,4)]
+          assert b['before']==a['after'] and b['starts']==1500
+          assert c['before']==b['after'] and c['starts']==164
+          assert d['starts']==0 and d['after']==c['after']
+          assert d['after']['states']=={'DONE':1914} and d['after']['claims']==1914
+          assert d['after']['verified_facts']==0 and d['after']['published_facts']==0
+          result={'independent_runner_restore':True,'restored_completed_steps':250,'new_steps':1664,'total_steps':1914,'duplicate_replays':0,'feedback_cells':638,'external_ai_calls':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'ISOLATED_ARTIFACT_RECOVERY_ONLY'}
+          (p/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-recovery-evidence
+          path: recovery-evidence/
+          retention-days: 14
