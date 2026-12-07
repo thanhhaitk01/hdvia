@@ -61,6 +61,39 @@ class GitHubActionsOIDCTest(unittest.TestCase):
     def test_rejects_non_jwt_input(self):
         self.assertFalse(oidc.verify_weather_watch_oidc("not-a-jwt",now=1000))
 
+    def test_self_update_has_distinct_main_only_identity(self):
+        claims={**_claims(),"aud":oidc.SELF_UPDATE_AUDIENCE,
+                "workflow_ref":oidc.SELF_UPDATE_WORKFLOW_REF,
+                "repository_id":oidc.REPOSITORY_ID,
+                "sub":f"repo:{oidc.REPOSITORY}:ref:{oidc.REF}",
+                "event_name":"schedule","iat":950,"nbf":950,"exp":1250,"jti":"test-jti"}
+        token,jwks=_token(self.private,claims)
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertTrue(oidc.verify_self_update_oidc(token,now=1000))
+            self.assertFalse(oidc.verify_weather_watch_oidc(token,now=1000))
+        weather_token,jwks=_token(self.private,_claims())
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertFalse(oidc.verify_self_update_oidc(weather_token,now=1000))
+        for change in (
+            {"repository_id":"42"},{"repository":"other/repo"},
+            {"workflow_ref":oidc.WORKFLOW_REF},{"aud":oidc.AUDIENCE},
+            {"aud":[oidc.SELF_UPDATE_AUDIENCE,oidc.AUDIENCE]},
+            {"event_name":"pull_request"},{"event_name":"push"},
+            {"ref":"refs/heads/qa/phase2-source-audit"},
+            {"sub":f"repo:{oidc.REPOSITORY}:pull_request"},
+            {"exp":1000},{"exp":3000},{"iat":1100},{"nbf":1100},{"jti":""},
+        ):
+            token,jwks=_token(self.private,{**claims,**change})
+            with patch.object(oidc,"_jwks",return_value=jwks):
+                self.assertFalse(oidc.verify_self_update_oidc(token,now=1000),change)
+
+    def test_self_update_rejects_missing_claims_and_bad_signature(self):
+        claims={**_claims(),"aud":oidc.SELF_UPDATE_AUDIENCE,"workflow_ref":oidc.SELF_UPDATE_WORKFLOW_REF}
+        token,jwks=_token(self.private,claims)
+        with patch.object(oidc,"_jwks",return_value=jwks):
+            self.assertFalse(oidc.verify_self_update_oidc(token,now=1000))
+            self.assertFalse(oidc.verify_self_update_oidc(token[:-2]+"xx",now=1000))
+
 
 if __name__ == "__main__":
     unittest.main()

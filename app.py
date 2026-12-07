@@ -56,8 +56,8 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
-from github_actions_oidc import verify_weather_watch_oidc
-from github_actions_oidc import verify_weather_watch_oidc
+from github_actions_oidc import verify_weather_watch_oidc, verify_self_update_oidc
+import hmac
 
 BASE=os.path.dirname(__file__)
 HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text(encoding="utf-8").strip()
@@ -2334,16 +2334,25 @@ def admin_learning_ingest():
 
 @app.post("/api/v1/self-update/run")
 def self_update_run():
-    # Supports both an authenticated admin and a tightly scoped scheduled runner.
-    # The scheduler uses a deployment secret, never a user session cookie.
+    # An endpoint-specific, signed GitHub identity replaces stored CI credentials.
+    # Keep the explicitly configured operator token and admin path compatible.
     cron_token=os.environ.get("HDVIA_SELF_UPDATE_CRON_TOKEN", "").strip()
     auth=request.headers.get("Authorization", "")
-    cron_ok=bool(cron_token and auth == "Bearer " + cron_token)
-    u=current_user() if not cron_ok else None
-    if not cron_ok and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
+    bearer=auth[7:] if auth.startswith("Bearer ") else ""
+    cron_ok=bool(cron_token and hmac.compare_digest(bearer.encode("utf-8"),cron_token.encode("utf-8")))
+    oidc_ok=bool(not cron_ok and bearer and verify_self_update_oidc(bearer))
+    u=current_user() if not (cron_ok or oidc_ok) else None
+    if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN hoặc scheduler đã xác thực được chạy Self-Update."}),403
     body=request.get_json(silent=True) or {}
-    limit=max(1,min(10,int(body.get("limit",5))))
+    if not isinstance(body,dict):
+        return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
+    if body.get("probe_only") is True:
+        return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
+    try:
+        limit=max(1,min(10,int(body.get("limit",5))))
+    except (TypeError,ValueError):
+        return jsonify({"ok":False,"error":"Giới hạn không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?",(limit,)).fetchall(); c.close()
     processed=[]
     for row in rows:
