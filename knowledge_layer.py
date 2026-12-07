@@ -16,6 +16,55 @@ KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
 VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
 
+TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
+# Port candidate only: the old typed seed is deliberately not installed before evidence review.
+
+
+def _file_revision(path):
+    """Metadata check only; no full-file read on a cache hit."""
+    try:
+        st=os.stat(path)
+        return (str(path),st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    except OSError:
+        return (str(path),None)
+
+def load_typed_claims():
+    return _load_typed_claims_revision(_file_revision(TYPED_SEED_FILE),_file_revision(VERIFIED_KNOWLEDGE_FILE))
+
+@lru_cache(maxsize=1)
+def _load_typed_claims_revision(seed_revision,ledger_revision):
+    """Latest explicitly typed claims only; never infer topic IDs from text.
+
+    Older ledger entries remain available through the legacy reader. This
+    reader is the strict path for the 3.0 cognition planner.
+    """
+    latest={}
+    # Reviewed source-backed claims are shipped as a separate versioned seed.
+    # Later ledger revisions can replace/revoke the same ID; no fallback to
+    # an earlier verified revision if the latest record is revoked.
+    try:
+        with open(seed_revision[0], encoding="utf-8") as stream:
+            seed=json.load(stream)
+        for row in seed.get("records",[]):
+            if isinstance(row,dict) and row.get("knowledge_id"):
+                latest[row["knowledge_id"]]=row
+    except (OSError,ValueError,TypeError):
+        pass
+    try:
+        with open(ledger_revision[0], encoding="utf-8") as stream:
+            for line in stream:
+                try: row=json.loads(line)
+                except (ValueError, TypeError): continue
+                if isinstance(row,dict) and row.get("knowledge_id"):
+                    latest[row["knowledge_id"]]=row
+    except OSError:
+        pass
+    return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
+
+# Preserve the existing test/admin cache-clear interface.
+load_typed_claims.cache_clear = _load_typed_claims_revision.cache_clear
+load_typed_claims.cache_info = _load_typed_claims_revision.cache_info
+
 
 
 @lru_cache(maxsize=1)

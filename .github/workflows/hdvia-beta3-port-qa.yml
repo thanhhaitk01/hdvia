@@ -1,0 +1,25 @@
+name: HDVIA Beta 3 Foundation Port QA
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m py_compile knowledge_recognition.py knowledge_cognition.py knowledge_synthesis.py knowledge_layer.py
+      - run: python -m pytest -q tests/test_beta3_port_foundation.py
