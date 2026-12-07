@@ -1,0 +1,80 @@
+name: HDVIA 1.0 - candidate quality gate
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-candidate-quality-gate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-candidate-quality-gate
+  cancel-in-progress: false
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
+      FLASK_DEBUG: '0'
+      TARGET_SHA: 'b00e1ceb99c2400373cdcd7dcce0497c26c02f4f'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'b00e1ceb99c2400373cdcd7dcce0497c26c02f4f'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm candidate and isolated environment
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
+            test -z "$(printenv "$key" || true)"
+          done
+          python -m pip install -r requirements.txt
+      - name: Compare same 300-question quality gate without lowering threshold
+        run: |
+          mkdir -p quality-evidence
+          rm -f data/self_qa/latest_report.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from self_qa_loop import SelfQALoop
+          entities = [
+              {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
+              {"name": "Hội An", "entity_id": "selfqa-hoian"},
+              {"name": "Huế", "entity_id": "selfqa-hue"},
+              {"name": "Hà Nội", "entity_id": "selfqa-hanoi"},
+              {"name": "Hạ Long", "entity_id": "selfqa-halong"},
+              {"name": "Đà Lạt", "entity_id": "selfqa-dalat"},
+              {"name": "Thành phố Hồ Chí Minh", "entity_id": "selfqa-hcm"},
+              {"name": "Quảng Ngãi", "entity_id": "selfqa-quangngai"},
+          ]
+          report = SelfQALoop().run_many(entities, limit=300)
+          evaluated = int(report.get("questions_evaluated", 0))
+          rate = float(report.get("pass_rate", 0))
+          result = {"target_sha": os.environ["TARGET_SHA"], "questions_evaluated": evaluated,
+                    "pass_rate": rate, "minimum_pass_rate": 0.70,
+                    "quality_score": report.get("quality_score"), "gap_summary": report.get("gap_summary"),
+                    "quality_gate_pass": evaluated == 300 and rate >= 0.70,
+                    "formal_acceptance": "LOCKED", "production_write": False}
+          Path("quality-evidence/summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
+          print(json.dumps(result, ensure_ascii=False))
+          assert result["quality_gate_pass"], "Candidate has not met the existing quality gate"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-candidate-quality-gate
+          path: |
+            quality-evidence/
+            data/self_qa/latest_report.json
+          if-no-files-found: warn
+          retention-days: 14
