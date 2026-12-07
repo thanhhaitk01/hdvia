@@ -17,20 +17,28 @@ async function request(path, init={}) {
 
 function record(name, status, ok) {
   cases.push({name, status, ok});
-  assert.equal(ok, true, name + ' failed');
+  // Collect every independent check before failing, so one mismatch cannot hide others.
+  if (!ok) console.error(`${name}: failed (HTTP ${status})`);
 }
 
 const health = await request('/api/v1/public-api/health');
 record('public-api-health', health.status, health.status === 200 && health.body?.ok === true);
 
 const catalog = await request('/api/v1/public-api/catalog');
-record('public-api-catalog', catalog.status, catalog.status === 200 && catalog.body?.ok === true && Array.isArray(catalog.body?.providers));
+record('public-api-catalog', catalog.status, catalog.status === 200 && catalog.body?.ok === true && Array.isArray(catalog.body?.capabilities) && catalog.body.capabilities.length > 0 && catalog.body.capabilities.every(v => typeof v === 'string' && v.trim().length > 0) && Object.keys(catalog.body).every(k => ['ok','capabilities'].includes(k)));
 
 const sources = await request('/api/v1/public-api/sources');
-record('public-api-sources', sources.status, sources.status === 200 && sources.body?.ok === true && Array.isArray(sources.body?.sources));
+record('public-api-sources', sources.status, sources.status === 200 && sources.body?.ok === true && Array.isArray(sources.body?.capabilities) && sources.body.capabilities.length > 0 && sources.body.capabilities.every(v => v && typeof v.domain === 'string' && typeof v.capability === 'string' && Object.keys(v).every(k => ['domain','capability'].includes(k))) && Object.keys(sources.body).every(k => ['ok','capabilities'].includes(k)));
 
 const sourceStatus = await request('/api/v1/public-api/sources/status');
-record('public-api-source-status', sourceStatus.status, sourceStatus.status === 200 && sourceStatus.body !== null);
+record('public-api-source-status', sourceStatus.status, sourceStatus.status === 200 && sourceStatus.body?.ok === true && sourceStatus.body?.service === 'available' && Object.keys(sourceStatus.body).every(k => ['ok','service','detail'].includes(k)));
+
+const domain = await request('/api/v1/public-api/sources?domain=GEOGRAPHY');
+record('public-api-domain', domain.status, domain.status === 200 && domain.body?.ok === true && domain.body?.capabilities?.length === 1 && domain.body.capabilities[0]?.domain === 'GEOGRAPHY');
+const badDomain = await request('/api/v1/public-api/sources?domain=INVALID_QA_DOMAIN');
+record('public-api-invalid-domain', badDomain.status, badDomain.status === 400 && badDomain.body?.ok === false);
+const connectivity = await request('/api/v1/public-api/connectivity');
+record('public-api-connectivity-guard', connectivity.status, [302,401,403].includes(connectivity.status));
 
 const aiStatus = await request('/api/v1/ai-connect/status');
 record('ai-connect-status', aiStatus.status, aiStatus.status === 200 && aiStatus.body?.ok === true);
@@ -51,4 +59,6 @@ record('location-invalid-guard', locationBad.status, locationBad.status === 400 
 const locationGood = await request('/api/v1/location-context?lat=16.0544&lon=108.2022');
 record('location-valid-contract', locationGood.status, locationGood.status === 200 && locationGood.body?.ok === true && typeof locationGood.body?.distance_km === 'number');
 
-console.log(JSON.stringify({base, passed:cases.length, cases}, null, 2));
+const failed = cases.filter(c => !c.ok);
+console.log(JSON.stringify({base, passed:cases.length-failed.length, failed:failed.length, cases}, null, 2));
+assert.equal(failed.length, 0, 'API contract regression failed');
