@@ -1,6 +1,9 @@
 name: HDVIA Continuous Self-QA
 
 on:
+  push:
+    branches: [main]
+    paths: ['conversation_engine.py', 'self_qa_loop.py', 'question_brain.py', '.github/workflows/hdvia-continuous-self-qa.yml']
   workflow_dispatch:
     inputs:
       limit:

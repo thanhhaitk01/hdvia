@@ -1,8 +1,9 @@
 name: HDVIA 1.0 - isolated performance baseline
 on:
   push:
-    branches: [qa/phase2-source-audit]
-    paths: ['.github/workflows/hdvia-performance-baseline.yml']
+    branches: [main]
+    paths: ['.github/workflows/hdvia-performance-baseline.yml', 'qa/performance_probe.py', 'app.py', 'conversation_engine.py', 'journey_engine/**']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

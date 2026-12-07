@@ -46,3 +46,9 @@ def test_feedback_and_map_are_explicit_actions():
     assert 'https://tile.openstreetmap.org/' in js
     assert '© OpenStreetMap contributors' in js
     assert 'feedbackJourney===id' in js
+
+
+def test_mobile_forecasts_start_collapsed_without_hiding_risk_section():
+    js = (ROOT / "static/hdvia-workspace-a.js").read_text(encoding="utf8")
+    assert 'details.open=!window.matchMedia("(max-width: 800px)").matches' in js
+    assert 'const risk=section("canh-bao","Cảnh báo an toàn")' in js

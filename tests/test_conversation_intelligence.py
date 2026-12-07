@@ -173,3 +173,26 @@ def test_curated_explicit_topic_does_not_leak_into_other_domains():
     assert _knowledge_fact_for_domain(row, "SERVICE") == ""
     assert _knowledge_fact_for_domain(row, "CURRENT_STATUS") == ""
     assert _knowledge_fact_for_domain(row, "FESTIVAL") == ""
+
+
+def test_explicit_itinerary_keeps_primary_intent_with_weather_and_route():
+    e = ConversationIntelligenceEngine()
+    query = "Lập hành trình 3 ngày Huế – Đà Nẵng – Hội An, kiểm tra thời tiết và khoảng cách"
+    assert e._primary_intent(query, e.detect_intents(query)) == "ITINERARY"
+
+
+def test_combined_service_request_does_not_collapse_to_accommodation():
+    e = ConversationIntelligenceEngine()
+    query = "Gần Hội An, có nhà hàng, lưu trú, mua sắm hoặc dịch vụ hỗ trợ đáng tin cậy nào?"
+    assert e._primary_intent(query, e.detect_intents(query)) == "SERVICE"
+
+
+def test_intent_detection_resolves_places_only_once(monkeypatch):
+    e = ConversationIntelligenceEngine()
+    calls = []
+    def resolve(query):
+        calls.append(query)
+        return [{"name": "Huế"}]
+    monkeypatch.setattr(e, "resolve_places", resolve)
+    assert e.detect_intents("Lịch sử Huế")
+    assert len(calls) == 1

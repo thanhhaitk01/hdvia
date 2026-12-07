@@ -361,7 +361,7 @@ class ConversationIntelligenceEngine:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
-        if self.resolve_places(query) and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
+        if place_count and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
             ranked.append("DESTINATION")
         return ranked[:4]
 
@@ -373,6 +373,16 @@ class ConversationIntelligenceEngine:
         # Historical/general records cannot establish upcoming dates.
         if any(_has_term(q, term) for term in ("lễ hội", "sự kiện", "lịch sự kiện")) and any(_has_term(q, term) for term in ("sắp tới", "đang diễn ra", "hôm nay", "ngày mai")):
             return "CURRENT_EVENTS"
+
+        # An explicit itinerary request retains its structure even when weather or
+        # distance is requested as a supporting analysis.
+        if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
+            return "ITINERARY"
+
+        # A request for multiple service categories must not collapse to lodging.
+        service_groups = (("nhà hàng", "ăn uống"), ("lưu trú", "khách sạn", "homestay"), ("mua sắm", "quà lưu niệm"), ("dịch vụ hỗ trợ", "dịch vụ thiết yếu"))
+        if sum(any(_has_term(q, m) for m in group) for group in service_groups) >= 2:
+            return "SERVICE"
 
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization

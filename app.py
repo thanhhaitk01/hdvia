@@ -1557,6 +1557,7 @@ def _ai_query_analyze(query):
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
     intents = conversation_engine.detect_intents(q)
+    primary_intent = conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
@@ -1584,7 +1585,7 @@ def _ai_query_analyze(query):
         if isinstance(payload, dict):
             payload["central_nervous_system"] = cns
         return payload
-    journey_like = any(x in intents for x in ("ITINERARY", "ROUTE", "RISK", "PLAN_B"))
+    journey_like = primary_intent in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
 
     # Journey Memory: when a follow-up omits the place name (e.g.
@@ -1598,7 +1599,7 @@ def _ai_query_analyze(query):
         except Exception:
             remembered_journey = None
 
-    if weather_intent and places:
+    if primary_intent == "WEATHER" and places:
         # Weather is a multi-destination request when the user names several places.
         # Preserve every resolved place instead of silently collapsing to places[0].
         weather_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
