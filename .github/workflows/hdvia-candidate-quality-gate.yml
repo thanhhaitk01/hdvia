@@ -39,6 +39,7 @@ jobs:
             test -z "$(printenv "$key" || true)"
           done
           python -m pip install -r requirements.txt
+          python -m pip install pytest
       - name: Regression tests for taxonomy and evidence boundary
         run: python -m pytest -q tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py
       - name: Compare same 300-question quality gate without lowering threshold
