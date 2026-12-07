@@ -36,3 +36,31 @@ def test_unknown_site_is_not_parent_fact():
 
 def test_typed_loader_only_explicit_verified():
     assert all(x.get("status") == "VERIFIED" and x.get("entity_id") and x.get("topic_id") for x in load_typed_claims())
+
+def test_candidate_conversation_uses_exact_reviewed_subject(monkeypatch):
+    import knowledge_cognition as cognition
+    from conversation_engine import ConversationIntelligenceEngine
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "1")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
+    monkeypatch.setattr(cognition, "load_typed_claims", lambda: [
+        {"entity_id":"dst:hue","topic_id":"topic:15","status":"VERIFIED","value":"Sai đối tượng","provenance":[{"source":"QA"}],"sources":["QA"]},
+        {"entity_id":"person:nguyen-du","topic_id":"topic:15","status":"VERIFIED","value":"Dữ kiện QA giả lập về Nguyễn Du.","provenance":[{"source":"QA"}],"sources":["QA"]},
+    ])
+    result = ConversationIntelligenceEngine().answer("Cuộc đời và sự nghiệp Nguyễn Du")
+    assert "Dữ kiện QA giả lập" in result["answer"]
+    assert "Sai đối tượng" not in result["answer"]
+    assert result["places"] == [] and result["data_status"] == "VERIFIED"
+
+def test_candidate_weather_does_not_treat_person_as_location(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "1")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
+    result = ConversationIntelligenceEngine().answer("Thời tiết Nguyễn Du")
+    assert result["places"] == [] and result["data_status"] == "UNKNOWN"
+
+def test_candidate_unknown_landmark_does_not_inherit_province(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "1")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
+    result = ConversationIntelligenceEngine().answer("Giới thiệu lịch sử chùa QA chưa xác minh Hà Nội")
+    assert result["places"] == [] and result["data_status"] == "UNKNOWN"
