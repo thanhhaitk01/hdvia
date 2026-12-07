@@ -95,7 +95,7 @@ def build_plan(root=ROOT, coverage_path="data/qa/phase2_coverage_v11.json"):
 def build_current_handoff(root=ROOT):
     """Separate remaining research from candidate review without changing the frozen coverage audit."""
     baseline=build_plan(root)
-    latest=read(root,"data/qa/phase2_multi_source_candidate_batch_v10.json")
+    latest=read(root,"data/qa/phase2_multi_source_candidate_batch_v11.json")
     registry=read(root,"data/qa/phase2_remaining_source_registry_v1.json")
     deep=read(root,"data/knowledge_deep_facets_v1.json")
     stat=read(root,"data/qa/phase2_statistical_facet_reference_v1.json")
@@ -124,7 +124,8 @@ def build_current_handoff(root=ROOT):
              read(root,"data/qa/phase2_multi_source_candidate_batch_v6.json"),
              read(root,"data/qa/phase2_multi_source_candidate_batch_v7.json"),
              read(root,"data/qa/phase2_multi_source_candidate_batch_v8.json"),
-             read(root,"data/qa/phase2_multi_source_candidate_batch_v9.json"),latest]
+             read(root,"data/qa/phase2_multi_source_candidate_batch_v9.json"),
+             read(root,"data/qa/phase2_multi_source_candidate_batch_v10.json"),latest]
     for batch in batches:
         for r in batch["records"]:
             if r.get("publication_authorized") is not False or r["facet_id"] not in facets[r["topic_id"]]:
@@ -166,7 +167,7 @@ def build_current_handoff(root=ROOT):
             "bulk_register_gap_cells":sum(bool(v) for k,v in bulk_refs.items() if k in remaining),
             "research_tasks":research,"candidate_review_tasks":candidate_review,
             "depth_review_tasks":depth,"publication_authorized":False,
-            "limitations":"Uses staged candidate ledger; sources and exact facts still require verification. Does not update runtime or certify coverage."}
+            "limitations":"Uses staged candidate ledger; prior source-access labels are not independent proof of retrieval. Sources and exact facts still require verification. Does not update runtime or certify coverage."}
 
 def main():
     p=argparse.ArgumentParser()

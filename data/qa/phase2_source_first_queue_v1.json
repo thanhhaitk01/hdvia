@@ -1,9 +1,9 @@
 {
-  "version": "phase2-source-first-queue-v1",
-  "baseline_commit": "c00fbabe9ff2569236e9f8be360bc1b36022e8e8",
+  "version": "phase2-source-first-queue-v2",
+  "baseline_commit": "da36167be139eb0e77e74db520b6bb4b546c2d10",
   "scope": "Each remaining cell assigned to one initial source route; no source integration or execution implied.",
   "summary": {
-    "tasks": 427,
+    "tasks": 419,
     "source_batches": 4,
     "accepted_cells": 0
   },
@@ -5330,37 +5330,10 @@
     {
       "source_id": "weather",
       "source_url": "https://open-meteo.com/en/docs/historical-weather-api",
-      "task_count": 22,
+      "task_count": 14,
       "tasks": [
         {
-          "entity_id": "adm:01",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
           "entity_id": "adm:11",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
-          "entity_id": "adm:12",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
-          "entity_id": "adm:14",
           "topic_id": "topic:03",
           "topic": "Khí hậu, thời tiết",
           "source_ids": [
@@ -5423,15 +5396,6 @@
           "publication_authorized": false
         },
         {
-          "entity_id": "adm:40",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
           "entity_id": "adm:42",
           "topic_id": "topic:03",
           "topic": "Khí hậu, thời tiết",
@@ -5450,34 +5414,7 @@
           "publication_authorized": false
         },
         {
-          "entity_id": "adm:48",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
           "entity_id": "adm:51",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
-          "entity_id": "adm:52",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
-          "entity_id": "adm:56",
           "topic_id": "topic:03",
           "topic": "Khí hậu, thời tiết",
           "source_ids": [
@@ -5496,15 +5433,6 @@
         },
         {
           "entity_id": "adm:75",
-          "topic_id": "topic:03",
-          "topic": "Khí hậu, thời tiết",
-          "source_ids": [
-            "weather"
-          ],
-          "publication_authorized": false
-        },
-        {
-          "entity_id": "adm:79",
           "topic_id": "topic:03",
           "topic": "Khí hậu, thời tiết",
           "source_ids": [
