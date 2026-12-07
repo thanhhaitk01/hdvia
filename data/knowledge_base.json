@@ -121,8 +121,8 @@
       "destination": "Đà Nẵng",
       "category": "Lễ hội",
       "title": "Lễ hội Quán Thế Âm",
-      "summary": "Tại Ngũ Hành Sơn, ngày vía Quán Thế Âm là ngày 19 tháng Hai âm lịch. Lễ hội được ghi vào danh mục di sản văn hóa phi vật thể quốc gia năm 2021. Lịch chương trình từng năm phải kiểm tra riêng.",
-      "content": "Tại Ngũ Hành Sơn, ngày vía Quán Thế Âm là ngày 19 tháng Hai âm lịch. Lễ hội được ghi vào danh mục di sản văn hóa phi vật thể quốc gia năm 2021. Lịch chương trình từng năm phải kiểm tra riêng.",
+      "summary": "Lễ hội Quán Thế Âm ở Ngũ Hành Sơn gắn với ngày 19 tháng Hai âm lịch. Lễ hội được ghi vào danh mục di sản văn hóa phi vật thể quốc gia năm 2021. Lịch từng năm cần kiểm tra riêng.",
+      "content": "Lễ hội Quán Thế Âm ở Ngũ Hành Sơn gắn với ngày 19 tháng Hai âm lịch. Lễ hội được ghi vào danh mục di sản văn hóa phi vật thể quốc gia năm 2021. Lịch từng năm cần kiểm tra riêng.",
       "keywords": [
         "Đà Nẵng",
         "Lễ hội",
@@ -135,13 +135,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -151,8 +152,8 @@
       "destination": "Đà Nẵng",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Tín ngưỡng tại Ngũ Hành Sơn",
-      "summary": "Chùa Quán Thế Âm là nơi diễn ra lễ vía gắn với Phật giáo tại Ngũ Hành Sơn. Chùa Linh Ứng ở bán đảo Sơn Trà là một công trình Phật giáo khác của Đà Nẵng.",
-      "content": "Chùa Quán Thế Âm là nơi diễn ra lễ vía gắn với Phật giáo tại Ngũ Hành Sơn. Chùa Linh Ứng ở bán đảo Sơn Trà là một công trình Phật giáo khác của Đà Nẵng.",
+      "summary": "Chùa Quán Thế Âm tại Ngũ Hành Sơn là nơi tổ chức nghi lễ Phật giáo vào ngày vía Quán Thế Âm. Chùa Linh Ứng là một điểm sinh hoạt tín ngưỡng khác ở Đà Nẵng.",
+      "content": "Chùa Quán Thế Âm tại Ngũ Hành Sơn là nơi tổ chức nghi lễ Phật giáo vào ngày vía Quán Thế Âm. Chùa Linh Ứng là một điểm sinh hoạt tín ngưỡng khác ở Đà Nẵng.",
       "keywords": [
         "Đà Nẵng",
         "Tôn giáo – tín ngưỡng",
@@ -162,22 +163,24 @@
       "source_url": "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
       "source_urls": [
         "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
-        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        "https://vietnam.travel/things-to-do/must-do-da-nang-an-insider-list/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         },
         {
-          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/",
+          "url": "https://vietnam.travel/things-to-do/must-do-da-nang-an-insider-list/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELIGION"
@@ -187,8 +190,8 @@
       "destination": "Đà Nẵng",
       "category": "Kiến trúc",
       "title": "Không gian chùa và hang động Ngũ Hành Sơn",
-      "summary": "Tại Ngũ Hành Sơn, các chùa, tượng và hang động kết hợp kiến trúc tôn giáo với địa hình núi đá. Cần phân biệt tượng trong hang với công trình xây dựng trên sườn núi.",
-      "content": "Tại Ngũ Hành Sơn, các chùa, tượng và hang động kết hợp kiến trúc tôn giáo với địa hình núi đá. Cần phân biệt tượng trong hang với công trình xây dựng trên sườn núi.",
+      "summary": "Tại Ngũ Hành Sơn, các chùa, tượng và hang động kết hợp kiến trúc tôn giáo với địa hình núi đá. Các tác phẩm đặt trong hang cần phân biệt với kiến trúc xây dựng trên núi.",
+      "content": "Tại Ngũ Hành Sơn, các chùa, tượng và hang động kết hợp kiến trúc tôn giáo với địa hình núi đá. Các tác phẩm đặt trong hang cần phân biệt với kiến trúc xây dựng trên núi.",
       "keywords": [
         "Đà Nẵng",
         "Kiến trúc",
@@ -201,13 +204,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/things-to-do/around-marble-mountains/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -217,27 +221,28 @@
       "destination": "Đà Nẵng",
       "category": "Mối liên hệ",
       "title": "Sơn Trà và Ngũ Hành Sơn",
-      "summary": "Có thể liên hệ bán đảo Sơn Trà, chùa Linh Ứng và Ngũ Hành Sơn theo chủ đề cảnh quan biển và công trình tín ngưỡng; đó là những điểm riêng biệt, không phải cùng một di tích.",
-      "content": "Có thể liên hệ bán đảo Sơn Trà, chùa Linh Ứng và Ngũ Hành Sơn theo chủ đề cảnh quan biển và công trình tín ngưỡng; đó là những điểm riêng biệt, không phải cùng một di tích.",
+      "summary": "Bán đảo Sơn Trà và Ngũ Hành Sơn là hai điểm riêng biệt có thể kết nối trong hành trình tìm hiểu cảnh quan Đà Nẵng.",
+      "content": "Bán đảo Sơn Trà và Ngũ Hành Sơn là hai điểm riêng biệt có thể kết nối trong hành trình tìm hiểu cảnh quan Đà Nẵng.",
       "keywords": [
         "Đà Nẵng",
         "Mối liên hệ",
         "Sơn Trà và Ngũ Hành Sơn"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/",
+      "source_url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        "https://vietnam.travel/things-to-do/da-nang-itinerary/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/",
+          "url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -247,8 +252,8 @@
       "destination": "Hội An",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Di tích tín ngưỡng phố cổ",
-      "summary": "Chùa Phật Quan Âm là một di tích kiến trúc Phật giáo của Hội An; tại đây có lễ vía Quan Thế Âm vào 19 tháng Hai âm lịch.",
-      "content": "Chùa Phật Quan Âm là một di tích kiến trúc Phật giáo của Hội An; tại đây có lễ vía Quan Thế Âm vào 19 tháng Hai âm lịch.",
+      "summary": "Chùa Phật Quan Âm của làng Minh Hương, ở số 13 Nguyễn Huệ, là di tích kiến trúc Phật giáo tiêu biểu trong khu phố cổ Hội An.",
+      "content": "Chùa Phật Quan Âm của làng Minh Hương, ở số 13 Nguyễn Huệ, là di tích kiến trúc Phật giáo tiêu biểu trong khu phố cổ Hội An.",
       "keywords": [
         "Hội An",
         "Tôn giáo – tín ngưỡng",
@@ -261,13 +266,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chua-phat-quan-am-1225.html",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELIGION"
@@ -277,8 +283,8 @@
       "destination": "Hội An",
       "category": "Kiến trúc",
       "title": "Kiến trúc thương cảng",
-      "summary": "Cấu trúc phố và các công trình ở đô thị cổ phản ánh sự kết hợp truyền thống kiến trúc bản địa với ảnh hưởng từ giao thương nước ngoài trong thời kỳ thương cảng.",
-      "content": "Cấu trúc phố và các công trình ở đô thị cổ phản ánh sự kết hợp truyền thống kiến trúc bản địa với ảnh hưởng từ giao thương nước ngoài trong thời kỳ thương cảng.",
+      "summary": "Kiến trúc và mạng đường phố của Hội An phản ánh sự giao thoa giữa truyền thống bản địa và ảnh hưởng từ nước ngoài trong thời kỳ thương cảng.",
+      "content": "Kiến trúc và mạng đường phố của Hội An phản ánh sự giao thoa giữa truyền thống bản địa và ảnh hưởng từ nước ngoài trong thời kỳ thương cảng.",
       "keywords": [
         "Hội An",
         "Kiến trúc",
@@ -291,13 +297,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/948",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -307,8 +314,8 @@
       "destination": "Hội An",
       "category": "Lễ hội",
       "title": "Đêm đèn lồng",
-      "summary": "Lễ hội đèn lồng Hội An thường gắn với ngày 14 âm lịch hằng tháng. Đây là thông lệ văn hóa, không phải xác nhận lịch tổ chức kỳ tiếp theo.",
-      "content": "Lễ hội đèn lồng Hội An thường gắn với ngày 14 âm lịch hằng tháng. Đây là thông lệ văn hóa, không phải xác nhận lịch tổ chức kỳ tiếp theo.",
+      "summary": "Lễ hội đèn lồng Hội An gắn với ngày 14 âm lịch hằng tháng. Đây là thông lệ được giới thiệu trên cổng du lịch, không phải xác nhận lịch tổ chức kỳ tiếp theo.",
+      "content": "Lễ hội đèn lồng Hội An gắn với ngày 14 âm lịch hằng tháng. Đây là thông lệ được giới thiệu trên cổng du lịch, không phải xác nhận lịch tổ chức kỳ tiếp theo.",
       "keywords": [
         "Hội An",
         "Lễ hội",
@@ -321,13 +328,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -337,8 +345,8 @@
       "destination": "Hội An",
       "category": "Mối liên hệ",
       "title": "Đô thị cổ và giao thương",
-      "summary": "Phố cổ Hội An liên hệ với lịch sử thương mại đường biển Đông Nam Á từ thế kỷ XV đến XIX; bố cục phố và kiến trúc phản ánh giao lưu văn hóa.",
-      "content": "Phố cổ Hội An liên hệ với lịch sử thương mại đường biển Đông Nam Á từ thế kỷ XV đến XIX; bố cục phố và kiến trúc phản ánh giao lưu văn hóa.",
+      "summary": "Hội An có mối liên hệ với lịch sử giao thương đường biển Đông Nam Á từ thế kỷ XV đến XIX; kiến trúc phố cổ phản ánh sự giao lưu văn hóa.",
+      "content": "Hội An có mối liên hệ với lịch sử giao thương đường biển Đông Nam Á từ thế kỷ XV đến XIX; kiến trúc phố cổ phản ánh sự giao lưu văn hóa.",
       "keywords": [
         "Hội An",
         "Mối liên hệ",
@@ -351,13 +359,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/948",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -367,8 +376,8 @@
       "destination": "Huế",
       "category": "Kiến trúc",
       "title": "Cấu trúc kinh đô",
-      "summary": "Kinh đô triều Nguyễn có Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Các khu này có chức năng khác nhau, không nên dùng tên thay thế lẫn nhau.",
-      "content": "Kinh đô triều Nguyễn có Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Các khu này có chức năng khác nhau, không nên dùng tên thay thế lẫn nhau.",
+      "summary": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
+      "content": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
       "keywords": [
         "Huế",
         "Kiến trúc",
@@ -381,13 +390,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -397,27 +407,35 @@
       "destination": "Huế",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Chùa Thiên Mụ",
-      "summary": "Chùa Thiên Mụ bên sông Hương nổi bật với tháp bát giác bảy tầng; là công trình gắn với đời sống tâm linh của Huế.",
-      "content": "Chùa Thiên Mụ bên sông Hương nổi bật với tháp bát giác bảy tầng; là công trình gắn với đời sống tâm linh của Huế.",
+      "summary": "Chùa Thiên Mụ bên sông Hương có tháp Phước Duyên và các điện thờ; là công trình gắn với đời sống tâm linh của Huế.",
+      "content": "Chùa Thiên Mụ bên sông Hương có tháp Phước Duyên và các điện thờ; là công trình gắn với đời sống tâm linh của Huế.",
       "keywords": [
         "Huế",
         "Tôn giáo – tín ngưỡng",
         "Chùa Thiên Mụ"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/north-central-coast/hue/",
+      "source_url": "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+        "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
+        "https://svhttdl.hue.gov.vn/tin-trong-nuoc/chua-thien-mu-hue-la-mot-trong-8-diem-hanh-huong-linh-thieng-nhat-o-viet-nam.html"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/",
+          "url": "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+        },
+        {
+          "url": "https://svhttdl.hue.gov.vn/tin-trong-nuoc/chua-thien-mu-hue-la-mot-trong-8-diem-hanh-huong-linh-thieng-nhat-o-viet-nam.html",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELIGION"
@@ -427,27 +445,28 @@
       "destination": "Huế",
       "category": "Lễ hội",
       "title": "Festival Huế",
-      "summary": "Festival Huế là sự kiện văn hóa với nghệ thuật truyền thống, tái hiện sinh hoạt cung đình và chương trình biểu diễn. Lịch từng kỳ cần thông báo của ban tổ chức.",
-      "content": "Festival Huế là sự kiện văn hóa với nghệ thuật truyền thống, tái hiện sinh hoạt cung đình và chương trình biểu diễn. Lịch từng kỳ cần thông báo của ban tổ chức.",
+      "summary": "Festival Huế là sự kiện văn hóa gắn với không gian di sản và nghệ thuật cung đình. Huế còn có các lễ hội truyền thống như lễ tế Giao được phục dựng. Lịch từng kỳ cần kiểm tra riêng.",
+      "content": "Festival Huế là sự kiện văn hóa gắn với không gian di sản và nghệ thuật cung đình. Huế còn có các lễ hội truyền thống như lễ tế Giao được phục dựng. Lịch từng kỳ cần kiểm tra riêng.",
       "keywords": [
         "Huế",
         "Lễ hội",
         "Festival Huế"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/north-central-coast/hue/",
+      "source_url": "https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/cac-le-hoi-van-hoa-tren-dia-ban-thanh-pho-hue.html",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/north-central-coast/hue/"
+        "https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/cac-le-hoi-van-hoa-tren-dia-ban-thanh-pho-hue.html"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/north-central-coast/hue/",
+          "url": "https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/cac-le-hoi-van-hoa-tren-dia-ban-thanh-pho-hue.html",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -457,8 +476,8 @@
       "destination": "Huế",
       "category": "Mối liên hệ",
       "title": "Kinh đô và triều Nguyễn",
-      "summary": "Quần thể di tích Cố đô Huế liên hệ với triều Nguyễn, lịch sử kinh đô giai đoạn 1802–1945 và cảnh quan sông Hương.",
-      "content": "Quần thể di tích Cố đô Huế liên hệ với triều Nguyễn, lịch sử kinh đô giai đoạn 1802–1945 và cảnh quan sông Hương.",
+      "summary": "Quần thể di tích Cố đô Huế có mối liên hệ với triều Nguyễn, lịch sử kinh đô giai đoạn 1802–1945 và cảnh quan sông Hương.",
+      "content": "Quần thể di tích Cố đô Huế có mối liên hệ với triều Nguyễn, lịch sử kinh đô giai đoạn 1802–1945 và cảnh quan sông Hương.",
       "keywords": [
         "Huế",
         "Mối liên hệ",
@@ -471,13 +490,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -487,8 +507,8 @@
       "destination": "Hà Nội",
       "category": "Kiến trúc",
       "title": "Hoàng thành Thăng Long",
-      "summary": "Hoàng thành xây thời Lý vào thế kỷ XI trên dấu tích thành lũy thế kỷ VII. Các lớp kiến trúc và khảo cổ phản ánh quá trình phát triển lâu dài của kinh đô.",
-      "content": "Hoàng thành xây thời Lý vào thế kỷ XI trên dấu tích thành lũy thế kỷ VII. Các lớp kiến trúc và khảo cổ phản ánh quá trình phát triển lâu dài của kinh đô.",
+      "summary": "Hoàng thành Thăng Long được xây dựng thời Lý vào thế kỷ XI trên dấu tích thành lũy thế kỷ VII. Các di tích kiến trúc và khảo cổ phản ánh quá trình phát triển lâu dài của kinh đô.",
+      "content": "Hoàng thành Thăng Long được xây dựng thời Lý vào thế kỷ XI trên dấu tích thành lũy thế kỷ VII. Các di tích kiến trúc và khảo cổ phản ánh quá trình phát triển lâu dài của kinh đô.",
       "keywords": [
         "Hà Nội",
         "Kiến trúc",
@@ -501,13 +521,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/1328",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -517,27 +538,28 @@
       "destination": "Hà Nội",
       "category": "Nhân vật",
       "title": "Chu Văn An và Quốc Tử Giám",
-      "summary": "Chu Văn An là nhà giáo gắn với lịch sử Quốc Tử Giám; khu Văn Miếu – Quốc Tử Giám có nội dung tưởng niệm và giới thiệu đóng góp giáo dục của ông.",
-      "content": "Chu Văn An là nhà giáo gắn với lịch sử Quốc Tử Giám; khu Văn Miếu – Quốc Tử Giám có nội dung tưởng niệm và giới thiệu đóng góp giáo dục của ông.",
+      "summary": "Nhân vật Chu Văn An là nhà giáo và học giả có đóng góp cho nền giáo dục Việt Nam; khu Văn Miếu – Quốc Tử Giám có không gian tưởng niệm ông.",
+      "content": "Nhân vật Chu Văn An là nhà giáo và học giả có đóng góp cho nền giáo dục Việt Nam; khu Văn Miếu – Quốc Tử Giám có không gian tưởng niệm ông.",
       "keywords": [
         "Hà Nội",
         "Nhân vật",
         "Chu Văn An và Quốc Tử Giám"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/",
+      "source_url": "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/"
+        "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/",
+          "url": "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "PEOPLE"
@@ -547,8 +569,8 @@
       "destination": "Hà Nội",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Văn Miếu và tín ngưỡng thờ Khổng Tử",
-      "summary": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; không nên nhầm đây là chùa Phật giáo.",
-      "content": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; không nên nhầm đây là chùa Phật giáo.",
+      "summary": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; đây không phải chùa Phật giáo.",
+      "content": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; đây không phải chùa Phật giáo.",
       "keywords": [
         "Hà Nội",
         "Tôn giáo – tín ngưỡng",
@@ -561,13 +583,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELIGION"
@@ -577,27 +600,28 @@
       "destination": "Hà Nội",
       "category": "Lễ hội",
       "title": "Lễ hội đền Voi Phục",
-      "summary": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; cần xác nhận chương trình từng năm khi lập tour.",
-      "content": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; cần xác nhận chương trình từng năm khi lập tour.",
+      "summary": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; chương trình mỗi năm cần được xác nhận khi lập tour.",
+      "content": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; chương trình mỗi năm cần được xác nhận khi lập tour.",
       "keywords": [
         "Hà Nội",
         "Lễ hội",
         "Lễ hội đền Voi Phục"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/",
+      "source_url": "https://beta-v1.vietnam.travel/jp/node/1463",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/"
+        "https://beta-v1.vietnam.travel/jp/node/1463"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/hanoi-six-heritage-sites/",
+          "url": "https://beta-v1.vietnam.travel/jp/node/1463",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -607,8 +631,8 @@
       "destination": "Hà Nội",
       "category": "Mối liên hệ",
       "title": "Hoàng thành và thời Lý",
-      "summary": "Hoàng thành Thăng Long liên hệ với triều Lý, di tích khảo cổ 18 Hoàng Diệu và bối cảnh văn hóa vùng hạ lưu sông Hồng.",
-      "content": "Hoàng thành Thăng Long liên hệ với triều Lý, di tích khảo cổ 18 Hoàng Diệu và bối cảnh văn hóa vùng hạ lưu sông Hồng.",
+      "summary": "Hoàng thành Thăng Long có mối liên hệ với triều Lý, khu khảo cổ 18 Hoàng Diệu và văn hóa vùng hạ lưu sông Hồng.",
+      "content": "Hoàng thành Thăng Long có mối liên hệ với triều Lý, khu khảo cổ 18 Hoàng Diệu và văn hóa vùng hạ lưu sông Hồng.",
       "keywords": [
         "Hà Nội",
         "Mối liên hệ",
@@ -621,13 +645,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/1328",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -637,8 +662,8 @@
       "destination": "Hạ Long",
       "category": "Kiến trúc – cảnh quan",
       "title": "Cảnh quan đá vôi vùng vịnh",
-      "summary": "Cảnh quan vịnh nổi bật với các tháp karst đá vôi, cụm đỉnh hình nón và hang động do quá trình địa chất tạo thành; đây là cảnh quan tự nhiên, không phải kiến trúc nhân tạo.",
-      "content": "Cảnh quan vịnh nổi bật với các tháp karst đá vôi, cụm đỉnh hình nón và hang động do quá trình địa chất tạo thành; đây là cảnh quan tự nhiên, không phải kiến trúc nhân tạo.",
+      "summary": "Cảnh quan vịnh Hạ Long nổi bật với các đảo đá vôi, tháp karst và cụm đỉnh dạng nón. Đây là cảnh quan tự nhiên, không phải kiến trúc do con người xây dựng.",
+      "content": "Cảnh quan vịnh Hạ Long nổi bật với các đảo đá vôi, tháp karst và cụm đỉnh dạng nón. Đây là cảnh quan tự nhiên, không phải kiến trúc do con người xây dựng.",
       "keywords": [
         "Hạ Long",
         "Kiến trúc – cảnh quan",
@@ -651,13 +676,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/672",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -667,8 +693,8 @@
       "destination": "Hạ Long",
       "category": "Mối liên hệ",
       "title": "Vịnh Hạ Long và quần đảo Cát Bà",
-      "summary": "Quần đảo Cát Bà được bổ sung vào phạm vi di sản thế giới vịnh Hạ Long năm 2023. Phạm vi di sản trải trên Quảng Ninh và Hải Phòng.",
-      "content": "Quần đảo Cát Bà được bổ sung vào phạm vi di sản thế giới vịnh Hạ Long năm 2023. Phạm vi di sản trải trên Quảng Ninh và Hải Phòng.",
+      "summary": "Quần đảo Cát Bà có mối liên hệ với vịnh Hạ Long qua việc mở rộng phạm vi di sản thế giới năm 2023, trải trên địa bàn Quảng Ninh và Hải Phòng.",
+      "content": "Quần đảo Cát Bà có mối liên hệ với vịnh Hạ Long qua việc mở rộng phạm vi di sản thế giới năm 2023, trải trên địa bàn Quảng Ninh và Hải Phòng.",
       "keywords": [
         "Hạ Long",
         "Mối liên hệ",
@@ -677,17 +703,25 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://whc.unesco.org/en/list/672",
       "source_urls": [
-        "https://whc.unesco.org/en/list/672"
+        "https://whc.unesco.org/en/list/672",
+        "https://whc.unesco.org/en/decisions/8593/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/672",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+        },
+        {
+          "url": "https://whc.unesco.org/en/decisions/8593/",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -697,8 +731,8 @@
       "destination": "Hạ Long",
       "category": "Lễ hội",
       "title": "Carnaval Hạ Long",
-      "summary": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức năm 2026. Không suy ra ngày tổ chức kỳ tiếp theo từ thông tin kỳ trước.",
-      "content": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức năm 2026. Không suy ra ngày tổ chức kỳ tiếp theo từ thông tin kỳ trước.",
+      "summary": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức được giới thiệu năm 2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
+      "content": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức được giới thiệu năm 2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
       "keywords": [
         "Hạ Long",
         "Lễ hội",
@@ -711,13 +745,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/vi/things-to-do/festival-event/ha-long-carnival-2026/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -727,8 +762,8 @@
       "destination": "Đà Lạt",
       "category": "Lễ hội",
       "title": "Lễ hội Hoa Đà Lạt",
-      "summary": "Cổng thông tin du lịch quốc gia có công bố Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Lịch chi tiết và các hoạt động cần đối chiếu thông báo ban tổ chức.",
-      "content": "Cổng thông tin du lịch quốc gia có công bố Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Lịch chi tiết và các hoạt động cần đối chiếu thông báo ban tổ chức.",
+      "summary": "Cổng du lịch quốc gia có danh mục Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Đây là thông tin danh mục sự kiện; không xác nhận lịch hoặc tình trạng tổ chức hiện tại.",
+      "content": "Cổng du lịch quốc gia có danh mục Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Đây là thông tin danh mục sự kiện; không xác nhận lịch hoặc tình trạng tổ chức hiện tại.",
       "keywords": [
         "Đà Lạt",
         "Lễ hội",
@@ -741,13 +776,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/vi/event/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -757,8 +793,8 @@
       "destination": "Đà Lạt",
       "category": "Mối liên hệ",
       "title": "Làng hoa Vạn Thành",
-      "summary": "Làng hoa Vạn Thành gắn với nghề trồng hoa lâu đời và là một điểm tìm hiểu văn hóa nghề tại Đà Lạt.",
-      "content": "Làng hoa Vạn Thành gắn với nghề trồng hoa lâu đời và là một điểm tìm hiểu văn hóa nghề tại Đà Lạt.",
+      "summary": "Làng hoa Vạn Thành có mối liên hệ với nghề trồng hoa lâu đời ở Đà Lạt và là điểm tìm hiểu văn hóa làng nghề.",
+      "content": "Làng hoa Vạn Thành có mối liên hệ với nghề trồng hoa lâu đời ở Đà Lạt và là điểm tìm hiểu văn hóa làng nghề.",
       "keywords": [
         "Đà Lạt",
         "Mối liên hệ",
@@ -771,13 +807,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/vi/things-to-do/my-da-lat-liem/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -787,27 +824,35 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Lễ hội",
       "title": "Lễ hội Áo dài",
-      "summary": "Lễ hội Áo dài Thành phố Hồ Chí Minh giới thiệu trang phục truyền thống; thường có các hoạt động văn hóa vào tháng Ba. Lịch mỗi năm phải kiểm tra riêng.",
-      "content": "Lễ hội Áo dài Thành phố Hồ Chí Minh giới thiệu trang phục truyền thống; thường có các hoạt động văn hóa vào tháng Ba. Lịch mỗi năm phải kiểm tra riêng.",
+      "summary": "Lễ hội Áo dài Thành phố Hồ Chí Minh là sự kiện giới thiệu trang phục truyền thống; danh mục du lịch ghi nhận các kỳ lễ hội vào tháng Ba. Lịch từng năm cần kiểm tra riêng.",
+      "content": "Lễ hội Áo dài Thành phố Hồ Chí Minh là sự kiện giới thiệu trang phục truyền thống; danh mục du lịch ghi nhận các kỳ lễ hội vào tháng Ba. Lịch từng năm cần kiểm tra riêng.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Lễ hội",
         "Lễ hội Áo dài"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/",
+      "source_url": "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+        "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
+        "https://vietnam.travel/vi/event/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/",
+          "url": "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+        },
+        {
+          "url": "https://vietnam.travel/vi/event/",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -817,8 +862,8 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Kiến trúc",
       "title": "Kiến trúc trung tâm thành phố",
-      "summary": "Trụ sở UBND Thành phố ở đầu đường Nguyễn Huệ là một công trình tiêu biểu trong không gian lịch sử trung tâm đô thị.",
-      "content": "Trụ sở UBND Thành phố ở đầu đường Nguyễn Huệ là một công trình tiêu biểu trong không gian lịch sử trung tâm đô thị.",
+      "summary": "Trụ sở UBND Thành phố Hồ Chí Minh là công trình kiến trúc nằm ở đầu phía bắc đường Nguyễn Huệ.",
+      "content": "Trụ sở UBND Thành phố Hồ Chí Minh là công trình kiến trúc nằm ở đầu phía bắc đường Nguyễn Huệ.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Kiến trúc",
@@ -831,13 +876,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/things-to-do/7-must-see-attractions-hcmc/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "ARCHITECTURE"
@@ -847,8 +893,8 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Mối liên hệ",
       "title": "Di sản đô thị trung tâm",
-      "summary": "Các công trình lịch sử trung tâm và phố Nguyễn Huệ có thể kết nối theo chủ đề phát triển đô thị, kiến trúc và sinh hoạt thành phố.",
-      "content": "Các công trình lịch sử trung tâm và phố Nguyễn Huệ có thể kết nối theo chủ đề phát triển đô thị, kiến trúc và sinh hoạt thành phố.",
+      "summary": "Trụ sở UBND Thành phố và đường Nguyễn Huệ có mối liên hệ về vị trí; có thể kết nối hai chủ đề kiến trúc và không gian đô thị trong bài thuyết minh.",
+      "content": "Trụ sở UBND Thành phố và đường Nguyễn Huệ có mối liên hệ về vị trí; có thể kết nối hai chủ đề kiến trúc và không gian đô thị trong bài thuyết minh.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Mối liên hệ",
@@ -861,13 +907,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/things-to-do/7-must-see-attractions-hcmc/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -877,8 +924,8 @@
       "destination": "Quảng Ngãi",
       "category": "Lễ hội",
       "title": "Lễ khao lề thế lính Hoàng Sa",
-      "summary": "Lễ khao lề thế lính Hoàng Sa là sinh hoạt tưởng niệm những người lính của đội Hoàng Sa trong lịch sử tại Lý Sơn; thông lệ vào khoảng tháng Ba âm lịch.",
-      "content": "Lễ khao lề thế lính Hoàng Sa là sinh hoạt tưởng niệm những người lính của đội Hoàng Sa trong lịch sử tại Lý Sơn; thông lệ vào khoảng tháng Ba âm lịch.",
+      "summary": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng nhớ những người lính của đội Hoàng Sa trong lịch sử, thường gắn với tháng Ba âm lịch.",
+      "content": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng nhớ những người lính của đội Hoàng Sa trong lịch sử, thường gắn với tháng Ba âm lịch.",
       "keywords": [
         "Quảng Ngãi",
         "Lễ hội",
@@ -891,13 +938,14 @@
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
           "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "FESTIVAL"
@@ -907,27 +955,28 @@
       "destination": "Quảng Ngãi",
       "category": "Mối liên hệ",
       "title": "Lý Sơn và di sản địa phương",
-      "summary": "Lý Sơn gắn với địa chất núi lửa và lịch sử đội Hoàng Sa; kết hợp tìm hiểu cảnh quan đảo với chủ đề lịch sử hàng hải.",
-      "content": "Lý Sơn gắn với địa chất núi lửa và lịch sử đội Hoàng Sa; kết hợp tìm hiểu cảnh quan đảo với chủ đề lịch sử hàng hải.",
+      "summary": "Lý Sơn có mối liên hệ với địa chất núi lửa và lịch sử đội Hoàng Sa; có thể kết hợp hai chủ đề cảnh quan đảo và lịch sử hàng hải khi thuyết minh.",
+      "content": "Lý Sơn có mối liên hệ với địa chất núi lửa và lịch sử đội Hoàng Sa; có thể kết hợp hai chủ đề cảnh quan đảo và lịch sử hàng hải khi thuyết minh.",
       "keywords": [
         "Quảng Ngãi",
         "Mối liên hệ",
         "Lý Sơn và di sản địa phương"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
+      "source_url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/"
+        "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
-      "verification_scope": "STABLE_DIRECT_PUBLISHER_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
+          "url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
           "accessed_at": "2026-12-07",
-          "scope": "Đối chiếu trích xuất công khai trong phiên làm việc; không khẳng định lịch live hoặc nhiều họ nguồn"
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
       "domain": "RELATIONSHIPS"
@@ -937,8 +986,8 @@
       "destination": "Đà Nẵng",
       "category": "Nhân vật",
       "title": "Huỳnh Thúc Kháng và Thạnh Bình",
-      "summary": "Nhà chí sĩ Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, xưa thuộc Quảng Nam, nay là xã Thạnh Bình, thành phố Đà Nẵng. Nhà lưu niệm tại quê hương là nơi tìm hiểu cuộc đời và sự nghiệp của ông. Đây là địa bàn thành phố hiện hành, không phải khu đô thị Đà Nẵng cũ.",
-      "content": "Nhà chí sĩ Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, xưa thuộc Quảng Nam, nay là xã Thạnh Bình, thành phố Đà Nẵng. Nhà lưu niệm tại quê hương là nơi tìm hiểu cuộc đời và sự nghiệp của ông. Đây là địa bàn thành phố hiện hành, không phải khu đô thị Đà Nẵng cũ.",
+      "summary": "Nhân vật Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, trước đây thuộc Quảng Nam, nay thuộc xã Thạnh Bình, thành phố Đà Nẵng. Đây là địa bàn hành chính hiện hành, không phải khu đô thị Đà Nẵng cũ.",
+      "content": "Nhân vật Huỳnh Thúc Kháng sinh năm 1876 tại làng Thạnh Bình, trước đây thuộc Quảng Nam, nay thuộc xã Thạnh Bình, thành phố Đà Nẵng. Đây là địa bàn hành chính hiện hành, không phải khu đô thị Đà Nẵng cũ.",
       "keywords": [
         "Đà Nẵng",
         "Nhân vật",
@@ -953,12 +1002,13 @@
         "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -967,8 +1017,8 @@
       "destination": "Huế",
       "category": "Nhân vật",
       "title": "Các vua triều Nguyễn và quần thể lăng tẩm",
-      "summary": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức nằm trong nhóm di tích lăng vua dọc sông Hương, có thể dùng để giới thiệu vai trò của từng vị vua trong lịch sử kinh đô.",
-      "content": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức nằm trong nhóm di tích lăng vua dọc sông Hương, có thể dùng để giới thiệu vai trò của từng vị vua trong lịch sử kinh đô.",
+      "summary": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức là các di tích liên hệ với hai vị vua trong quần thể di tích Huế.",
+      "content": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức là các di tích liên hệ với hai vị vua trong quần thể di tích Huế.",
       "keywords": [
         "Huế",
         "Nhân vật",
@@ -980,15 +1030,23 @@
       "source": "Cổng thông tin chính thức",
       "source_url": "https://whc.unesco.org/en/list/678",
       "source_urls": [
-        "https://whc.unesco.org/en/list/678"
+        "https://whc.unesco.org/en/list/678",
+        "https://whc.unesco.org/en/list/678/documents/"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+        },
+        {
+          "url": "https://whc.unesco.org/en/list/678/documents/",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -997,8 +1055,8 @@
       "destination": "Hạ Long",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Chùa Long Tiên",
-      "summary": "Chùa Long Tiên ở chân núi Bài Thơ, Hạ Long, là cơ sở tín ngưỡng có truyền thống thờ Phật Bắc Tông và thờ các vị tướng thời Trần. Không nên đánh đồng các hình thức thờ tự này.",
-      "content": "Chùa Long Tiên ở chân núi Bài Thơ, Hạ Long, là cơ sở tín ngưỡng có truyền thống thờ Phật Bắc Tông và thờ các vị tướng thời Trần. Không nên đánh đồng các hình thức thờ tự này.",
+      "summary": "Chùa Long Tiên dưới chân núi Bài Thơ là điểm tín ngưỡng gắn với truyền thống Phật giáo Bắc Tông và việc thờ các vị tướng thời Trần.",
+      "content": "Chùa Long Tiên dưới chân núi Bài Thơ là điểm tín ngưỡng gắn với truyền thống Phật giáo Bắc Tông và việc thờ các vị tướng thời Trần.",
       "keywords": [
         "Hạ Long",
         "Tôn giáo – tín ngưỡng",
@@ -1008,17 +1066,18 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+      "source_url": "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
       "source_urls": [
-        "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e"
+        "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://dulichso.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+          "url": "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1027,8 +1086,8 @@
       "destination": "Đà Lạt",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Các chùa và cơ sở thờ tự Đà Lạt",
-      "summary": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm trong hệ thống cơ sở Phật giáo. Các công trình tôn giáo của đô thị cao nguyên còn có nhà thờ và cơ sở của các dòng tu Công giáo. Đây là thông tin lịch sử, không phải danh sách cơ sở đang hoạt động theo thời gian thực.",
-      "content": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm trong hệ thống cơ sở Phật giáo. Các công trình tôn giáo của đô thị cao nguyên còn có nhà thờ và cơ sở của các dòng tu Công giáo. Đây là thông tin lịch sử, không phải danh sách cơ sở đang hoạt động theo thời gian thực.",
+      "summary": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước, Thiền viện Trúc Lâm và tổ chức Công giáo tại Đà Lạt. Đây là thông tin lịch sử về tôn giáo, không xác nhận tình trạng hoạt động hiện tại.",
+      "content": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước, Thiền viện Trúc Lâm và tổ chức Công giáo tại Đà Lạt. Đây là thông tin lịch sử về tôn giáo, không xác nhận tình trạng hoạt động hiện tại.",
       "keywords": [
         "Đà Lạt",
         "Tôn giáo – tín ngưỡng",
@@ -1043,12 +1102,13 @@
         "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1057,8 +1117,8 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Nhân vật",
       "title": "Nguyễn Tất Thành và Bến Nhà Rồng",
-      "summary": "Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời bến cảng Sài Gòn ngày 5/6/1911 để ra nước ngoài. Bến Nhà Rồng hiện gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố và là địa danh lịch sử để giới thiệu sự kiện này.",
-      "content": "Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời bến cảng Sài Gòn ngày 5/6/1911 để ra nước ngoài. Bến Nhà Rồng hiện gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố và là địa danh lịch sử để giới thiệu sự kiện này.",
+      "summary": "Nhân vật Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời Bến Nhà Rồng ngày 5/6/1911. Địa điểm này gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố.",
+      "content": "Nhân vật Nguyễn Tất Thành, sau này là Chủ tịch Hồ Chí Minh, rời Bến Nhà Rồng ngày 5/6/1911. Địa điểm này gắn với Bảo tàng Hồ Chí Minh chi nhánh thành phố.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Nhân vật",
@@ -1068,17 +1128,18 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html",
+      "source_url": "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html",
       "source_urls": [
-        "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html"
+        "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh-19084-2015.html",
+          "url": "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1087,8 +1148,8 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Chùa Ngọc Hoàng",
-      "summary": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại thành phố Hồ Chí Minh. Cổng thông tin du lịch thành phố giới thiệu sinh hoạt dâng hương tại đây và lưu ý khách ăn mặc kín đáo, giữ trật tự, xin phép trước khi quay phim hoặc chụp ảnh trong điện thờ.",
-      "content": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại thành phố Hồ Chí Minh. Cổng thông tin du lịch thành phố giới thiệu sinh hoạt dâng hương tại đây và lưu ý khách ăn mặc kín đáo, giữ trật tự, xin phép trước khi quay phim hoặc chụp ảnh trong điện thờ.",
+      "summary": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại Thành phố Hồ Chí Minh, có các không gian thờ tự và sinh hoạt dâng hương.",
+      "content": "Chùa Ngọc Hoàng là một điểm tham quan tín ngưỡng tại Thành phố Hồ Chí Minh, có các không gian thờ tự và sinh hoạt dâng hương.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Tôn giáo – tín ngưỡng",
@@ -1103,12 +1164,13 @@
         "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1117,8 +1179,8 @@
       "destination": "Quảng Ngãi",
       "category": "Nhân vật",
       "title": "Huỳnh Thúc Kháng tại Nghĩa Hành",
-      "summary": "Nhân vật Huỳnh Thúc Kháng gắn với di tích trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành. Ông qua đời tại đây ngày 21/4/1947 khi đang làm nhiệm vụ ở miền Trung. Đây là địa điểm hoạt động cuối đời, không phải quê sinh.",
-      "content": "Nhân vật Huỳnh Thúc Kháng gắn với di tích trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành. Ông qua đời tại đây ngày 21/4/1947 khi đang làm nhiệm vụ ở miền Trung. Đây là địa điểm hoạt động cuối đời, không phải quê sinh.",
+      "summary": "Nhân vật Huỳnh Thúc Kháng qua đời ngày 21/4/1947 tại nơi đặt trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành, Quảng Ngãi. Đây không phải quê sinh của ông.",
+      "content": "Nhân vật Huỳnh Thúc Kháng qua đời ngày 21/4/1947 tại nơi đặt trụ sở Ủy ban Kháng chiến hành chính Nam Trung Bộ ở Nghĩa Hành, Quảng Ngãi. Đây không phải quê sinh của ông.",
       "keywords": [
         "Quảng Ngãi",
         "Nhân vật",
@@ -1133,12 +1195,13 @@
         "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1147,8 +1210,8 @@
       "destination": "Quảng Ngãi",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Các chùa ở Quảng Ngãi",
-      "summary": "Danh mục điểm du lịch của tỉnh có chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt; danh mục không xác nhận giờ mở cửa hoặc tình trạng phục vụ hiện tại.",
-      "content": "Danh mục điểm du lịch của tỉnh có chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt; danh mục không xác nhận giờ mở cửa hoặc tình trạng phục vụ hiện tại.",
+      "summary": "Danh mục điểm du lịch của tỉnh ghi nhận chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt, chưa xác nhận giờ mở cửa.",
+      "content": "Danh mục điểm du lịch của tỉnh ghi nhận chùa Thiên Ấn tại phường Trương Quang Trọng và chùa Minh Đức tại xã Tịnh Khê. Đây là hai điểm tôn giáo riêng biệt, chưa xác nhận giờ mở cửa.",
       "keywords": [
         "Quảng Ngãi",
         "Tôn giáo – tín ngưỡng",
@@ -1163,12 +1226,13 @@
         "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1177,8 +1241,8 @@
       "destination": "Quảng Ngãi",
       "category": "Kiến trúc – cảnh quan",
       "title": "Cảnh quan đảo Lý Sơn",
-      "summary": "Cảnh quan của Lý Sơn, thuộc tỉnh Quảng Ngãi, có vách đá bazan và dấu tích địa chất núi lửa. Khi thuyết minh cần phân biệt dạng địa hình tự nhiên với công trình kiến trúc do con người xây dựng; không quy cảnh quan này cho mọi địa điểm trong tỉnh.",
-      "content": "Cảnh quan của Lý Sơn, thuộc tỉnh Quảng Ngãi, có vách đá bazan và dấu tích địa chất núi lửa. Khi thuyết minh cần phân biệt dạng địa hình tự nhiên với công trình kiến trúc do con người xây dựng; không quy cảnh quan này cho mọi địa điểm trong tỉnh.",
+      "summary": "Cảnh quan Lý Sơn, Quảng Ngãi có vách đá ở Hang Câu gắn với địa hình núi lửa Thới Lới. Cần phân biệt cảnh quan tự nhiên với công trình kiến trúc nhân tạo.",
+      "content": "Cảnh quan Lý Sơn, Quảng Ngãi có vách đá ở Hang Câu gắn với địa hình núi lửa Thới Lới. Cần phân biệt cảnh quan tự nhiên với công trình kiến trúc nhân tạo.",
       "keywords": [
         "Quảng Ngãi",
         "Kiến trúc – cảnh quan",
@@ -1188,17 +1252,18 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/",
+      "source_url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/"
+        "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/"
       ],
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/",
+          "url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
           "accessed_at": "2026-12-07",
-          "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     },
@@ -1208,8 +1273,8 @@
       "category": "Địa lý",
       "domain": "GEOGRAPHY",
       "title": "Địa danh du lịch Quảng Ngãi",
-      "summary": "Một số địa danh du lịch trong khu vực Quảng Ngãi là núi và chùa Thiên Ấn (phường Trương Quang Trọng), làng du lịch Sơn Mỹ (xã Tịnh Khê), bãi biển Mỹ Khê và sông Trà Khúc. Đây là các điểm trong khu vực, không phải xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
-      "content": "Một số địa danh du lịch trong khu vực Quảng Ngãi là núi và chùa Thiên Ấn (phường Trương Quang Trọng), làng du lịch Sơn Mỹ (xã Tịnh Khê), bãi biển Mỹ Khê và sông Trà Khúc. Đây là các điểm trong khu vực, không phải xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
+      "summary": "Một số địa danh du lịch trong khu vực Quảng Ngãi gồm chùa Thiên Ấn ở phường Trương Quang Trọng và điểm du lịch làng quê Sơn Mỹ ở xã Tịnh Khê. Đây là các POI trong khu vực, không xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
+      "content": "Một số địa danh du lịch trong khu vực Quảng Ngãi gồm chùa Thiên Ấn ở phường Trương Quang Trọng và điểm du lịch làng quê Sơn Mỹ ở xã Tịnh Khê. Đây là các POI trong khu vực, không xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
       "keywords": [
         "Quảng Ngãi",
         "địa danh",
@@ -1221,21 +1286,18 @@
       "source": "Cổng thông tin tỉnh Quảng Ngãi và Cổng thông tin du lịch quốc gia",
       "source_url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
       "source_urls": [
-        "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
-        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/"
+        "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
       "reviewed_at": "2026-12-07",
-      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
           "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
-          "accessed_at": "2026-12-07"
-        },
-        {
-          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
-          "accessed_at": "2026-12-07"
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ]
     }
@@ -1305,5 +1367,11 @@
       "status": "PENDING_REVIEW",
       "reason": "Chưa đối chiếu được nội dung nguồn đủ cho toàn bộ mệnh đề; không dùng trả lời."
     }
-  ]
+  ],
+  "source_review": {
+    "reviewed_at": "2026-12-07",
+    "reviewed_records": 37,
+    "method": "Publisher pages and indexed excerpts; claims narrowed to supported facts. Not independent multi-source or full-document archival validation.",
+    "formal_acceptance": "PENDING_RELEASE_REVIEW"
+  }
 }
