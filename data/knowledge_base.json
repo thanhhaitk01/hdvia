@@ -10,7 +10,15 @@
       "title": "Đà Nẵng – đô thị biển trung tâm miền Trung",
       "summary": "Đà Nẵng thuận lợi kết nối Huế và Hội An, phù hợp nghỉ dưỡng, city tour, MICE và các hành trình kết hợp biển – đô thị – thiên nhiên.",
       "content": "Khi thuyết minh, có thể đặt Đà Nẵng trong vai trò đô thị biển và cửa ngõ kết nối các điểm di sản miền Trung. Các điểm nổi bật gồm bán đảo Sơn Trà, Bà Nà Hills, Mỹ Khê và Ngũ Hành Sơn.",
-      "keywords": ["đà nẵng", "du lịch", "biển", "đô thị", "sơn trà", "bà nà", "ngũ hành sơn"]
+      "keywords": [
+        "đà nẵng",
+        "du lịch",
+        "biển",
+        "đô thị",
+        "sơn trà",
+        "bà nà",
+        "ngũ hành sơn"
+      ]
     },
     {
       "id": "dn-culture-food",
@@ -19,7 +27,14 @@
       "title": "Văn hóa và ẩm thực Đà Nẵng",
       "summary": "Không gian văn hóa đô thị biển miền Trung giao thoa với Quảng Nam; ẩm thực nổi bật gồm mì Quảng, bánh tráng cuốn thịt heo và hải sản.",
       "content": "Nên giới thiệu ẩm thực theo bối cảnh miền Trung và liên hệ với hành trình Đà Nẵng – Hội An – Huế thay vì trình bày như các món rời rạc.",
-      "keywords": ["đà nẵng", "ẩm thực", "mì quảng", "bánh tráng", "hải sản", "văn hóa"]
+      "keywords": [
+        "đà nẵng",
+        "ẩm thực",
+        "mì quảng",
+        "bánh tráng",
+        "hải sản",
+        "văn hóa"
+      ]
     },
     {
       "id": "hoian-overview",
@@ -28,7 +43,14 @@
       "title": "Hội An – đô thị cổ ven sông",
       "summary": "Hội An nổi bật với không gian phố cổ, kiến trúc lịch sử, văn hóa giao thương và hệ thống làng nghề – ẩm thực địa phương.",
       "content": "Khi thuyết minh, có thể giải thích Hội An qua sự giao thoa văn hóa và vai trò thương cảng lịch sử. Nên ưu tiên câu chuyện về không gian đô thị, nhà cổ, hội quán và đời sống cộng đồng.",
-      "keywords": ["hội an", "phố cổ", "di sản", "thương cảng", "nhà cổ", "hội quán"]
+      "keywords": [
+        "hội an",
+        "phố cổ",
+        "di sản",
+        "thương cảng",
+        "nhà cổ",
+        "hội quán"
+      ]
     },
     {
       "id": "hoian-food",
@@ -37,7 +59,13 @@
       "title": "Ẩm thực Hội An",
       "summary": "Cao lầu, mì Quảng, cơm gà và các món ăn đường phố là những chủ đề dễ kết nối với trải nghiệm phố cổ.",
       "content": "Khi giới thiệu ẩm thực, nên gắn món ăn với không gian phố cổ và đời sống địa phương; tránh khẳng định nguồn gốc lịch sử tuyệt đối nếu chưa có nguồn kiểm chứng cụ thể.",
-      "keywords": ["hội an", "cao lầu", "cơm gà", "mì quảng", "ẩm thực"]
+      "keywords": [
+        "hội an",
+        "cao lầu",
+        "cơm gà",
+        "mì quảng",
+        "ẩm thực"
+      ]
     },
     {
       "id": "hue-overview",
@@ -46,7 +74,14 @@
       "title": "Huế – trung tâm di sản và văn hóa cố đô",
       "summary": "Huế nổi bật với Quần thể di tích Cố đô Huế, không gian văn hóa cung đình, sông Hương và hệ thống lăng tẩm – đền đài.",
       "content": "Trong thuyết minh, nên liên kết kiến trúc, lịch sử triều Nguyễn, đời sống văn hóa và cảnh quan sông Hương thành một câu chuyện xuyên suốt thay vì chỉ liệt kê điểm tham quan.",
-      "keywords": ["huế", "cố đô", "triều nguyễn", "sông hương", "lăng tẩm", "di sản"]
+      "keywords": [
+        "huế",
+        "cố đô",
+        "triều nguyễn",
+        "sông hương",
+        "lăng tẩm",
+        "di sản"
+      ]
     },
     {
       "id": "hue-food",
@@ -55,7 +90,14 @@
       "title": "Ẩm thực Huế",
       "summary": "Ẩm thực Huế nổi tiếng với hệ thống món ăn đa dạng từ cung đình đến dân gian như bún bò Huế, bánh bèo, bánh nậm và bánh lọc.",
       "content": "Có thể dùng ẩm thực như một cầu nối để kể về đời sống Huế, cách trình bày món ăn và sự phong phú của ẩm thực địa phương.",
-      "keywords": ["huế", "ẩm thực", "bún bò", "bánh bèo", "bánh nậm", "bánh lọc"]
+      "keywords": [
+        "huế",
+        "ẩm thực",
+        "bún bò",
+        "bánh bèo",
+        "bánh nậm",
+        "bánh lọc"
+      ]
     },
     {
       "id": "central-route",
@@ -64,7 +106,410 @@
       "title": "Khung điều hành hành trình miền Trung",
       "summary": "Với hành trình kết hợp Đà Nẵng – Hội An – Huế, HDV nên kiểm tra thứ tự điểm, thời gian di chuyển, thời tiết từng điểm và chuẩn bị phương án thay thế cho hoạt động ngoài trời.",
       "content": "HDVIA có thể dùng mục này như kiến thức nền khi phân tích hành trình. Đây là hướng dẫn vận hành, không thay thế thông tin giao thông hoặc cảnh báo chính thức tại thời điểm khởi hành.",
-      "keywords": ["đà nẵng", "hội an", "huế", "hành trình", "lộ trình", "thời tiết", "plan b"]
+      "keywords": [
+        "đà nẵng",
+        "hội an",
+        "huế",
+        "hành trình",
+        "lộ trình",
+        "thời tiết",
+        "plan b"
+      ]
+    },
+    {
+      "id": "dn-festival-quanam",
+      "destination": "Đà Nẵng",
+      "category": "Lễ hội",
+      "title": "Lễ hội Quan Thế Âm",
+      "summary": "Lễ hội Quan Thế Âm diễn ra tại Ngũ Hành Sơn vào dịp 19 tháng Hai âm lịch, gắn với nghi lễ Phật giáo và sinh hoạt văn hóa dân gian. Không suy ra lịch chương trình từng năm.",
+      "content": "Lễ hội Quan Thế Âm diễn ra tại Ngũ Hành Sơn vào dịp 19 tháng Hai âm lịch, gắn với nghi lễ Phật giáo và sinh hoạt văn hóa dân gian. Không suy ra lịch chương trình từng năm.",
+      "keywords": [
+        "Đà Nẵng",
+        "Lễ hội",
+        "Lễ hội Quan Thế Âm"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "dn-religion-quanam",
+      "destination": "Đà Nẵng",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Tín ngưỡng Quan Thế Âm và Ngũ Hành Sơn",
+      "summary": "Ngũ Hành Sơn là không gian tổ chức lễ hội Quan Thế Âm, gắn với nghi lễ Phật giáo. Chùa Linh Ứng trên bán đảo Sơn Trà cũng là một điểm tham quan tôn giáo.",
+      "content": "Ngũ Hành Sơn là không gian tổ chức lễ hội Quan Thế Âm, gắn với nghi lễ Phật giáo. Chùa Linh Ứng trên bán đảo Sơn Trà cũng là một điểm tham quan tôn giáo.",
+      "keywords": [
+        "Đà Nẵng",
+        "Tôn giáo – tín ngưỡng",
+        "Tín ngưỡng Quan Thế Âm và Ngũ Hành Sơn"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/",
+        "https://vietnam.travel/vi/things-to-do/must-visit-places-in-da-nang/"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/vi/place-to-go/south-central-coast-central-highlands/da-nang/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        },
+        {
+          "url": "https://vietnam.travel/vi/things-to-do/must-visit-places-in-da-nang/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "ha-religion-unesco",
+      "destination": "Hội An",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Tín ngưỡng trong phố cổ Hội An",
+      "summary": "Trong quần thể phố cổ Hội An có chùa và nhà thờ tự của các dòng họ. Đây là một phần của cấu trúc đô thị lịch sử, bên cạnh nhà ở và công trình thương mại.",
+      "content": "Trong quần thể phố cổ Hội An có chùa và nhà thờ tự của các dòng họ. Đây là một phần của cấu trúc đô thị lịch sử, bên cạnh nhà ở và công trình thương mại.",
+      "keywords": [
+        "Hội An",
+        "Tôn giáo – tín ngưỡng",
+        "Tín ngưỡng trong phố cổ Hội An"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/948",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "ha-architecture-unesco",
+      "destination": "Hội An",
+      "category": "Kiến trúc",
+      "title": "Kiến trúc phố cổ Hội An",
+      "summary": "Kiến trúc phố cổ gồm nhiều nhà khung gỗ có tường gạch hoặc gỗ, cùng công trình thương mại và sinh hoạt tôn giáo. Cần phân biệt kiến trúc từng công trình thay vì quy về một phong cách duy nhất.",
+      "content": "Kiến trúc phố cổ gồm nhiều nhà khung gỗ có tường gạch hoặc gỗ, cùng công trình thương mại và sinh hoạt tôn giáo. Cần phân biệt kiến trúc từng công trình thay vì quy về một phong cách duy nhất.",
+      "keywords": [
+        "Hội An",
+        "Kiến trúc",
+        "Kiến trúc phố cổ Hội An"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/948",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "hue-architecture-unesco",
+      "destination": "Huế",
+      "category": "Kiến trúc",
+      "title": "Quy hoạch và kiến trúc kinh thành Huế",
+      "summary": "Quy hoạch kinh thành Huế vận dụng tư tưởng phương Đông cổ truyền và thích ứng điều kiện tự nhiên của địa điểm. Bố cục đô thị cùng hệ thống công trình phản ánh quy hoạch kinh đô cuối thời phong kiến.",
+      "content": "Quy hoạch kinh thành Huế vận dụng tư tưởng phương Đông cổ truyền và thích ứng điều kiện tự nhiên của địa điểm. Bố cục đô thị cùng hệ thống công trình phản ánh quy hoạch kinh đô cuối thời phong kiến.",
+      "keywords": [
+        "Huế",
+        "Kiến trúc",
+        "Quy hoạch và kiến trúc kinh thành Huế"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/678",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "hue-religion-thienmu",
+      "destination": "Huế",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Chùa Thiên Mụ tại Huế",
+      "summary": "Chùa Thiên Mụ nằm bên sông Hương và là điểm tham quan gắn với Phật giáo; tháp của chùa là một đặc trưng kiến trúc nổi bật.",
+      "content": "Chùa Thiên Mụ nằm bên sông Hương và là điểm tham quan gắn với Phật giáo; tháp của chùa là một đặc trưng kiến trúc nổi bật.",
+      "keywords": [
+        "Huế",
+        "Tôn giáo – tín ngưỡng",
+        "Chùa Thiên Mụ tại Huế"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/pt/plan-your-trip/recommended-trip/heritage-sites-vietnam/"
+      ],
+      "source_url": "https://vietnam.travel/pt/plan-your-trip/recommended-trip/heritage-sites-vietnam/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/pt/plan-your-trip/recommended-trip/heritage-sites-vietnam/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "hanoi-architecture-thanglong",
+      "destination": "Hà Nội",
+      "category": "Kiến trúc",
+      "title": "Kiến trúc và khảo cổ Hoàng thành Thăng Long",
+      "summary": "Khu trung tâm Hoàng thành Thăng Long nằm trên nền một công trình phòng thủ có từ thế kỷ VII. Di sản phản ánh nhiều lớp kiến trúc và ảnh hưởng văn hóa trong lịch sử kinh đô.",
+      "content": "Khu trung tâm Hoàng thành Thăng Long nằm trên nền một công trình phòng thủ có từ thế kỷ VII. Di sản phản ánh nhiều lớp kiến trúc và ảnh hưởng văn hóa trong lịch sử kinh đô.",
+      "keywords": [
+        "Hà Nội",
+        "Kiến trúc",
+        "Kiến trúc và khảo cổ Hoàng thành Thăng Long"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/1328"
+      ],
+      "source_url": "https://whc.unesco.org/en/list/1328",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/1328",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "halong-people-cuavan",
+      "destination": "Hạ Long",
+      "category": "Cộng đồng – văn hóa",
+      "title": "Cộng đồng làng chài Cửa Vạn",
+      "summary": "Làng chài nổi Cửa Vạn là địa điểm tìm hiểu đời sống cư dân vùng vịnh Hạ Long. Có thể liên hệ với hang Tiên Ông, một địa điểm có giá trị khảo cổ trong khu vực.",
+      "content": "Làng chài nổi Cửa Vạn là địa điểm tìm hiểu đời sống cư dân vùng vịnh Hạ Long. Có thể liên hệ với hang Tiên Ông, một địa điểm có giá trị khảo cổ trong khu vực.",
+      "keywords": [
+        "Hạ Long",
+        "Cộng đồng – văn hóa",
+        "Cộng đồng làng chài Cửa Vạn"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/three-days-aboard-au-co-cruise/"
+      ],
+      "source_url": "https://vietnam.travel/things-to-do/three-days-aboard-au-co-cruise/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/three-days-aboard-au-co-cruise/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "dalat-architecture",
+      "destination": "Đà Lạt",
+      "category": "Kiến trúc",
+      "title": "Kiến trúc Đà Lạt",
+      "summary": "Đà Lạt có các biệt thự thời Đông Dương và công trình mang phong cách Art Deco; nhà ga và khu biệt thự Pháp là những ví dụ để giới thiệu dấu ấn kiến trúc đô thị nghỉ dưỡng.",
+      "content": "Đà Lạt có các biệt thự thời Đông Dương và công trình mang phong cách Art Deco; nhà ga và khu biệt thự Pháp là những ví dụ để giới thiệu dấu ấn kiến trúc đô thị nghỉ dưỡng.",
+      "keywords": [
+        "Đà Lạt",
+        "Kiến trúc",
+        "Kiến trúc Đà Lạt"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+        "https://vietnam.travel/things-to-do/top-things-do-central-vietnam/"
+      ],
+      "source_url": "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        },
+        {
+          "url": "https://vietnam.travel/things-to-do/top-things-do-central-vietnam/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "dalat-religion",
+      "destination": "Đà Lạt",
+      "category": "Tôn giáo – tín ngưỡng",
+      "title": "Các chùa tiêu biểu ở Đà Lạt",
+      "summary": "Chùa Linh Phước và chùa Linh Sơn là hai điểm tham quan Phật giáo tại Đà Lạt. Chùa Linh Phước nổi bật bởi trang trí ghép mảnh.",
+      "content": "Chùa Linh Phước và chùa Linh Sơn là hai điểm tham quan Phật giáo tại Đà Lạt. Chùa Linh Phước nổi bật bởi trang trí ghép mảnh.",
+      "keywords": [
+        "Đà Lạt",
+        "Tôn giáo – tín ngưỡng",
+        "Các chùa tiêu biểu ở Đà Lạt"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/"
+      ],
+      "source_url": "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        },
+        {
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "hcm-architecture",
+      "destination": "TP. Hồ Chí Minh",
+      "category": "Kiến trúc",
+      "title": "Kiến trúc tại Thành phố Hồ Chí Minh",
+      "summary": "Nhà thờ Đức Bà và Bảo tàng Mỹ thuật là những công trình minh họa sự giao thoa kiến trúc châu Âu và Việt Nam tại Thành phố Hồ Chí Minh.",
+      "content": "Nhà thờ Đức Bà và Bảo tàng Mỹ thuật là những công trình minh họa sự giao thoa kiến trúc châu Âu và Việt Nam tại Thành phố Hồ Chí Minh.",
+      "keywords": [
+        "TP. Hồ Chí Minh",
+        "Kiến trúc",
+        "Kiến trúc tại Thành phố Hồ Chí Minh"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/vietnams-amazing-architecture/"
+      ],
+      "source_url": "https://vietnam.travel/things-to-do/vietnams-amazing-architecture/",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/vietnams-amazing-architecture/",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "quangngai-relationships",
+      "destination": "Quảng Ngãi",
+      "category": "Mối liên hệ",
+      "title": "Tuyến di sản Quảng Ngãi",
+      "summary": "Khu chứng tích Sơn Mỹ có thể kết nối về chủ đề di sản với núi Thiên Ấn, mộ Huỳnh Thúc Kháng và thành cổ Châu Sa. Đây là các điểm được nêu trong cơ sở dữ liệu ngành du lịch; không phải xác nhận thời gian di chuyển hiện tại.",
+      "content": "Khu chứng tích Sơn Mỹ có thể kết nối về chủ đề di sản với núi Thiên Ấn, mộ Huỳnh Thúc Kháng và thành cổ Châu Sa. Đây là các điểm được nêu trong cơ sở dữ liệu ngành du lịch; không phải xác nhận thời gian di chuyển hiện tại.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Mối liên hệ",
+        "Tuyến di sản Quảng Ngãi"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=187"
+      ],
+      "source_url": "https://csdl.vietnamtourism.gov.vn/dest/?item=187",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=187",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
+    },
+    {
+      "id": "quangngai-safety",
+      "destination": "Quảng Ngãi",
+      "category": "An toàn – rủi ro",
+      "title": "An toàn tham quan ven biển Quảng Ngãi",
+      "summary": "Khi tắm biển tại Quảng Ngãi cần tuân thủ biển cảnh báo, giới hạn khu vực an toàn và hướng dẫn cứu hộ. Việc bố trí lực lượng và biển báo từng điểm phải kiểm tra trước chuyến đi.",
+      "content": "Khi tắm biển tại Quảng Ngãi cần tuân thủ biển cảnh báo, giới hạn khu vực an toàn và hướng dẫn cứu hộ. Việc bố trí lực lượng và biển báo từng điểm phải kiểm tra trước chuyến đi.",
+      "keywords": [
+        "Quảng Ngãi",
+        "An toàn – rủi ro",
+        "An toàn tham quan ven biển Quảng Ngãi"
+      ],
+      "source": "Vietnam Tourism",
+      "source_urls": [
+        "https://vietnamtourism.gov.vn/post/36187"
+      ],
+      "source_url": "https://vietnamtourism.gov.vn/post/36187",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "verification_scope": "DIRECT_PUBLISHER_CLAIM_ONLY",
+      "reviewed_at": "2026-12-07",
+      "provenance": [
+        {
+          "url": "https://vietnamtourism.gov.vn/post/36187",
+          "accessed_at": "2026-12-07",
+          "scope": "directly supported stable fact; no claim of independent source families"
+        }
+      ]
     }
   ]
 }

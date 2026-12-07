@@ -93,3 +93,14 @@ def test_self_qa_evaluator_rejects_operational_answer_that_is_too_short():
     )
     assert result["ok"] is False
     assert "too_short" in result["failures"]
+
+
+def test_religion_question_is_not_mislabeled_as_general_culture():
+    from question_brain import QuestionBrain
+    rows = QuestionBrain().generate({"name": "Hội An"}, limit=100)
+    religion = [row for row in rows if "cơ sở thờ tự và nghi lễ" in row["question"]]
+    assert len(religion) == 1
+    assert religion[0]["domain"] == "RELIGION"
+    assert evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An có chùa và nhà thờ tự dòng họ."})["ok"]
+    assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An chưa có đủ dữ liệu về tôn giáo."})["ok"]
+    assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "CULTURE", "answer": "Hội An có chùa."})["ok"]

@@ -15,7 +15,8 @@ VERSION = "2.4.2.3"
 DOMAINS = {
     "GEOGRAPHY": ["{place} nằm chính xác ở đâu và thuộc đơn vị hành chính nào?", "Các địa danh/POI quan trọng lân cận {place} là gì?"],
     "HISTORY": ["Lịch sử hình thành và các mốc quan trọng của {place} là gì?", "Những nhân vật hoặc sự kiện lịch sử nào gắn với {place}?"],
-    "CULTURE": ["Giá trị văn hóa, phong tục và nghề truyền thống tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?", "Tư liệu đáng tin cậy ghi nhận tôn giáo, tín ngưỡng, cơ sở thờ tự và nghi lễ gắn với {place} như thế nào?"],
+    "CULTURE": ["Giá trị văn hóa, phong tục và nghề truyền thống tại {place} là gì?", "Điều gì trong văn hóa địa phương tại {place} mà HDV nên giải thích cho du khách?"],
+    "RELIGION": ["Tư liệu đáng tin cậy ghi nhận tôn giáo, tín ngưỡng, cơ sở thờ tự và nghi lễ gắn với {place} như thế nào?"],
     "ARCHITECTURE": ["Đặc điểm kiến trúc hoặc cảnh quan nổi bật của {place} là gì?", "Những chi tiết kiến trúc nào dễ bị hiểu sai hoặc cần giải thích thêm tại {place}?"],
     "FOOD": ["Đặc sản hoặc món ăn tiêu biểu gắn với {place} là gì?", "Nguồn gốc và cách thưởng thức các món đặc trưng tại {place} như thế nào?"],
     "FESTIVAL": ["Lễ hội hoặc sự kiện văn hóa nào gắn với {place}?", "Tại {place}, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"],
