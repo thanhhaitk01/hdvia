@@ -176,6 +176,30 @@ def _typed_index():
             _typed_index_snapshot=claims
         return _typed_index_data
 
+
+# Historical event dates are not publication/measurement dates.
+# Do not infer event years from prose, nor silently select the first year
+# from a request for several periods.
+_HISTORICAL_PARENTS=frozenset(("topic:09","topic:10","topic:11","topic:12","topic:13","topic:15","topic:16","topic:24"))
+
+def _requested_years(text):
+    q=normalize(text,fold=True)
+    # Explicit "năm 938" and common four-digit historical years.
+    # Keep 3-digit counts without a year marker out of temporal routing.
+    years=re.findall(r"\b(?:1[0-9]{3}|20[0-9]{2})\b",q)
+    years+=re.findall(r"\bnam\s+([1-9]\d{2,3})\b",q)
+    return tuple(dict.fromkeys(years))
+
+def _time_constraint(text):
+    q=normalize(text,fold=True)
+    years=_requested_years(text)
+    # Ranges and before/after requests need an interval-aware evidence schema.
+    # Until supported, fail closed instead of answering an arbitrary endpoint.
+    interval=bool(years) and bool(re.search(r"\b(?:truoc|sau|tu|den|toi|giai doan)\s+(?:nam\s+)?[1-9]\d{2,3}\b",q))
+    centuries=bool(re.search(r"\bthe ky\s+(?:[ivxlcdm]+|[0-9]{1,2})\b",q))
+    return (years[0] if len(years)==1 and not interval and not centuries else None,
+            len(years)>1 or interval or centuries)
+
 def plan_query(query, recognition, primary):
     """Return bounded local work units or None for existing operational routes."""
     if primary in OPERATIONAL or recognition.get("ambiguities") or recognition.get("unresolved_specific"):
@@ -189,17 +213,18 @@ def plan_query(query, recognition, primary):
     excluded=_facets(exclusion.group(1)) if exclusion else []
     if excluded: masked=masked[:exclusion.start()].strip()
     facets=[f for f in _facets(masked) if f not in excluded]
+    year,time_unresolved=_time_constraint(masked)
     nongeo=[e for e in subjects if not e.get("is_geographic")]
     action=recognition.get("purpose","LOOKUP")
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
     if script: action="GUIDE_SCRIPT"
     if action=="LOOKUP" and len(subjects)==2 and not excluded and not facets and any(
             _phrase(masked,k) for k in ("mối quan hệ","mối liên hệ","liên quan gì","liên hệ gì")):
-        years=list(dict.fromkeys(re.findall(r"\b(?:[1-9]\d{2,3})\b",normalize(query))))
+
         return {"version":VERSION,"action":"RELATION","topics":[],"excluded_topics":[],
                 "duration_minutes":None,"scope_mode":"PAIR","jobs":[],
-                "pair_subjects":subjects,"year":years[0] if len(years)==1 else None,
-                "multiple_years":len(years)>1}
+                "pair_subjects":subjects,"year":year,
+                "multiple_years":time_unresolved}
     if nongeo and action!="COMPARE":
         # A named person/food/belief may be discussed in a place; the place is
         # not a substitute for the subject itself.
@@ -238,7 +263,7 @@ def plan_query(query, recognition, primary):
     province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY","RELIGION"}
         and len(subjects)==1 and subjects[0].get("entity_type")=="PROVINCE"
         and any(f not in {"topic:01","topic:14","overview"} for f in facets))
-    if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
+    if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -285,14 +310,21 @@ def plan_query(query, recognition, primary):
             if any(_phrase(masked,t) for t in terms):
                 guide_style=key
                 break
-    return {"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":next(iter(re.findall(r"\b(?:19|20)\d{2}\b",normalize(query))),None)}
+    return {"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if row.get("status")!="VERIFIED" or not row.get("sources"): return ""
     if not any(isinstance(p,dict) and p.get("source") for p in row.get("provenance") or []): return ""
     if row.get("valid_to"): return ""  # expired or bounded claims need temporal policy before use
-    if year and str(row.get("as_of") or "")[:4]!=year: return ""
+    if year:
+        parent=job["facet"].split("/",1)[0]
+        if parent in _HISTORICAL_PARENTS:
+            event_year=row.get("event_year")
+            if type(event_year) is not int or str(event_year)!=year: return ""
+        else:
+            as_of=str(row.get("as_of") or "")
+            if not re.fullmatch(r"\d{4}(?:-\d{2}-\d{2})?",as_of) or as_of[:4]!=year: return ""
     value=row.get("value")
     if job["facet"].startswith(NUMERIC_PREFIX):
         as_of=str(row.get("as_of") or "")
@@ -467,8 +499,8 @@ def synthesize(plan):
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
-        facts,conflicts=collect_facet(claim_index.get((entity["entity_id"],facet),()),lambda row:_typed_value(row,job,plan.get("year")),facet)
-        if not facts and not conflicts and not job["strict"] and not plan.get("year") and plan["action"]!="GUIDE_SCRIPT":
+        facts,conflicts=([],[]) if plan.get("time_unresolved") else collect_facet(claim_index.get((entity["entity_id"],facet),()),lambda row:_typed_value(row,job,plan.get("year")),facet)
+        if not facts and not conflicts and not job["strict"] and not plan.get("year") and not plan.get("time_unresolved") and plan["action"]!="GUIDE_SCRIPT":
             cat=entity.get("catalog") or {}
             raw=cat.get(BY_ID[facet][3]);value=""
             if isinstance(raw,str) and raw.strip(): value=raw.strip()
@@ -496,6 +528,7 @@ def synthesize(plan):
     else:
         lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
     if missing:
+        if plan.get("time_unresolved"): lines.append("Chưa có đủ dữ kiện được phân tách theo từng mốc hoặc giai đoạn thời gian được hỏi.")
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
         for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
             labels=[label for i,n,label in missing if i==eid]

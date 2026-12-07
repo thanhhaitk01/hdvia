@@ -1,0 +1,12 @@
+{
+  "version": "phase2-temporal-scope-v1",
+  "baseline_commit": "87334c32e77f51bfd7fd9e417dc114ccff1c6218",
+  "status": "STAGING",
+  "summary": {
+    "tests_added": 4,
+    "local_gaps_unchanged": 514,
+    "new_facts": 0
+  },
+  "policy": "Separate historical event_year from statistical as_of. Explicit unsupported multi-period, interval or century queries fail closed. No new date annotations or historical boundary assumptions. Existing operational route specialists unchanged.",
+  "limitations": "Single explicit year supported by exact metadata only. Period comparisons and interval retrieval remain incomplete; no independent source verification. Tests added, CI pending."
+}

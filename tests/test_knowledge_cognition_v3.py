@@ -269,3 +269,44 @@ def test_provincial_religion_never_substitutes_generic_tourism_summary(province,
     answer=ConversationIntelligenceEngine().answer(q)
     assert "phạm vi du lịch:" not in answer["answer"]
     assert answer.get("cognition") is not None
+
+
+def test_history_year_is_event_year_not_source_date():
+    from knowledge_cognition import _typed_value
+    job={"entity":{"entity_id":"qa:history"},"facet":"topic:09"}
+    base={"entity_id":"qa:history","topic_id":"topic:09","status":"VERIFIED",
+          "sources":["https://example.invalid/qa"],"provenance":[{"source":"QA"}],
+          "value":"Dữ kiện QA","as_of":"2025","event_year":938}
+    assert _typed_value(base,job,"938")=="Dữ kiện QA"
+    assert not _typed_value(base,job,"2025")
+    assert not _typed_value({**base,"event_year":None},job,"938")
+
+def test_temporal_request_does_not_select_first_year_or_catalog(monkeypatch):
+    import knowledge_cognition as m
+    entity={"entity_id":"qa:history","name":"Địa danh QA","entity_type":"PROVINCE",
+            "is_geographic":True,"catalog":{"history":"QA lịch sử tổng quan"}}
+    rec={"entities":[entity],"purpose":"LOOKUP","mention_spans":[]}
+    monkeypatch.setattr(m,"_typed_index",lambda:(frozenset(),{}))
+    plan=m.plan_query("Lịch sử năm 1802 và năm 1945",rec,"HISTORY")
+    assert plan and plan["time_unresolved"] and plan["year"] is None
+    result=m.synthesize(plan)
+    assert result["data_status"]=="UNKNOWN"
+    assert "QA lịch sử tổng quan" not in result["answer"]
+    assert "giai đoạn thời gian" in result["answer"]
+
+def test_time_scope_requires_explicit_old_year_and_handles_ranges():
+    from knowledge_cognition import _time_constraint
+    assert _time_constraint("Lịch sử năm 938")==("938",False)
+    assert _time_constraint("Lịch sử trước năm 1802")== (None,True)
+    assert _time_constraint("Lịch sử từ năm 1802 đến 1945")== (None,True)
+    assert _time_constraint("Văn hóa thế kỷ XIX")== (None,True)
+    assert _time_constraint("Có 938 người")== (None,False)
+
+def test_statistical_year_not_event_year():
+    from knowledge_cognition import _typed_value
+    job={"entity":{"entity_id":"qa:province"},"facet":"topic:31/population_total"}
+    row={"entity_id":"qa:province","topic_id":"topic:31/population_total","status":"VERIFIED",
+         "sources":["https://example.invalid/qa"],"provenance":[{"source":"QA"}],
+         "value":123456,"scope":"QA","as_of":"2025","event_year":2024}
+    assert "2025" in _typed_value(row,job,"2025")
+    assert not _typed_value(row,job,"2024")
