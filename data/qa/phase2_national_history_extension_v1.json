@@ -1,0 +1,970 @@
+{
+  "version": "phase2-national-history-extension-v1",
+  "baseline_commit": "4efc5cd54e485f18216373e5a8e115a55b20dc6e",
+  "status": "APPROVED_SCOPE_DESIGN_AND_CANDIDATE_SEED_NOT_RUNTIME",
+  "summary": {
+    "existing_parent_topics": 40,
+    "local_matrix_size": 1360,
+    "local_gaps_unchanged": 514,
+    "deep_facets": 39,
+    "entity_candidates": 44,
+    "reused_recognition_ids": 3,
+    "published_claims": 0
+  },
+  "facets": [
+    {
+      "id": "topic:09/archaeological_cultures",
+      "parent_topic_id": "topic:09",
+      "label": "Văn hóa khảo cổ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:09/ancient_civilizations",
+      "parent_topic_id": "topic:09",
+      "label": "Văn minh cổ và giao lưu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:09/historical_communities",
+      "parent_topic_id": "topic:09",
+      "label": "Cộng đồng và đời sống trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:09/archaeological_sites",
+      "parent_topic_id": "topic:09",
+      "label": "Di chỉ và hiện vật khảo cổ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:09/historical_settlement",
+      "parent_topic_id": "topic:09",
+      "label": "Lịch sử hình thành vùng đất",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:10/historical_names",
+      "parent_topic_id": "topic:10",
+      "label": "Địa danh và tên gọi lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:10/etymology",
+      "parent_topic_id": "topic:10",
+      "label": "Nguồn gốc địa danh và các cách giải thích",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/historical_periods",
+      "parent_topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/dynasties",
+      "parent_topic_id": "topic:11",
+      "label": "Triều đại và chính thể lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/rulers",
+      "parent_topic_id": "topic:11",
+      "label": "Vua, chúa, niên hiệu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/ancient_states",
+      "parent_topic_id": "topic:11",
+      "label": "Nhà nước cổ và vương quốc",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/territorial_history",
+      "parent_topic_id": "topic:11",
+      "label": "Biến đổi lãnh thổ qua các thời kỳ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/capitals",
+      "parent_topic_id": "topic:11",
+      "label": "Kinh đô và trung tâm hành chính",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/institutions",
+      "parent_topic_id": "topic:11",
+      "label": "Thiết chế, luật pháp và cải cách",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:11/historical_diplomacy",
+      "parent_topic_id": "topic:11",
+      "label": "Quan hệ đối ngoại lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:12/historical_events",
+      "parent_topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:12/conflict_history",
+      "parent_topic_id": "topic:12",
+      "label": "Trận đánh và xung đột trong sử liệu (tổng quan)",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:12/peace_agreements",
+      "parent_topic_id": "topic:12",
+      "label": "Hòa ước, ngoại giao và kết thúc xung đột",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:12/social_consequences",
+      "parent_topic_id": "topic:12",
+      "label": "Tác động xã hội và di sản hòa bình",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:13/patriotic_movements",
+      "parent_topic_id": "topic:13",
+      "label": "Phong trào yêu nước",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:13/revolutionary_history",
+      "parent_topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:13/civilian_contributions",
+      "parent_topic_id": "topic:13",
+      "label": "Đóng góp của cộng đồng và hậu phương",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:14/historical_administration",
+      "parent_topic_id": "topic:14",
+      "label": "Địa giới và cấp hành chính lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/national_heroes",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật được tôn vinh trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/public_awards_armed_forces",
+      "parent_topic_id": "topic:15",
+      "label": "Danh hiệu Anh hùng Lực lượng vũ trang nhân dân",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/patriots_reformers",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà yêu nước và nhà cải cách",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/revolutionaries",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật cách mạng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/heroic_mothers",
+      "parent_topic_id": "topic:15",
+      "label": "Bà mẹ Việt Nam anh hùng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/historical_commanders",
+      "parent_topic_id": "topic:15",
+      "label": "Danh tướng và tiểu sử lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/scholars",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà giáo, nhà khoa học, thầy thuốc",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/artists_authors",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà văn, nhà thơ, nghệ sĩ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/diplomats",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật ngoại giao",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/religious_figures",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật tôn giáo trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/international_figures",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật quốc tế liên quan lịch sử Việt Nam",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/labor_heroes",
+      "parent_topic_id": "topic:15",
+      "label": "Anh hùng Lao động",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:15/honor_awards",
+      "parent_topic_id": "topic:15",
+      "label": "Danh hiệu, quyết định phong tặng và truy tặng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:16/memorials",
+      "parent_topic_id": "topic:16",
+      "label": "Di tích, bảo tàng, tượng đài và nơi tưởng niệm",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:16/documentary_heritage",
+      "parent_topic_id": "topic:16",
+      "label": "Di sản tư liệu và hiện vật",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    },
+    {
+      "id": "topic:24/legend_vs_record",
+      "parent_topic_id": "topic:24",
+      "label": "Truyền thuyết và dị bản; phân biệt sử liệu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS"
+    }
+  ],
+  "records": [
+    {
+      "entity_id_candidate": "culture:son-vi",
+      "label": "Văn hóa Sơn Vi",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:hoa-binh",
+      "label": "Văn hóa Hòa Bình",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:bac-son",
+      "label": "Văn hóa Bắc Sơn",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:a-but",
+      "label": "Văn hóa Đa Bút",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:bau-tro",
+      "label": "Văn hóa Bàu Tró",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:hoa-loc",
+      "label": "Văn hóa Hoa Lộc",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:ha-long",
+      "label": "Văn hóa Hạ Long",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:phung-nguyen",
+      "label": "Văn hóa Phùng Nguyên",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:ong-au",
+      "label": "Văn hóa Đồng Đậu",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:go-mun",
+      "label": "Văn hóa Gò Mun",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:ong-son",
+      "label": "Văn hóa Đông Sơn",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:sa-huynh",
+      "label": "Văn hóa Sa Huỳnh",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:oc-eo",
+      "label": "Văn hóa Óc Eo",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "culture:ong-nai",
+      "label": "Văn hóa Đồng Nai",
+      "entity_type": "ARCHAEOLOGICAL_CULTURE",
+      "parent_topic_id": "topic:09",
+      "facet_id": "topic:09/archaeological_cultures",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Tên đối tượng nghiên cứu; chưa xác minh toàn bộ niên đại và phạm vi; không đồng nhất văn hóa khảo cổ với nhà nước hoặc chủ quyền hiện đại.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-ngo",
+      "label": "Nhà Ngô",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-inh",
+      "label": "Nhà Đinh",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-tien-le",
+      "label": "Nhà Tiền Lê",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-ly",
+      "label": "Nhà Lý",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-tran",
+      "label": "Nhà Trần",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-ho",
+      "label": "Nhà Hồ",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-le-so",
+      "label": "Nhà Lê sơ",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-mac",
+      "label": "Nhà Mạc",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-le-trung-hung",
+      "label": "Nhà Lê Trung Hưng",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-tay-son",
+      "label": "Nhà Tây Sơn",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "dynasty:nha-nguyen",
+      "label": "Nhà Nguyễn",
+      "entity_type": "DYNASTY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/dynasties",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nhận diện; cần kiểm tra niên đại từng triều, giai đoạn song song, và tên gọi khác. Không tự suy ra ranh giới.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "REUSE_EXISTING_ID"
+    },
+    {
+      "entity_id_candidate": "polity:van-lang",
+      "label": "Văn Lang",
+      "entity_type": "HISTORICAL_POLITY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/ancient_states",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nghiên cứu lịch sử; phân biệt văn hóa vật chất và nhà nước; cần nguồn chuyên ngành.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "polity:au-lac",
+      "label": "Âu Lạc",
+      "entity_type": "HISTORICAL_POLITY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/ancient_states",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nghiên cứu lịch sử; phân biệt văn hóa vật chất và nhà nước; cần nguồn chuyên ngành.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "polity:phu-nam",
+      "label": "Phù Nam",
+      "entity_type": "HISTORICAL_POLITY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/ancient_states",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nghiên cứu lịch sử; phân biệt văn hóa vật chất và nhà nước; cần nguồn chuyên ngành.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "polity:cham-pa",
+      "label": "Chăm Pa",
+      "entity_type": "HISTORICAL_POLITY",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/ancient_states",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Chỉ mục nghiên cứu lịch sử; phân biệt văn hóa vật chất và nhà nước; cần nguồn chuyên ngành.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:tien-su",
+      "label": "Tiền sử",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:so-su",
+      "label": "Sơ sử và thời dựng nước",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:the-ky-1-10",
+      "label": "Thế kỷ I–X",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:the-ky-10-19",
+      "label": "Thời kỳ quân chủ từ thế kỷ X",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:can-dai",
+      "label": "Lịch sử cận đại",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:1945-1975",
+      "label": "Giai đoạn 1945–1975",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "period:sau-1975",
+      "label": "Giai đoạn sau 1975",
+      "entity_type": "HISTORICAL_PERIOD",
+      "parent_topic_id": "topic:11",
+      "facet_id": "topic:11/historical_periods",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "scope_note": "Mục phân kỳ biên tập, có thể chồng lấn, không thay thế nghiên cứu phân kỳ chuyên môn.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "person:phan-boi-chau",
+      "label": "Phan Bội Châu",
+      "entity_type": "PERSON",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/patriots_reformers",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html"
+      ],
+      "scope_note": "Hồ sơ nhận diện hoặc ứng viên tiểu sử công khai; tên và vai trò cần đối chiếu nguồn, không lưu dữ liệu riêng tư.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "person:phan-chau-trinh",
+      "label": "Phan Châu Trinh",
+      "entity_type": "PERSON",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/patriots_reformers",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html"
+      ],
+      "scope_note": "Hồ sơ nhận diện hoặc ứng viên tiểu sử công khai; tên và vai trò cần đối chiếu nguồn, không lưu dữ liệu riêng tư.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "person:nguyen-thi-thu",
+      "label": "Nguyễn Thị Thứ",
+      "entity_type": "PERSON",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/heroic_mothers",
+      "source_urls": [
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+        "https://baochinhphu.vn/quang-nam-hoan-thanh-tuong-dai-ba-me-viet-nam-anh-hung-102178927.htm"
+      ],
+      "scope_note": "Hồ sơ nhận diện hoặc ứng viên tiểu sử công khai; tên và vai trò cần đối chiếu nguồn, không lưu dữ liệu riêng tư.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "person:nguyen-du",
+      "label": "Nguyễn Du",
+      "entity_type": "PERSON",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/artists_authors",
+      "source_urls": [],
+      "scope_note": "Hồ sơ nhận diện hoặc ứng viên tiểu sử công khai; tên và vai trò cần đối chiếu nguồn, không lưu dữ liệu riêng tư.",
+      "status": "RECOGNITION_ONLY",
+      "publication_authorized": false,
+      "identity_resolution": "REUSE_EXISTING_ID"
+    },
+    {
+      "entity_id_candidate": "person:nguyen-trai",
+      "label": "Nguyễn Trãi",
+      "entity_type": "PERSON",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/artists_authors",
+      "source_urls": [],
+      "scope_note": "Hồ sơ nhận diện hoặc ứng viên tiểu sử công khai; tên và vai trò cần đối chiếu nguồn, không lưu dữ liệu riêng tư.",
+      "status": "RECOGNITION_ONLY",
+      "publication_authorized": false,
+      "identity_resolution": "REUSE_EXISTING_ID"
+    },
+    {
+      "entity_id_candidate": "award:heroic-mother",
+      "label": "Bà mẹ Việt Nam anh hùng",
+      "entity_type": "AWARD_CATEGORY",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/heroic_mothers",
+      "source_urls": [
+        "https://vanban.chinhphu.vn/?classid=1&docid=206170&pageid=27160&typegroupid=3",
+        "https://vanban.chinhphu.vn/?classid=1&docid=218100&pageid=27160",
+        "https://vanban.chinhphu.vn/?classid=1&docid=213267&pageid=27160&typegroupid=4"
+      ],
+      "scope_note": "Loại danh hiệu pháp lý; không gán danh hiệu cho người khi thiếu quyết định hoặc nguồn công khai có thẩm quyền.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "award:armed-forces-hero",
+      "label": "Anh hùng Lực lượng vũ trang nhân dân",
+      "entity_type": "AWARD_CATEGORY",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/public_awards_armed_forces",
+      "source_urls": [
+        "https://vanban.chinhphu.vn/?classid=1&docid=206170&pageid=27160&typegroupid=3",
+        "https://vanban.chinhphu.vn/?classid=1&docid=218100&pageid=27160"
+      ],
+      "scope_note": "Loại danh hiệu pháp lý; không gán danh hiệu cho người khi thiếu quyết định hoặc nguồn công khai có thẩm quyền.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    },
+    {
+      "entity_id_candidate": "award:labor-hero",
+      "label": "Anh hùng Lao động",
+      "entity_type": "AWARD_CATEGORY",
+      "parent_topic_id": "topic:15",
+      "facet_id": "topic:15/labor_heroes",
+      "source_urls": [
+        "https://vanban.chinhphu.vn/?classid=1&docid=206170&pageid=27160&typegroupid=3",
+        "https://vanban.chinhphu.vn/?classid=1&docid=218100&pageid=27160"
+      ],
+      "scope_note": "Loại danh hiệu pháp lý; không gán danh hiệu cho người khi thiếu quyết định hoặc nguồn công khai có thẩm quyền.",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "identity_resolution": "NEEDS_CANONICAL_ID_RECONCILIATION"
+    }
+  ],
+  "source_registry": {
+    "arch": "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+    "museum": "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen",
+    "archive": "https://luutru.gov.vn/co-cau-to-chuc/trung-tam-luu-tru-quoc-gia-i.htm",
+    "annals": "https://luutru.gov.vn/chu-de-trien-lam.htm?exhibitionId=b87b1490-b305-4d8f-93f3-8e9e60d68d05",
+    "land": "https://luutru.gov.vn/doi-net-ve-thiet-che-quan-ly-lang-xa-nam-bo-qua-tai-lieu-so-bo-han-nom-%281822-1918%29-417-vtlt.htm",
+    "geonym": "https://luutru.gov.vn/cong-bo-gioi-thieu-tai-lieu/nhung-dau-moc-lich-su-hinh-thanh-va-phat-trien-tinh-nghe-an-qua-di-san-moc-ban-trieu-nguyen.htm",
+    "law": "https://vanban.chinhphu.vn/?classid=1&docid=206170&pageid=27160&typegroupid=3",
+    "law2026": "https://vanban.chinhphu.vn/?classid=1&docid=218100&pageid=27160",
+    "motherlaw": "https://vanban.chinhphu.vn/?classid=1&docid=213267&pageid=27160&typegroupid=4",
+    "mother": "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+    "memorial": "https://baochinhphu.vn/quang-nam-hoan-thanh-tuong-dai-ba-me-viet-nam-anh-hung-102178927.htm",
+    "reform": "https://baotanglichsuquocgia.vn/vi/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html"
+  },
+  "record_contract": {
+    "identity": [
+      "canonical_id",
+      "entity_type",
+      "name",
+      "aliases",
+      "identity_evidence"
+    ],
+    "claim": [
+      "subject_id",
+      "parent_topic_id",
+      "facet_id",
+      "claim_slot",
+      "value",
+      "time_scope",
+      "historical_geography",
+      "source_url",
+      "source_locator",
+      "review_status"
+    ],
+    "relations": [
+      "PERSON_ASSOCIATED_WITH_PERIOD",
+      "PERSON_ASSOCIATED_WITH_EVENT",
+      "PERSON_HAS_AWARD",
+      "SITE_COMMENORATES_PERSON",
+      "CULTURE_DOCUMENTED_AT_SITE",
+      "POLITY_IN_PERIOD",
+      "HISTORICAL_PLACE_LINKED_TO_CURRENT_ADMIN",
+      "EVENT_HAS_HISTORICAL_CONTEXT"
+    ],
+    "rules": [
+      "Use existing Data Core/typed knowledge claim path after review; no new database or parallel runtime engine.",
+      "One person can have multiple roles, awards and regional links; award instances require distinct evidence and date if available.",
+      "Keep historical geography separate from current province codes; no guessed boundaries or modern sovereignty inference from archaeology.",
+      "Battle/history entries: public historical overview, social consequences, memorial context; no operational military methods, weapon details, tactical reconstruction or actionable attack instructions.",
+      "Separate documented history, interpretation, oral tradition and disputed claims; never invent chronology or causation.",
+      "Do not collect private addresses, ID numbers, personal contacts or living recipients' private family records.",
+      "Do not increase the local 1360 matrix coverage for national-only candidate names."
+    ]
+  },
+  "initial_claim_candidates": [
+    {
+      "subject_id": "person:nguyen-thi-thu",
+      "facet_id": "topic:15/heroic_mothers",
+      "claim_slot": "public_honor_association",
+      "value": "Báo Chính phủ giới thiệu Nguyễn Thị Thứ với danh hiệu Bà mẹ Việt Nam anh hùng; tượng đài tại Quảng Nam lấy nguyên mẫu của bà.",
+      "source_urls": [
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+        "https://baochinhphu.vn/quang-nam-hoan-thanh-tuong-dai-ba-me-viet-nam-anh-hung-102178927.htm"
+      ],
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "subject_id": "dynasty:nha-nguyen",
+      "facet_id": "topic:11/territorial_history",
+      "claim_slot": "historical_administration_1832",
+      "value": "Tài liệu giới thiệu Sổ bộ Hán Nôm ghi việc tổ chức Nam Bộ thành sáu tỉnh năm 1832; không phải bản đồ ranh giới chính xác.",
+      "source_urls": [
+        "https://luutru.gov.vn/doi-net-ve-thiet-che-quan-ly-lang-xa-nam-bo-qua-tai-lieu-so-bo-han-nom-%281822-1918%29-417-vtlt.htm"
+      ],
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "acceptance_gates": [
+    "Reconcile canonical IDs with current recognition and typed warehouse; no duplicated people or sites",
+    "Review each claim against record-level evidence and appropriate permissions; for awards verify award instance and legal version",
+    "Test historical subject routing, mixed queries, homonyms, scope, evidence and no-invention behavior",
+    "Test narration PC/mobile and verify no regressions to existing 40-topic contract",
+    "Only publish reviewed claims after acceptance"
+  ],
+  "limitations": "Danh mục mở đầu, không phải danh sách đầy đủ các nền văn hóa, nhân vật, sự kiện, triều đại hoặc danh hiệu. Chưa tích hợp runtime, chưa chạy CI, chưa nhập PostgreSQL. Không thay đổi tiến độ địa phương.",
+  "publication_authorized": false
+}
