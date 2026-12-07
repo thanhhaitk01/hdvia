@@ -11,7 +11,11 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        subject: [baseline, candidate]
     env:
       HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
       HDVIA_AUTO_ENTITY_RESOLVE: '0'
@@ -42,9 +46,26 @@ jobs:
           python -m pip install pytest
       - name: Regression tests for taxonomy and evidence boundary
         run: python -m pytest -q tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py
-      - name: Compare same 300-question quality gate without lowering threshold
+      - name: Checkout baseline separately with the same evaluator and question generator
+        if: matrix.subject == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          ref: 'b00e1ceb99c2400373cdcd7dcce0497c26c02f4f'
+          path: baseline
+          persist-credentials: false
+      - name: Prepare baseline with identical rubric and question generator
+        if: matrix.subject == 'baseline'
         run: |
-          mkdir -p quality-evidence
+          cp self_qa_loop.py question_brain.py baseline/
+      - name: Compare same 300-question quality gate without lowering threshold
+        env:
+          QA_SUBJECT: ${{ matrix.subject }}
+        run: |
+          ROOT="$PWD"
+          if [ "$QA_SUBJECT" = baseline ]; then cd baseline; fi
+          export EVIDENCE_DIR="$ROOT/quality-evidence"
+          export EVALUATED_SHA="$(git rev-parse HEAD)"
+          mkdir -p "$EVIDENCE_DIR"
           rm -f data/self_qa/latest_report.json
           python - <<'PY'
           import json, os
@@ -63,23 +84,27 @@ jobs:
           report = SelfQALoop().run_many(entities, limit=300)
           evaluated = int(report.get("questions_evaluated", 0))
           rate = float(report.get("pass_rate", 0))
-          result = {"target_sha": os.environ["TARGET_SHA"], "questions_evaluated": evaluated,
+          result = {"target_sha": os.environ["EVALUATED_SHA"], "rubric_sha": os.environ["TARGET_SHA"], "subject": os.environ["QA_SUBJECT"], "questions_evaluated": evaluated,
                     "pass_rate": rate, "minimum_pass_rate": 0.70,
                     "quality_score": report.get("quality_score"), "gap_summary": report.get("gap_summary"),
                     "quality_gate_pass": evaluated == 300 and rate >= 0.70,
                     "formal_acceptance": "LOCKED", "production_write": False}
-          Path("quality-evidence/summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
+          evidence = Path(os.environ["EVIDENCE_DIR"])
+          (evidence / "summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
+          (evidence / "full_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
           print(json.dumps(result, ensure_ascii=False))
           from collections import Counter
           print("GAP_BY_DOMAIN", dict(Counter((row.get("expected_domain"), row.get("gap", {}).get("primary")) for row in report.get("failures", []))))
           for row in report.get("failures", []):
               print("GAP", json.dumps({key: row.get(key) for key in ("entity_name", "query", "expected_domain", "actual_intent", "failures")}, ensure_ascii=False))
-          assert result["quality_gate_pass"], "Candidate has not met the existing quality gate"
+          assert evaluated == 300, "Question budget changed"
+          if os.environ["QA_SUBJECT"] == "candidate":
+              assert result["quality_gate_pass"], "Candidate has not met the existing quality gate"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-candidate-quality-gate
+          name: hdvia-quality-${{ matrix.subject }}
           path: |
             quality-evidence/
             data/self_qa/latest_report.json

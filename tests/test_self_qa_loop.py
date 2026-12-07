@@ -104,3 +104,12 @@ def test_religion_question_is_not_mislabeled_as_general_culture():
     assert evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An có chùa và nhà thờ tự dòng họ."})["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An chưa có đủ dữ liệu về tôn giáo."})["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "CULTURE", "answer": "Hội An có chùa."})["ok"]
+
+
+def test_geography_region_expression_does_not_waive_other_checks():
+    place = [{"name": "Bạc Liêu"}]
+    good = {"intent": "GEOGRAPHY", "places": place, "answer": "Bạc Liêu nằm ở Đồng bằng sông Cửu Long."}
+    assert evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", good)["ok"]
+    for answer in ("Bạc Liêu rất đẹp.", "Huế nằm ở Bắc Trung Bộ.", "Bạc Liêu nằm ở Đồng bằng sông Cửu Long nhưng chưa có đủ dữ liệu."):
+        assert not evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", {**good, "answer": answer})["ok"]
+    assert not evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", {**good, "intent": "FOOD"})["ok"]

@@ -121,7 +121,13 @@ def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str
     q, a = _norm(query), _norm(answer)
     score, failures = 0, []
     required = REQUIRED_BY_DOMAIN.get(domain, ())
-    if required and any(term in a for term in required):
+    # A location answer may name a geographical region without saying
+    # "vị trí" or "địa lý". Recognize a bounded Vietnamese locative phrase.
+    # This is topic relevance only, never evidence of factual correctness.
+    geographical_region = domain == "GEOGRAPHY" and bool(re.search(
+        r"\b(?:nằm|tọa lạc)\s+(?:ở|tại|trong)\s+(?:đồng bằng|cao nguyên|trung du|ven biển|miền bắc|miền trung|miền nam|tây nguyên|bắc trung bộ|nam trung bộ|đông nam bộ|tây bắc|đông bắc)\b", a
+    ))
+    if (required and any(term in a for term in required)) or geographical_region:
         score += 1
     else:
         failures.append("topic_missing")
