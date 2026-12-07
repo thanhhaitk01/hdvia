@@ -1037,7 +1037,23 @@ def login():
         if banned:
             record_auth_attempt(email,ip,False); flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
         elif u and u["status"] == "ACTIVE" and u["password_hash"] and check_password_hash(u["password_hash"],pw):
-            record_auth_attempt(email,ip,True); establish_session(u); log(u["id"],"LOGIN"); return redirect(safe_next(nxt))
+            record_auth_attempt(email,ip,True)
+            establish_session(u)
+            # Explicit local-login consent: persist only after authentication.
+            # Keep registration's existing legal policy version, not the release label.
+            if request.form.get("accept_policies") == "1":
+                accepted_at=now()
+                policy_version="HDVIA BETA 2.4.2"
+                c=db()
+                try:
+                    c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
+                              (accepted_at, policy_version, u["id"]))
+                    c.commit()
+                finally:
+                    c.close()
+                log(u["id"], "POLICIES_ACCEPTED", "USER", u["id"], policy_version)
+            log(u["id"],"LOGIN")
+            return redirect(safe_next(nxt))
         elif u and u["status"] == "DELETED":
             record_auth_attempt(email,ip,False); flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, anh có thể đăng ký lại bằng email này.")
         else:
