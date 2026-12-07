@@ -116,3 +116,43 @@ def test_pair_relation_only_accepts_direct_matching_ids():
     assert reviewed_pair_links([row],"person:a","person:c")==([],0)
     assert len(reviewed_pair_links([row],"person:b","person:a")[0])==1
     assert reviewed_pair_links([row],"person:a","person:b","1802")==([],0)
+
+
+def test_approved_population_comparison_requires_common_measurement_scope():
+    from knowledge_synthesis import compare_approved_population
+    facet="topic:31/population_total"
+    jobs=[{"entity":{"entity_id":eid,"name":name,"entity_type":"PROVINCE"},"facet":facet}
+          for eid,name in [("qa:a","Tỉnh QA A"),("qa:b","Tỉnh QA B")]]
+    base={"topic_id":facet,"status":"VERIFIED","human_approved":True,
+          "as_of":"2025","scope":"QA cùng phương pháp","comparison_scope_id":"qa:2025",
+          "unit":"person","sources":["https://example.invalid/qa"],
+          "provenance":[{"source":"QA","url":"https://example.invalid/qa","locator":"QA"}]}
+    a={**base,"entity_id":"qa:a","knowledge_id":"qa:1","value":120000}
+    b={**base,"entity_id":"qa:b","knowledge_id":"qa:2","value":90000}
+    def compare(x,y):
+        return compare_approved_population(jobs,{("qa:a",facet):x,("qa:b",facet):y},
+                                           "2025",cognition._typed_value)
+    assert compare([a],[b])["state"]=="COMPARABLE"
+    assert "30.000" in compare([a],[b])["text"]
+    assert compare([a],[{**b,"human_approved":False}])["state"]=="REVIEW_REQUIRED"
+    assert compare([a],[{**b,"comparison_scope_id":"qa:other"}])["state"]=="NOT_COMPARABLE"
+    assert compare([a],[{**b,"as_of":"2024"}])["state"]=="INSUFFICIENT_EVIDENCE"
+    assert compare([a,{**a,"value":130000}],[b])["state"]=="CONFLICT"
+    assert compare([a],[])["state"]=="INSUFFICIENT_EVIDENCE"
+
+def test_population_compare_cannot_certify_unapproved_candidates(monkeypatch):
+    facet="topic:31/population_total"
+    jobs=[{"entity":{"entity_id":eid,"name":name,"entity_type":"PROVINCE"},"facet":facet,
+           "label":"Dân số","strict":True}
+          for eid,name in [("qa:a","Tỉnh QA A"),("qa:b","Tỉnh QA B")]]
+    base={"topic_id":facet,"status":"VERIFIED","value":120000,"as_of":"2025",
+          "scope":"QA","sources":["https://example.invalid/qa"],"provenance":[{"source":"QA"}]}
+    monkeypatch.setattr(cognition,"load_typed_claims",lambda:[
+        {**base,"entity_id":"qa:a"},{**base,"entity_id":"qa:b","value":90000}])
+    plan={"action":"COMPARE","jobs":jobs,"topics":[facet],"year":"2025",
+          "scope_mode":"SHARED","duration_minutes":None}
+    result=cognition.synthesize(plan)
+    assert result["data_status"]=="PARTIAL"
+    assert result["cognition"]["synthesis"]["comparison_state"]=="REVIEW_REQUIRED"
+    assert not result["cognition"]["complete"]
+    assert "Chưa đủ căn cứ" in result["answer"]

@@ -7,7 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from knowledge_recognition import normalize, taxonomy, deep_facets
 from knowledge_layer import load_typed_claims
-from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, VERSION as SYNTHESIS_VERSION
+from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -522,11 +522,20 @@ def synthesize(plan):
                              "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"]})
         if not facts or conflicts:
             missing.append((entity["entity_id"],entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflicts else "")))
+    comparison=None
+    if plan["action"]=="COMPARE":
+        comparison={"state":"UNRESOLVED_TIME","text":""} if plan.get("time_unresolved") else compare_approved_population(
+            plan["jobs"],claim_index,plan.get("year"),_typed_value)
     guide_report=None
     if plan["action"]=="GUIDE_SCRIPT":
         lines,guide_report=build_guide_narrative(plan,sections)
     else:
         lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
+    if comparison and comparison["state"]!="NOT_APPLICABLE":
+        if comparison["text"]:
+            lines.append(comparison["text"])
+        elif comparison["state"]!="UNRESOLVED_TIME":
+            lines.append("Chưa đủ căn cứ cùng mốc, đơn vị và phạm vi đã duyệt để kết luận mức chênh lệch dân số.")
     if missing:
         if plan.get("time_unresolved"): lines.append("Chưa có đủ dữ kiện được phân tách theo từng mốc hoặc giai đoạn thời gian được hỏi.")
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
@@ -540,8 +549,11 @@ def synthesize(plan):
         else: lines.append("Đây là bản nháp theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
     total=len(plan["jobs"])
     complete=fulfilled==total and total>0 and not script
+    if comparison and comparison["state"] not in {"NOT_APPLICABLE","COMPARABLE"}:
+        complete=False
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
             "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":plan["action"],"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
-                         "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT"}}}
+                         "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
+                                      **({"comparison_state":comparison["state"]} if comparison else {})}}}

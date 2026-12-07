@@ -129,3 +129,54 @@ def reviewed_pair_links(rows, left, right, year=None):
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
     return facts,conflicts
+
+
+def compare_approved_population(jobs, claim_index, year, value_for_row):
+    """Narrow pilot: approved population totals only, same measurement contract.
+
+    Candidate, ambiguous, conflicting or differently scoped numbers never enter
+    the computed comparison. Do not derive comparability from prose or name.
+    """
+    selected=[j for j in jobs if j["facet"]=="topic:31/population_total"]
+    if len(selected)!=2:
+        return {"state":"NOT_APPLICABLE","text":""}
+    if any(j["entity"].get("entity_type")!="PROVINCE" for j in selected):
+        return {"state":"NOT_COMPARABLE","text":""}
+    if len({j["entity"]["entity_id"] for j in selected})!=2:
+        return {"state":"NOT_COMPARABLE","text":""}
+    values=[]
+    for job in selected:
+        rows=[r for r in claim_index.get((job["entity"]["entity_id"],job["facet"]),())
+              if value_for_row(r,job,year)]
+        if not rows:
+            return {"state":"INSUFFICIENT_EVIDENCE","text":""}
+        # Require every eligible record to agree; never cherry-pick a favorable
+        # approved value while a conflicting record exists.
+        signatures={(r.get("value"),str(r.get("as_of") or ""),str(r.get("scope") or ""),
+                     str(r.get("comparison_scope_id") or ""),str(r.get("unit") or "")) for r in rows}
+        if len(signatures)!=1:
+            return {"state":"CONFLICT","text":""}
+        if not all(r.get("human_approved") is True and r.get("knowledge_id") and
+                   r.get("comparison_scope_id") and r.get("unit")=="person" and
+                   any(isinstance(p,dict) and p.get("locator") and
+                       isinstance(p.get("url"),str) and p["url"].startswith("https://") and
+                       p["url"] in (r.get("sources") or []) for p in (r.get("provenance") or []))
+                   for r in rows):
+            return {"state":"REVIEW_REQUIRED","text":""}
+        value,as_of,scope,scope_id,unit=next(iter(signatures))
+        values.append((job["entity"]["name"],value,as_of,scope,scope_id,unit))
+    a,b=values
+    if a[2:]!=b[2:]:
+        return {"state":"NOT_COMPARABLE","text":""}
+    diff=abs(a[1]-b[1])
+    # Present an estimate, not exact counts inferred from rounded data.
+    if diff==0:
+        text="Hai địa phương có cùng mức ước tính dân số theo bộ số liệu được duyệt."
+    elif diff<10000:
+        text="Hai mức ước tính chênh nhau dưới 10 nghìn người; không nên diễn giải quá mức."
+    else:
+        larger=a[0] if a[1]>b[1] else b[0]
+        smaller=b[0] if a[1]>b[1] else a[0]
+        rounded=(diff+5000)//10000*10000
+        text=f"{larger} có mức ước tính dân số cao hơn {smaller} khoảng {rounded:,} người.".replace(",",".")
+    return {"state":"COMPARABLE","text":text+" Cùng mốc "+a[2]+" và phạm vi thống kê đã duyệt."}
