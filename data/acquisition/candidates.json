@@ -2400,7 +2400,23 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "7d97f2efe5fc1c0372a82e3e955fe2b51f809cd4a242c9a5a3a6ad294015ff50"
+    },
+    {
+      "candidate_id": "acq:fe6fdbc7e0a58e95b5ac",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=22.3382057&mlon=105.0715846#map=16/22.3382057/105.0715846",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-07T02:09:14Z",
+      "target": "Tuyên Quang",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Tỉnh Tuyên Quang, Việt Nam",
+      "content": "{\"lat\": \"22.3382057\", \"lon\": \"105.0715846\", \"type\": \"administrative\", \"class\": null, \"address\": {\"yes\": \"Tỉnh Tuyên Quang\", \"ISO3166-2-lvl4\": \"VN-07\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "fe6fdbc7e0a58e95b5aca1d26e8fcfd8514c74eecdd2e129628e057d9e848d3d"
     }
   ],
-  "updated_at": "2026-12-06T20:53:19Z"
+  "updated_at": "2026-12-07T02:09:15Z"
 }

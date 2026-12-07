@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-06T21:04:02Z",
+  "updated_at": "2026-12-07T02:24:03Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -75,7 +75,7 @@
         "name": "Đồng Nai",
         "image_url": "https://api.openverse.org/v1/images/7e9592f0-09c3-4c60-952d-c3d5b167389e/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Biên Hòa - Les rives du Đồng Nai vues du pont de Chemin de fer",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/9944296003",
@@ -96,7 +96,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 6,
         "provenance": {
           "source": "openverse",
           "license": "by",
@@ -115,25 +115,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:29:01Z"
+          "assessed_at": "2026-12-07T02:21:01Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:29:01Z"
+          "assessed_at": "2026-12-07T02:21:01Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:29:01Z"
+          "assessed_at": "2026-12-07T02:21:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -144,7 +144,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T09:29:01Z",
+      "acquired_at": "2026-12-07T02:21:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tháp bà ponagar": {
@@ -3165,9 +3165,18 @@
         "input": "Đắk Lắk",
         "normalized": "dak lak",
         "canonical_name": "Đắk Lắk",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q36690",
+          "label": "Đắk Lắk",
+          "description": "province of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Đắk Lắk"
+          }
+        },
         "queries": [
           {
             "query": "Đắk Lắk",
@@ -3186,7 +3195,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 259357608,
+            "place_id": 255309325,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1884034,
@@ -3219,11 +3228,11 @@
         "name": "Đắk Lắk",
         "image_url": "https://api.openverse.org/v1/images/51bafd02-46d8-4a03-adc4-87e5b7055989/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Cầu Sêrêpôk - Ban Mê Thuột (Đắk Lắk)1969 - Photo by Larry Pyrzynski",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/30982621600",
-        "entity_id": null,
+        "entity_id": "Q36690",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -3247,28 +3256,37 @@
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T09:24:02Z"
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-07T02:15:01Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-07T02:15:01Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-05T09:24:02Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-07T02:15:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -3279,7 +3297,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T09:24:02Z",
+      "acquired_at": "2026-12-07T02:15:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lâm đồng": {
@@ -3322,7 +3340,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258525220,
+            "place_id": 258155977,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1885367,
@@ -3355,7 +3373,7 @@
         "name": "Lâm Đồng",
         "image_url": "https://api.openverse.org/v1/images/84468233-bfe9-4382-96b6-bc19f9697f6d/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Chloris monguilloti, Gung Ré, Di Linh, Lâm Đồng, Vietnam 01",
         "source": "openverse",
         "source_url": "https://commons.wikimedia.org/w/index.php?curid=112143915",
@@ -3395,25 +3413,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:27:02Z"
+          "assessed_at": "2026-12-07T02:18:03Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:27:02Z"
+          "assessed_at": "2026-12-07T02:18:03Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T09:27:02Z"
+          "assessed_at": "2026-12-07T02:18:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -3424,7 +3442,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T09:27:02Z",
+      "acquired_at": "2026-12-07T02:18:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thành phố hồ chí minh": {
@@ -3467,7 +3485,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258852034,
+            "place_id": 259775396,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1973756,
@@ -3498,35 +3516,33 @@
       "representative_image": {
         "ok": true,
         "name": "Thành phố Hồ Chí Minh",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/95/Ho_Chi_Minh_City_Skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/76fd2521-901f-4390-a173-46dff5bb7378/thumb/",
         "confidence": "HIGH",
-        "score": 100,
-        "title": "File:Ho Chi Minh City Skyline.jpg",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_Skyline.jpg",
+        "score": 89.0,
+        "title": "Bảo tàng Thành phố Hồ Chí Minh 7",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=30615230",
         "entity_id": "Q1854",
         "evidence": {
-          "distance_km": 10.482,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
-            "license_metadata_present",
-            "geo_far"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:Ho Chi Minh City Skyline.jpg"
+          "title": "Bảo tàng Thành phố Hồ Chí Minh 7"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 2,
+        "candidates_considered": 13,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC0",
+          "source": "openverse",
+          "license": "by-sa",
           "retrieved_at": null
         }
       },
@@ -3534,7 +3550,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -3542,25 +3558,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T11:13:03Z"
+          "assessed_at": "2026-12-07T02:24:03Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T11:13:03Z"
+          "assessed_at": "2026-12-07T02:24:03Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1,
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T11:13:03Z"
+          "assessed_at": "2026-12-07T02:24:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -3571,7 +3587,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T11:13:03Z",
+      "acquired_at": "2026-12-07T02:24:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tây ninh": {
@@ -9719,13 +9735,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 38,
-    "next_cursor": 42,
+    "cursor": 42,
+    "next_cursor": 46,
     "targets": [
-      "Quảng Trị",
-      "Quảng Ngãi",
-      "Gia Lai",
-      "Khánh Hòa"
+      "Đắk Lắk",
+      "Lâm Đồng",
+      "Đồng Nai",
+      "Thành phố Hồ Chí Minh"
     ],
     "error_details": [],
     "partial_profiles": 3

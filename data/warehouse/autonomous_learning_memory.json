@@ -19400,6 +19400,22 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:05:55Z"
+      },
+      {
+        "claim_id": "c:1871ca3d84b1a3f28428bf94",
+        "entity_id": "poi-name:atk-inh-hoa",
+        "question": "Thông tin nào về ATK Định Hóa đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "ATK Định Hóa"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:57Z"
       }
     ],
     "c:02c5561f578a1837549cc884": [
@@ -19894,6 +19910,47 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:05:56Z"
+      },
+      {
+        "claim_id": "c:02c5561f578a1837549cc884",
+        "entity_id": "poi-name:atk-inh-hoa",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho ATK Định Hóa?",
+        "answer": [
+          {
+            "place_id": 238963836,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 5630671423,
+            "lat": "21.7882992",
+            "lon": "105.5098493",
+            "category": "tourism",
+            "type": "artwork",
+            "place_rank": 30,
+            "importance": 9.99999999995449e-06,
+            "addresstype": "tourism",
+            "name": "ATK Định Hóa",
+            "display_name": "ATK Định Hóa, Đèo De, Xã Phú Đình, Tỉnh Thái Nguyên, Việt Nam",
+            "address": {
+              "tourism": "ATK Định Hóa",
+              "road": "Đèo De",
+              "town": "Xã Phú Đình",
+              "state": "Tỉnh Thái Nguyên",
+              "ISO3166-2-lvl4": "VN-69",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.7882492",
+              "21.7883492",
+              "105.5097993",
+              "105.5098993"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:58Z"
       }
     ],
     "c:f1243818e7a5bde74321d7ce": [
@@ -21796,6 +21853,152 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:06:01Z"
+      },
+      {
+        "claim_id": "c:0dab82db65edffd6ad817006",
+        "entity_id": "poi-name:ba-inh",
+        "question": "Thông tin nào về Ba Đình đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Ba Đình"
+          },
+          "search": [
+            {
+              "id": "Q890194",
+              "title": "Q890194",
+              "pageid": 841149,
+              "concepturi": "http://www.wikidata.org/entity/Q890194",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q890194",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former urban district of Hanoi",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "former urban district of Hanoi",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q135114131",
+              "title": "Q135114131",
+              "pageid": 128927721,
+              "concepturi": "http://www.wikidata.org/entity/Q135114131",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q135114131",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "mul"
+                },
+                "description": {
+                  "value": "commune in Thanh Hóa province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "commune in Thanh Hóa province, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Ba Đình commune"
+              },
+              "aliases": [
+                "Ba Đình commune"
+              ]
+            },
+            {
+              "id": "Q10736959",
+              "title": "Q10736959",
+              "pageid": 12011817,
+              "concepturi": "http://www.wikidata.org/entity/Q10736959",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10736959",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Bỉm Sơn",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "ward in Bỉm Sơn",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q10736962",
+              "title": "Q10736962",
+              "pageid": 12011821,
+              "concepturi": "http://www.wikidata.org/entity/Q10736962",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10736962",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Thanh Hóa city",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "ward in Thanh Hóa city",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            },
+            {
+              "id": "Q11839350",
+              "title": "Q11839350",
+              "pageid": 12974942,
+              "concepturi": "http://www.wikidata.org/entity/Q11839350",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q11839350",
+              "display": {
+                "label": {
+                  "value": "Ba Đình",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Nga Sơn district",
+                  "language": "en"
+                }
+              },
+              "label": "Ba Đình",
+              "description": "commune in Nga Sơn district",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ba Đình"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:26:00Z"
       }
     ],
     "c:b366468fc2051e12df8c3d61": [
@@ -23682,6 +23885,163 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:06:02Z"
+      },
+      {
+        "claim_id": "c:b366468fc2051e12df8c3d61",
+        "entity_id": "poi-name:ba-inh",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Ba Đình?",
+        "answer": [
+          {
+            "place_id": 238242849,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19331652,
+            "lat": "21.0395325",
+            "lon": "105.8364230",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.3811603398772719,
+            "addresstype": "suburb",
+            "name": "Phường Ba Đình",
+            "display_name": "Phường Ba Đình, Thành phố Hà Nội, 11120, Việt Nam",
+            "address": {
+              "suburb": "Phường Ba Đình",
+              "city": "Thành phố Hà Nội",
+              "ISO3166-2-lvl4": "VN-HN",
+              "postcode": "11120",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "21.0282601",
+              "21.0506205",
+              "105.8265879",
+              "105.8500934"
+            ]
+          },
+          {
+            "place_id": 238988083,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 9820662720,
+            "lat": "19.8014961",
+            "lon": "105.7750461",
+            "category": "place",
+            "type": "suburb",
+            "place_rank": 19,
+            "importance": 0.2521482229732802,
+            "addresstype": "suburb",
+            "name": "Ba Đình",
+            "display_name": "Ba Đình, Phường Hạc Thành, Tỉnh Thanh Hóa, 45000, Việt Nam",
+            "address": {
+              "suburb": "Ba Đình",
+              "city": "Phường Hạc Thành",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "postcode": "45000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "19.7814961",
+              "19.8214961",
+              "105.7550461",
+              "105.7950461"
+            ]
+          },
+          {
+            "place_id": 238347282,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19521182,
+            "lat": "20.0284485",
+            "lon": "105.9548421",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.24004500114442662,
+            "addresstype": "town",
+            "name": "Xã Ba Đình",
+            "display_name": "Xã Ba Đình, Tỉnh Thanh Hóa, Việt Nam",
+            "address": {
+              "town": "Xã Ba Đình",
+              "state": "Tỉnh Thanh Hóa",
+              "ISO3166-2-lvl4": "VN-21",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "20.0058027",
+              "20.0686733",
+              "105.9099897",
+              "105.9971196"
+            ]
+          },
+          {
+            "place_id": 258808156,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 19350702,
+            "lat": "10.9756175",
+            "lon": "106.7680565",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 18,
+            "importance": 0.16005500190737773,
+            "addresstype": "neighbourhood",
+            "name": "Khu phố Ba Đình",
+            "display_name": "Khu phố Ba Đình, Phường Tân Đông Hiệp, Thành phố Hồ Chí Minh, 75311, Việt Nam",
+            "address": {
+              "neighbourhood": "Khu phố Ba Đình",
+              "suburb": "Phường Tân Đông Hiệp",
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "postcode": "75311",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.9666167",
+              "10.9808016",
+              "106.7649731",
+              "106.7760216"
+            ]
+          },
+          {
+            "place_id": 258994388,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13282167198,
+            "lat": "9.6382255",
+            "lon": "105.2889923",
+            "category": "place",
+            "type": "village",
+            "place_rank": 19,
+            "importance": 0.14670416800183103,
+            "addresstype": "village",
+            "name": "Ba Đình",
+            "display_name": "Ba Đình, Xã Vĩnh Bình, Tỉnh An Giang, Việt Nam",
+            "address": {
+              "village": "Ba Đình",
+              "county": "Xã Vĩnh Bình",
+              "state": "Tỉnh An Giang",
+              "ISO3166-2-lvl4": "VN-44",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.6182255",
+              "9.6582255",
+              "105.2689923",
+              "105.3089923"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:26:01Z"
       }
     ],
     "c:b789a099e020d1dbae13e291": [
@@ -25648,6 +26008,149 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:06:03Z"
+      },
+      {
+        "claim_id": "c:07da39dc8d2e5112e0728ddb",
+        "entity_id": "poi-name:bac-lieu",
+        "question": "Thông tin nào về Bạc Liêu đã thay đổi gần đây và cần cập nhật?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bạc Liêu"
+          },
+          "search": [
+            {
+              "id": "Q36658",
+              "title": "Q36658",
+              "pageid": 39282,
+              "concepturi": "http://www.wikidata.org/entity/Q36658",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q36658",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "former province of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q36142",
+              "title": "Q36142",
+              "pageid": 38796,
+              "concepturi": "http://www.wikidata.org/entity/Q36142",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q36142",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former provincial city and capital of former Bạc Liêu province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "former provincial city and capital of former Bạc Liêu province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q136675904",
+              "title": "Q136675904",
+              "pageid": 130356066,
+              "concepturi": "http://www.wikidata.org/entity/Q136675904",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q136675904",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward of Ca Mau province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu",
+              "description": "ward of Ca Mau province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu"
+              }
+            },
+            {
+              "id": "Q115923406",
+              "title": "Q115923406",
+              "pageid": 110548854,
+              "concepturi": "http://www.wikidata.org/entity/Q115923406",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q115923406",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu Sports Team",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Sports Team of Bạc Liêu province",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu Sports Team",
+              "description": "Sports Team of Bạc Liêu province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu Sports Team"
+              }
+            },
+            {
+              "id": "Q10757741",
+              "title": "Q10757741",
+              "pageid": 12031917,
+              "concepturi": "http://www.wikidata.org/entity/Q10757741",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10757741",
+              "display": {
+                "label": {
+                  "value": "Bạc Liêu wind farm",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "near-shore wind farm in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bạc Liêu wind farm",
+              "description": "near-shore wind farm in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bạc Liêu wind farm"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:26:03Z"
       }
     ],
     "c:64b9f34e26ddb152ef90c1b9": [
@@ -26431,6 +26934,77 @@
         "confidence": 0.65,
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:06:17Z"
+      },
+      {
+        "claim_id": "c:64b9f34e26ddb152ef90c1b9",
+        "entity_id": "poi-name:bac-lieu",
+        "question": "Những rủi ro, quy định hoặc lưu ý an toàn nào cần kiểm tra cho Bạc Liêu?",
+        "answer": [
+          {
+            "place_id": 260030235,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1873533,
+            "lat": "8.8962569",
+            "lon": "105.6969184",
+            "category": "boundary",
+            "type": "historic",
+            "place_rank": 25,
+            "importance": 0.5098910202183407,
+            "addresstype": "historic",
+            "name": "Tỉnh Bạc Liêu",
+            "display_name": "Tỉnh Bạc Liêu, Tỉnh Cà Mau, 97000, Việt Nam",
+            "address": {
+              "historic": "Tỉnh Bạc Liêu",
+              "ISO3166-2-lvl15": "VN-55",
+              "state": "Tỉnh Cà Mau",
+              "ISO3166-2-lvl4": "VN-59",
+              "postcode": "97000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "8.2912310",
+              "9.6375498",
+              "105.2323669",
+              "106.0553036"
+            ]
+          },
+          {
+            "place_id": 259501846,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369486941,
+            "lat": "9.2855006",
+            "lon": "105.7239040",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.45439195690859274,
+            "addresstype": "city",
+            "name": "Bạc Liêu",
+            "display_name": "Bạc Liêu, Phường Bạc Liêu, Tỉnh Cà Mau, 97000, Việt Nam",
+            "address": {
+              "city": "Bạc Liêu",
+              "county": "Phường Bạc Liêu",
+              "state": "Tỉnh Cà Mau",
+              "ISO3166-2-lvl4": "VN-59",
+              "postcode": "97000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "9.1255006",
+              "9.4455006",
+              "105.5639040",
+              "105.8839040"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:26:03Z"
       }
     ],
     "c:7b89ddac4e628253215d7db5": [
@@ -44426,6 +45000,1079 @@
         "status": "UNVERIFIED",
         "updated_at": "2026-12-06T21:05:22Z"
       }
+    ],
+    "c:2c2669cf430fb01ff2963bea": [
+      {
+        "claim_id": "c:2c2669cf430fb01ff2963bea",
+        "entity_id": "poi-name-official-002-030-long-hai-binh-chau",
+        "question": "Tên chính thức, tên khác và loại thực thể của Long Hải - Bình Châu là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Long Hải - Bình Châu"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:06Z"
+      }
+    ],
+    "c:0ad8e2e0d69443390ed63c4e": [
+      {
+        "claim_id": "c:0ad8e2e0d69443390ed63c4e",
+        "entity_id": "poi-name:bien-hai-hoa",
+        "question": "Biển Hải Hòa nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Hải Hòa"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:07Z"
+      }
+    ],
+    "c:bf953d5e6557cbdcc5caaa86": [
+      {
+        "claim_id": "c:bf953d5e6557cbdcc5caaa86",
+        "entity_id": "poi-name:nga-ba-ong-loc",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Ngã ba Đồng Lộc?",
+        "answer": {
+          "searchinfo": {
+            "search": "Ngã ba Đồng Lộc"
+          },
+          "search": [
+            {
+              "id": "Q117190331",
+              "title": "Q117190331",
+              "pageid": 111979450,
+              "concepturi": "http://www.wikidata.org/entity/Q117190331",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q117190331",
+              "display": {
+                "label": {
+                  "value": "Ngã ba Đồng Lộc (phim)",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Vietnamese film (1997)",
+                  "language": "en"
+                }
+              },
+              "label": "Ngã ba Đồng Lộc (phim)",
+              "description": "Vietnamese film (1997)",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Ngã ba Đồng Lộc (phim)"
+              }
+            },
+            {
+              "id": "Q8079962",
+              "title": "Q8079962",
+              "pageid": 8029869,
+              "concepturi": "http://www.wikidata.org/entity/Q8079962",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q8079962",
+              "display": {
+                "label": {
+                  "value": "Đồng Lộc Junction",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Junction in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Đồng Lộc Junction",
+              "description": "Junction in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Ngã ba Đồng Lộc"
+              },
+              "aliases": [
+                "Ngã ba Đồng Lộc"
+              ]
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:09Z"
+      }
+    ],
+    "c:0763bff297cb6b00e08a2e1e": [
+      {
+        "claim_id": "c:0763bff297cb6b00e08a2e1e",
+        "entity_id": "poi-name-official-002-031-ba-ra-thac-mo",
+        "question": "Tên chính thức, tên khác và loại thực thể của Bà Rá - Thác Mơ là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bà Rá - Thác Mơ"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:10Z"
+      }
+    ],
+    "c:216ab06ddc448eca50febd7e": [
+      {
+        "claim_id": "c:216ab06ddc448eca50febd7e",
+        "entity_id": "poi-name:bien-hai-tien",
+        "question": "Biển Hải Tiến nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Hải Tiến"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:11Z"
+      }
+    ],
+    "c:00980354329bd63621740846": [
+      {
+        "claim_id": "c:00980354329bd63621740846",
+        "entity_id": "poi-name:nghia-trang-liet-si-tran-him-lam",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Nghĩa trang Liệt sĩ Trận Him Lam?",
+        "answer": {
+          "searchinfo": {
+            "search": "Nghĩa trang Liệt sĩ Trận Him Lam"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:25Z"
+      }
+    ],
+    "c:6ddba7a50bdfc7d2edf6a915": [
+      {
+        "claim_id": "c:6ddba7a50bdfc7d2edf6a915",
+        "entity_id": "poi-name-official-002-032-thoi-son",
+        "question": "Tên chính thức, tên khác và loại thực thể của Thới Sơn là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Thới Sơn"
+          },
+          "search": [
+            {
+              "id": "Q10826649",
+              "title": "Q10826649",
+              "pageid": 12099374,
+              "concepturi": "http://www.wikidata.org/entity/Q10826649",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10826649",
+              "display": {
+                "label": {
+                  "value": "Thới Sơn",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ward in Đồng Tháp province, Vietnam.",
+                  "language": "en"
+                }
+              },
+              "label": "Thới Sơn",
+              "description": "Ward in Đồng Tháp province, Vietnam.",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Thới Sơn"
+              }
+            },
+            {
+              "id": "Q4761404",
+              "title": "Q4761404",
+              "pageid": 4549820,
+              "concepturi": "http://www.wikidata.org/entity/Q4761404",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q4761404",
+              "display": {
+                "label": {
+                  "value": "Thới Sơn",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in An Giang, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Thới Sơn",
+              "description": "ward in An Giang, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Thới Sơn"
+              }
+            },
+            {
+              "id": "Q142280219",
+              "title": "Q142280219",
+              "pageid": 135913079,
+              "concepturi": "http://www.wikidata.org/entity/Q142280219",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q142280219",
+              "display": {
+                "label": {
+                  "value": "Thới Sơn",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former ward in Tịnh Biên town, Vietnam, dissolved 2025",
+                  "language": "en"
+                }
+              },
+              "label": "Thới Sơn",
+              "description": "former ward in Tịnh Biên town, Vietnam, dissolved 2025",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Thới Sơn"
+              }
+            },
+            {
+              "id": "Q16480765",
+              "title": "Q16480765",
+              "pageid": 18103477,
+              "concepturi": "http://www.wikidata.org/entity/Q16480765",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q16480765",
+              "display": {
+                "label": {
+                  "value": "Thoi Son Island",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "island on the Mỹ Tho River, Mekong Delta",
+                  "language": "en"
+                }
+              },
+              "label": "Thoi Son Island",
+              "description": "island on the Mỹ Tho River, Mekong Delta",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Thoi Son Island"
+              }
+            },
+            {
+              "id": "Q1547294",
+              "title": "Q1547294",
+              "pageid": 1483763,
+              "concepturi": "http://www.wikidata.org/entity/Q1547294",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q1547294",
+              "display": {
+                "label": {
+                  "value": "jab",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "type of punch in boxing",
+                  "language": "en"
+                }
+              },
+              "label": "jab",
+              "description": "type of punch in boxing",
+              "match": {
+                "type": "alias",
+                "language": "vi",
+                "text": "Thôi sơn"
+              },
+              "aliases": [
+                "Thôi sơn"
+              ]
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:26Z"
+      }
+    ],
+    "c:41a0bf5fc6ec8bc4455ab18e": [
+      {
+        "claim_id": "c:41a0bf5fc6ec8bc4455ab18e",
+        "entity_id": "poi-name:bien-ho",
+        "question": "Biển Hồ nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Hồ"
+          },
+          "search": [
+            {
+              "id": "Q19316",
+              "title": "Q19316",
+              "pageid": 22453,
+              "concepturi": "http://www.wikidata.org/entity/Q19316",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q19316",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "old city in Đồng Nai province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "old city in Đồng Nai province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q10740297",
+              "title": "Q10740297",
+              "pageid": 12015202,
+              "concepturi": "http://www.wikidata.org/entity/Q10740297",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10740297",
+              "display": {
+                "label": {
+                  "value": "Biển Hồ",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Gia Lai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Biển Hồ",
+              "description": "commune in Gia Lai Province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biển Hồ"
+              }
+            },
+            {
+              "id": "Q30697397",
+              "title": "Q30697397",
+              "pageid": 32307811,
+              "concepturi": "http://www.wikidata.org/entity/Q30697397",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q30697397",
+              "display": {
+                "label": {
+                  "value": "Bien Höhe",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "hill in Germany",
+                  "language": "en"
+                }
+              },
+              "label": "Bien Höhe",
+              "description": "hill in Germany",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bien Höhe"
+              }
+            },
+            {
+              "id": "Q2502014",
+              "title": "Q2502014",
+              "pageid": 2415298,
+              "concepturi": "http://www.wikidata.org/entity/Q2502014",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2502014",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q2012224",
+              "title": "Q2012224",
+              "pageid": 1940427,
+              "concepturi": "http://www.wikidata.org/entity/Q2012224",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2012224",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa railway station",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "railway station in Biên Hòa, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa railway station",
+              "description": "railway station in Biên Hòa, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa railway station"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:27Z"
+      }
+    ],
+    "c:276ca4f25283e550ae3b2c2a": [
+      {
+        "claim_id": "c:276ca4f25283e550ae3b2c2a",
+        "entity_id": "poi-name:ngu-hanh-son",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Ngũ Hành Sơn?",
+        "answer": [
+          {
+            "place_id": 238892350,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 13967842,
+            "lat": "16.0107980",
+            "lon": "108.2531780",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.38530192576963673,
+            "addresstype": "suburb",
+            "name": "Phường Ngũ Hành Sơn",
+            "display_name": "Phường Ngũ Hành Sơn, Hội An, Thành phố Đà Nẵng, 50510, Việt Nam",
+            "address": {
+              "suburb": "Phường Ngũ Hành Sơn",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "50510",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.9559727",
+              "16.0567485",
+              "108.2168322",
+              "108.2895709"
+            ]
+          },
+          {
+            "place_id": 239339817,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 8552348,
+            "lat": "16.0040200",
+            "lon": "108.2627745",
+            "category": "natural",
+            "type": "wood",
+            "place_rank": 22,
+            "importance": 0.37978567549726355,
+            "addresstype": "wood",
+            "name": "Ngũ Hành Sơn",
+            "display_name": "Ngũ Hành Sơn, Phường Ngũ Hành Sơn, Hội An, Thành phố Đà Nẵng, 50510, Việt Nam",
+            "address": {
+              "wood": "Ngũ Hành Sơn",
+              "suburb": "Phường Ngũ Hành Sơn",
+              "city": "Hội An",
+              "ISO3166-2-lvl4": "VN-DN",
+              "postcode": "50510",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "15.9978454",
+              "16.0055738",
+              "108.2542095",
+              "108.2650169"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:24:44Z"
+      }
+    ],
+    "c:e25de2d7326a5b8a50afcbfa": [
+      {
+        "claim_id": "c:e25de2d7326a5b8a50afcbfa",
+        "entity_id": "poi-name-official-002-033-lung-ngoc-hoang",
+        "question": "Tên chính thức, tên khác và loại thực thể của Lung Ngọc Hoàng là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Lung Ngọc Hoàng"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:00Z"
+      }
+    ],
+    "c:d00dcc998db148b4b54b3626": [
+      {
+        "claim_id": "c:d00dcc998db148b4b54b3626",
+        "entity_id": "poi-name:bien-hoa",
+        "question": "Biên Hòa nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biên Hòa"
+          },
+          "search": [
+            {
+              "id": "Q19316",
+              "title": "Q19316",
+              "pageid": 22453,
+              "concepturi": "http://www.wikidata.org/entity/Q19316",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q19316",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "old city in Đồng Nai province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "old city in Đồng Nai province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q2502014",
+              "title": "Q2502014",
+              "pageid": 2415298,
+              "concepturi": "http://www.wikidata.org/entity/Q2502014",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2502014",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "former province under the Nguyễn dynasty and the Republic of Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            },
+            {
+              "id": "Q10740297",
+              "title": "Q10740297",
+              "pageid": 12015202,
+              "concepturi": "http://www.wikidata.org/entity/Q10740297",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10740297",
+              "display": {
+                "label": {
+                  "value": "Biển Hồ",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Gia Lai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Biển Hồ",
+              "description": "commune in Gia Lai Province",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Bien Hoa"
+              },
+              "aliases": [
+                "Bien Hoa"
+              ]
+            },
+            {
+              "id": "Q2012224",
+              "title": "Q2012224",
+              "pageid": 1940427,
+              "concepturi": "http://www.wikidata.org/entity/Q2012224",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2012224",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa railway station",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "railway station in Biên Hòa, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa railway station",
+              "description": "railway station in Biên Hòa, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa railway station"
+              }
+            },
+            {
+              "id": "Q136456637",
+              "title": "Q136456637",
+              "pageid": 130157542,
+              "concepturi": "http://www.wikidata.org/entity/Q136456637",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q136456637",
+              "display": {
+                "label": {
+                  "value": "Biên Hòa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Dong Nai City",
+                  "language": "en"
+                }
+              },
+              "label": "Biên Hòa",
+              "description": "ward in Dong Nai City",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Biên Hòa"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:02Z"
+      }
+    ],
+    "c:44f4882ef59daf83dd27105c": [
+      {
+        "claim_id": "c:44f4882ef59daf83dd27105c",
+        "entity_id": "poi-name:nha-co-phung-hung",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Nhà cổ Phùng Hưng?",
+        "answer": {
+          "searchinfo": {
+            "search": "Nhà cổ Phùng Hưng"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:03Z"
+      }
+    ],
+    "c:da338c907f0b24c7b32ac1ed": [
+      {
+        "claim_id": "c:da338c907f0b24c7b32ac1ed",
+        "entity_id": "poi-name-official-002-034-nha-mat-bac-lieu",
+        "question": "Tên chính thức, tên khác và loại thực thể của Nhà Mát - Bạc Liêu là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Nhà Mát - Bạc Liêu"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:05Z"
+      }
+    ],
+    "c:529ae6117c0afbb3de266543": [
+      {
+        "claim_id": "c:529ae6117c0afbb3de266543",
+        "entity_id": "poi-name:bien-nhat-le",
+        "question": "Biển Nhật Lệ nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Nhật Lệ"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:06Z"
+      }
+    ],
+    "c:59f21999991828e4e6a1c58e": [
+      {
+        "claim_id": "c:59f21999991828e4e6a1c58e",
+        "entity_id": "poi-name:nha-cong-tu-bac-lieu",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Nhà Công tử Bạc Liêu?",
+        "answer": {
+          "searchinfo": {
+            "search": "Nhà Công tử Bạc Liêu"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:07Z"
+      }
+    ],
+    "c:e20888c8e901ddb7232335c1": [
+      {
+        "claim_id": "c:e20888c8e901ddb7232335c1",
+        "entity_id": "poi-name-official-002-035-tua-chua",
+        "question": "Tên chính thức, tên khác và loại thực thể của Tủa Chùa là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Tủa Chùa"
+          },
+          "search": [
+            {
+              "id": "Q7484836",
+              "title": "Q7484836",
+              "pageid": 7397797,
+              "concepturi": "http://www.wikidata.org/entity/Q7484836",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q7484836",
+              "display": {
+                "label": {
+                  "value": "Tủa Chùa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "district in Northwest, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tủa Chùa",
+              "description": "district in Northwest, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tủa Chùa"
+              }
+            },
+            {
+              "id": "Q7862849",
+              "title": "Q7862849",
+              "pageid": 7798464,
+              "concepturi": "http://www.wikidata.org/entity/Q7862849",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q7862849",
+              "display": {
+                "label": {
+                  "value": "Tủa Chùa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Dien Bien province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tủa Chùa",
+              "description": "commune in Dien Bien province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tủa Chùa"
+              }
+            },
+            {
+              "id": "Q20561016",
+              "title": "Q20561016",
+              "pageid": 22308638,
+              "concepturi": "http://www.wikidata.org/entity/Q20561016",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q20561016",
+              "display": {
+                "label": {
+                  "value": "Tủa Chùa District",
+                  "language": "en"
+                }
+              },
+              "label": "Tủa Chùa District",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tủa Chùa District"
+              }
+            },
+            {
+              "id": "Q142254068",
+              "title": "Q142254068",
+              "pageid": 135887435,
+              "concepturi": "http://www.wikidata.org/entity/Q142254068",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q142254068",
+              "display": {
+                "label": {
+                  "value": "Thị trấn Tủa Chùa",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former township in Tủa Chùa district, Vietnam, dissolved 2025",
+                  "language": "en"
+                }
+              },
+              "label": "Thị trấn Tủa Chùa",
+              "description": "former township in Tủa Chùa district, Vietnam, dissolved 2025",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Tủa Chùa"
+              },
+              "aliases": [
+                "Tủa Chùa"
+              ]
+            },
+            {
+              "id": "Q2276840",
+              "title": "Q2276840",
+              "pageid": 2199242,
+              "concepturi": "http://www.wikidata.org/entity/Q2276840",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2276840",
+              "display": {
+                "label": {
+                  "value": "Tủa Chùa",
+                  "language": "nl"
+                },
+                "description": {
+                  "value": "Wikimedia disambiguation page",
+                  "language": "en"
+                }
+              },
+              "label": "Tủa Chùa",
+              "description": "Wikimedia disambiguation page",
+              "match": {
+                "type": "label",
+                "language": "nl",
+                "text": "Tủa Chùa"
+              }
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:21Z"
+      }
+    ],
+    "c:54ebac81293ea361c52b12aa": [
+      {
+        "claim_id": "c:54ebac81293ea361c52b12aa",
+        "entity_id": "poi-name:bien-sam-son",
+        "question": "Biển Sầm Sơn nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Biển Sầm Sơn"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:23Z"
+      }
+    ],
+    "c:86e343e6eefdeabe077d6044": [
+      {
+        "claim_id": "c:86e343e6eefdeabe077d6044",
+        "entity_id": "poi-name:nha-trang",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Nha Trang?",
+        "answer": {
+          "searchinfo": {
+            "search": "Nha Trang"
+          },
+          "search": [
+            {
+              "id": "Q19491",
+              "title": "Q19491",
+              "pageid": 22627,
+              "concepturi": "http://www.wikidata.org/entity/Q19491",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q19491",
+              "display": {
+                "label": {
+                  "value": "Nha Trang",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "city of Vietnam, capital of the Khánh Hòa Province",
+                  "language": "en"
+                }
+              },
+              "label": "Nha Trang",
+              "description": "city of Vietnam, capital of the Khánh Hòa Province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Nha Trang"
+              }
+            },
+            {
+              "id": "Q103959821",
+              "title": "Q103959821",
+              "pageid": 99459690,
+              "concepturi": "http://www.wikidata.org/entity/Q103959821",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q103959821",
+              "display": {
+                "label": {
+                  "value": "Nha Trang",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "encyclopedia article",
+                  "language": "en"
+                }
+              },
+              "label": "Nha Trang",
+              "description": "encyclopedia article",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Nha Trang"
+              }
+            },
+            {
+              "id": "Q3097205",
+              "title": "Q3097205",
+              "pageid": 2959841,
+              "concepturi": "http://www.wikidata.org/entity/Q3097205",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q3097205",
+              "display": {
+                "label": {
+                  "value": "Nha Trang Railway Station",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "railway station in Nha Trang, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Nha Trang Railway Station",
+              "description": "railway station in Nha Trang, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Nha Trang Railway Station"
+              }
+            },
+            {
+              "id": "Q35525",
+              "title": "Q35525",
+              "pageid": 38197,
+              "concepturi": "http://www.wikidata.org/entity/Q35525",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q35525",
+              "display": {
+                "label": {
+                  "value": "White House",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "official residence and office of the President of the United States",
+                  "language": "en"
+                }
+              },
+              "label": "White House",
+              "description": "official residence and office of the President of the United States",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Nhà Trắng"
+              },
+              "aliases": [
+                "Nhà Trắng"
+              ]
+            },
+            {
+              "id": "Q138640987",
+              "title": "Q138640987",
+              "pageid": 132116850,
+              "concepturi": "http://www.wikidata.org/entity/Q138640987",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q138640987",
+              "display": {
+                "label": {
+                  "value": "Nha Trang",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ward and capital of Khánh Hòa province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Nha Trang",
+              "description": "Ward and capital of Khánh Hòa province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Nha Trang"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-07T02:25:24Z"
+      }
     ]
   },
   "tasks": {
@@ -61296,7 +62943,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61309,7 +62956,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:7e217ca37641e65d3ca1": {
       "task_id": "r:7e217ca37641e65d3ca1",
@@ -61335,7 +62982,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61348,7 +62995,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:c64f2e48bf0053bf0681": {
       "task_id": "r:c64f2e48bf0053bf0681",
@@ -61496,7 +63143,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61509,7 +63156,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:de62f5709ab15a0e1156": {
       "task_id": "r:de62f5709ab15a0e1156",
@@ -61535,7 +63182,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61548,7 +63195,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:fb3f1946074361810dea": {
       "task_id": "r:fb3f1946074361810dea",
@@ -61696,7 +63343,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61709,7 +63356,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:341338f93faf2c51b605": {
       "task_id": "r:341338f93faf2c51b605",
@@ -61735,7 +63382,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61748,7 +63395,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:a5113744c70eae8465c9": {
       "task_id": "r:a5113744c70eae8465c9",
@@ -61896,7 +63543,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61909,7 +63556,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:9d58196f173f57a3b2c9": {
       "task_id": "r:9d58196f173f57a3b2c9",
@@ -61935,7 +63582,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -61948,7 +63595,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:4a634927c78b52e07c2c": {
       "task_id": "r:4a634927c78b52e07c2c",
@@ -62096,7 +63743,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62109,7 +63756,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:f9da10e7ad117ab647ec": {
       "task_id": "r:f9da10e7ad117ab647ec",
@@ -62135,7 +63782,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62148,7 +63795,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:bad870429bd0e3933472": {
       "task_id": "r:bad870429bd0e3933472",
@@ -62296,7 +63943,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62309,7 +63956,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:b086ee9667fd2cccbdd0": {
       "task_id": "r:b086ee9667fd2cccbdd0",
@@ -62335,7 +63982,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62348,7 +63995,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:150d0fce5d303d4e0c95": {
       "task_id": "r:150d0fce5d303d4e0c95",
@@ -62496,7 +64143,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62509,7 +64156,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:157c8ff9ca24a3c71a64": {
       "task_id": "r:157c8ff9ca24a3c71a64",
@@ -62535,7 +64182,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -62548,7 +64195,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:718609e1565672ea2ce5": {
       "task_id": "r:718609e1565672ea2ce5",
@@ -62682,7 +64329,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62695,7 +64342,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:a39a469e35279f231f0d": {
       "task_id": "r:a39a469e35279f231f0d",
@@ -62711,7 +64358,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62724,7 +64371,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:036b58faeab173e12981": {
       "task_id": "r:036b58faeab173e12981",
@@ -62740,7 +64387,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62753,7 +64400,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:9a00f614893702f2c303": {
       "task_id": "r:9a00f614893702f2c303",
@@ -62769,7 +64416,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62782,7 +64429,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:e2d0727f4906141013e4": {
       "task_id": "r:e2d0727f4906141013e4",
@@ -62798,7 +64445,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62811,7 +64458,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:e5c6cdd4fd8e8b405e76": {
       "task_id": "r:e5c6cdd4fd8e8b405e76",
@@ -62827,7 +64474,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62840,7 +64487,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:15deb2cd8e3eed10a57c": {
       "task_id": "r:15deb2cd8e3eed10a57c",
@@ -62856,7 +64503,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62869,7 +64516,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:2db375fe67e1ae52add8": {
       "task_id": "r:2db375fe67e1ae52add8",
@@ -62885,7 +64532,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62898,7 +64545,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:39cc41a3695adc4d84da": {
       "task_id": "r:39cc41a3695adc4d84da",
@@ -62928,7 +64575,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62941,7 +64588,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:03fdab875f4639b4b83c": {
       "task_id": "r:03fdab875f4639b4b83c",
@@ -62966,7 +64613,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -62979,7 +64626,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:f5fbd7f9406163fd383a": {
       "task_id": "r:f5fbd7f9406163fd383a",
@@ -63005,7 +64652,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63018,7 +64665,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:3f13c0798cde3616833d": {
       "task_id": "r:3f13c0798cde3616833d",
@@ -63034,7 +64681,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63047,7 +64694,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:afdbb0e864253c99eb9e": {
       "task_id": "r:afdbb0e864253c99eb9e",
@@ -63063,7 +64710,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63076,7 +64723,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:f6ddc846b8d6882d706d": {
       "task_id": "r:f6ddc846b8d6882d706d",
@@ -63097,7 +64744,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63110,7 +64757,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:214bae06e1516df3a26e": {
       "task_id": "r:214bae06e1516df3a26e",
@@ -63138,7 +64785,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63151,7 +64798,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:85bc14f4bd82841a113d": {
       "task_id": "r:85bc14f4bd82841a113d",
@@ -63181,7 +64828,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -63194,7 +64841,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:bfa9c9f224a1b6adda5b": {
       "task_id": "r:bfa9c9f224a1b6adda5b",
@@ -72266,7 +73913,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72279,7 +73926,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:5f0d4295c4ad7094af72": {
       "task_id": "r:5f0d4295c4ad7094af72",
@@ -72305,7 +73952,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72318,7 +73965,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:b16f669f6b794a39acbf": {
       "task_id": "r:b16f669f6b794a39acbf",
@@ -72348,7 +73995,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72361,7 +74008,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:d20d45d892e757568073": {
       "task_id": "r:d20d45d892e757568073",
@@ -72387,7 +74034,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72400,7 +74047,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:807079dc689297c40295": {
       "task_id": "r:807079dc689297c40295",
@@ -72430,7 +74077,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72443,7 +74090,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:906b73da096fb3b6d3a7": {
       "task_id": "r:906b73da096fb3b6d3a7",
@@ -72469,7 +74116,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72482,7 +74129,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:62de28c0db755c4ae0a7": {
       "task_id": "r:62de28c0db755c4ae0a7",
@@ -72512,7 +74159,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72525,7 +74172,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:1dce071ccff1302d9fdc": {
       "task_id": "r:1dce071ccff1302d9fdc",
@@ -72551,7 +74198,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72564,7 +74211,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:ebc1c4f012315cd2250f": {
       "task_id": "r:ebc1c4f012315cd2250f",
@@ -72594,7 +74241,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72607,7 +74254,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:1841e5959d6a04e5d8cd": {
       "task_id": "r:1841e5959d6a04e5d8cd",
@@ -72633,7 +74280,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72646,7 +74293,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:57f761291f9504b7305c": {
       "task_id": "r:57f761291f9504b7305c",
@@ -72676,7 +74323,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72689,7 +74336,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:88d27ff0352bb8b91a18": {
       "task_id": "r:88d27ff0352bb8b91a18",
@@ -72715,7 +74362,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72728,7 +74375,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:a16784e68c40edda58cf": {
       "task_id": "r:a16784e68c40edda58cf",
@@ -72758,7 +74405,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72771,7 +74418,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:79916133e751aa4248fc": {
       "task_id": "r:79916133e751aa4248fc",
@@ -72797,7 +74444,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -72810,7 +74457,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:252d0e08c45f47ac13ca": {
       "task_id": "r:252d0e08c45f47ac13ca",
@@ -72826,7 +74473,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72839,7 +74486,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:a8cc79d5fc54e9a1ce6e": {
       "task_id": "r:a8cc79d5fc54e9a1ce6e",
@@ -72855,7 +74502,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72868,7 +74515,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:b8666b7a7dcef80778b7": {
       "task_id": "r:b8666b7a7dcef80778b7",
@@ -72884,7 +74531,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72897,7 +74544,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:a858c5643d9bb5bcfc0e": {
       "task_id": "r:a858c5643d9bb5bcfc0e",
@@ -72913,7 +74560,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72926,7 +74573,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:308df0f6f364e4a9af21": {
       "task_id": "r:308df0f6f364e4a9af21",
@@ -72942,7 +74589,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72955,7 +74602,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:d01998e96a326e5e476b": {
       "task_id": "r:d01998e96a326e5e476b",
@@ -72971,7 +74618,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:04:04Z",
+      "created_at": "2026-12-07T02:24:04Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -72984,7 +74631,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-06T21:04:04Z"
+      "updated_at": "2026-12-07T02:24:04Z"
     },
     "r:11e827420cbd06e5d1f9": {
       "task_id": "r:11e827420cbd06e5d1f9",
@@ -73165,10 +74812,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:05Z"
     },
     "r:100126d7f76750920b85": {
       "task_id": "r:100126d7f76750920b85",
@@ -73193,10 +74840,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:3a60ae03ce3b07cf417f": {
       "task_id": "r:3a60ae03ce3b07cf417f",
@@ -73221,10 +74868,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:759e4bdf4fa72c4cd414": {
       "task_id": "r:759e4bdf4fa72c4cd414",
@@ -73245,10 +74892,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:a7ae31c6d7c45429dc47": {
       "task_id": "r:a7ae31c6d7c45429dc47",
@@ -73269,10 +74916,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:7cb9262bad352447d9dc": {
       "task_id": "r:7cb9262bad352447d9dc",
@@ -73293,10 +74940,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:507e4992e8d71e4bb0b8": {
       "task_id": "r:507e4992e8d71e4bb0b8",
@@ -73321,10 +74968,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:191655a1c520313543cf": {
       "task_id": "r:191655a1c520313543cf",
@@ -73349,10 +74996,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:21Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:9fb3c04f15d3f8e74f03": {
       "task_id": "r:9fb3c04f15d3f8e74f03",
@@ -73377,10 +75024,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:217bd2f341b23faf28da": {
       "task_id": "r:217bd2f341b23faf28da",
@@ -73401,10 +75048,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:87ea1d88880c4e232f54": {
       "task_id": "r:87ea1d88880c4e232f54",
@@ -73425,10 +75072,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:74c6de75157ba10aed5c": {
       "task_id": "r:74c6de75157ba10aed5c",
@@ -73449,10 +75096,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:2dd35eb99e344e344df2": {
       "task_id": "r:2dd35eb99e344e344df2",
@@ -73477,10 +75124,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:c72c41489fa48d7e3382": {
       "task_id": "r:c72c41489fa48d7e3382",
@@ -73505,10 +75152,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:0faad4046a88dbb66679": {
       "task_id": "r:0faad4046a88dbb66679",
@@ -73533,10 +75180,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:764bde604aa786ab5534": {
       "task_id": "r:764bde604aa786ab5534",
@@ -73557,10 +75204,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:bf9a9b3fd082eb8c6902": {
       "task_id": "r:bf9a9b3fd082eb8c6902",
@@ -73581,10 +75228,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:19a5274b230b402dce4d": {
       "task_id": "r:19a5274b230b402dce4d",
@@ -73605,10 +75252,10 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-06T21:06:17Z",
+      "created_at": "2026-12-07T02:26:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-06T21:06:22Z"
+      "updated_at": "2026-12-07T02:26:06Z"
     },
     "r:77a115cef76fe9328bab": {
       "task_id": "r:77a115cef76fe9328bab",
@@ -82417,7 +84064,1519 @@
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "updated_at": "2026-12-06T21:06:21Z"
+    },
+    "r:838cef6e6aa026b59ac5": {
+      "task_id": "r:838cef6e6aa026b59ac5",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-030-long-hai-binh-chau",
+      "entity": "Long Hải - Bình Châu",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:03Z"
+    },
+    "r:88c9771502593d0bd390": {
+      "task_id": "r:88c9771502593d0bd390",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-030-long-hai-binh-chau",
+      "entity": "Long Hải - Bình Châu",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:03Z"
+    },
+    "r:5b575ec203f9d5885ca8": {
+      "task_id": "r:5b575ec203f9d5885ca8",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-030-long-hai-binh-chau",
+      "entity": "Long Hải - Bình Châu",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:de63a667e614cd663b95": {
+      "task_id": "r:de63a667e614cd663b95",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-hoa",
+      "entity": "Biển Hải Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:4a99508d646ff18ec48a": {
+      "task_id": "r:4a99508d646ff18ec48a",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-hoa",
+      "entity": "Biển Hải Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:0375f340aaeb842da587": {
+      "task_id": "r:0375f340aaeb842da587",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-hoa",
+      "entity": "Biển Hải Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:4dd0c3d974076b4a5e69": {
+      "task_id": "r:4dd0c3d974076b4a5e69",
+      "question_id": null,
+      "entity_id": "poi-name:nga-ba-ong-loc",
+      "entity": "Ngã ba Đồng Lộc",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:bd212ebfac7acad13e05": {
+      "task_id": "r:bd212ebfac7acad13e05",
+      "question_id": null,
+      "entity_id": "poi-name:nga-ba-ong-loc",
+      "entity": "Ngã ba Đồng Lộc",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:fe4c6cb3c6ecfa25ccc0": {
+      "task_id": "r:fe4c6cb3c6ecfa25ccc0",
+      "question_id": null,
+      "entity_id": "poi-name:nga-ba-ong-loc",
+      "entity": "Ngã ba Đồng Lộc",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:9a4b5f3970fd18a24c40": {
+      "task_id": "r:9a4b5f3970fd18a24c40",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-031-ba-ra-thac-mo",
+      "entity": "Bà Rá - Thác Mơ",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:0a2788306199816fef81": {
+      "task_id": "r:0a2788306199816fef81",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-031-ba-ra-thac-mo",
+      "entity": "Bà Rá - Thác Mơ",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:6d5ea3c238340ea60e62": {
+      "task_id": "r:6d5ea3c238340ea60e62",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-031-ba-ra-thac-mo",
+      "entity": "Bà Rá - Thác Mơ",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:34d3d292896d5a8de26d": {
+      "task_id": "r:34d3d292896d5a8de26d",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-tien",
+      "entity": "Biển Hải Tiến",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:2562474ef70e5d4d32e5": {
+      "task_id": "r:2562474ef70e5d4d32e5",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-tien",
+      "entity": "Biển Hải Tiến",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:81e340b92a84c00b57d8": {
+      "task_id": "r:81e340b92a84c00b57d8",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hai-tien",
+      "entity": "Biển Hải Tiến",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:ef227a0a729a712ac015": {
+      "task_id": "r:ef227a0a729a712ac015",
+      "question_id": null,
+      "entity_id": "poi-name:nghia-trang-liet-si-tran-him-lam",
+      "entity": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:d4f99d2e36810071a63b": {
+      "task_id": "r:d4f99d2e36810071a63b",
+      "question_id": null,
+      "entity_id": "poi-name:nghia-trang-liet-si-tran-him-lam",
+      "entity": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:4e278a134baa3b933a4e": {
+      "task_id": "r:4e278a134baa3b933a4e",
+      "question_id": null,
+      "entity_id": "poi-name:nghia-trang-liet-si-tran-him-lam",
+      "entity": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:27bea019cd31ba705bcd": {
+      "task_id": "r:27bea019cd31ba705bcd",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-032-thoi-son",
+      "entity": "Thới Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:fc2d53b0c3db3c91c414": {
+      "task_id": "r:fc2d53b0c3db3c91c414",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-032-thoi-son",
+      "entity": "Thới Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:e821d6e928f2ae8c8563": {
+      "task_id": "r:e821d6e928f2ae8c8563",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-032-thoi-son",
+      "entity": "Thới Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:2fb507aa5cbcaa4128f5": {
+      "task_id": "r:2fb507aa5cbcaa4128f5",
+      "question_id": null,
+      "entity_id": "poi-name:bien-ho",
+      "entity": "Biển Hồ",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:8db5ee82853044b25e6c": {
+      "task_id": "r:8db5ee82853044b25e6c",
+      "question_id": null,
+      "entity_id": "poi-name:bien-ho",
+      "entity": "Biển Hồ",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:b34a722a94dd2cc08f13": {
+      "task_id": "r:b34a722a94dd2cc08f13",
+      "question_id": null,
+      "entity_id": "poi-name:bien-ho",
+      "entity": "Biển Hồ",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:4bde4798cdd927be0380": {
+      "task_id": "r:4bde4798cdd927be0380",
+      "question_id": null,
+      "entity_id": "poi-name:ngu-hanh-son",
+      "entity": "Ngũ Hành Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:e4777812834229dbfd27": {
+      "task_id": "r:e4777812834229dbfd27",
+      "question_id": null,
+      "entity_id": "poi-name:ngu-hanh-son",
+      "entity": "Ngũ Hành Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:55e855015c63b6d99fd3": {
+      "task_id": "r:55e855015c63b6d99fd3",
+      "question_id": null,
+      "entity_id": "poi-name:ngu-hanh-son",
+      "entity": "Ngũ Hành Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:cc7f310e9291bf8c6265": {
+      "task_id": "r:cc7f310e9291bf8c6265",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-033-lung-ngoc-hoang",
+      "entity": "Lung Ngọc Hoàng",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:04Z"
+    },
+    "r:e1bc900daf08d32b8f9a": {
+      "task_id": "r:e1bc900daf08d32b8f9a",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-033-lung-ngoc-hoang",
+      "entity": "Lung Ngọc Hoàng",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:a6910cd764480840276a": {
+      "task_id": "r:a6910cd764480840276a",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-033-lung-ngoc-hoang",
+      "entity": "Lung Ngọc Hoàng",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:086291b9c9a0bc0577d1": {
+      "task_id": "r:086291b9c9a0bc0577d1",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hoa",
+      "entity": "Biên Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:86c225536e06c2261d26": {
+      "task_id": "r:86c225536e06c2261d26",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hoa",
+      "entity": "Biên Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:eec8a0e43149402502a1": {
+      "task_id": "r:eec8a0e43149402502a1",
+      "question_id": null,
+      "entity_id": "poi-name:bien-hoa",
+      "entity": "Biên Hòa",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:9952571ff73dcb5cb1b9": {
+      "task_id": "r:9952571ff73dcb5cb1b9",
+      "question_id": null,
+      "entity_id": "poi-name:nha-co-phung-hung",
+      "entity": "Nhà cổ Phùng Hưng",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:48357bf6acfcef9f3d97": {
+      "task_id": "r:48357bf6acfcef9f3d97",
+      "question_id": null,
+      "entity_id": "poi-name:nha-co-phung-hung",
+      "entity": "Nhà cổ Phùng Hưng",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:6ba28aaf182ddb0f862c": {
+      "task_id": "r:6ba28aaf182ddb0f862c",
+      "question_id": null,
+      "entity_id": "poi-name:nha-co-phung-hung",
+      "entity": "Nhà cổ Phùng Hưng",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:584b9fc75dd20d6894ec": {
+      "task_id": "r:584b9fc75dd20d6894ec",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-034-nha-mat-bac-lieu",
+      "entity": "Nhà Mát - Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:3edbfafc43feac8cb526": {
+      "task_id": "r:3edbfafc43feac8cb526",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-034-nha-mat-bac-lieu",
+      "entity": "Nhà Mát - Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:941c11982f9049841a4f": {
+      "task_id": "r:941c11982f9049841a4f",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-034-nha-mat-bac-lieu",
+      "entity": "Nhà Mát - Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:11c649bba20d6c4c249e": {
+      "task_id": "r:11c649bba20d6c4c249e",
+      "question_id": null,
+      "entity_id": "poi-name:bien-nhat-le",
+      "entity": "Biển Nhật Lệ",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:a0d99030a38916433484": {
+      "task_id": "r:a0d99030a38916433484",
+      "question_id": null,
+      "entity_id": "poi-name:bien-nhat-le",
+      "entity": "Biển Nhật Lệ",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:b1f7b776d29d41671c56": {
+      "task_id": "r:b1f7b776d29d41671c56",
+      "question_id": null,
+      "entity_id": "poi-name:bien-nhat-le",
+      "entity": "Biển Nhật Lệ",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:a324730a2f68278d38e8": {
+      "task_id": "r:a324730a2f68278d38e8",
+      "question_id": null,
+      "entity_id": "poi-name:nha-cong-tu-bac-lieu",
+      "entity": "Nhà Công tử Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:02072861f10f9e9b6204": {
+      "task_id": "r:02072861f10f9e9b6204",
+      "question_id": null,
+      "entity_id": "poi-name:nha-cong-tu-bac-lieu",
+      "entity": "Nhà Công tử Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:5f382590238842ff1a2b": {
+      "task_id": "r:5f382590238842ff1a2b",
+      "question_id": null,
+      "entity_id": "poi-name:nha-cong-tu-bac-lieu",
+      "entity": "Nhà Công tử Bạc Liêu",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:ebda93c60cc1082251b6": {
+      "task_id": "r:ebda93c60cc1082251b6",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-035-tua-chua",
+      "entity": "Tủa Chùa",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:a580a911cfa035cde820": {
+      "task_id": "r:a580a911cfa035cde820",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-035-tua-chua",
+      "entity": "Tủa Chùa",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:4ed6ecf67ab20edf0f1e": {
+      "task_id": "r:4ed6ecf67ab20edf0f1e",
+      "question_id": null,
+      "entity_id": "poi-name-official-002-035-tua-chua",
+      "entity": "Tủa Chùa",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:1cf059d0c9ce038a7bac": {
+      "task_id": "r:1cf059d0c9ce038a7bac",
+      "question_id": null,
+      "entity_id": "poi-name:bien-sam-son",
+      "entity": "Biển Sầm Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:1384f14c82f838ebf39c": {
+      "task_id": "r:1384f14c82f838ebf39c",
+      "question_id": null,
+      "entity_id": "poi-name:bien-sam-son",
+      "entity": "Biển Sầm Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:5c61aa6f546486883d37": {
+      "task_id": "r:5c61aa6f546486883d37",
+      "question_id": null,
+      "entity_id": "poi-name:bien-sam-son",
+      "entity": "Biển Sầm Sơn",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:61d256395ba71a0d8cc6": {
+      "task_id": "r:61d256395ba71a0d8cc6",
+      "question_id": null,
+      "entity_id": "poi-name:nha-trang",
+      "entity": "Nha Trang",
+      "domain": "GEOGRAPHY",
+      "question": "tọa độ và đơn vị hành chính nào xác nhận?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:ef6fede8cde6e4b34109": {
+      "task_id": "r:ef6fede8cde6e4b34109",
+      "question_id": null,
+      "entity_id": "poi-name:nha-trang",
+      "entity": "Nha Trang",
+      "domain": "GEOGRAPHY",
+      "question": "có tên gọi/địa danh thay thế cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
+    },
+    "r:359974ffcf2b3fdf98c8": {
+      "task_id": "r:359974ffcf2b3fdf98c8",
+      "question_id": null,
+      "entity_id": "poi-name:nha-trang",
+      "entity": "Nha Trang",
+      "domain": "GEOGRAPHY",
+      "question": "các nguồn địa lý có thống nhất không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "open_meteo_geocoding",
+        "wikimedia_vi",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "geonames",
+        "opentripmap",
+        "rest_countries",
+        "traveltype",
+        "khamphadisan"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-07T02:26:03Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-07T02:26:05Z"
     }
   },
-  "updated_at": "2026-12-06T21:06:22Z"
+  "updated_at": "2026-12-07T02:26:06Z"
 }
