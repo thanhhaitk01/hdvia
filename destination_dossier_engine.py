@@ -121,18 +121,26 @@ def _append_admin_history(name: str, sections: Dict[str, List[Dict[str, Any]]], 
         return
 
 def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
-    c = card if isinstance(card, dict) else {}
+    c = dict(card) if isinstance(card, dict) else {}
     name = _clean(c.get("name"), 240)
     sections: Dict[str, List[Dict[str, Any]]] = {key: [] for key, _, _ in SPECS}
     if c.get("overview"):
         sections["overview"].append(_entry(name, c["overview"], "HDVIA Destination Catalog", c.get("knowledge_status", "CURATED")))
     # Resolve current province/city identity using the national 2025 registry.
     try:
-        from province_data import resolve_province, load_provinces
+        from province_data import resolve_province, load_provinces, load_provinces_2025
         admin = resolve_province(name)
         if admin:
             registry = load_provinces()
-            effective = str(registry.get("effective_date") or "2025-07-01")
+            snapshot_date = str(registry.get("effective_date") or "")
+            baseline = load_provinces_2025()
+            previous = next((p for p in baseline.get("provinces", [])
+                             if str(p.get("code")) == str(admin.get("code"))), None)
+            unchanged = previous is not None and all(
+                admin.get(k) == previous.get(k) for k in ("name", "type", "formed_from"))
+            # The updated registry's snapshot date is not a legal effective date.
+            effective = str(admin.get("effective_from") or
+                            (baseline.get("effective_date") if unchanged else "") or "NOT_ESTABLISHED")
             source = str(registry.get("source") or "Danh mục hành chính HDVIA")
             formed = ", ".join(admin.get("formed_from") or [])
             hubs = ", ".join(admin.get("tourism_hubs") or [])
@@ -141,7 +149,11 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
                 admin_text += f"Được hình thành từ các đơn vị trước đây: {formed}. "
             if hubs:
                 admin_text += f"Các địa bàn du lịch được danh mục nhận diện: {hubs}. "
-            admin_text += f"Thông tin hành chính áp dụng từ {effective}; nguồn danh mục: {source}."
+            admin_text += (f"Thông tin hành chính áp dụng từ {effective}. " if effective != "NOT_ESTABLISHED" else "Chưa xác định ngày hiệu lực pháp lý. ")
+            if snapshot_date:
+                admin_text += f"Danh mục cập nhật đến {snapshot_date}. "
+            admin_text += f"Nguồn danh mục: {source}."
+            c["administrative_snapshot_date"] = snapshot_date
             sections["administration"].append(_entry("Đơn vị hành chính hiện hành và phạm vi sau sắp xếp", admin_text, source, "REFERENCE"))
             c["administrative_effective_date"] = effective
             c["administrative_source"] = source
@@ -182,6 +194,7 @@ def build_destination_dossier(card: Dict[str, Any]) -> Dict[str, Any]:
     populated = sum(bool(rows) for rows in sections.values())
     return {"version": VERSION, "name": name, "generated_at": datetime.now(timezone.utc).isoformat(),
             "administrative_effective_date": c.get("administrative_effective_date") or "NOT_ESTABLISHED",
+            "administrative_snapshot_date": c.get("administrative_snapshot_date") or "",
             "administrative_source": c.get("administrative_source") or "",
             "administrative_formed_from": c.get("administrative_formed_from") or [],
             "administrative_tourism_hubs": c.get("administrative_tourism_hubs") or [],

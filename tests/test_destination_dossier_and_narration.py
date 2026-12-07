@@ -121,3 +121,15 @@ def test_dossier_includes_historical_crosswalk_as_reference_only():
 def test_province_profile_is_not_misclassified_as_commune_history():
     dossier = build_destination_dossier({"name": "Hà Nội"})
     assert dossier["administrative_history_status"] == "NOT_FOUND"
+
+def test_administrative_effective_date_distinct_from_snapshot_date():
+    from province_data import load_provinces_current, resolve_province
+    registry = load_provinces_current()
+    da_nang = build_destination_dossier({"name": "Đà Nẵng"})
+    assert da_nang["administrative_snapshot_date"] == registry["effective_date"]
+    assert da_nang["administrative_effective_date"] == "2025-07-01"
+    for admin in registry["provinces"]:
+        if admin.get("effective_from"):
+            dossier = build_destination_dossier({"name": admin["name"]})
+            assert dossier["administrative_effective_date"] == admin["effective_from"]
+            assert dossier["administrative_snapshot_date"] == registry["effective_date"]
