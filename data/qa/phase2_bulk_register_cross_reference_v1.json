@@ -6,10 +6,10 @@
     "input_register_rows": 639,
     "reference_rows": 91,
     "distinct_gap_cells_with_reference": 25,
-    "source_spot_checked_rows": 21,
-    "source_spot_checked_cells": 14,
-    "remaining_candidate_gaps_unchanged": 463,
-    "accepted_cells": 0
+    "remaining_candidate_gaps_unchanged": 448,
+    "accepted_cells": 0,
+    "source_rows_read_this_turn": 29,
+    "distinct_remaining_gap_cells_with_reference": 19
   },
   "by_topic": {
     "topic:18": 1,
@@ -37,9 +37,10 @@
       "title": "Lễ hội Ada Koohn (Mừng lúa mới) của người Pa Cô",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 326, dòng 404; metadata danh mục."
     },
     {
       "entity_id": "adm:01",
@@ -73,7 +74,7 @@
       "title": "Lễ cúng tổ tiên của người Lô Lô",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -97,7 +98,7 @@
       "title": "Lễ cúng thần rừng của người Pu Péo",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -109,9 +110,10 @@
       "title": "Lễ cúng Bàn Vương của người Dao đỏ",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 424, dòng 502; metadata danh mục."
     },
     {
       "entity_id": "adm:14",
@@ -121,7 +123,7 @@
       "title": "Lễ cúng dòng họ (Tu su) của người Mông",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -133,9 +135,10 @@
       "title": "Lễ cúng rừng (Mủ đẳng mai) của người Thu Lao",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 166, dòng 244; metadata danh mục."
     },
     {
       "entity_id": "adm:15",
@@ -157,9 +160,10 @@
       "title": "Lễ cúng trưởng thành của người Ê Đê",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 253, dòng 331; metadata danh mục."
     },
     {
       "entity_id": "adm:01",
@@ -193,9 +197,10 @@
       "title": "Lễ hội Đình Chèm",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 162, dòng 240; metadata danh mục."
     },
     {
       "entity_id": "adm:01",
@@ -205,7 +210,7 @@
       "title": "Lễ hội Đình Lưu Xá",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -229,9 +234,10 @@
       "title": "Lễ hội Đền Hai Bà Trưng",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 248, dòng 326; metadata danh mục."
     },
     {
       "entity_id": "adm:01",
@@ -385,7 +391,7 @@
       "title": "Chùa Thầy và khu vực núi đá Sài Sơn, Hoàng Xá, Phượng Cách",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -397,7 +403,7 @@
       "title": "Đền Sóc",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -409,7 +415,7 @@
       "title": "Chùa Tây Phương",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -421,7 +427,7 @@
       "title": "Đình Chèm",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -433,9 +439,10 @@
       "title": "Lễ hội Đền Hạ, Đền Thượng, Đền Ỷ La",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 199, dòng 277; metadata danh mục."
     },
     {
       "entity_id": "adm:08",
@@ -469,9 +476,10 @@
       "title": "Lễ hội Đền Bảo Hà",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 165, dòng 243; metadata danh mục."
     },
     {
       "entity_id": "adm:15",
@@ -481,9 +489,10 @@
       "title": "Lễ hội Đền Thượng",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 168, dòng 246; metadata danh mục."
     },
     {
       "entity_id": "adm:15",
@@ -493,9 +502,10 @@
       "title": "Lễ hội Đền Đông Cuông",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 443, dòng 521; metadata danh mục."
     },
     {
       "entity_id": "adm:19",
@@ -505,7 +515,7 @@
       "title": "Lễ hội Đền Đuổm",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -517,9 +527,10 @@
       "title": "Lễ hội Đình Phương Độ",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 246, dòng 324; metadata danh mục."
     },
     {
       "entity_id": "adm:20",
@@ -541,9 +552,10 @@
       "title": "Lễ hội Chùa Bắc Nga",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 461, dòng 539; metadata danh mục."
     },
     {
       "entity_id": "adm:25",
@@ -553,9 +565,10 @@
       "title": "Lễ hội Đền Ngự Dội",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 247, dòng 325; metadata danh mục."
     },
     {
       "entity_id": "adm:25",
@@ -565,9 +578,10 @@
       "title": "Lễ hội Đền Lăng Sương",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 252, dòng 330; metadata danh mục."
     },
     {
       "entity_id": "adm:25",
@@ -577,9 +591,10 @@
       "title": "Lễ hội Đền Chu Hưng",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 318, dòng 396; metadata danh mục."
     },
     {
       "entity_id": "adm:25",
@@ -625,7 +640,7 @@
       "title": "Tháp Bình Sơn",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -673,9 +688,10 @@
       "title": "Lễ hội Đền thờ Trạng Trình Nguyễn Bỉnh Khiêm",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 313, dòng 391; metadata danh mục."
     },
     {
       "entity_id": "adm:31",
@@ -685,9 +701,10 @@
       "title": "Lễ hội Đền Quát",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 346, dòng 424; metadata danh mục."
     },
     {
       "entity_id": "adm:31",
@@ -697,9 +714,10 @@
       "title": "Lễ hội Đền Cao An Phụ",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 425, dòng 503; metadata danh mục."
     },
     {
       "entity_id": "adm:31",
@@ -709,9 +727,10 @@
       "title": "Lễ hội Đền Tranh",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 426, dòng 504; metadata danh mục."
     },
     {
       "entity_id": "adm:31",
@@ -721,7 +740,7 @@
       "title": "Đền thờ Nguyễn Bỉnh Khiêm",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -745,7 +764,7 @@
       "title": "Đền Xưa - Chùa Giám - Đền Bia",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -769,9 +788,10 @@
       "title": "Lễ hội Đền Đồng Bằng",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 167, dòng 245; metadata danh mục."
     },
     {
       "entity_id": "adm:33",
@@ -781,7 +801,7 @@
       "title": "Lễ hội Chùa Keo",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -817,9 +837,10 @@
       "title": "Lễ hội Đền Đa Hòa",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 458, dòng 536; metadata danh mục."
     },
     {
       "entity_id": "adm:33",
@@ -829,9 +850,10 @@
       "title": "Lễ hội Đền hóa Dạ Trạch",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 459, dòng 537; metadata danh mục."
     },
     {
       "entity_id": "adm:33",
@@ -901,9 +923,10 @@
       "title": "Lễ hội Đền Mưng",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 321, dòng 399; metadata danh mục."
     },
     {
       "entity_id": "adm:38",
@@ -913,9 +936,10 @@
       "title": "Lễ hội Đền Bà Triệu",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 439, dòng 517; metadata danh mục."
     },
     {
       "entity_id": "adm:38",
@@ -925,9 +949,10 @@
       "title": "Lễ hội Đền thờ Lê Hoàn",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 466, dòng 544; metadata danh mục."
     },
     {
       "entity_id": "adm:38",
@@ -937,7 +962,7 @@
       "title": "Đền thờ Lê Hoàn",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -961,7 +986,7 @@
       "title": "Tháp Chăm Dương Long",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -985,7 +1010,7 @@
       "title": "Tháp Hòa Lai",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -997,7 +1022,7 @@
       "title": "Tháp Pô Klong Garai",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -1009,7 +1034,7 @@
       "title": "Tháp Nhạn",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
       "reference_kind": "MONUMENT_NAME_AND_DESIGNATION_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
       "publication_authorized": false
     },
@@ -1045,9 +1070,10 @@
       "title": "Lễ hội Dinh Cô",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 450, dòng 528; metadata danh mục."
     },
     {
       "entity_id": "adm:11",
@@ -1057,9 +1083,10 @@
       "title": "Nghệ thuật tạo hoa văn trên trang phục truyền thống của người Mông hoa",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 222, dòng 300; metadata danh mục."
     },
     {
       "entity_id": "adm:11",
@@ -1069,9 +1096,10 @@
       "title": "Nghề làm giày thêu của người Hoa Xạ Phang",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "SOURCE_ROW_SPOT_CHECKED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 377, dòng 455; metadata danh mục."
     },
     {
       "entity_id": "adm:11",
@@ -1105,9 +1133,10 @@
       "title": "Nghệ thuật trang trí trên trang phục của người Dao Tiền",
       "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
       "reference_kind": "HERITAGE_TITLE_AND_REGISTER_METADATA_ONLY",
-      "source_status": "STORED_REGISTER_REFERENCE_RECHECK_REQUIRED",
+      "source_status": "REGISTER_ROW_READ_2026_12_07",
       "state": "REFERENCE_ONLY_NEEDS_FACT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "source_locator": "STT 473, dòng 551; metadata danh mục."
     },
     {
       "entity_id": "adm:22",
@@ -1122,6 +1151,6 @@
       "publication_authorized": false
     }
   ],
-  "limitations": "Batch matches stored names and mapped province IDs, not new independently verified facts. Existing historic-to-current province mapping needs review. Titles are metadata only; they do not establish origins, religious practice, architectural characteristics, or present-day site status. No source row beyond spot checks claimed read. No change to candidate or verified coverage; no runtime publication.",
+  "limitations": "Đối chiếu lại trạng thái nguồn: chỉ dòng danh mục thực sự đọc được trong lượt này mới mang nhãn đã đọc; các dòng khác là đầu mối lưu kho, cần xác minh lại. Không xác nhận nội dung sâu hay hiện trạng.",
   "publication_authorized": false
 }

@@ -34,12 +34,12 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
 
     def test_current_handoff_preserves_review_gates_and_no_duplicate_research(self):
         plan=build_current_handoff()
-        self.assertEqual(plan["research_count"],463)
-        self.assertEqual(plan["candidate_review_count"],427)
+        self.assertEqual(plan["research_count"],448)
+        self.assertEqual(plan["candidate_review_count"],442)
         self.assertEqual(plan["depth_review_count"],470)
         self.assertEqual(plan["accepted_count"],0)
         self.assertEqual(plan["statistical_reference_count"],272)
-        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),51)
+        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),66)
         tasks=plan["research_tasks"]+plan["candidate_review_tasks"]+plan["depth_review_tasks"]
         self.assertEqual(len({(r["entity_id"],r["topic_id"]) for r in tasks}),1360)
         self.assertTrue(all(r["publication_authorized"] is False for r in tasks))
@@ -48,10 +48,11 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
     def test_bulk_register_references_prioritize_without_promoting(self):
         plan=build_current_handoff()
         rows=read(ROOT,"data/qa/phase2_bulk_register_cross_reference_v1.json")["records"]
-        cells={(r["entity_id"],r["topic_id"]) for r in rows}
+        research_cells={(r["entity_id"],r["topic_id"]) for r in plan["research_tasks"]}
+        cells={(r["entity_id"],r["topic_id"]) for r in rows} & research_cells
         self.assertEqual(plan["bulk_register_reference_count"],len(rows))
         self.assertEqual(plan["bulk_register_gap_cells"],len(cells))
-        self.assertEqual(plan["research_count"],463)
+        self.assertEqual(plan["research_count"],448)
         self.assertEqual(plan["accepted_count"],0)
         self.assertTrue(all(r["publication_authorized"] is False for r in rows))
         self.assertEqual({(r["entity_id"],r["topic_id"]) for r in plan["research_tasks"] if r["bulk_register_references"]},cells)
