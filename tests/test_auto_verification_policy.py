@@ -14,7 +14,7 @@ class VerificationPolicyTests(unittest.TestCase):
         self.assertEqual(self.result().status, "ELIGIBLE_SHADOW_ONLY")
         self.assertEqual(self.result().candidate_role, "GUIDE")
     def test_each_partner_scope(self):
-        for kind in REQUIRED.keys() - {"GUIDE"}:
+        for kind in REQUIRED.keys() - {"GUIDE", "SHOPPING"}:
             with self.subTest(kind=kind):
                 result = self.result(replace(self.ctx, account_type=kind), replace(self.ev, account_type=kind, checks=REQUIRED[kind]))
                 self.assertEqual((result.status, result.candidate_role), ("ELIGIBLE_SHADOW_ONLY", "PARTNER"))
@@ -29,6 +29,8 @@ class VerificationPolicyTests(unittest.TestCase):
                 self.assertIsNone(result.candidate_role)
     def test_all_required_checks(self):
         for kind, required in REQUIRED.items():
+            if kind == "SHOPPING":
+                continue
             for check in required:
                 with self.subTest(kind=kind,check=check):
                     self.assertEqual(self.result(replace(self.ctx, account_type=kind), replace(self.ev, account_type=kind, checks=required-{check})).reason, "REQUIRED_CHECKS_MISSING")
@@ -39,6 +41,17 @@ class VerificationPolicyTests(unittest.TestCase):
     def test_untrusted_payload_and_default_hold(self):
         self.assertEqual(assess(self.ctx, {"verified": True}, now=self.now).status, "MANUAL_REVIEW")
         self.assertEqual(self.result(ReviewContext(1,2,"GUIDE","ACTIVE","USER","PENDING_REVIEW","PENDING")).reason, "MODERATOR_LOCK")
+    def test_shopping_always_requires_administrator(self):
+        ctx = replace(self.ctx, account_type="SHOPPING")
+        ev = replace(self.ev, account_type="SHOPPING", checks=REQUIRED["SHOPPING"])
+        for evidence in (ev, None):
+            for authorized in (True, False):
+                with self.subTest(evidence=bool(evidence), authorized=authorized):
+                    decision = assess(replace(ctx, source_authorized=authorized), evidence, now=self.now)
+                    self.assertEqual(decision.reason, "SHOPPING_ADMIN_REVIEW_REQUIRED")
+                    self.assertEqual(decision.status, "MANUAL_REVIEW")
+                    self.assertIsNone(decision.candidate_role)
+        self.assertEqual(assess(replace(ctx, moderator_hold=True), ev, now=self.now).reason, "MODERATOR_LOCK")
     def test_unknown_scope(self):
         self.assertEqual(self.result(replace(self.ctx, account_type="SUPER_ADMIN")).reason, "UNKNOWN_SCOPE")
 
