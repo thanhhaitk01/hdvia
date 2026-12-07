@@ -132,5 +132,45 @@ class TypedLearningTests(unittest.TestCase):
         self.assertEqual(tasks,[])
         self.assertEqual(report["scheduled"],0)
 
+    def test_deep_followups_and_completion_do_not_collide(self):
+        from adaptive_research_engine import AdaptiveResearchEngine
+        from research_completion_ledger import ResearchCompletionLedger
+        import tempfile
+        common={"entity_id":"qa:one","entity":"QA","domain":"HISTORY",
+                "typed_research_review_required":True}
+        a={**common,"topic_id":"topic:11/capitals"}
+        b={**common,"topic_id":"topic:11/institutions"}
+        engine=AdaptiveResearchEngine()
+        fa=ResearchBrain().plan(engine.followups(a,{"status":"CONFLICT"}))
+        fb=ResearchBrain().plan(engine.followups(b,{"status":"CONFLICT"}))
+        self.assertEqual(len(fa),3)
+        self.assertEqual(len(fb),3)
+        self.assertFalse({t["task_id"] for t in fa}&{t["task_id"] for t in fb})
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(tmp)
+            ledger.mark(fa[0],{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+            self.assertTrue(ledger.is_completed(fa[0]))
+            self.assertFalse(ledger.is_completed(fb[0]))
+            generic={**fa[0],"typed_research_review_required":False}
+            generic.pop("question_id",None)
+            self.assertFalse(ledger.is_completed(generic))
+            ledger.mark(fb[0],{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+            self.assertNotEqual(ledger.get(fa[0])["completion_id"],ledger.get(fb[0])["completion_id"])
+
+    def test_legacy_typed_history_reused_only_for_matching_topic(self):
+        from research_completion_ledger import ResearchCompletionLedger
+        import tempfile,json
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(tmp)
+            a={"entity_id":"qa:one","domain":"HISTORY","question":"QA",
+               "topic_id":"topic:11/capitals","typed_research_review_required":True}
+            b={**a,"topic_id":"topic:11/institutions"}
+            record={"completion_id":ledger._completion_id(a,legacy=True),"record_id":"qa:old",
+                    "status":"COMPLETED","decision":"DONE","evidence_status":"CANDIDATE_REVIEW",
+                    "topic_id":a["topic_id"],"review_required":True}
+            ledger.path.write_text(json.dumps(record)+"\\n",encoding="utf8")
+            self.assertTrue(ledger.is_completed(a))
+            self.assertFalse(ledger.is_completed(b))
+
 if __name__=="__main__":
     unittest.main()

@@ -49,7 +49,7 @@ class ResearchCompletionLedger:
         self._latest = latest
         self._record_ids = record_ids
 
-    def _completion_id(self, task: Dict[str, Any]) -> str:
+    def _completion_id(self, task: Dict[str, Any], *, legacy=False) -> str:
         identity = "|".join([
             str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
             str(task.get("question") or ""),
@@ -58,7 +58,29 @@ class ResearchCompletionLedger:
             str(task.get("identity_resolution_status") or ""),
             str(bool(task.get("curator_approved_for_publication"))),
         ])
+        if not legacy and self._typed_scope(task):
+            identity = json.dumps([identity, "typed", self._typed_scope(task)], ensure_ascii=False, separators=(",", ":"))
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+
+    @staticmethod
+    def _typed_scope(task):
+        typed = task.get("typed_research_review_required") is True or str(task.get("question_id") or "").startswith("typed-gap-v3:")
+        return str(task.get("topic_id") or "") if typed else ""
+
+    def _matching_previous(self, task, cid):
+        row = self._latest.get(cid)
+        if row is not None:
+            return row
+        # Reuse old typed history only if it explicitly names this same facet
+        # and was recorded as requiring review. Never borrow another facet's
+        # completion or untyped evidence.
+        scope = self._typed_scope(task)
+        if not scope:
+            return None
+        old = self._latest.get(self._completion_id(task, legacy=True))
+        if old and old.get("review_required") is True and old.get("topic_id")==scope:
+            return old
+        return None
 
     def _state_fingerprint(self, completion_id: str, decision: str, status: str,
                            evidence: Dict[str, Any]) -> str:
@@ -86,7 +108,7 @@ class ResearchCompletionLedger:
             return None
         if current_size != self._index_size:
             self._load_index()
-        return self._latest.get(cid)
+        return self._matching_previous(task, cid)
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
@@ -131,7 +153,7 @@ class ResearchCompletionLedger:
                 current_size = self.path.stat().st_size if self.path.exists() else 0
                 if current_size != self._index_size:
                     self._load_index()
-                latest = self._latest.get(cid)
+                latest = self._matching_previous(task, cid)
                 if typed:
                     # A real new typed attempt must refresh its cooldown after
                     # 24h, even when the evidence outcome has not changed.

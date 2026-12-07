@@ -26,7 +26,12 @@ def task_identity(q: Dict[str, Any]) -> str:
     domain = str(q.get("domain") or "GENERAL").strip().upper()
     # JSON tuple prevents ambiguous separators and keeps entity IDs case-sensitive.
     import json
-    payload = json.dumps([entity_id or entity, domain, question], ensure_ascii=False, separators=(",", ":"))
+    identity = [entity_id or entity, domain, question]
+    # Generic followups on different typed facets can have identical wording.
+    # Keep untyped task identities and existing explicit question IDs stable.
+    if q.get("typed_research_review_required") is True and q.get("topic_id"):
+        identity.extend(["typed", str(q["topic_id"])])
+    payload = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     return "r:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
