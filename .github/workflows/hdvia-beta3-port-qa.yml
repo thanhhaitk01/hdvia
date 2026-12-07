@@ -14,6 +14,17 @@ on:
       - 'data/recognition_seed_v3.json'
       - 'data/warehouse/typed_knowledge_seed_v3.json'
       - 'tests/test_beta3_port_foundation.py'
+      - 'intelligence_orchestrator.py'
+      - 'development_brain.py'
+      - 'language_interaction_engine.py'
+      - 'destination_dossier_engine.py'
+      - 'guide_narration_engine.py'
+      - 'admin_reorg_crosswalk.py'
+      - 'continuous_tourism_intelligence.py'
+      - 'real_world_readiness.py'
+      - 'data/tourism_question_bank_100k*'
+      - 'data/staging/beta3/**'
+      - 'tests/test_*'
       - '.github/workflows/hdvia-beta3-port-qa.yml'
   workflow_dispatch:
 permissions:
@@ -36,4 +47,5 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pytest
       - run: python -m py_compile knowledge_recognition.py knowledge_cognition.py knowledge_synthesis.py knowledge_layer.py conversation_engine.py
-      - run: python -m pytest -q tests/test_beta3_port_foundation.py
+      - run: python -m pytest -q tests/test_beta3_port_foundation.py tests/test_destination_dossier_and_narration.py tests/test_admin_reorg_crosswalk.py tests/test_development_brain.py tests/test_language_interaction_engine.py tests/test_real_world_readiness.py tests/test_continuous_tourism_intelligence.py tests/test_100k_tourism_question_bank.py
+      - run: python -m pytest -q tests/test_1_0_consolidation_boundaries.py

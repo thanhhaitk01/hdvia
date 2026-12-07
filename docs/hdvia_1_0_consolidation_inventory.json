@@ -1,0 +1,153 @@
+{
+  "status": "CANDIDATE_NOT_ACCEPTED",
+  "main_base": "d7271cb2d429e5943699836d46f68d54d942b2f6",
+  "source_inventory": [
+    {
+      "source_commit": "317b22f67b637ae6cdc260e52e5bd40dc3bab486",
+      "source_path": "guide_narration_engine.py",
+      "target_path": "guide_narration_engine.py",
+      "source_blob": "d61e5791a703fa1a3ea99c6dd7b737c1f1e78044",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "317b22f67b637ae6cdc260e52e5bd40dc3bab486",
+      "source_path": "destination_dossier_engine.py",
+      "target_path": "destination_dossier_engine.py",
+      "source_blob": "65d61abc0a68f2a4acf559afb1c298175a861074",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "317b22f67b637ae6cdc260e52e5bd40dc3bab486",
+      "source_path": "admin_reorg_crosswalk.py",
+      "target_path": "admin_reorg_crosswalk.py",
+      "source_blob": "639962f7fb86e0fdf7ef3ff46f13cceaa0273874",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "317b22f67b637ae6cdc260e52e5bd40dc3bab486",
+      "source_path": "tests/test_destination_dossier_and_narration.py",
+      "target_path": "tests/test_destination_dossier_and_narration.py",
+      "source_blob": "65ec7dcab607bb49a7a3798d57fb6184d244049c",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "317b22f67b637ae6cdc260e52e5bd40dc3bab486",
+      "source_path": "tests/test_admin_reorg_crosswalk.py",
+      "target_path": "tests/test_admin_reorg_crosswalk.py",
+      "source_blob": "069e85b5d4d0c4de1e57def555a947ec5f4053b8",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "8727457783dccd8b463cbd4f491e0a7fd4bd5c08",
+      "source_path": "development_brain.py",
+      "target_path": "development_brain.py",
+      "source_blob": "c797df8a90500491afc8a27f8b24b6e145f84558",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "8727457783dccd8b463cbd4f491e0a7fd4bd5c08",
+      "source_path": "language_interaction_engine.py",
+      "target_path": "language_interaction_engine.py",
+      "source_blob": "9fede5f61d58c9b487977a2e53f828e38de4b747",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "8727457783dccd8b463cbd4f491e0a7fd4bd5c08",
+      "source_path": "tests/test_development_brain.py",
+      "target_path": "tests/test_development_brain.py",
+      "source_blob": "97a10732e74db4b502b944d74d1299db36670391",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "8727457783dccd8b463cbd4f491e0a7fd4bd5c08",
+      "source_path": "tests/test_language_interaction_engine.py",
+      "target_path": "tests/test_language_interaction_engine.py",
+      "source_blob": "b3e34525261b6144ae475cb3b2a19f459d609cd5",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "fb280dbc5e9c26358d07ad83d22f8a38af644275",
+      "source_path": "real_world_readiness.py",
+      "target_path": "real_world_readiness.py",
+      "source_blob": "401da9291edb8e3d0bef1b9213c3b84a3e436d79",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "fb280dbc5e9c26358d07ad83d22f8a38af644275",
+      "source_path": "data/system/real_world_route_matrix.py",
+      "target_path": "data/system/real_world_route_matrix.py",
+      "source_blob": "8d0d5d9e40da13614b4623e2f4395359a671e55c",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "fb280dbc5e9c26358d07ad83d22f8a38af644275",
+      "source_path": "tests/test_real_world_readiness.py",
+      "target_path": "tests/test_real_world_readiness.py",
+      "source_blob": "91d68586905668187a0c81e6d80b042c66d61662",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "abc65aefa724d10cceed2719260f4169453d02bd",
+      "source_path": "continuous_tourism_intelligence.py",
+      "target_path": "continuous_tourism_intelligence.py",
+      "source_blob": "45471267e3a93f5ec121b8038ae88eeff94d2224",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "abc65aefa724d10cceed2719260f4169453d02bd",
+      "source_path": "tests/test_continuous_tourism_intelligence.py",
+      "target_path": "tests/test_continuous_tourism_intelligence.py",
+      "source_blob": "9ce9e633cda9c0f4171cb3c14550f677803c5cd9",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "d844bb4757bd0412bbf1fedbe3fad52d4cbe0510",
+      "source_path": "data/tourism_question_bank_100k.py",
+      "target_path": "data/tourism_question_bank_100k.py",
+      "source_blob": "c50da3517f3a721ee0a45cc57c3ad618cccff173",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "d844bb4757bd0412bbf1fedbe3fad52d4cbe0510",
+      "source_path": "data/tourism_question_bank_100k.lock.json",
+      "target_path": "data/tourism_question_bank_100k.lock.json",
+      "source_blob": "21e5fbefc76bae3151a08f40f2c1624e0f85a64e",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "d844bb4757bd0412bbf1fedbe3fad52d4cbe0510",
+      "source_path": "tests/test_100k_tourism_question_bank.py",
+      "target_path": "tests/test_100k_tourism_question_bank.py",
+      "source_blob": "dfe6ad48fddf01e53a26e6f3dd4c305446d0949a",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "5cfa8de250d825ae327369671c4fabff2d96c92a",
+      "source_path": "data/beta3_contract_lock.json",
+      "target_path": "data/staging/beta3/beta3_contract_lock.json",
+      "source_blob": "1c83e067d0eae79616089e83c6731e5d66b14e98",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    },
+    {
+      "source_commit": "5cfa8de250d825ae327369671c4fabff2d96c92a",
+      "source_path": "data/warehouse/typed_knowledge_seed_v3.json",
+      "target_path": "data/staging/beta3/typed_knowledge_seed_v3.json",
+      "source_blob": "cac59375cea97f3d444ceab0ad1caba2ae386ce3",
+      "status": "PORTED_NOT_RUNTIME_ACCEPTED"
+    }
+  ],
+  "modified_after_port": [
+    "guide_narration_engine.py: block external generation pending budget review",
+    "tests/test_language_interaction_engine.py: opt-in preview",
+    "intelligence_orchestrator.py: language planning opt-in only"
+  ],
+  "remaining": [
+    "Review typed seed and merge evidence ledger; staging not published",
+    "Route-matrix runner requires adaptation to current engine; fixture count and conditions need review",
+    "Reconcile 26 runtime control processes and scheduler authentication",
+    "Compare approved background assets, auth and older visual changes",
+    "Reconcile older research/latency/media regressions; actual preview, pilot and rollback gates",
+    "Retain branches until equivalence and recoverability are verified"
+  ],
+  "formal_acceptance": "LOCKED"
+}
