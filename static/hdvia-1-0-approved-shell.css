@@ -1,0 +1,8 @@
+/* HDVIA 1.0: final approved artwork lock. No new artwork or location-based replacement. */
+body:not(.home-body){background-color:#06263b!important;background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg")!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+body.home-body .hdvia-home-final{background-image:url("/static/backgrounds/hdvia-home-desktop-approved.jpg")!important;background-position:center top!important;background-size:100% auto!important;background-repeat:no-repeat!important}
+body .app-shell,body .workspace,body .page{background-image:none!important}
+body:not(.home-body) .app-shell,body:not(.home-body) .workspace,body:not(.home-body) .page{background-color:transparent!important}
+body.auth-body .login-bg-scene{background-image:none!important}
+body.auth-body .login-form .policy-consent{margin:12px 0!important}
+@media(max-width:800px){body:not(.home-body){background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg")!important;background-attachment:scroll!important}body.home-body .hdvia-home-final{background-image:url("/static/backgrounds/hdvia-home-mobile-approved.jpg")!important}}

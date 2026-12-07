@@ -1,6 +1,6 @@
 # HDVIA 1.0 — một nhánh chính
 
-Chỉ đạo 07/12/2026: sau khi hợp nhất đầy đủ, chỉ giữ nhánh main. Không tự tạo nhánh mới khi chưa có yêu cầu rõ ràng của chủ dự án. Tận dụng PR #61 hiện có để chuyển các phần cần thiết. Không xem chính sách này là cơ chế khóa quyền GitHub đã được bật.
+Chỉ đạo 07/12/2026: sau khi hợp nhất đầy đủ, chỉ giữ nhánh main. Không tự tạo nhánh mới khi chưa có yêu cầu rõ ràng của chủ dự án. Tận dụng PR #61 hiện có để chuyển các phần cần thiết. Mỗi phiên bản nâng cấp được phê duyệt sau 1.0 chỉ dùng một nhánh phát triển duy nhất, kiểm thử, hợp nhất vào main rồi xóa nhánh. Chưa khởi động PROJECT 180. Không xem chính sách này là cơ chế khóa quyền GitHub đã được bật.
 
 ## Phạm vi và cổng nghiệm thu
 - UI gốc PC/Mobile, nhận diện và tư duy, thuyết minh, dữ liệu xác minh, đa tuyến/ngày, thời tiết, hình ảnh, phương án B, phân quyền và cuộc thi.

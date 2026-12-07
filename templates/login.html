@@ -5,7 +5,7 @@
 <section class="login-screen">
   <div class="login-bg-scene" aria-hidden="true"></div>
   <div class="login-shell">
-    <div class="login-badge">HDVIA BETA 2.4.2 - Việt Nam</div>
+    <div class="login-badge">{{ version }} - Việt Nam</div>
     <h1>Đăng nhập / <span>Đăng ký</span></h1>
     <p class="login-intro">Truy cập HDVIA để lập hành trình, tra cứu điểm đến, khai thác kho kinh nghiệm<br class="desktop-only"> và quản lý tài khoản HDV.</p>
 
@@ -30,15 +30,16 @@
           <label for="password">Mật khẩu</label>
           <div class="login-input"><span>♙</span><input id="password" name="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Hiện mật khẩu">◉</button></div>
           <div class="login-options"><label class="remember"><input type="checkbox" name="remember"> <span>Ghi nhớ đăng nhập</span></label><a href="#">Quên mật khẩu?</a></div>
+          <div class="policy-consent" style="margin:16px 0;">
+            <label style="display:flex;gap:9px;align-items:flex-start;line-height:1.45;font-size:13px;cursor:pointer;">
+              <input id="policy-consent" type="checkbox" {% if session.get('policies_accepted') %}checked{% endif %} style="margin-top:3px;">
+              <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản</a>, <a href="/chinh-sach" target="_blank" rel="noopener">Quyền riêng tư</a> và <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>.</span>
+            </label>
+          </div>
           <button class="login-submit" type="submit">↪ <span>Đăng nhập</span></button>
         </form>
 
-        <div class="policy-consent" style="margin:16px 0;">
-          <label style="display:flex;gap:9px;align-items:flex-start;line-height:1.45;font-size:13px;cursor:pointer;">
-            <input id="policy-consent" type="checkbox" {% if session.get('policies_accepted') %}checked{% endif %} style="margin-top:3px;">
-            <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản</a>, <a href="/chinh-sach" target="_blank" rel="noopener">Quyền riêng tư</a> và <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>.</span>
-          </label>
-        </div>
+
 
         <div class="login-divider"><span>Hoặc đăng nhập nhanh với</span></div>
         <div class="social-login">
