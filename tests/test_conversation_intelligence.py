@@ -27,7 +27,12 @@ def test_unknown_does_not_invent_facts():
     e=ConversationIntelligenceEngine()
     r=e.answer("Một địa điểm không có trong kho dữ liệu HDVIA")
     assert r["confidence"] == "LOW"
-    assert "chưa có nguồn dữ liệu đủ tin cậy" in r["answer"]
+    assert r["data_status"] == "UNKNOWN"
+    assert not r["places"]
+    answer = r["answer"].casefold()
+    assert ("chưa có đủ dữ liệu" in answer or "chưa có nguồn dữ liệu" in answer)
+    assert "tin cậy" in answer
+    assert "thêm tên địa điểm" in answer
 def test_high_frequency_landmark_aliases_resolve():
     e = ConversationIntelligenceEngine()
     assert [x["name"] for x in e.resolve_places("Bà Nà lịch sử")] == ["Bà Nà Hills"]
@@ -77,7 +82,13 @@ def test_plan_b_without_live_context_does_not_invent_alternative():
     r=e.answer("Nếu trời mưa ở Huế thì Plan B là gì?")
     assert r["intent"] == "PLAN_B"
     assert r["data_status"] == "UNKNOWN"
-    assert "Không tự bịa" in r["answer"]
+    answer = r["answer"].casefold()
+    assert "huế" in answer
+    assert "chưa có đủ dữ liệu" in answer
+    assert "thời tiết" in answer and "lịch trình" in answer
+    assert "để chốt một điểm thay thế cụ thể" in answer
+    assert "phương án an toàn" in answer
+    assert not r.get("knowledge_evidence")
 
 
 def test_tourist_profile_does_not_stereotype_without_verified_profile():
@@ -85,7 +96,13 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     r=e.answer("Khách Ấn Độ đến Hội An nên lưu ý gì?")
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
-    assert "không suy diễn" in r["answer"]
+    answer = r["answer"].casefold()
+    assert "hội an" in answer
+    assert "chưa có đủ thông tin về đoàn" in answer
+    assert any(marker in answer for marker in ("không nên suy đoán", "không suy diễn", "không nên suy diễn"))
+    assert "quốc tịch" in answer
+    assert "đặc điểm thực tế của đoàn" in answer
+    assert not r.get("knowledge_evidence")
 
 def test_route_intent_wins_when_weather_is_only_a_secondary_condition():
     e = ConversationIntelligenceEngine()
