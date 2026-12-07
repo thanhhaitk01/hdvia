@@ -1,11 +1,12 @@
 """Isolated browser UI fixture. No real account or database."""
 from pathlib import Path
+import secrets
 from flask import Flask, render_template
 from journey_workspace_view import workspace_view
 
 ROOT=Path(__file__).resolve().parents[1]
 app=Flask(__name__,template_folder=str(ROOT/"templates"),static_folder=str(ROOT/"static"))
-app.secret_key="local-qa-fixture-only"
+app.secret_key=secrets.token_bytes(32)
 
 @app.get("/journey")
 def journey():
