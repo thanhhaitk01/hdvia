@@ -10,6 +10,7 @@ from typing import Optional
 
 PARTNER_TYPES = frozenset({"TOUR_OPERATOR", "TRANSPORT", "HOTEL", "RESTAURANT", "SHOPPING"})
 REVIEW_TYPES = PARTNER_TYPES | {"GUIDE"}
+AUTO_REVIEW_TYPES = REVIEW_TYPES - {"SHOPPING"}
 COMMON = frozenset({"identity_match", "ownership_verified", "document_authentic", "credential_unique", "scope_match"})
 REQUIRED = {
     "GUIDE": COMMON | {"guide_registry_match", "license_valid"},
@@ -55,6 +56,10 @@ def assess(context: ReviewContext, evidence: Optional[Evidence], *, now: datetim
         return Decision("MANUAL_REVIEW", "NOT_PENDING")
     if context.account_type not in REVIEW_TYPES:
         return Decision("MANUAL_REVIEW", "UNKNOWN_SCOPE")
+    # Tourism shopping is assisted review: HDVIA may collect leads, but the
+    # owner/admin makes the decision, including for household businesses.
+    if context.account_type == "SHOPPING":
+        return Decision("MANUAL_REVIEW", "SHOPPING_ADMIN_REVIEW_REQUIRED")
     if context.source_authorized is not True or not isinstance(evidence, Evidence):
         return Decision("MANUAL_REVIEW", "OFFICIAL_EVIDENCE_UNAVAILABLE")
     if (evidence.application_id, evidence.account_id, evidence.account_type) != (context.application_id, context.account_id, context.account_type):
