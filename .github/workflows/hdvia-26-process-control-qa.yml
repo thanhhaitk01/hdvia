@@ -1,8 +1,21 @@
 name: HDVIA 1.0 - 26 process control-loop integration QA
 on:
+  pull_request:
+    paths:
+      - 'hdvia_automation_coordinator.py'
+      - 'hdvia_automation_control.py'
+      - 'auto_verification_policy.py'
+      - 'tests/test_hdvia_automation*.py'
+      - '.github/workflows/hdvia-26-process-control-qa.yml'
   push:
-    branches: [qa/phase2-source-audit]
-    paths: ['.github/workflows/hdvia-26-process-control-qa.yml']
+    branches: [main]
+    paths:
+      - 'hdvia_automation_coordinator.py'
+      - 'hdvia_automation_control.py'
+      - 'auto_verification_policy.py'
+      - 'tests/test_hdvia_automation*.py'
+      - '.github/workflows/hdvia-26-process-control-qa.yml'
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read

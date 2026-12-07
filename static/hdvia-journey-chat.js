@@ -401,11 +401,21 @@
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
         const structured = renderStructuredResult(data.result);
-        if (structured) {
+        const itinerary = document.getElementById("workspace-itinerary-content");
+        const knowledge = document.getElementById("workspace-knowledge-content");
+        const hasDays = Array.isArray(data.result?.days) && data.result.days.length > 0;
+        if (itinerary && knowledge) {
+          itinerary.replaceChildren(make("p", "", hasDays ? "Đang hiển thị hành trình mới." : "Yêu cầu mới không tạo lịch trình. Nội dung trao đổi trước đó vẫn ở vùng trợ lý AI."));
+          knowledge.replaceChildren(make("p", "", hasDays ? "Xem thuyết minh và tri thức theo từng ngày trong lịch trình." : "Xem câu trả lời chuyên đề trong vùng trợ lý AI."));
+          if (structured) {
+            (hasDays ? itinerary : knowledge).replaceChildren(structured);
+            registerImages(structured);
+          }
+        } else if (structured) {
           log.appendChild(structured);
           registerImages(structured);
-          structured.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
+        document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
         showSuggestions(data.predicted_questions);
       } catch (error) {
         const answer = pending.querySelector("p");

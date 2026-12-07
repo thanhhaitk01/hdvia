@@ -469,6 +469,14 @@ class ConversationIntelligenceEngine:
         # Longest-match registry covers all 34 current province records, tourism hubs
         # and catalogued landmarks while preserving the distinction between a
         # recognized name and a place for which detailed facts are actually curated.
+        # Candidate-only path; leave established production specialists unchanged.
+        if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW", "0") == "1":
+            from knowledge_recognition import recognize
+            recognized = recognize(query)
+            if recognized["ambiguities"] or recognized["unresolved_specific"]:
+                return []
+            if recognized["entities"] and not any(e.get("is_geographic") for e in recognized["entities"]):
+                return []
         for item in resolve_known_place(q):
             key=_norm(item.get("name"))
             if key in seen: continue
@@ -607,6 +615,44 @@ class ConversationIntelligenceEngine:
             "no_unrelated_expansion": True,
         }
 
+    def _beta3_candidate_answer(self, q, primary, intents, places):
+        """Opt-in conversation integration; no automatic activation or publication."""
+        from knowledge_recognition import recognize
+        from knowledge_cognition import plan_query, synthesize, OPERATIONAL
+        recognition = recognize(q)
+        entities = recognition["entities"]
+        non_geo = [e for e in entities if not e.get("is_geographic")]
+        pending_admin = [e for e in entities if e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"]
+        def response(result, public_places):
+            return {"ok": True, "engine": self.VERSION, "query": q,
+                    "intent": primary, "intents": intents, "places": public_places,
+                    **result, "knowledge_enrichment": None, "self_healing": None,
+                    "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
+                    "query_contract": self._query_contract(q, primary, public_places),
+                    "coverage": {"categories": CATEGORIES, "recognized_place_count": len(public_places),
+                                 "knowledge_mode": "verified-first", "retrieval": "typed-preview"}}
+        def unknown(answer):
+            return response({"answer": answer, "confidence": "LOW", "data_status": "UNKNOWN",
+                             "sources": [], "knowledge_evidence": []}, [])
+        if recognition["ambiguities"]:
+            return unknown("Tên đối tượng có thể trùng nhau. Vui lòng bổ sung địa phương hoặc loại đối tượng.")
+        if recognition["unresolved_specific"]:
+            return unknown("HDVIA chưa xác định được đúng địa điểm. Vui lòng bổ sung tên đầy đủ hoặc địa phương.")
+        if pending_admin:
+            return unknown("Thông tin hành chính của đối tượng đang chờ đối chiếu chính thức.")
+        if primary in OPERATIONAL:
+            if non_geo and not any(e.get("is_geographic") for e in entities):
+                return unknown("Yêu cầu này cần một địa điểm cụ thể. Vui lòng bổ sung địa điểm.")
+            return None
+        if primary in {"ADMIN", "GEOGRAPHY"} and not non_geo:
+            return None  # retain current official registry specialist
+        plan = plan_query(q, recognition, primary)
+        if plan is not None:
+            return response(synthesize(plan), [] if non_geo else places)
+        if non_geo:
+            return unknown("HDVIA đã nhận diện đối tượng nhưng chưa đủ thông tin đã kiểm chứng để trả lời.")
+        return None
+
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
@@ -647,6 +693,10 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW", "0") == "1":
+            preview = self._beta3_candidate_answer(q, primary, intents, places)
+            if preview is not None:
+                return preview
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"

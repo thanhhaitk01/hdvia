@@ -53,7 +53,15 @@ class IntelligenceOrchestrator:
    context.append(ctx); capabilities.append(cap); temporal.append(tmp)
    dispatch.append({"entity":name,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
   relationships=self.relationships.infer(context)
-  return {"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
+  result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
+  # Candidate-only language planning: no raw conversation persistence.
+  import os
+  if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW","0")=="1":
+   from language_interaction_engine import LanguageInteractionEngine
+   profile=LanguageInteractionEngine().analyze(q)
+   result["language_profile"]=profile
+   result["communication_policy"]=profile["response_strategy"]
+  return result
 
  def _specialists_for(self,cap:Dict[str,Any],ctx:Dict[str,Any],question:str)->list:
   et=str(cap.get("entity_type") or ctx.get("entity_type") or "UNKNOWN")

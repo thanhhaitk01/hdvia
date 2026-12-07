@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 from oauth import init_oauth, provider_enabled
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
+from journey_workspace_view import workspace_view
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
@@ -104,6 +105,8 @@ def _response_hardening(response):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
+    if request.path == "/journey":
+        response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace("https://*.cloudimg.io;", "https://*.cloudimg.io https://tile.openstreetmap.org;")
     return response
 if os.environ.get("HDVIA_COOKIE_SECURE","0")=="1": app.config["SESSION_COOKIE_SECURE"]=True
 
@@ -1687,6 +1690,7 @@ def _ai_query_analyze(query):
 @login_required
 @permission_required("journey.analyze")
 def journey():
+    journey_id=None
     result=None
     error=None
     query = request.args.get("q","").strip()
@@ -1719,9 +1723,10 @@ def journey():
                     if not u:
                         return redirect(url_for("login", next=request.path))
                     c=db()
-                    c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
+                    cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
                               (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
                     c.commit()
+                    journey_id=cur.lastrowid
                     c.close()
                     try:
                         log(u["id"],"JOURNEY_ANALYZED","JOURNEY",None,result.get("title",title))
@@ -1737,7 +1742,7 @@ def journey():
             result=None
             error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
     try:
-        return render_template("journey.html",result=result,journey_error=error)
+        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id))
     except Exception:
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template
@@ -1768,16 +1773,18 @@ def conversation_api():
             return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Anh vui lòng thử lại."}), 503
         result = result or {}
         user = current_user()
+        journey_id = None
         # Persist itinerary-like outputs using the existing journey history store.
         if result.get("days") or result.get("places"):
             try:
                 c = db()
-                c.execute(
+                cur=c.execute(
                     "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
                     (user["id"], result.get("title") or "Hành Trình AI", message,
                      json.dumps(result, ensure_ascii=False), now())
                 )
                 c.commit()
+                journey_id=cur.lastrowid
                 c.close()
             except Exception:
                 # Chat response remains available if optional history persistence fails.
@@ -1792,6 +1799,7 @@ def conversation_api():
             "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Anh có thể xem phần kết quả chi tiết bên dưới.",
             "predicted_questions": result.get("predicted_questions") or [],
             "result": result,
+            "workspace": workspace_view(result,journey_id),
             "error": error
         })
     except Exception:
@@ -2398,11 +2406,13 @@ def build_info():
 @login_required
 @permission_required("journey.read")
 def journey_feedback_api():
+    if not require_csrf(): return jsonify({"ok":False,"error":"Phiên bảo mật không hợp lệ. Vui lòng tải lại trang."}),400
     data=request.get_json(silent=True) or {}
     try: score=int(data.get("score",0))
     except (TypeError,ValueError): score=0
     if score not in (1,2,3,4,5): return jsonify({"error":"score phải từ 1 đến 5"}),400
     journey_id=data.get("journey_id"); comment=str(data.get("comment","")).strip()[:2000]
+    if journey_id is not None and (not isinstance(journey_id,int) or isinstance(journey_id,bool) or journey_id<=0): return jsonify({"error":"Mã hành trình không hợp lệ"}),400
     c=db()
     if journey_id:
         row=c.execute("SELECT id FROM journeys WHERE id=? AND user_id=?",(journey_id,current_user()["id"])).fetchone()

@@ -34,8 +34,10 @@
 
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
+{% if request.path == '/journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261206b">{% endif %}
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=20261207a">
 </head>
-<body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="{{ 'disabled' if request.path == '/' else 'enabled' }}">
+<body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <div class="app-shell">
 <header class="topbar hdvia-reference-header">
   <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
@@ -69,6 +71,6 @@
 {% block content %}{% endblock %}
 </main></div></div>
 <footer class="site-footer">HDVIA © 2026 · Bản thử nghiệm {{version}} · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/data-deletion">Xóa dữ liệu</a></footer>
-<script>(function(){const body=document.body;if(!body||body.dataset.hdviaLocationBackground!=='enabled')return;const apply=d=>{if(!d||!d.ok)return;body.dataset.destinationSlug=d.slug||'';body.classList.add('location-background-ready');const label=document.querySelector('[data-location-label]');if(label)label.textContent=d.destination||'Điểm đến gần bạn';};if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(async pos=>{try{const r=await fetch('/api/v1/location-context?lat='+encodeURIComponent(pos.coords.latitude)+'&lon='+encodeURIComponent(pos.coords.longitude),{headers:{Accept:'application/json'}});if(r.ok)apply(await r.json());}catch(_e){}},()=>{}, {enableHighAccuracy:false,maximumAge:3600000,timeout:5000});})();</script>
+
 {% block scripts %}{% endblock %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>

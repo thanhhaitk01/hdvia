@@ -1,0 +1,64 @@
+name: HDVIA Approved Workspace QA
+on:
+  pull_request:
+    paths:
+      - 'templates/journey.html'
+      - 'templates/base.html'
+      - 'static/hdvia-workspace-a.*'
+      - 'static/hdvia-journey-chat.js'
+      - 'journey_workspace_view.py'
+      - 'tests/test_workspace_a.py'
+      - 'qa/workspace_layout_fixture.py'
+      - 'qa/browser/workspace-layout-check.cjs'
+      - '.github/workflows/hdvia-workspace-layout-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'templates/journey.html'
+      - 'templates/base.html'
+      - 'static/hdvia-workspace-a.*'
+      - 'static/hdvia-journey-chat.js'
+      - 'journey_workspace_view.py'
+      - 'tests/test_workspace_a.py'
+      - 'qa/workspace_layout_fixture.py'
+      - 'qa/browser/workspace-layout-check.cjs'
+      - '.github/workflows/hdvia-workspace-layout-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements.txt pytest
+      - name: Compile and render workspace contract
+        run: |
+          python -m py_compile app.py journey_workspace_view.py
+          python -m pytest -q tests/test_workspace_a.py tests/test_journey_template.py tests/test_journey_template_integrity.py tests/test_journey_integrated_ui_1147.py
+          node --check static/hdvia-journey-chat.js
+          node --check static/hdvia-workspace-a.js
+      - working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Real templates on desktop and mobile with isolated fixture
+        run: |
+          PYTHONPATH=. python qa/workspace_layout_fixture.py > /tmp/hdvia-ui-fixture.log 2>&1 &
+          for i in $(seq 1 15); do curl -fsS http://127.0.0.1:8765/journey >/dev/null && break; sleep 1; done
+          cd qa/browser
+          node workspace-layout-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-workspace-pc-mobile
+          path: qa/browser/workspace-evidence
+          if-no-files-found: ignore
+          retention-days: 7

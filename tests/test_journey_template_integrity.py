@@ -24,10 +24,10 @@ def test_hanh_trinh_ai_uses_one_unified_request_composer():
     assert "<h1>Hành Trình AI</h1>" in html
     assert 'id="query"' in html
     assert "Một khung trao đổi duy nhất" in html
-    assert "Lịch trình</button>" not in html
-    assert "Điểm đến</button>" not in html
-    assert "Thời tiết</button>" not in html
-    assert "Phương án dự phòng</button>" not in html
+    assert html.count('id="journey-chat-form"') == 1
+    assert html.count('id="query"') == 1
+    assert 'type="button" class="journey-suggestion-chip"' in html
+    assert 'type="submit" class="journey-suggestion-chip"' not in html
     # All capabilities remain represented in the integrated result surface.
     for phrase in ("Thời tiết", "Phương án dự phòng", "Thuyết minh", "journey-timeline"):
         assert phrase in html
@@ -41,7 +41,9 @@ def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
     assert "Tìm hiểu điểm đến" in html
     assert "Kiểm tra thời tiết" in html
     assert "Phương án dự phòng" in html
-    assert "event.target.closest('[data-journey-query]')" in html
+    js=(ROOT / "static" / "hdvia-journey-chat.js").read_text(encoding="utf-8")
+    assert 'target.closest("[data-journey-query]")' in js
+    assert 'setJourneyQuery(chip.getAttribute("data-journey-query")' in js
     # Follow-up suggestions only populate the single composer; they must not
     # submit a separate form and lose the active conversation context.
     assert 'type="submit" class="ai-predicted-question"' not in html

@@ -1,0 +1,4554 @@
+{
+  "version": "3.0-deep-facets-1",
+  "status": "STAGING",
+  "summary": {
+    "parents": 40,
+    "facets": 266,
+    "existing_routes": 12,
+    "new_exact_routes": 250,
+    "classification_only": 4,
+    "source_entries": 22,
+    "rechecked_public_sources": 10,
+    "local_gaps_unchanged": 514
+  },
+  "policy": "Chỉ dùng dữ kiện có đúng entity_id và facet_id đã xác minh. Không dùng danh mục nguồn làm chứng cứ nội dung. Không thu thập dữ liệu quân sự tác nghiệp, chi tiết vũ khí, dữ liệu nhạy cảm hoặc hướng dẫn nguy hiểm. Không mở rộng thu thập dữ liệu cá nhân. Dữ liệu nguồn phải hợp pháp, có thời điểm, phạm vi và căn cứ. Không tự động xuất bản.",
+  "sources": [
+    {
+      "id": "admin",
+      "name": "Nghị quyết 202/2025/QH15",
+      "url": "https://vanban.chinhphu.vn/?classid=1&docid=213930&orggroupid=1&pageid=27160",
+      "type": "LEGAL",
+      "topic_ids": [
+        "topic:01",
+        "topic:10",
+        "topic:14",
+        "topic:34"
+      ],
+      "note": "Chỉ địa giới và thông tin pháp lý công khai; không suy ra nguồn gốc tên từ văn bản sắp xếp.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "gov",
+      "name": "Cổng văn bản Chính phủ",
+      "url": "https://vanban.chinhphu.vn/",
+      "type": "LEGAL",
+      "topic_ids": [
+        "topic:01",
+        "topic:04",
+        "topic:06",
+        "topic:07",
+        "topic:08",
+        "topic:09",
+        "topic:10",
+        "topic:12",
+        "topic:16",
+        "topic:21",
+        "topic:25",
+        "topic:26",
+        "topic:27",
+        "topic:34",
+        "topic:35",
+        "topic:36",
+        "topic:38",
+        "topic:40"
+      ],
+      "note": "Tra cứu từng quyết định, quy hoạch, danh mục; không coi cổng là chứng cứ cụ thể. Chủ đề 34 chỉ lịch sử, pháp luật và địa lý dân sự công khai, không thu thập vị trí/cấu hình cơ sở quân sự hoặc dữ liệu tác chiến.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "geology",
+      "name": "Cục Địa chất và Khoáng sản",
+      "url": "https://dcks.mae.gov.vn/",
+      "type": "OFFICIAL_RESEARCH",
+      "topic_ids": [
+        "topic:02",
+        "topic:05",
+        "topic:06",
+        "topic:07"
+      ],
+      "note": "Tìm báo cáo địa chất công khai; chỉ thông tin tự nhiên phục vụ du lịch.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "water",
+      "name": "Cục Quản lý tài nguyên nước",
+      "url": "https://dwrm.mae.gov.vn/bo-nong-nghiep-va-moi-truong-phe-duyet-quy-hoach-tong-hop-luu-vuc-song-ba-den-nam-2030-tam-nhin-2050-16754.htm",
+      "type": "OFFICIAL_RESEARCH",
+      "topic_ids": [
+        "topic:04",
+        "topic:07"
+      ],
+      "note": "Tìm quy hoạch lưu vực; không dùng làm danh sách toàn bộ sông hồ.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "weather",
+      "name": "Open-Meteo Historical Weather",
+      "url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "type": "MODEL_API",
+      "topic_ids": [
+        "topic:03"
+      ],
+      "note": "ERA5/ERA5-Land; chuẩn khí hậu 1991–2020 tại điểm mẫu, không đại diện toàn tỉnh; kiểm tra giấy phép và hạn mức trước sử dụng.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "biodiversity",
+      "name": "CSDL bảo tồn thiên nhiên và đa dạng sinh học",
+      "url": "https://nbca.gov.vn/co-so-du-lieu/",
+      "type": "OFFICIAL_DIRECTORY",
+      "topic_ids": [
+        "topic:07",
+        "topic:08"
+      ],
+      "note": "Chỉ dữ liệu công khai, không thu thập tọa độ loài nhạy cảm.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "unesco",
+      "name": "UNESCO World Heritage",
+      "url": "https://whc.unesco.org/en/statesparties/VN",
+      "type": "OFFICIAL_DIRECTORY",
+      "topic_ids": [
+        "topic:02",
+        "topic:05",
+        "topic:06",
+        "topic:07",
+        "topic:08",
+        "topic:09",
+        "topic:11",
+        "topic:16",
+        "topic:27",
+        "topic:36"
+      ],
+      "note": "Danh hiệu và mô tả phạm vi; không suy ra tất cả địa điểm.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "history",
+      "name": "Viện Sử học",
+      "url": "https://viensuhoc.vass.gov.vn/",
+      "type": "RESEARCH_PORTAL",
+      "topic_ids": [
+        "topic:09",
+        "topic:10",
+        "topic:11",
+        "topic:12",
+        "topic:13",
+        "topic:15"
+      ],
+      "note": "Công trình nghiên cứu, cần dẫn bài hoặc trang cụ thể; phân biệt các cách diễn giải.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "archives",
+      "name": "Cục Văn thư và Lưu trữ nhà nước",
+      "url": "https://luutru.moha.gov.vn/home.htm",
+      "type": "ARCHIVAL_PORTAL",
+      "topic_ids": [
+        "topic:09",
+        "topic:10",
+        "topic:11",
+        "topic:12",
+        "topic:13",
+        "topic:15",
+        "topic:27",
+        "topic:34"
+      ],
+      "note": "Chỉ hồ sơ lịch sử và pháp lý công khai; không thu thập tư liệu quân sự tác nghiệp.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "museum",
+      "name": "Bảo tàng Lịch sử Quốc gia – Nhân vật lịch sử",
+      "url": "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen",
+      "type": "OFFICIAL_EDITORIAL",
+      "topic_ids": [
+        "topic:09",
+        "topic:11",
+        "topic:12",
+        "topic:13",
+        "topic:15",
+        "topic:16",
+        "topic:27"
+      ],
+      "note": "Tìm bài tiểu sử cụ thể; nơi lưu niệm không đồng nghĩa quê quán.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "library",
+      "name": "Thư viện Quốc gia – hồ sơ cơ quan",
+      "url": "https://cdt.gov.vn/data/thu-vien-quoc-gia-viet-nam",
+      "type": "LIBRARY_DISCOVERY",
+      "topic_ids": [
+        "topic:09",
+        "topic:10",
+        "topic:11",
+        "topic:12",
+        "topic:13",
+        "topic:15",
+        "topic:23",
+        "topic:24"
+      ],
+      "note": "Nguồn dẫn tìm địa chí và thư mục; chưa xác nhận toàn văn hoặc quyền sao chép.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "literature",
+      "name": "Viện Văn học",
+      "url": "https://vienvanhoc.vass.gov.vn/tap-chi-nghien-cuu-van-hoc",
+      "type": "RESEARCH_PORTAL",
+      "topic_ids": [
+        "topic:23",
+        "topic:24"
+      ],
+      "note": "Chỉ tóm tắt và metadata hợp lệ; phân biệt truyền thuyết với sự kiện.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "heritage",
+      "name": "Cục Di sản văn hóa – danh mục phi vật thể",
+      "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "type": "OFFICIAL_REGISTER",
+      "topic_ids": [
+        "topic:17",
+        "topic:18",
+        "topic:19",
+        "topic:20",
+        "topic:21",
+        "topic:22",
+        "topic:23",
+        "topic:24",
+        "topic:25",
+        "topic:26"
+      ],
+      "note": "Danh mục lịch sử; từng quyết định có phạm vi và thời điểm, không suy ra hiện trạng.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "heritage_recent",
+      "name": "CSDL kiểm kê di sản phi vật thể",
+      "url": "https://dsvhpvt.dsvh.gov.vn/ListviewHeritageLocal.aspx",
+      "type": "OFFICIAL_DIRECTORY",
+      "topic_ids": [
+        "topic:17",
+        "topic:18",
+        "topic:19",
+        "topic:20",
+        "topic:22",
+        "topic:23",
+        "topic:24",
+        "topic:25",
+        "topic:26"
+      ],
+      "note": "Chỉ mục công khai; chi tiết có thể yêu cầu quyền, không vượt hạn chế.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_INDEX_ONLY_DETAILS_REQUIRE_PERMISSION"
+    },
+    {
+      "id": "ich",
+      "name": "UNESCO di sản phi vật thể",
+      "url": "https://ich.unesco.org/en/state/viet-nam-VN",
+      "type": "OFFICIAL_DIRECTORY",
+      "topic_ids": [
+        "topic:17",
+        "topic:18",
+        "topic:19",
+        "topic:20",
+        "topic:22",
+        "topic:23",
+        "topic:24",
+        "topic:25",
+        "topic:26"
+      ],
+      "note": "Mô tả di sản được ghi danh; không tổng quát hóa cộng đồng.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "monuments",
+      "name": "Danh mục di tích quốc gia đặc biệt",
+      "url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "type": "OFFICIAL_REGISTER",
+      "topic_ids": [
+        "topic:09",
+        "topic:11",
+        "topic:12",
+        "topic:13",
+        "topic:15",
+        "topic:16",
+        "topic:20",
+        "topic:21",
+        "topic:27",
+        "topic:36"
+      ],
+      "note": "Đối chiếu từng quyết định, không nhập trùng danh hiệu.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "statistics",
+      "name": "Niên giám thống kê 2025",
+      "url": "https://www.nso.gov.vn/default/2026/07/nien-giam-thong-ke-2025/",
+      "type": "OFFICIAL_STATISTICS",
+      "topic_ids": [
+        "topic:17",
+        "topic:28",
+        "topic:29",
+        "topic:30",
+        "topic:31",
+        "topic:32",
+        "topic:33",
+        "topic:35"
+      ],
+      "note": "Phụ lục 34 tỉnh; giữ năm, đơn vị, địa giới; không thay giá trị thiếu bằng 0.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "tourism_db",
+      "name": "Cơ sở dữ liệu ngành Du lịch",
+      "url": "https://csdl.vietnamtourism.gov.vn/index.php/cslt",
+      "type": "OFFICIAL_DIRECTORY",
+      "topic_ids": [
+        "topic:16",
+        "topic:21",
+        "topic:26",
+        "topic:27",
+        "topic:36",
+        "topic:37",
+        "topic:38",
+        "topic:39",
+        "topic:40"
+      ],
+      "note": "Điểm đến, cơ sở lưu trú; kiểm tra quyền truy cập từng mục, tên và dữ kiện công khai.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "tourism_stats",
+      "name": "Thống kê du lịch",
+      "url": "https://thongke.tourism.vn/",
+      "type": "OFFICIAL_STATISTICS",
+      "topic_ids": [
+        "topic:38",
+        "topic:39",
+        "topic:40"
+      ],
+      "note": "Thống kê tổng hợp, không suy ra từng địa điểm.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "tourism_editorial",
+      "name": "Vietnam Tourism – điểm đến",
+      "url": "https://vietnam.travel/vi/place-to-go/",
+      "type": "OFFICIAL_EDITORIAL",
+      "topic_ids": [
+        "topic:02",
+        "topic:05",
+        "topic:06",
+        "topic:09",
+        "topic:10",
+        "topic:17",
+        "topic:18",
+        "topic:19",
+        "topic:20",
+        "topic:21",
+        "topic:23",
+        "topic:24",
+        "topic:25",
+        "topic:26",
+        "topic:27",
+        "topic:36",
+        "topic:37",
+        "topic:38",
+        "topic:39",
+        "topic:40"
+      ],
+      "note": "Tìm bài giới thiệu cụ thể, không sao chép bài viết, giờ/giá cần xác minh.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PUBLIC_PAGE_LOCATED_2026_12_07"
+    },
+    {
+      "id": "osm",
+      "name": "Geofabrik Vietnam / OpenStreetMap",
+      "url": "https://download.geofabrik.de/asia/vietnam/",
+      "type": "OPEN_DATA_DISCOVERY",
+      "topic_ids": [
+        "topic:01",
+        "topic:02",
+        "topic:04",
+        "topic:05",
+        "topic:06",
+        "topic:21",
+        "topic:27",
+        "topic:33",
+        "topic:36",
+        "topic:37",
+        "topic:39",
+        "topic:40"
+      ],
+      "note": "Chỉ POI du lịch dân sự, không thu thập điểm quân sự hoặc hạ tầng nhạy cảm; kiểm tra ODbL và attribution bắt buộc, không dùng tên POI làm bằng chứng lịch sử.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    },
+    {
+      "id": "govietnam",
+      "name": "GoVietnam",
+      "url": "https://govietnam.travel/en/",
+      "type": "SECONDARY_DISCOVERY",
+      "topic_ids": [
+        "topic:25",
+        "topic:26",
+        "topic:36",
+        "topic:37",
+        "topic:38",
+        "topic:39",
+        "topic:40"
+      ],
+      "note": "Nguồn phát hiện tên và tuyến; đối chiếu nguồn chính thức, không sao chép lịch trình.",
+      "state": "SOURCE_IDENTIFIED_NEEDS_RECORD_LEVEL_REVIEW",
+      "publication_authorized": false,
+      "access_state": "PREVIOUS_REGISTRY_NOT_RECHECKED"
+    }
+  ],
+  "facets": [
+    {
+      "id": "topic:09/archaeological_cultures",
+      "parent_topic_id": "topic:09",
+      "label": "Văn hóa khảo cổ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "văn hóa khảo cổ",
+        "nền văn hóa cổ"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:09/ancient_civilizations",
+      "parent_topic_id": "topic:09",
+      "label": "Văn minh cổ và giao lưu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "văn minh cổ"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:09/historical_communities",
+      "parent_topic_id": "topic:09",
+      "label": "Cộng đồng và đời sống trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "cộng đồng trong lịch sử"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:09/archaeological_sites",
+      "parent_topic_id": "topic:09",
+      "label": "Di chỉ và hiện vật khảo cổ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "di chỉ khảo cổ",
+        "hiện vật khảo cổ"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:09/historical_settlement",
+      "parent_topic_id": "topic:09",
+      "label": "Lịch sử hình thành vùng đất",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "lịch sử hình thành vùng đất"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:10/historical_names",
+      "parent_topic_id": "topic:10",
+      "label": "Địa danh và tên gọi lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "địa danh lịch sử"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "history",
+        "archives",
+        "library",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:10/etymology",
+      "parent_topic_id": "topic:10",
+      "label": "Nguồn gốc địa danh và các cách giải thích",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "từ nguyên địa danh"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "history",
+        "archives",
+        "library",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/historical_periods",
+      "parent_topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "CLASSIFICATION_ONLY"
+    },
+    {
+      "id": "topic:11/dynasties",
+      "parent_topic_id": "topic:11",
+      "label": "Triều đại và chính thể lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "CLASSIFICATION_ONLY"
+    },
+    {
+      "id": "topic:11/rulers",
+      "parent_topic_id": "topic:11",
+      "label": "Vua, chúa, niên hiệu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "niên hiệu các vua"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/ancient_states",
+      "parent_topic_id": "topic:11",
+      "label": "Nhà nước cổ và vương quốc",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhà nước cổ",
+        "vương quốc cổ"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/territorial_history",
+      "parent_topic_id": "topic:11",
+      "label": "Biến đổi lãnh thổ qua các thời kỳ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "lịch sử lãnh thổ",
+        "quá trình phát triển lãnh thổ",
+        "biến đổi lãnh thổ"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/capitals",
+      "parent_topic_id": "topic:11",
+      "label": "Kinh đô và trung tâm hành chính",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "các kinh đô"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/institutions",
+      "parent_topic_id": "topic:11",
+      "label": "Thiết chế, luật pháp và cải cách",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "thiết chế lịch sử",
+        "cải cách hành chính lịch sử"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:11/historical_diplomacy",
+      "parent_topic_id": "topic:11",
+      "label": "Quan hệ đối ngoại lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "quan hệ đối ngoại lịch sử"
+      ],
+      "source_ids": [
+        "unesco",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:12/historical_events",
+      "parent_topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [],
+      "source_ids": [
+        "gov",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "CLASSIFICATION_ONLY"
+    },
+    {
+      "id": "topic:12/conflict_history",
+      "parent_topic_id": "topic:12",
+      "label": "Trận đánh và xung đột trong sử liệu (tổng quan)",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "trận đánh nổi tiếng"
+      ],
+      "source_ids": [
+        "gov",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:12/peace_agreements",
+      "parent_topic_id": "topic:12",
+      "label": "Hòa ước, ngoại giao và kết thúc xung đột",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "hòa ước lịch sử"
+      ],
+      "source_ids": [
+        "gov",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:12/social_consequences",
+      "parent_topic_id": "topic:12",
+      "label": "Tác động xã hội và di sản hòa bình",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "di sản hòa bình"
+      ],
+      "source_ids": [
+        "gov",
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:13/patriotic_movements",
+      "parent_topic_id": "topic:13",
+      "label": "Phong trào yêu nước",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "phong trào yêu nước"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:13/revolutionary_history",
+      "parent_topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "CLASSIFICATION_ONLY"
+    },
+    {
+      "id": "topic:13/civilian_contributions",
+      "parent_topic_id": "topic:13",
+      "label": "Đóng góp của cộng đồng và hậu phương",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "đóng góp của hậu phương"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:14/historical_administration",
+      "parent_topic_id": "topic:14",
+      "label": "Địa giới và cấp hành chính lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "địa giới lịch sử"
+      ],
+      "source_ids": [
+        "admin",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/national_heroes",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật được tôn vinh trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "anh hùng dân tộc"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/public_awards_armed_forces",
+      "parent_topic_id": "topic:15",
+      "label": "Danh hiệu Anh hùng Lực lượng vũ trang nhân dân",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "danh hiệu anh hùng lực lượng vũ trang nhân dân"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/patriots_reformers",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà yêu nước và nhà cải cách",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhà yêu nước",
+        "nhà cải cách"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/revolutionaries",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật cách mạng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhà cách mạng"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/heroic_mothers",
+      "parent_topic_id": "topic:15",
+      "label": "Bà mẹ Việt Nam anh hùng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "bà mẹ việt nam anh hùng",
+        "mẹ việt nam anh hùng"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/historical_commanders",
+      "parent_topic_id": "topic:15",
+      "label": "Danh tướng và tiểu sử lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "danh tướng"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/scholars",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà giáo, nhà khoa học, thầy thuốc",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "danh nhân khoa học",
+        "danh nhân giáo dục"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/artists_authors",
+      "parent_topic_id": "topic:15",
+      "label": "Nhà văn, nhà thơ, nghệ sĩ",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "danh nhân văn học"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/diplomats",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật ngoại giao",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhân vật ngoại giao"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/religious_figures",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật tôn giáo trong lịch sử",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhân vật tôn giáo trong lịch sử"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/international_figures",
+      "parent_topic_id": "topic:15",
+      "label": "Nhân vật quốc tế liên quan lịch sử Việt Nam",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nhân vật quốc tế liên quan lịch sử việt nam"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/labor_heroes",
+      "parent_topic_id": "topic:15",
+      "label": "Anh hùng Lao động",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "anh hùng lao động"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:15/honor_awards",
+      "parent_topic_id": "topic:15",
+      "label": "Danh hiệu, quyết định phong tặng và truy tặng",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "quyết định phong tặng",
+        "quyết định truy tặng"
+      ],
+      "source_ids": [
+        "history",
+        "archives",
+        "museum",
+        "library",
+        "monuments"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:16/memorials",
+      "parent_topic_id": "topic:16",
+      "label": "Di tích, bảo tàng, tượng đài và nơi tưởng niệm",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "nơi tưởng niệm",
+        "nhà lưu niệm"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "museum",
+        "monuments",
+        "tourism_db"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:16/documentary_heritage",
+      "parent_topic_id": "topic:16",
+      "label": "Di sản tư liệu và hiện vật",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "di sản tư liệu"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "museum",
+        "monuments",
+        "tourism_db"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/legend_vs_record",
+      "parent_topic_id": "topic:24",
+      "label": "Truyền thuyết và dị bản; phân biệt sử liệu",
+      "scope": "NATIONAL_AND_LOCAL_LINKS",
+      "keywords": [
+        "phân biệt truyền thuyết và sử liệu"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/housing",
+      "parent_topic_id": "topic:17",
+      "label": "Nhà ở truyền thống",
+      "keywords": [
+        "Nhà ở truyền thống"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/clothing",
+      "parent_topic_id": "topic:17",
+      "label": "Trang phục truyền thống",
+      "keywords": [
+        "Trang phục truyền thống"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/livelihoods",
+      "parent_topic_id": "topic:17",
+      "label": "Sinh kế địa phương",
+      "keywords": [
+        "Sinh kế địa phương"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/community_life",
+      "parent_topic_id": "topic:17",
+      "label": "Sinh hoạt cộng đồng",
+      "keywords": [
+        "Sinh hoạt cộng đồng"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/etiquette",
+      "parent_topic_id": "topic:17",
+      "label": "Văn hóa ứng xử",
+      "keywords": [
+        "Văn hóa ứng xử"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/daily_life",
+      "parent_topic_id": "topic:17",
+      "label": "Nếp sống địa phương",
+      "keywords": [
+        "Nếp sống địa phương"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:17/settlement",
+      "parent_topic_id": "topic:17",
+      "label": "Lịch sử cư trú",
+      "keywords": [
+        "Lịch sử cư trú"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "statistics",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/customs",
+      "parent_topic_id": "topic:18",
+      "label": "Phong tục tập quán",
+      "keywords": [
+        "Phong tục tập quán"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:18/weddings",
+      "parent_topic_id": "topic:18",
+      "label": "Phong tục cưới hỏi",
+      "keywords": [
+        "Phong tục cưới hỏi"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/funerary_customs",
+      "parent_topic_id": "topic:18",
+      "label": "Phong tục tang lễ",
+      "keywords": [
+        "Phong tục tang lễ"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/new_year",
+      "parent_topic_id": "topic:18",
+      "label": "Phong tục ngày Tết",
+      "keywords": [
+        "Phong tục ngày Tết"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/family_customs",
+      "parent_topic_id": "topic:18",
+      "label": "Phong tục gia đình",
+      "keywords": [
+        "Phong tục gia đình"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/community_rituals",
+      "parent_topic_id": "topic:18",
+      "label": "Nghi lễ cộng đồng",
+      "keywords": [
+        "Nghi lễ cộng đồng"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:18/regional_customs",
+      "parent_topic_id": "topic:18",
+      "label": "Tập quán vùng miền",
+      "keywords": [
+        "Tập quán vùng miền"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/festival_origin",
+      "parent_topic_id": "topic:19",
+      "label": "Nguồn gốc lễ hội",
+      "keywords": [
+        "Nguồn gốc lễ hội"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/festival_calendar",
+      "parent_topic_id": "topic:19",
+      "label": "Thời gian tổ chức lễ hội",
+      "keywords": [
+        "Thời gian tổ chức lễ hội"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/commemoration",
+      "parent_topic_id": "topic:19",
+      "label": "Nhân vật được tưởng niệm",
+      "keywords": [
+        "Nhân vật được tưởng niệm"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/rituals",
+      "parent_topic_id": "topic:19",
+      "label": "Nghi lễ lễ hội",
+      "keywords": [
+        "Nghi lễ lễ hội"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/folk_games",
+      "parent_topic_id": "topic:19",
+      "label": "Trò chơi dân gian",
+      "keywords": [
+        "Trò chơi dân gian"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/festival_meaning",
+      "parent_topic_id": "topic:19",
+      "label": "Ý nghĩa lễ hội",
+      "keywords": [
+        "Ý nghĩa lễ hội"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:19/festival_etiquette",
+      "parent_topic_id": "topic:19",
+      "label": "Ứng xử khi dự lễ hội",
+      "keywords": [
+        "Ứng xử khi dự lễ hội"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/religion_origin",
+      "parent_topic_id": "topic:20",
+      "label": "Lịch sử du nhập tôn giáo",
+      "keywords": [
+        "Lịch sử du nhập tôn giáo"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/religion_development",
+      "parent_topic_id": "topic:20",
+      "label": "Quá trình phát triển tôn giáo",
+      "keywords": [
+        "Quá trình phát triển tôn giáo"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/belief_history",
+      "parent_topic_id": "topic:20",
+      "label": "Nguồn gốc tín ngưỡng",
+      "keywords": [
+        "Nguồn gốc tín ngưỡng"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/worship",
+      "parent_topic_id": "topic:20",
+      "label": "Tục thờ cúng",
+      "keywords": [
+        "Tục thờ cúng"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/ritual_practice",
+      "parent_topic_id": "topic:20",
+      "label": "Thực hành tín ngưỡng",
+      "keywords": [
+        "Thực hành tín ngưỡng"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/religious_art",
+      "parent_topic_id": "topic:20",
+      "label": "Nghệ thuật tôn giáo",
+      "keywords": [
+        "Nghệ thuật tôn giáo"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:20/religious_etiquette",
+      "parent_topic_id": "topic:20",
+      "label": "Ứng xử tại nơi thờ tự",
+      "keywords": [
+        "Ứng xử tại nơi thờ tự"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "monuments",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/site_origin",
+      "parent_topic_id": "topic:21",
+      "label": "Lịch sử hình thành nơi thờ tự",
+      "keywords": [
+        "Lịch sử hình thành nơi thờ tự"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/worship_subject",
+      "parent_topic_id": "topic:21",
+      "label": "Đối tượng thờ phụng",
+      "keywords": [
+        "Đối tượng thờ phụng"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/temple_architecture",
+      "parent_topic_id": "topic:21",
+      "label": "Kiến trúc đền chùa",
+      "keywords": [
+        "Kiến trúc đền chùa"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/site_inscriptions",
+      "parent_topic_id": "topic:21",
+      "label": "Văn bia tại di tích",
+      "keywords": [
+        "Văn bia tại di tích"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/religious_site_value",
+      "parent_topic_id": "topic:21",
+      "label": "Giá trị tâm linh",
+      "keywords": [
+        "Giá trị tâm linh"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/conservation_status",
+      "parent_topic_id": "topic:21",
+      "label": "Tình trạng bảo tồn di tích",
+      "keywords": [
+        "Tình trạng bảo tồn di tích"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:21/visitor_rules",
+      "parent_topic_id": "topic:21",
+      "label": "Quy định tham quan nơi thờ tự",
+      "keywords": [
+        "Quy định tham quan nơi thờ tự"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/folk_songs",
+      "parent_topic_id": "topic:22",
+      "label": "Dân ca",
+      "keywords": [
+        "Dân ca"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/folk_dance",
+      "parent_topic_id": "topic:22",
+      "label": "Dân vũ",
+      "keywords": [
+        "Dân vũ"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/instruments",
+      "parent_topic_id": "topic:22",
+      "label": "Nhạc cụ truyền thống",
+      "keywords": [
+        "Nhạc cụ truyền thống"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/theatre",
+      "parent_topic_id": "topic:22",
+      "label": "Sân khấu truyền thống",
+      "keywords": [
+        "Sân khấu truyền thống"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/court_arts",
+      "parent_topic_id": "topic:22",
+      "label": "Nghệ thuật cung đình",
+      "keywords": [
+        "Nghệ thuật cung đình"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/folk_performance",
+      "parent_topic_id": "topic:22",
+      "label": "Diễn xướng dân gian",
+      "keywords": [
+        "Diễn xướng dân gian"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:22/artisans",
+      "parent_topic_id": "topic:22",
+      "label": "Nghệ nhân trình diễn",
+      "keywords": [
+        "Nghệ nhân trình diễn"
+      ],
+      "source_ids": [
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/authors",
+      "parent_topic_id": "topic:23",
+      "label": "Tác giả văn học",
+      "keywords": [
+        "Tác giả văn học"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/works",
+      "parent_topic_id": "topic:23",
+      "label": "Tác phẩm văn học",
+      "keywords": [
+        "Tác phẩm văn học"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/literary_genres",
+      "parent_topic_id": "topic:23",
+      "label": "Thể loại văn học",
+      "keywords": [
+        "Thể loại văn học"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/literary_movements",
+      "parent_topic_id": "topic:23",
+      "label": "Trường phái văn học",
+      "keywords": [
+        "Trường phái văn học"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/literary_context",
+      "parent_topic_id": "topic:23",
+      "label": "Bối cảnh sáng tác",
+      "keywords": [
+        "Bối cảnh sáng tác"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/local_literature",
+      "parent_topic_id": "topic:23",
+      "label": "Văn học địa phương",
+      "keywords": [
+        "Văn học địa phương"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:23/literary_heritage",
+      "parent_topic_id": "topic:23",
+      "label": "Di sản văn học",
+      "keywords": [
+        "Di sản văn học"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/myths",
+      "parent_topic_id": "topic:24",
+      "label": "Thần thoại",
+      "keywords": [
+        "Thần thoại"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/cultural_tales",
+      "parent_topic_id": "topic:24",
+      "label": "Chuyện kể dân gian",
+      "keywords": [
+        "Chuyện kể dân gian"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/fairy_tales",
+      "parent_topic_id": "topic:24",
+      "label": "Truyện cổ tích",
+      "keywords": [
+        "Truyện cổ tích"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/oral_history",
+      "parent_topic_id": "topic:24",
+      "label": "Ký ức truyền miệng",
+      "keywords": [
+        "Ký ức truyền miệng"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/variants",
+      "parent_topic_id": "topic:24",
+      "label": "Dị bản truyền thuyết",
+      "keywords": [
+        "Dị bản truyền thuyết"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:24/legend_places",
+      "parent_topic_id": "topic:24",
+      "label": "Địa danh gắn với truyền thuyết",
+      "keywords": [
+        "Địa danh gắn với truyền thuyết"
+      ],
+      "source_ids": [
+        "library",
+        "literature",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_origin",
+      "parent_topic_id": "topic:25",
+      "label": "Lịch sử hình thành làng nghề",
+      "keywords": [
+        "Lịch sử hình thành làng nghề"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_ancestor",
+      "parent_topic_id": "topic:25",
+      "label": "Tổ nghề",
+      "keywords": [
+        "Tổ nghề"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/materials",
+      "parent_topic_id": "topic:25",
+      "label": "Nguyên liệu làng nghề",
+      "keywords": [
+        "Nguyên liệu làng nghề"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_process",
+      "parent_topic_id": "topic:25",
+      "label": "Quy trình nghề thủ công an toàn",
+      "keywords": [
+        "Quy trình nghề thủ công an toàn"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_products",
+      "parent_topic_id": "topic:25",
+      "label": "Sản phẩm làng nghề",
+      "keywords": [
+        "Sản phẩm làng nghề"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_artisans",
+      "parent_topic_id": "topic:25",
+      "label": "Nghệ nhân làng nghề",
+      "keywords": [
+        "Nghệ nhân làng nghề"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:25/craft_heritage",
+      "parent_topic_id": "topic:25",
+      "label": "Di sản nghề thủ công",
+      "keywords": [
+        "Di sản nghề thủ công"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/origin",
+      "parent_topic_id": "topic:26",
+      "label": "Nguồn gốc món ăn",
+      "keywords": [
+        "Nguồn gốc món ăn"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:26/ingredients",
+      "parent_topic_id": "topic:26",
+      "label": "Nguyên liệu món ăn",
+      "keywords": [
+        "Nguyên liệu món ăn"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/food_preparation",
+      "parent_topic_id": "topic:26",
+      "label": "Cách chế biến món ăn",
+      "keywords": [
+        "Cách chế biến món ăn"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/regional_food",
+      "parent_topic_id": "topic:26",
+      "label": "Đặc sản vùng miền",
+      "keywords": [
+        "Đặc sản vùng miền"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/food_customs",
+      "parent_topic_id": "topic:26",
+      "label": "Văn hóa ẩm thực",
+      "keywords": [
+        "Văn hóa ẩm thực"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/food_heritage",
+      "parent_topic_id": "topic:26",
+      "label": "Di sản ẩm thực",
+      "keywords": [
+        "Di sản ẩm thực"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:26/food_allergens",
+      "parent_topic_id": "topic:26",
+      "label": "Thông tin dị ứng thực phẩm",
+      "keywords": [
+        "Thông tin dị ứng thực phẩm"
+      ],
+      "source_ids": [
+        "gov",
+        "heritage",
+        "heritage_recent",
+        "ich",
+        "tourism_db",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/traditional_architecture",
+      "parent_topic_id": "topic:27",
+      "label": "Kiến trúc dân gian",
+      "keywords": [
+        "Kiến trúc dân gian"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/royal_architecture",
+      "parent_topic_id": "topic:27",
+      "label": "Kiến trúc cung đình",
+      "keywords": [
+        "Kiến trúc cung đình"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/religious_architecture",
+      "parent_topic_id": "topic:27",
+      "label": "Kiến trúc tôn giáo",
+      "keywords": [
+        "Kiến trúc tôn giáo"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/modern_architecture",
+      "parent_topic_id": "topic:27",
+      "label": "Kiến trúc hiện đại",
+      "keywords": [
+        "Kiến trúc hiện đại"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/materials_arch",
+      "parent_topic_id": "topic:27",
+      "label": "Vật liệu kiến trúc",
+      "keywords": [
+        "Vật liệu kiến trúc"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/architectural_styles",
+      "parent_topic_id": "topic:27",
+      "label": "Phong cách kiến trúc",
+      "keywords": [
+        "Phong cách kiến trúc"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:27/architectural_conservation",
+      "parent_topic_id": "topic:27",
+      "label": "Bảo tồn kiến trúc",
+      "keywords": [
+        "Bảo tồn kiến trúc"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "archives",
+        "museum",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/grdp",
+      "parent_topic_id": "topic:28",
+      "label": "Tổng sản phẩm trên địa bàn",
+      "keywords": [
+        "Tổng sản phẩm trên địa bàn"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/economic_structure",
+      "parent_topic_id": "topic:28",
+      "label": "Cơ cấu kinh tế",
+      "keywords": [
+        "Cơ cấu kinh tế"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/economic_history",
+      "parent_topic_id": "topic:28",
+      "label": "Lịch sử phát triển kinh tế",
+      "keywords": [
+        "Lịch sử phát triển kinh tế"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/growth_rate",
+      "parent_topic_id": "topic:28",
+      "label": "Tốc độ tăng trưởng kinh tế",
+      "keywords": [
+        "Tốc độ tăng trưởng kinh tế"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/regional_strengths",
+      "parent_topic_id": "topic:28",
+      "label": "Thế mạnh kinh tế",
+      "keywords": [
+        "Thế mạnh kinh tế"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/income",
+      "parent_topic_id": "topic:28",
+      "label": "Thu nhập bình quân",
+      "keywords": [
+        "Thu nhập bình quân"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:28/economic_linkages",
+      "parent_topic_id": "topic:28",
+      "label": "Liên kết kinh tế vùng",
+      "keywords": [
+        "Liên kết kinh tế vùng"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/crops",
+      "parent_topic_id": "topic:29",
+      "label": "Cây trồng chủ lực",
+      "keywords": [
+        "Cây trồng chủ lực"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/livestock",
+      "parent_topic_id": "topic:29",
+      "label": "Vật nuôi chủ lực",
+      "keywords": [
+        "Vật nuôi chủ lực"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/agricultural_regions",
+      "parent_topic_id": "topic:29",
+      "label": "Vùng nguyên liệu nông sản",
+      "keywords": [
+        "Vùng nguyên liệu nông sản"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/rice_output",
+      "parent_topic_id": "topic:29",
+      "label": "Sản lượng lúa",
+      "keywords": [
+        "Sản lượng lúa"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/fishery_output",
+      "parent_topic_id": "topic:29",
+      "label": "Sản lượng thủy sản",
+      "keywords": [
+        "Sản lượng thủy sản"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/forestry",
+      "parent_topic_id": "topic:29",
+      "label": "Sản xuất lâm nghiệp",
+      "keywords": [
+        "Sản xuất lâm nghiệp"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:29/farm_count",
+      "parent_topic_id": "topic:29",
+      "label": "Số lượng trang trại",
+      "keywords": [
+        "Số lượng trang trại"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/industry_sectors",
+      "parent_topic_id": "topic:30",
+      "label": "Ngành công nghiệp chủ lực",
+      "keywords": [
+        "Ngành công nghiệp chủ lực"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/industrial_output",
+      "parent_topic_id": "topic:30",
+      "label": "Chỉ số sản xuất công nghiệp",
+      "keywords": [
+        "Chỉ số sản xuất công nghiệp"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/manufactured_products",
+      "parent_topic_id": "topic:30",
+      "label": "Sản phẩm công nghiệp",
+      "keywords": [
+        "Sản phẩm công nghiệp"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/retail",
+      "parent_topic_id": "topic:30",
+      "label": "Tổng mức bán lẻ",
+      "keywords": [
+        "Tổng mức bán lẻ"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/trade",
+      "parent_topic_id": "topic:30",
+      "label": "Xuất nhập khẩu",
+      "keywords": [
+        "Xuất nhập khẩu"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/service_economy",
+      "parent_topic_id": "topic:30",
+      "label": "Cơ cấu ngành dịch vụ",
+      "keywords": [
+        "Cơ cấu ngành dịch vụ"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:30/industrial_history",
+      "parent_topic_id": "topic:30",
+      "label": "Lịch sử công nghiệp",
+      "keywords": [
+        "Lịch sử công nghiệp"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/education_history",
+      "parent_topic_id": "topic:32",
+      "label": "Truyền thống hiếu học",
+      "keywords": [
+        "Truyền thống hiếu học"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/school_count",
+      "parent_topic_id": "topic:32",
+      "label": "Số trường phổ thông",
+      "keywords": [
+        "Số trường phổ thông"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/universities",
+      "parent_topic_id": "topic:32",
+      "label": "Các trường đại học",
+      "keywords": [
+        "Các trường đại học"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/science_history",
+      "parent_topic_id": "topic:32",
+      "label": "Lịch sử khoa học",
+      "keywords": [
+        "Lịch sử khoa học"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/scientists",
+      "parent_topic_id": "topic:32",
+      "label": "Nhà khoa học tiêu biểu",
+      "keywords": [
+        "Nhà khoa học tiêu biểu"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/inventions",
+      "parent_topic_id": "topic:32",
+      "label": "Thành tựu phát minh",
+      "keywords": [
+        "Thành tựu phát minh"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:32/cultural_education",
+      "parent_topic_id": "topic:32",
+      "label": "Giáo dục di sản",
+      "keywords": [
+        "Giáo dục di sản"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/road_network",
+      "parent_topic_id": "topic:33",
+      "label": "Mạng lưới giao thông đường bộ",
+      "keywords": [
+        "Mạng lưới giao thông đường bộ"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/rail_history",
+      "parent_topic_id": "topic:33",
+      "label": "Lịch sử đường sắt",
+      "keywords": [
+        "Lịch sử đường sắt"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/civilian_airports",
+      "parent_topic_id": "topic:33",
+      "label": "Sân bay dân dụng",
+      "keywords": [
+        "Sân bay dân dụng"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/civilian_ports",
+      "parent_topic_id": "topic:33",
+      "label": "Cảng hành khách dân sự",
+      "keywords": [
+        "Cảng hành khách dân sự"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/transport_history",
+      "parent_topic_id": "topic:33",
+      "label": "Lịch sử giao thông",
+      "keywords": [
+        "Lịch sử giao thông"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/passenger_statistics",
+      "parent_topic_id": "topic:33",
+      "label": "Số lượt hành khách vận chuyển",
+      "keywords": [
+        "Số lượt hành khách vận chuyển"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:33/urban_development",
+      "parent_topic_id": "topic:33",
+      "label": "Lịch sử phát triển đô thị",
+      "keywords": [
+        "Lịch sử phát triển đô thị"
+      ],
+      "source_ids": [
+        "statistics",
+        "osm",
+        "gov"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/sovereignty_history",
+      "parent_topic_id": "topic:34",
+      "label": "Lịch sử chủ quyền",
+      "keywords": [
+        "Lịch sử chủ quyền"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/legal_documents",
+      "parent_topic_id": "topic:34",
+      "label": "Văn bản pháp lý về chủ quyền",
+      "keywords": [
+        "Văn bản pháp lý về chủ quyền"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/public_treaties",
+      "parent_topic_id": "topic:34",
+      "label": "Điều ước biên giới công khai",
+      "keywords": [
+        "Điều ước biên giới công khai"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/historic_names",
+      "parent_topic_id": "topic:34",
+      "label": "Địa danh biên giới trong lịch sử",
+      "keywords": [
+        "Địa danh biên giới trong lịch sử"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/civilian_geography",
+      "parent_topic_id": "topic:34",
+      "label": "Địa lý biên giới dân sự",
+      "keywords": [
+        "Địa lý biên giới dân sự"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/peace_history",
+      "parent_topic_id": "topic:34",
+      "label": "Lịch sử gìn giữ hòa bình",
+      "keywords": [
+        "Lịch sử gìn giữ hòa bình"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:34/legal_context",
+      "parent_topic_id": "topic:34",
+      "label": "Bối cảnh pháp lý lãnh thổ",
+      "keywords": [
+        "Bối cảnh pháp lý lãnh thổ"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "archives"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/economic_achievements",
+      "parent_topic_id": "topic:35",
+      "label": "Thành tựu kinh tế",
+      "keywords": [
+        "Thành tựu kinh tế"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/cultural_achievements",
+      "parent_topic_id": "topic:35",
+      "label": "Thành tựu văn hóa",
+      "keywords": [
+        "Thành tựu văn hóa"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/social_achievements",
+      "parent_topic_id": "topic:35",
+      "label": "Thành tựu xã hội",
+      "keywords": [
+        "Thành tựu xã hội"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/education_achievements",
+      "parent_topic_id": "topic:35",
+      "label": "Thành tựu giáo dục",
+      "keywords": [
+        "Thành tựu giáo dục"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/public_projects",
+      "parent_topic_id": "topic:35",
+      "label": "Công trình công cộng tiêu biểu",
+      "keywords": [
+        "Công trình công cộng tiêu biểu"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/development_plans",
+      "parent_topic_id": "topic:35",
+      "label": "Quy hoạch phát triển",
+      "keywords": [
+        "Quy hoạch phát triển"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:35/conservation_goals",
+      "parent_topic_id": "topic:35",
+      "label": "Định hướng bảo tồn",
+      "keywords": [
+        "Định hướng bảo tồn"
+      ],
+      "source_ids": [
+        "gov",
+        "statistics"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/natural_attractions",
+      "parent_topic_id": "topic:36",
+      "label": "Danh lam thắng cảnh",
+      "keywords": [
+        "Danh lam thắng cảnh"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/heritage_attractions",
+      "parent_topic_id": "topic:36",
+      "label": "Điểm tham quan di sản",
+      "keywords": [
+        "Điểm tham quan di sản"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/museums",
+      "parent_topic_id": "topic:36",
+      "label": "Bảo tàng địa phương",
+      "keywords": [
+        "Bảo tàng địa phương"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/urban_attractions",
+      "parent_topic_id": "topic:36",
+      "label": "Điểm tham quan đô thị",
+      "keywords": [
+        "Điểm tham quan đô thị"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/rural_attractions",
+      "parent_topic_id": "topic:36",
+      "label": "Điểm du lịch làng quê",
+      "keywords": [
+        "Điểm du lịch làng quê"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/heritage_status",
+      "parent_topic_id": "topic:36",
+      "label": "Danh hiệu của điểm du lịch",
+      "keywords": [
+        "Danh hiệu của điểm du lịch"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:36/site_interpretation",
+      "parent_topic_id": "topic:36",
+      "label": "Giá trị thuyết minh điểm đến",
+      "keywords": [
+        "Giá trị thuyết minh điểm đến"
+      ],
+      "source_ids": [
+        "gov",
+        "unesco",
+        "monuments",
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/photo_spots",
+      "parent_topic_id": "topic:37",
+      "label": "Điểm chụp ảnh",
+      "keywords": [
+        "Điểm chụp ảnh"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/gardens",
+      "parent_topic_id": "topic:37",
+      "label": "Vườn hoa",
+      "keywords": [
+        "Vườn hoa"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/walking_streets",
+      "parent_topic_id": "topic:37",
+      "label": "Phố đi bộ",
+      "keywords": [
+        "Phố đi bộ"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/public_parks",
+      "parent_topic_id": "topic:37",
+      "label": "Công viên công cộng",
+      "keywords": [
+        "Công viên công cộng"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/family_recreation",
+      "parent_topic_id": "topic:37",
+      "label": "Khu vui chơi gia đình",
+      "keywords": [
+        "Khu vui chơi gia đình"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/public_views",
+      "parent_topic_id": "topic:37",
+      "label": "Điểm ngắm cảnh công khai",
+      "keywords": [
+        "Điểm ngắm cảnh công khai"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:37/seasonal_scenery",
+      "parent_topic_id": "topic:37",
+      "label": "Cảnh quan theo mùa",
+      "keywords": [
+        "Cảnh quan theo mùa"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/ecotourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch sinh thái",
+      "keywords": [
+        "Du lịch sinh thái"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/community_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch cộng đồng",
+      "keywords": [
+        "Du lịch cộng đồng"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/resort_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch nghỉ dưỡng",
+      "keywords": [
+        "Du lịch nghỉ dưỡng"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/heritage_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch di sản",
+      "keywords": [
+        "Du lịch di sản"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/spiritual_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch tâm linh",
+      "keywords": [
+        "Du lịch tâm linh"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/agritourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch nông nghiệp",
+      "keywords": [
+        "Du lịch nông nghiệp"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/culinary_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch ẩm thực",
+      "keywords": [
+        "Du lịch ẩm thực"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:38/conference_tourism",
+      "parent_topic_id": "topic:38",
+      "label": "Du lịch hội nghị",
+      "keywords": [
+        "Du lịch hội nghị"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/restaurants",
+      "parent_topic_id": "topic:39",
+      "label": "Danh mục nhà hàng",
+      "keywords": [
+        "Danh mục nhà hàng"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/hotels",
+      "parent_topic_id": "topic:39",
+      "label": "Danh mục khách sạn",
+      "keywords": [
+        "Danh mục khách sạn"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/resorts",
+      "parent_topic_id": "topic:39",
+      "label": "Danh mục khu nghỉ dưỡng",
+      "keywords": [
+        "Danh mục khu nghỉ dưỡng"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/homestays",
+      "parent_topic_id": "topic:39",
+      "label": "Danh mục homestay",
+      "keywords": [
+        "Danh mục homestay"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/transport_services",
+      "parent_topic_id": "topic:39",
+      "label": "Dịch vụ vận chuyển khách",
+      "keywords": [
+        "Dịch vụ vận chuyển khách"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/shopping_services",
+      "parent_topic_id": "topic:39",
+      "label": "Dịch vụ mua sắm du lịch",
+      "keywords": [
+        "Dịch vụ mua sắm du lịch"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:39/service_accessibility",
+      "parent_topic_id": "topic:39",
+      "label": "Tiện ích tiếp cận",
+      "keywords": [
+        "Tiện ích tiếp cận"
+      ],
+      "source_ids": [
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/local_routes",
+      "parent_topic_id": "topic:40",
+      "label": "Tuyến du lịch nội tỉnh",
+      "keywords": [
+        "Tuyến du lịch nội tỉnh"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/regional_routes",
+      "parent_topic_id": "topic:40",
+      "label": "Tuyến du lịch liên tỉnh",
+      "keywords": [
+        "Tuyến du lịch liên tỉnh"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/national_routes",
+      "parent_topic_id": "topic:40",
+      "label": "Tuyến du lịch xuyên Việt",
+      "keywords": [
+        "Tuyến du lịch xuyên Việt"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/thematic_routes",
+      "parent_topic_id": "topic:40",
+      "label": "Tuyến du lịch chuyên đề",
+      "keywords": [
+        "Tuyến du lịch chuyên đề"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/seasonal_routes",
+      "parent_topic_id": "topic:40",
+      "label": "Tuyến trải nghiệm theo mùa",
+      "keywords": [
+        "Tuyến trải nghiệm theo mùa"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/coach_narration",
+      "parent_topic_id": "topic:40",
+      "label": "Chủ đề thuyết minh trên xe",
+      "keywords": [
+        "Chủ đề thuyết minh trên xe"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:40/site_narration",
+      "parent_topic_id": "topic:40",
+      "label": "Chủ đề thuyết minh tại điểm",
+      "keywords": [
+        "Chủ đề thuyết minh tại điểm"
+      ],
+      "source_ids": [
+        "gov",
+        "tourism_db",
+        "tourism_stats",
+        "tourism_editorial",
+        "osm",
+        "govietnam"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/coordinates",
+      "parent_topic_id": "topic:01",
+      "label": "Tọa độ địa lý",
+      "keywords": [
+        "Tọa độ địa lý"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/area",
+      "parent_topic_id": "topic:01",
+      "label": "Diện tích tự nhiên",
+      "keywords": [
+        "Diện tích tự nhiên"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/neighbors",
+      "parent_topic_id": "topic:01",
+      "label": "Các tỉnh giáp ranh",
+      "keywords": [
+        "Các tỉnh giáp ranh"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/regional_links",
+      "parent_topic_id": "topic:01",
+      "label": "Liên kết vùng",
+      "keywords": [
+        "Liên kết vùng"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/location_advantage",
+      "parent_topic_id": "topic:01",
+      "label": "Lợi thế vị trí địa lý",
+      "keywords": [
+        "Lợi thế vị trí địa lý"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/regional_position",
+      "parent_topic_id": "topic:01",
+      "label": "Vị trí trong vùng kinh tế",
+      "keywords": [
+        "Vị trí trong vùng kinh tế"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:01/spatial_scope",
+      "parent_topic_id": "topic:01",
+      "label": "Phạm vi địa lý",
+      "keywords": [
+        "Phạm vi địa lý"
+      ],
+      "source_ids": [
+        "admin",
+        "gov",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/landforms",
+      "parent_topic_id": "topic:02",
+      "label": "Dạng địa hình",
+      "keywords": [
+        "Dạng địa hình"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/geologic_history",
+      "parent_topic_id": "topic:02",
+      "label": "Lịch sử kiến tạo địa chất",
+      "keywords": [
+        "Lịch sử kiến tạo địa chất"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/rocks",
+      "parent_topic_id": "topic:02",
+      "label": "Các loại đá",
+      "keywords": [
+        "Các loại đá"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/soil",
+      "parent_topic_id": "topic:02",
+      "label": "Thổ nhưỡng",
+      "keywords": [
+        "Thổ nhưỡng"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/fossils",
+      "parent_topic_id": "topic:02",
+      "label": "Hóa thạch",
+      "keywords": [
+        "Hóa thạch"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/karst",
+      "parent_topic_id": "topic:02",
+      "label": "Địa hình karst",
+      "keywords": [
+        "Địa hình karst"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:02/geodiversity",
+      "parent_topic_id": "topic:02",
+      "label": "Đa dạng địa chất",
+      "keywords": [
+        "Đa dạng địa chất"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm",
+        "museum"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/climate_seasons",
+      "parent_topic_id": "topic:03",
+      "label": "Mùa khí hậu",
+      "keywords": [
+        "Mùa khí hậu"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/rainfall",
+      "parent_topic_id": "topic:03",
+      "label": "Lượng mưa trung bình",
+      "keywords": [
+        "Lượng mưa trung bình"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/temperature",
+      "parent_topic_id": "topic:03",
+      "label": "Nhiệt độ trung bình",
+      "keywords": [
+        "Nhiệt độ trung bình"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/monsoon",
+      "parent_topic_id": "topic:03",
+      "label": "Chế độ gió mùa",
+      "keywords": [
+        "Chế độ gió mùa"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/climate_normals",
+      "parent_topic_id": "topic:03",
+      "label": "Chuẩn khí hậu",
+      "keywords": [
+        "Chuẩn khí hậu"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/seasonal_tourism",
+      "parent_topic_id": "topic:03",
+      "label": "Mùa du lịch phù hợp",
+      "keywords": [
+        "Mùa du lịch phù hợp"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:03/climate_variability",
+      "parent_topic_id": "topic:03",
+      "label": "Biến động khí hậu",
+      "keywords": [
+        "Biến động khí hậu"
+      ],
+      "source_ids": [
+        "weather"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/river_source",
+      "parent_topic_id": "topic:04",
+      "label": "Nguồn của dòng sông",
+      "keywords": [
+        "Nguồn của dòng sông"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/river_length",
+      "parent_topic_id": "topic:04",
+      "label": "Chiều dài dòng sông",
+      "keywords": [
+        "Chiều dài dòng sông"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/river_basin",
+      "parent_topic_id": "topic:04",
+      "label": "Lưu vực sông",
+      "keywords": [
+        "Lưu vực sông"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/tributaries",
+      "parent_topic_id": "topic:04",
+      "label": "Các phụ lưu",
+      "keywords": [
+        "Các phụ lưu"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/lake_types",
+      "parent_topic_id": "topic:04",
+      "label": "Các loại hồ tự nhiên",
+      "keywords": [
+        "Các loại hồ tự nhiên"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/lagoon_ecology",
+      "parent_topic_id": "topic:04",
+      "label": "Sinh thái đầm phá",
+      "keywords": [
+        "Sinh thái đầm phá"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:04/river_culture",
+      "parent_topic_id": "topic:04",
+      "label": "Văn hóa ven sông",
+      "keywords": [
+        "Văn hóa ven sông"
+      ],
+      "source_ids": [
+        "gov",
+        "water",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/mountain_height",
+      "parent_topic_id": "topic:05",
+      "label": "Độ cao ngọn núi",
+      "keywords": [
+        "Độ cao ngọn núi"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/mountain_origin",
+      "parent_topic_id": "topic:05",
+      "label": "Nguồn gốc hình thành núi",
+      "keywords": [
+        "Nguồn gốc hình thành núi"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/cave_origin",
+      "parent_topic_id": "topic:05",
+      "label": "Quá trình hình thành hang động",
+      "keywords": [
+        "Quá trình hình thành hang động"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/cave_geology",
+      "parent_topic_id": "topic:05",
+      "label": "Địa chất hang động",
+      "keywords": [
+        "Địa chất hang động"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/passes",
+      "parent_topic_id": "topic:05",
+      "label": "Các đèo nổi tiếng",
+      "keywords": [
+        "Các đèo nổi tiếng"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/mountain_landscape",
+      "parent_topic_id": "topic:05",
+      "label": "Cảnh quan miền núi",
+      "keywords": [
+        "Cảnh quan miền núi"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:05/mountain_culture",
+      "parent_topic_id": "topic:05",
+      "label": "Văn hóa miền núi",
+      "keywords": [
+        "Văn hóa miền núi"
+      ],
+      "source_ids": [
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/bays",
+      "parent_topic_id": "topic:06",
+      "label": "Các vịnh biển",
+      "keywords": [
+        "Các vịnh biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/beaches",
+      "parent_topic_id": "topic:06",
+      "label": "Bãi biển tiêu biểu",
+      "keywords": [
+        "Bãi biển tiêu biểu"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/islands",
+      "parent_topic_id": "topic:06",
+      "label": "Danh thắng đảo",
+      "keywords": [
+        "Danh thắng đảo"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/coastal_landscape",
+      "parent_topic_id": "topic:06",
+      "label": "Cảnh quan ven biển",
+      "keywords": [
+        "Cảnh quan ven biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/marine_ecology",
+      "parent_topic_id": "topic:06",
+      "label": "Hệ sinh thái biển",
+      "keywords": [
+        "Hệ sinh thái biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/coastal_culture",
+      "parent_topic_id": "topic:06",
+      "label": "Văn hóa miền biển",
+      "keywords": [
+        "Văn hóa miền biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:06/coastline",
+      "parent_topic_id": "topic:06",
+      "label": "Chiều dài bờ biển",
+      "keywords": [
+        "Chiều dài bờ biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "unesco",
+        "tourism_editorial",
+        "osm"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/forest_resources",
+      "parent_topic_id": "topic:07",
+      "label": "Tài nguyên rừng",
+      "keywords": [
+        "Tài nguyên rừng"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/water_resources",
+      "parent_topic_id": "topic:07",
+      "label": "Tài nguyên nước",
+      "keywords": [
+        "Tài nguyên nước"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/land_resources",
+      "parent_topic_id": "topic:07",
+      "label": "Tài nguyên đất",
+      "keywords": [
+        "Tài nguyên đất"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/marine_resources",
+      "parent_topic_id": "topic:07",
+      "label": "Tài nguyên biển",
+      "keywords": [
+        "Tài nguyên biển"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/mineral_geology",
+      "parent_topic_id": "topic:07",
+      "label": "Đặc điểm tài nguyên khoáng sản",
+      "keywords": [
+        "Đặc điểm tài nguyên khoáng sản"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/conservation",
+      "parent_topic_id": "topic:07",
+      "label": "Bảo tồn tài nguyên",
+      "keywords": [
+        "Bảo tồn tài nguyên"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:07/resource_heritage",
+      "parent_topic_id": "topic:07",
+      "label": "Giá trị di sản thiên nhiên",
+      "keywords": [
+        "Giá trị di sản thiên nhiên"
+      ],
+      "source_ids": [
+        "gov",
+        "geology",
+        "water",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/national_parks",
+      "parent_topic_id": "topic:08",
+      "label": "Vườn quốc gia",
+      "keywords": [
+        "Vườn quốc gia"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/kinds_protection",
+      "parent_topic_id": "topic:08",
+      "label": "Các khu bảo tồn",
+      "keywords": [
+        "Các khu bảo tồn"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/biosphere",
+      "parent_topic_id": "topic:08",
+      "label": "Khu dự trữ sinh quyển",
+      "keywords": [
+        "Khu dự trữ sinh quyển"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/habitats",
+      "parent_topic_id": "topic:08",
+      "label": "Các kiểu sinh cảnh",
+      "keywords": [
+        "Các kiểu sinh cảnh"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/flora",
+      "parent_topic_id": "topic:08",
+      "label": "Hệ thực vật",
+      "keywords": [
+        "Hệ thực vật"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/fauna",
+      "parent_topic_id": "topic:08",
+      "label": "Hệ động vật",
+      "keywords": [
+        "Hệ động vật"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:08/ecological_restoration",
+      "parent_topic_id": "topic:08",
+      "label": "Phục hồi hệ sinh thái",
+      "keywords": [
+        "Phục hồi hệ sinh thái"
+      ],
+      "source_ids": [
+        "gov",
+        "biodiversity",
+        "unesco"
+      ],
+      "routing": "EXACT_NEW"
+    },
+    {
+      "id": "topic:31/population_total",
+      "parent_topic_id": "topic:31",
+      "label": "Tổng dân số",
+      "keywords": [
+        "Tổng dân số"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/population_density",
+      "parent_topic_id": "topic:31",
+      "label": "Mật độ dân số",
+      "keywords": [
+        "Mật độ dân số"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/ethnic_count",
+      "parent_topic_id": "topic:31",
+      "label": "Số lượng dân tộc",
+      "keywords": [
+        "Số lượng dân tộc"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/ethnic_composition",
+      "parent_topic_id": "topic:31",
+      "label": "Thành phần dân tộc",
+      "keywords": [
+        "Thành phần dân tộc"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/distribution",
+      "parent_topic_id": "topic:31",
+      "label": "Phân bố dân cư",
+      "keywords": [
+        "Phân bố dân cư"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/urban_rural",
+      "parent_topic_id": "topic:31",
+      "label": "Dân số thành thị và nông thôn",
+      "keywords": [
+        "Dân số thành thị và nông thôn"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/age_structure",
+      "parent_topic_id": "topic:31",
+      "label": "Cơ cấu độ tuổi",
+      "keywords": [
+        "Cơ cấu độ tuổi"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/growth",
+      "parent_topic_id": "topic:31",
+      "label": "Tỷ lệ tăng dân số",
+      "keywords": [
+        "Tỷ lệ tăng dân số"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/labor",
+      "parent_topic_id": "topic:31",
+      "label": "Nguồn lao động",
+      "keywords": [
+        "Nguồn lao động"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    },
+    {
+      "id": "topic:31/migration",
+      "parent_topic_id": "topic:31",
+      "label": "Di cư",
+      "keywords": [
+        "Di cư"
+      ],
+      "source_ids": [
+        "statistics"
+      ],
+      "routing": "EXISTING"
+    }
+  ]
+}
