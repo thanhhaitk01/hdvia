@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test synthetic guide and partner profiles and moderator locks
+      - name: Test synthetic guide and partner profiles, manual shopping and moderator locks
         run: |
           mkdir -p verification-evidence
           set -o pipefail
@@ -25,7 +25,7 @@ jobs:
         if: always()
         run: |
           mkdir -p verification-evidence
-          printf '%s\n' '{"mode":"synthetic_shadow_only","live_registry_connected":false,"real_approvals":false,"production_write":false,"formal_acceptance":"LOCKED"}' > verification-evidence/scope.json
+          printf '%s\n' '{"mode":"synthetic_shadow_only","shopping_manual_only":true,"live_registry_connected":false,"real_approvals":false,"production_write":false,"formal_acceptance":"LOCKED"}' > verification-evidence/scope.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
