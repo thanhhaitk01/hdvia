@@ -95,7 +95,7 @@ def build_plan(root=ROOT, coverage_path="data/qa/phase2_coverage_v11.json"):
 def build_current_handoff(root=ROOT):
     """Separate remaining research from candidate review without changing the frozen coverage audit."""
     baseline=build_plan(root)
-    latest=read(root,"data/qa/phase2_multi_source_candidate_batch_v3.json")
+    latest=read(root,"data/qa/phase2_multi_source_candidate_batch_v4.json")
     registry=read(root,"data/qa/phase2_remaining_source_registry_v1.json")
     deep=read(root,"data/knowledge_deep_facets_v1.json")
     stat=read(root,"data/qa/phase2_statistical_facet_reference_v1.json")
@@ -118,12 +118,18 @@ def build_current_handoff(root=ROOT):
         if r["publication_authorized"] is not False or r["facet_id"] not in facets[r["topic_id"]]:
             raise ValueError("Invalid statistical reference")
         stat_index[(r["entity_id"],r["topic_id"])].append(r)
+    new_refs=collections.defaultdict(list)
+    for r in latest["records"]:
+        if r.get("publication_authorized") is not False or r["facet_id"] not in facets[r["topic_id"]]:
+            raise ValueError("Invalid staged historical reference")
+        new_refs[(r["entity_id"],r["topic_id"])].append(r)
     research=[]; candidate_review=[]
     for row in baseline["tasks"]:
         cell=(row["entity_id"],row["topic_id"])
         item={**row,"deep_facet_ids":facets[row["topic_id"]],
               "source_registry_ids":by_topic.get(row["topic_id"],[]),
-              "statistical_facet_references":stat_index[cell]}
+              "statistical_facet_references":stat_index[cell],
+              "current_batch_references":new_refs[cell]}
         if cell in remaining:
             if not item["source_registry_ids"] or not set(item["source_registry_ids"])<=sources:
                 raise ValueError("Remaining gap has no valid source route")
