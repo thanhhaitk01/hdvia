@@ -24,7 +24,19 @@
         }
       ],
       "updated_at": "2026-12-06",
-      "revision": 1
+      "revision": 1,
+      "explanation_annotations": [
+        {
+          "aspect": "SIGNIFICANCE",
+          "target_key": "cultural_heritage_value",
+          "request_keys": [
+            "phan tich y nghia van hoa",
+            "phan tich gia tri di san"
+          ],
+          "excerpt": "Giá trị nổi bật nằm ở cảnh quan đô thị và sự giao lưu văn hóa qua hoạt động thương mại.",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        }
+      ]
     },
     {
       "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:09",
@@ -48,7 +60,28 @@
         }
       ],
       "updated_at": "2026-12-06",
-      "revision": 1
+      "revision": 1,
+      "explanation_annotations": [
+        {
+          "aspect": "CAUSE",
+          "target_key": "preserved_urban_structure",
+          "request_keys": [
+            "phan tich nguyen nhan bao ton cau truc do thi",
+            "vi sao con giu duoc cau truc do thi"
+          ],
+          "excerpt": "Sự suy giảm thương mại vào cuối thế kỷ XIX góp phần giữ lại cấu trúc phố cổ.",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        },
+        {
+          "aspect": "PROCESS",
+          "target_key": "historic_port_development",
+          "request_keys": [
+            "phan tich qua trinh phat trien thuong cang"
+          ],
+          "excerpt": "Từ thế kỷ XV đến XIX, phố cổ Hội An phát triển như một thương cảng trao đổi hàng hóa với nhiều khu vực châu Á và thế giới.",
+          "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+        }
+      ]
     },
     {
       "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:18",

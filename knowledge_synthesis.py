@@ -180,3 +180,50 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
         rounded=(diff+5000)//10000*10000
         text=f"{larger} có mức ước tính dân số cao hơn {smaller} khoảng {rounded:,} người.".replace(",",".")
     return {"state":"COMPARABLE","text":text+" Cùng mốc "+a[2]+" và phạm vi thống kê đã duyệt."}
+
+
+EXPLANATION_ASPECTS={"CAUSE":"Nguyên nhân và yếu tố góp phần",
+                     "PROCESS":"Quá trình phát triển","SIGNIFICANCE":"Ý nghĩa và giá trị"}
+
+def explanation_request(text):
+    # Explicit pilot wording only; preserve general question routing.
+    q=normalize(text,fold=True)
+    q=" ".join(w for w in q.split() if w!="zzsubjectboundaryzz")
+    if q.startswith(("phan tich nguyen nhan ","phan tich qua trinh ","phan tich y nghia ","phan tich gia tri ")) or q=="vi sao con giu duoc cau truc do thi":
+        return q
+    return None
+
+def collect_explanation(rows, entity_id, request_key):
+    """Match the exact reviewed phenomenon, never infer causation from chronology."""
+    groups=defaultdict(list)
+    for row in rows:
+        if row.get("entity_id")!=entity_id or row.get("status")!="VERIFIED" or row.get("valid_to"):
+            continue
+        if not row.get("knowledge_id") or not isinstance(row.get("value"),str):
+            continue
+        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
+        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+            continue
+        for note in row.get("explanation_annotations") or []:
+            if not isinstance(note,dict): continue
+            aspect=note.get("aspect"); target=note.get("target_key"); excerpt=note.get("excerpt")
+            keys=note.get("request_keys")
+            if (aspect not in EXPLANATION_ASPECTS or not isinstance(target,str) or not target
+                    or not isinstance(keys,list) or request_key not in keys
+                    or note.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
+                    or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
+                continue
+            groups[(aspect,target)].append((excerpt,row))
+    # Same request must not resolve to multiple phenomena.
+    if len(groups)>1:
+        return [],1
+    facts=[]
+    for (aspect,target),items in groups.items():
+        if len({v for v,_ in items})!=1:
+            return [],1
+        excerpt,first=items[0]
+        facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
+                      "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
+                      "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
+                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+    return facts,0

@@ -156,3 +156,36 @@ def test_population_compare_cannot_certify_unapproved_candidates(monkeypatch):
     assert result["cognition"]["synthesis"]["comparison_state"]=="REVIEW_REQUIRED"
     assert not result["cognition"]["complete"]
     assert "Chưa đủ căn cứ" in result["answer"]
+
+
+def test_explanation_pilot_reuses_exact_existing_claim():
+    from knowledge_recognition import recognize
+    q="Phố cổ Hội An: phân tích nguyên nhân bảo tồn cấu trúc đô thị"
+    plan=cognition.plan_query(q,recognize(q),"HISTORY")
+    assert plan and plan["action"]=="EXPLAIN"
+    result=cognition.synthesize(plan)
+    assert result["data_status"]=="PARTIAL"
+    assert "góp phần giữ lại cấu trúc phố cổ" in result["answer"]
+    assert not result["cognition"]["complete"]
+
+def test_explanation_annotations_do_not_infer_unrelated_cause(monkeypatch):
+    from knowledge_recognition import recognize
+    q="Phố cổ Hội An: phân tích nguyên nhân phát triển kinh tế"
+    plan=cognition.plan_query(q,recognize(q),"HISTORY")
+    assert plan and plan["action"]=="EXPLAIN"
+    assert cognition.synthesize(plan)["data_status"]=="UNKNOWN"
+
+def test_explanation_rejects_unreviewed_or_conflicting_claims():
+    from knowledge_synthesis import collect_explanation
+    key="phan tich nguyen nhan bao ton cau truc do thi"
+    note={"aspect":"CAUSE","target_key":"qa","request_keys":[key],"excerpt":"QA",
+          "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}
+    row={"entity_id":"qa:a","topic_id":"topic:09","knowledge_id":"qa:1","status":"VERIFIED",
+         "value":"QA","sources":["https://example.invalid/qa"],
+         "provenance":[{"source":"QA","url":"https://example.invalid/qa","locator":"QA"}],
+         "explanation_annotations":[note]}
+    assert len(collect_explanation([row],"qa:a",key)[0])==1
+    assert collect_explanation([{**row,"status":"CANDIDATE_REVIEW"}],"qa:a",key)==([],0)
+    assert collect_explanation([row],"qa:b",key)==([],0)
+    assert collect_explanation([row],"qa:a","phan tich nguyen nhan khac")==([],0)
+    assert collect_explanation([row,{**row,"value":"QA khác","explanation_annotations":[{**note,"excerpt":"QA khác"}]}],"qa:a",key)==([],1)

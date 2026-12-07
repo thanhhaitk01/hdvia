@@ -7,7 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from knowledge_recognition import normalize, taxonomy, deep_facets
 from knowledge_layer import load_typed_claims
-from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, VERSION as SYNTHESIS_VERSION
+from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -218,6 +218,12 @@ def plan_query(query, recognition, primary):
     action=recognition.get("purpose","LOOKUP")
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
     if script: action="GUIDE_SCRIPT"
+    analysis_key=explanation_request(masked) if action=="LOOKUP" and len(subjects)==1 and not excluded else None
+    if analysis_key:
+        return {"version":VERSION,"action":"EXPLAIN","topics":[],"excluded_topics":[],
+                "duration_minutes":None,"scope_mode":"SINGLE_EXPLANATION","jobs":[],
+                "explain_subject":subjects[0],"analysis_key":analysis_key,"year":year,
+                "time_unresolved":time_unresolved}
     if action=="LOOKUP" and len(subjects)==2 and not excluded and not facets and any(
             _phrase(masked,k) for k in ("mối quan hệ","mối liên hệ","liên quan gì","liên hệ gì")):
 
@@ -490,10 +496,37 @@ def _synthesize_pair(plan):
                                       "conflict_count":conflicts}],
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflicts,"layout":"PAIR"}}}
 
+def _synthesize_explanation(plan):
+    subject=plan["explain_subject"]
+    eid=subject["entity_id"]
+    _,index=_typed_index()
+    rows=[r for (key,_),values in index.items() if key==eid for r in values]
+    # This pilot does not claim period-specific explanations.
+    facts,conflicts=([],0) if plan.get("year") or plan.get("time_unresolved") else collect_explanation(rows,eid,plan["analysis_key"])
+    lines=[subject["name"]+": "+f["label"]+" — "+f["fact"] for f in facts]
+    evidence=[{**f,"subject":subject["name"],"source":"HDVIA Verified Knowledge Warehouse",
+               "confidence":"MEDIUM","event_year":None} for f in facts]
+    if evidence:
+        lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
+    else:
+        lines.append("Chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
+    return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
+            "data_status":"PARTIAL" if evidence else "UNKNOWN","knowledge_evidence":evidence,
+            "sources":list(dict.fromkeys(x["source"] for x in evidence)),
+            "cognition":{"version":VERSION,"action":"EXPLAIN","guide_quality":None,"guide_mode":None,
+                         "topics":[],"excluded_topics":[],"scope_mode":"SINGLE_EXPLANATION","duration_minutes":None,
+                         "fulfilled":int(bool(evidence) and not conflicts),"total":1,"complete":False,
+                         "coverage":[{"entity_id":eid,"subject":subject["name"],"topic_id":"explanation",
+                                      "label":"Giải thích","status":"PARTIAL" if evidence else "MISSING",
+                                      "fact_count":len(evidence),"conflict_count":conflicts}],
+                         "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),
+                                      "conflicts":conflicts,"layout":"EXPLANATION"}}}
+
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
     to unrelated place facts or claim that an incomplete response is complete."""
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
+    if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
