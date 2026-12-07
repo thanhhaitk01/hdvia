@@ -8,6 +8,15 @@ on:
       - "app.py"
       - "conversation_engine.py"
       - "knowledge_layer.py"
+      - "knowledge_cognition.py"
+      - "knowledge_recognition.py"
+      - "knowledge_synthesis.py"
+      - "autonomous_learning_loop.py"
+      - "research_completion_ledger.py"
+      - "research_evidence_ledger.py"
+      - "research_brain.py"
+      - "adaptive_research_engine.py"
+      - "internet_acquisition_pipeline.py"
       - "image_entity_resolution.py"
       - "coverage_registry.py"
       - "destination_catalog.py"
@@ -26,6 +35,8 @@ on:
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
       - "data/warehouse/**"
+      - "data/knowledge_deep_facets_v1.json"
+      - "data/recognition_seed_v3.json"
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
@@ -33,12 +44,22 @@ on:
     branches:
       - "fix/data-ingestion-root-cause-2026-12-05"
       - "release/hdvia-public-launch-2026-12-07"
+      - "fix/workspace-approved-layout-2026-12-06"
     paths:
       - "smart_knowledge_acquisition.py"
       - "self_qa_engine.py"
       - "app.py"
       - "conversation_engine.py"
       - "knowledge_layer.py"
+      - "knowledge_cognition.py"
+      - "knowledge_recognition.py"
+      - "knowledge_synthesis.py"
+      - "autonomous_learning_loop.py"
+      - "research_completion_ledger.py"
+      - "research_evidence_ledger.py"
+      - "research_brain.py"
+      - "adaptive_research_engine.py"
+      - "internet_acquisition_pipeline.py"
       - "image_entity_resolution.py"
       - "coverage_registry.py"
       - "destination_catalog.py"
@@ -57,6 +78,8 @@ on:
       - "data_core_bridge.py"
       - "data_core_link_repair.py"
       - "data/warehouse/**"
+      - "data/knowledge_deep_facets_v1.json"
+      - "data/recognition_seed_v3.json"
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/hdvia-data-regression.yml"
@@ -68,7 +91,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -76,13 +99,61 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Install pytest for regression suite
+        run: python -m pip install pytest
       - name: Run focused regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
-      - name: Install pytest for function-style Data Core regressions
-        run: python -m pip install pytest
       - name: Run Data Core integration regressions
-        run: python -m pytest -q tests/test_data_core_integration.py tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py tests/test_administrative_crosswalk_review.py tests/test_destination_parent_resolution.py tests/test_poi_review_queue.py
+        run: python -m pytest -q tests/test_data_core_integration.py tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py tests/test_administrative_crosswalk_review.py tests/test_destination_parent_resolution.py tests/test_poi_review_queue.py tests/test_knowledge_recognition_v3.py tests/test_knowledge_cognition_v3.py tests/test_knowledge_deep_facets_v1.py tests/test_knowledge_synthesis_v3.py tests/test_typed_knowledge_seed_v3.py tests/test_knowledge_request_routing_latency.py tests/test_research_completion_ledger_2_4_8.py
       - name: Validate pinned administrative reference snapshot
-        run: python scripts/validate_admin_reference.py
+        run: python scripts/validate_admin_reference.py --output beta3-admin-reference.json
       - name: Run actual warehouse self-audit
         run: python self_qa_engine.py
+      - name: Build Phase 1 question review queue
+        run: python scripts/build_beta3_question_review_queue.py
+      - name: Diagnose Phase 1 recognition against external reference
+        run: python scripts/beta3_recognition_diagnostic.py --reference beta3-admin-reference.json
+      - name: Diagnose Phase 1 structural planning cases
+        run: python scripts/beta3_structural_diagnostic.py
+      - name: Diagnose Phase 1 evidence coverage and learning policy
+        run: python scripts/beta3_evidence_learning_diagnostic.py
+      - name: Execute all non-learning Phase 1 answers offline and prepare gap handoff
+        run: python scripts/beta3_phase1_answer_sample.py --per-group 2000
+      - name: Compare against official provincial code reference
+        run: python scripts/beta3_official_province_check.py
+      - name: Check source-derived factual answer probes
+        run: python scripts/beta3_factual_probes.py
+      - name: Prepare independent review packets and evaluate acceptance gate
+        run: |
+          python -m scripts.beta3_phase1_review_handoff --queue beta3-question-review-queue.jsonl export --output beta3-review-packets --batch-size 200
+          touch beta3-approved-reviews.jsonl beta3-scored-outcomes.jsonl
+          python -m scripts.beta3_phase1_review_handoff --queue beta3-question-review-queue.jsonl gate --reviews beta3-approved-reviews.jsonl --outcomes beta3-scored-outcomes.jsonl > beta3-phase1-acceptance.json
+          cat beta3-phase1-acceptance.json
+      - name: Retain Phase 1 review queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta3-phase1-question-review
+          path: |
+            beta3-question-review-queue.jsonl
+            beta3-question-review-report.json
+            beta3-recognition-diagnostic.json
+            beta3-structural-diagnostic.json
+            beta3-evidence-learning-diagnostic.json
+            beta3-phase1-gap-handoff.json
+            beta3-phase1-answer-sample.json
+            beta3-official-province-check.json
+            beta3-factual-probes.json
+            beta3-review-packets/
+            beta3-phase1-acceptance.json
+          retention-days: 14
+      - name: Measure offline Beta 3 conversation latency
+        run: |
+          python scripts/benchmark_beta3_offline.py --repeats 20 > beta3-performance.json
+          cat beta3-performance.json
+      - name: Retain performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta3-offline-performance
+          path: beta3-performance.json
+          retention-days: 14
+

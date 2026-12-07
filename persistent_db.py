@@ -96,17 +96,45 @@ class PersistentConnection:
     def close(self): self.raw.close()
 
 
+DATABASE_ENV_KEYS = (
+    "NEON_DATABASE_URL", "NEON_POSTGRES_URL", "NEON_DATABASE_URL_UNPOOLED",
+    "DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL",
+)
+
+
+def _database_identity(url):
+    """Compare database endpoints without exposing credentials."""
+    from urllib.parse import urlsplit, unquote
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
+            return None
+        hostname = parsed.hostname.lower().replace("-pooler.", ".")
+        database = unquote(parsed.path.lstrip("/"))
+        if not database:
+            return None
+        return (hostname, parsed.port or 5432, database)
+    except (TypeError, ValueError):
+        return None
+
+
 def database_url():
-    # Prefer the database provisioned by the Vercel Neon integration. This
-    # prevents a legacy DATABASE_URL from masking the newly connected Neon
-    # PostgreSQL instance during production authentication and identity flows.
-    return (os.environ.get('NEON_DATABASE_URL') or
-            os.environ.get('NEON_POSTGRES_URL') or
-            os.environ.get('NEON_DATABASE_URL_UNPOOLED') or
-            os.environ.get('DATABASE_URL') or
-            os.environ.get('POSTGRES_URL') or
-            os.environ.get('POSTGRES_PRISMA_URL') or
-            os.environ.get('SUPABASE_DB_URL') or '').strip()
+    # A preview may inherit the integration's production database settings.
+    # Never initialize/migrate that store during preview QA. Require an
+    # explicitly provisioned isolated endpoint; reject known shared targets.
+    if os.environ.get("VERCEL") and os.environ.get("VERCEL_ENV") == "preview":
+        preview = os.environ.get("HDVIA_PREVIEW_DATABASE_URL", "").strip()
+        identity = _database_identity(preview)
+        if identity is None:
+            return ""
+        shared = [_database_identity(os.environ.get(key, "").strip()) for key in DATABASE_ENV_KEYS]
+        if identity in shared:
+            return ""
+        return preview
+    # Prefer Neon over the legacy connection names for production/local.
+    return next((value for key in DATABASE_ENV_KEYS
+                 if (value := os.environ.get(key, "").strip())), "")
+
 
 def connect(default_sqlite_path):
     url=database_url()

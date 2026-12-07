@@ -1,0 +1,1576 @@
+{
+  "version": "phase2_multi_source_candidate_batch_v1",
+  "baseline_commit": "a1054fc55a8a142dad47f8ea0b5b643f0fd510fe",
+  "reviewed_on": "2026-12-07",
+  "summary": {
+    "candidate_records": 56,
+    "distinct_new_pairs": 56,
+    "remaining_without_candidate": 665,
+    "candidate_or_partial_total": 695,
+    "accepted_cells": 0,
+    "source_families_used": 3
+  },
+  "records": [
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 1",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 2",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 3",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:24",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 5",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:33",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 6",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:37",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 8",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:44",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 9",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:48",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 10",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:51",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 11",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 12",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:56",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 13",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:68",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 14",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:66",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 15",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 16",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:75",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 17",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:80",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": false,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 18",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:92",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 19",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:86",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 20",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:82",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 21",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:96",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 22",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:91",
+      "topic_id": "topic:06",
+      "kind": "COASTAL_STATUS_2025",
+      "value": {
+        "coastal": true,
+        "scope": "Địa giới cấp tỉnh theo Nghị quyết 202/2025/QH15 ngày 12/06/2025; chưa phải danh mục đảo, bán đảo."
+      },
+      "source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "source_locator": "Điều 1, mục 23",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:04",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Phở chua Cao Bằng",
+        "Vịt quay bảy vị",
+        "Hạt dẻ Trùng Khánh"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/cao-bang/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:04",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch địa chất và du lịch bản làng"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/cao-bang/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch địa chất và sinh thái"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/tuyen-quang/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Gạo nếp Tú Lệ",
+        "Bánh chưng đen Mường Lô"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lao-cai/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:04",
+      "kind": "NAMED_WATER_FEATURES",
+      "value": [
+        "Hồ Thác Bà"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lao-cai/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch cộng đồng và chợ phiên"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lao-cai/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:37",
+      "kind": "SCENIC_PHOTO_DESTINATIONS",
+      "value": [
+        "Ý Tý",
+        "Mù Cang Chải"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lao-cai/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:36",
+      "kind": "NAMED_ATTRACTIONS",
+      "value": [
+        "Hồ Pá Khoang",
+        "Bảo tàng Chiến thắng lịch sử Điện Biên Phủ"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/dien-bien/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Pa pính tộ",
+        "Xôi nếp nương Điện Biên"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/dien-bien/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:05",
+      "kind": "NAMED_NATURAL_FEATURES",
+      "value": [
+        "Đèo Pha Đin"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/dien-bien/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch bảo tàng và sinh thái hồ"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/dien-bien/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:36",
+      "kind": "NAMED_ATTRACTIONS",
+      "value": [
+        "Bản Sin Suối Hồ",
+        "Cao nguyên Sìn Hồ",
+        "Guồng nước Na Khương"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lai-chau/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Cá bống vùi tro",
+        "Xôi tím"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lai-chau/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:05",
+      "kind": "NAMED_NATURAL_FEATURES",
+      "value": [
+        "Pu Ta Leng",
+        "Động Pu Sam Cáp"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lai-chau/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch cộng đồng và chợ phiên"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lai-chau/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:36",
+      "kind": "NAMED_ATTRACTIONS",
+      "value": [
+        "Mộc Châu",
+        "Rừng thông bản Áng",
+        "Thác Dải Yếm"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/son-la/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Bê chao",
+        "Chè Shan Tuyết Tả Xùa"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/son-la/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch nông trại và cộng đồng"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/son-la/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:37",
+      "kind": "SCENIC_PHOTO_DESTINATIONS",
+      "value": [
+        "Tả Xùa"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/son-la/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:36",
+      "kind": "NAMED_ATTRACTIONS",
+      "value": [
+        "Hồ Ba Bể",
+        "Hồ Núi Cốc",
+        "Đồi chè Tân Cương"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/thai-nguyen/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Trà Tân Cương",
+        "Bánh cooc mò"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/thai-nguyen/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:05",
+      "kind": "NAMED_NATURAL_FEATURES",
+      "value": [
+        "Động Puông"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/thai-nguyen/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch trà và du lịch cộng đồng"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/thai-nguyen/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "topic_id": "topic:37",
+      "kind": "SCENIC_PHOTO_DESTINATIONS",
+      "value": [
+        "Đồi chè Tân Cương"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/thai-nguyen/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:20",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Vịt quay lá mắc mật",
+        "Phở chua Lạng Sơn",
+        "Khâu nhục"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lang-son/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:20",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch địa chất và cộng đồng"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lang-son/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:20",
+      "topic_id": "topic:37",
+      "kind": "SCENIC_PHOTO_DESTINATIONS",
+      "value": [
+        "Thung lũng Bắc Sơn"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/lang-son/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:36",
+      "kind": "NAMED_ATTRACTIONS",
+      "value": [
+        "Đền Hùng",
+        "Tam Đảo",
+        "Vườn quốc gia Xuân Sơn",
+        "Mai Châu"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/phu-tho/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:26",
+      "kind": "FOOD_NAMES",
+      "value": [
+        "Thịt chua",
+        "Gà nhiều cựa Thanh Sơn"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/phu-tho/",
+      "source_locator": "Hương vị phải thử",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:05",
+      "kind": "NAMED_NATURAL_FEATURES",
+      "value": [
+        "Núi Nghĩa Linh"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/phu-tho/",
+      "source_locator": "Các điểm tham quan",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:38",
+      "kind": "TOURISM_PRODUCT_EXAMPLES",
+      "value": [
+        "Du lịch di sản và cộng đồng"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/phu-tho/",
+      "source_locator": "Các trải nghiệm nổi bật",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:37",
+      "kind": "SCENIC_PHOTO_DESTINATIONS",
+      "value": [
+        "Đồi chè Long Cốc"
+      ],
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/phu-tho/",
+      "source_locator": "Các điểm tham quan hoặc trải nghiệm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:04",
+      "topic_id": "topic:03",
+      "kind": "QUALITATIVE_CLIMATE",
+      "value": "Khí hậu miền núi; mùa đông lạnh, mùa mưa được nguồn du lịch mô tả từ tháng 5 đến tháng 9.",
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/cao-bang/",
+      "source_locator": "Khí hậu & thời tiết",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:03",
+      "kind": "QUALITATIVE_CLIMATE",
+      "value": "Nhiệt độ thay đổi theo độ cao, mùa đông lạnh và mùa hè mưa nhiều.",
+      "source_url": "https://vietnam.travel/vi/place-to-go/northern-midlands-mountains/tuyen-quang/",
+      "source_locator": "Khí hậu & thời tiết",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "remaining_by_topic": [
+    {
+      "topic_id": "topic:01",
+      "label": "Vị trí địa lý, ranh giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46"
+      ]
+    },
+    {
+      "topic_id": "topic:02",
+      "label": "Địa hình, địa chất",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:03",
+      "label": "Khí hậu, thời tiết",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:04",
+      "label": "Sông ngòi, hồ, đầm phá",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:56",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:05",
+      "label": "Núi, đèo, hang động",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:14",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:06",
+      "label": "Biển, đảo, bán đảo",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46"
+      ]
+    },
+    {
+      "topic_id": "topic:07",
+      "label": "Tài nguyên thiên nhiên",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:46",
+        "adm:51",
+        "adm:66",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:92"
+      ]
+    },
+    {
+      "topic_id": "topic:08",
+      "label": "Hệ sinh thái, đa dạng sinh học",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:24"
+      ]
+    },
+    {
+      "topic_id": "topic:09",
+      "label": "Lịch sử hình thành và phát triển",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:10",
+      "label": "Nguồn gốc tên gọi",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử, triều đại",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:37",
+        "adm:38",
+        "adm:42",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:15",
+      "label": "Danh nhân, nhân vật lịch sử",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:24",
+        "adm:25",
+        "adm:33",
+        "adm:37",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:16",
+      "label": "Di tích, di sản lịch sử",
+      "remaining_entity_ids": [
+        "adm:12"
+      ]
+    },
+    {
+      "topic_id": "topic:17",
+      "label": "Con người và đời sống",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:18",
+      "label": "Phong tục, tập quán",
+      "remaining_entity_ids": [
+        "adm:31",
+        "adm:42",
+        "adm:46",
+        "adm:68",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:20",
+      "label": "Tôn giáo, tín ngưỡng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:21",
+      "label": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:23",
+      "label": "Văn học, thơ ca",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:24",
+      "label": "Truyền thuyết, giai thoại, chuyện dân gian",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:25",
+      "label": "Làng nghề, nghề truyền thống",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:31",
+        "adm:33",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:52"
+      ]
+    },
+    {
+      "topic_id": "topic:26",
+      "label": "Ẩm thực, đặc sản",
+      "remaining_entity_ids": [
+        "adm:08",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:27",
+      "label": "Kiến trúc, công trình",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:34",
+      "label": "Quốc phòng, an ninh, chủ quyền và biên giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:36",
+      "label": "Điểm du lịch, thắng cảnh",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:37",
+      "label": "Check-in, vui chơi, giải trí",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:38",
+      "label": "Sản phẩm và loại hình du lịch",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:39",
+      "label": "Nhà hàng, khách sạn, dịch vụ du lịch",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:40",
+      "label": "Tuyến du lịch, trải nghiệm, tiềm năng",
+      "remaining_entity_ids": [
+        "adm:24",
+        "adm:33"
+      ]
+    }
+  ],
+  "limitations": "Chỉ trích dữ kiện có trong Nghị quyết 202/2025/QH15, các trang giới thiệu tỉnh của Vietnam Tourism đã đọc và thông báo Cục Di sản. Các tỉnh không sáp nhập chưa được suy ra tình trạng ven biển từ nghị quyết. Tên và ví dụ du lịch không chứng minh đầy đủ một chủ đề; chưa kiểm chứng từng điểm, không sao chép mô tả nguồn. Chưa khai thác đủ 22 nguồn hoặc toàn bộ 721 khoảng trống; chưa cập nhật runtime. Không thu thập dữ liệu tác nghiệp quân sự, dữ liệu nhạy cảm hoặc hướng dẫn hoạt động nguy hiểm.",
+  "publication_authorized": false
+}

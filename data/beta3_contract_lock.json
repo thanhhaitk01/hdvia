@@ -1,0 +1,945 @@
+{
+  "version": "3.0-lock-5",
+  "policy": "Lock tested contracts, not full coverage or release readiness. Expansions may add data and tests without changing existing stable IDs; reviewed amendments must be documented.",
+  "baseline": "a2890d55513fb9a900302fb4d12a3384e4894907",
+  "groups": [
+    {
+      "id": "recognition",
+      "state": "FOUNDATION_LOCKED",
+      "commit": "599be76e5d3096e1d98bfeaf6a7d20da96f54140",
+      "gates": [
+        "tests/test_knowledge_recognition_v3.py"
+      ],
+      "pending": [
+        "official reconciliation",
+        "new name coverage",
+        "live QA"
+      ]
+    },
+    {
+      "id": "cognition",
+      "state": "FOUNDATION_LOCKED",
+      "commit": "0c52e38785c5fcae1b719717919b7356561ff748",
+      "gates": [
+        "tests/test_knowledge_cognition_v3.py"
+      ],
+      "pending": [
+        "complex scope",
+        "specialist mixed requests",
+        "live QA"
+      ]
+    },
+    {
+      "id": "knowledge_batch_001",
+      "state": "BATCH_CONTRACT_LOCKED",
+      "commit": "a2890d55513fb9a900302fb4d12a3384e4894907",
+      "gates": [
+        "tests/test_typed_knowledge_seed_v3.py"
+      ],
+      "pending": [
+        "more sources and coverage",
+        "independent review",
+        "demographic year and scope",
+        "live QA"
+      ]
+    },
+    {
+      "id": "synthesis",
+      "state": "FOUNDATION_LOCKED",
+      "gates": [
+        "tests/test_knowledge_synthesis_v3.py"
+      ],
+      "pending": [
+        "live QA",
+        "data regression acceptance"
+      ],
+      "commit": "54fb3279125b4850436357df7c70beb3fbab4b70"
+    },
+    {
+      "id": "deep_guide_script",
+      "state": "IN_DEVELOPMENT",
+      "gates": [
+        "tests/test_knowledge_cognition_v3.py"
+      ],
+      "pending": [
+        "evidence-bound narrative",
+        "on-coach and on-site modes",
+        "route sequence and local coverage",
+        "duration and live QA"
+      ]
+    },
+    {
+      "id": "autonomous_learning",
+      "state": "IN_DEVELOPMENT",
+      "commit": "214137707425d1bea54e2594bfcbeeedc388be59",
+      "gates": [
+        "tests/test_typed_autonomous_learning_v3.py"
+      ],
+      "pending": [
+        "live cycle and persistence QA",
+        "candidate review and typed promotion",
+        "retry fairness and cooldown verification",
+        "narration practice and feedback integration",
+        "full taxonomy coverage"
+      ]
+    },
+    {
+      "id": "performance",
+      "state": "IN_REVIEW",
+      "commit": "40f892f81a4f80a3e7a0073121282a81d4eeee59",
+      "gates": [
+        "tests/test_knowledge_request_routing_latency.py",
+        "tests/test_typed_knowledge_seed_v3.py",
+        "scripts/benchmark_beta3_offline.py"
+      ],
+      "pending": [
+        "offline P50/P95 measurements",
+        "live HTTP and provider latency",
+        "concurrent load and resource utilization",
+        "mobile UI and serverless cold start",
+        "production availability and rollback validation"
+      ]
+    }
+  ],
+  "topic_ids": [
+    "topic:01",
+    "topic:02",
+    "topic:03",
+    "topic:04",
+    "topic:05",
+    "topic:06",
+    "topic:07",
+    "topic:08",
+    "topic:09",
+    "topic:10",
+    "topic:11",
+    "topic:12",
+    "topic:13",
+    "topic:14",
+    "topic:15",
+    "topic:16",
+    "topic:17",
+    "topic:18",
+    "topic:19",
+    "topic:20",
+    "topic:21",
+    "topic:22",
+    "topic:23",
+    "topic:24",
+    "topic:25",
+    "topic:26",
+    "topic:27",
+    "topic:28",
+    "topic:29",
+    "topic:30",
+    "topic:31",
+    "topic:32",
+    "topic:33",
+    "topic:34",
+    "topic:35",
+    "topic:36",
+    "topic:37",
+    "topic:38",
+    "topic:39",
+    "topic:40"
+  ],
+  "seed_claim_identities": [
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:overview",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:09",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:18",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:27",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:09",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:27",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:18",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:20",
+      "entity_id": "dst:my-son",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:overview",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:02",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "topic:02"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:6b47a29bc2d37589f2b7:topic:16",
+      "entity_id": "rec:6b47a29bc2d37589f2b7",
+      "topic_id": "topic:16"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:overview",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:02",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "topic:02"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:09",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:overview",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:09",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:49a07587e04db2a1e758:topic:20",
+      "entity_id": "rec:49a07587e04db2a1e758",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:09",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:18",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:27",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:09",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:27",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:dinh-bang:topic:20",
+      "entity_id": "poi:local:dinh-bang",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:09",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:18",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:den-hung:topic:20",
+      "entity_id": "poi:local:den-hung",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:15",
+      "entity_id": "person:nguyen-du",
+      "topic_id": "topic:15"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:23",
+      "entity_id": "person:nguyen-du",
+      "topic_id": "topic:23"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:15",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:15"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:18",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:23",
+      "entity_id": "person:nguyen-trai",
+      "topic_id": "topic:23"
+    },
+    {
+      "knowledge_id": "typed-v3:event:giong-soc-son:topic:19",
+      "entity_id": "event:giong-soc-son",
+      "topic_id": "topic:19"
+    },
+    {
+      "knowledge_id": "typed-v3:belief:tho-mau-tam-phu:topic:20",
+      "entity_id": "belief:tho-mau-tam-phu",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:mieu-ba-chua-xu-nui-sam:topic:20",
+      "entity_id": "poi:local:mieu-ba-chua-xu-nui-sam",
+      "topic_id": "topic:20"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:overview",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "overview"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:09",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:9bad9466d2598e90ec43:topic:27",
+      "entity_id": "rec:9bad9466d2598e90ec43",
+      "topic_id": "topic:27"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:09",
+      "entity_id": "dst:hue",
+      "topic_id": "topic:09"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:18",
+      "entity_id": "dst:hue",
+      "topic_id": "topic:18"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-nguyen:topic:11",
+      "entity_id": "dynasty:nha-nguyen",
+      "topic_id": "topic:11"
+    }
+  ],
+  "release_ready": false,
+  "acceptance_roadmap": {
+    "active_phase": 1,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Đánh giá trí tuệ",
+        "status": "BASELINE_COMPLETE_ADVANCE_AUTHORIZED_ACCEPTANCE_PENDING",
+        "target_questions": 10000,
+        "review_queue_generator": "scripts/build_beta3_question_review_queue.py",
+        "scoring": "scripts/beta3_review_acceptance.py",
+        "tests": "tests/test_beta3_phase1_review_queue.py",
+        "pending": [
+          "dated authoritative commune reconciliation and approval before runtime promotion",
+          "independent source-backed semantic scoring (not completed; no official accuracy)",
+          "acceptance decision under existing Phase 1 gate; keep knowledge expansion and live self-learning repair separate"
+        ],
+        "diagnostic_baseline": {
+          "commit": "f74acdfa12f0010796cfea2f60fe262f0e4067ee",
+          "run_id": 47660822026,
+          "cases": 10000,
+          "recognition_reference_matches": 2000,
+          "cognition_topic_present": 2000,
+          "synthesis_plan_matches": 1500,
+          "guide_plan_matches": 1000,
+          "complex_plan_matches": 500,
+          "typed_evidence_present": 0,
+          "typed_evidence_missing": 2000,
+          "learning_gap_policy_matches": 425,
+          "learning_unsupported": 575,
+          "independent_reviewed": 0,
+          "official_accuracy": null
+        },
+        "findings": [
+          "The 405 original structural mismatches were resolved on the generated corpus; no independent accuracy claim.",
+          "The 2000 typed evidence prompts use provincial administrative IDs; existing destination/person claims are not interchangeable with them.",
+          "Learning simulation is limited to 17 supported topic mappings and does not establish actual runtime reachability or publication.",
+          "Phase 2 and Phase 4 must address the respective coverage and learning findings only after Phase 1 acceptance."
+        ],
+        "answer_sample": {
+          "commit": "14e8e0298b1d307d6cf31aecc234db838cc069c9",
+          "run_id": 47661196201,
+          "artifact_id": 15992935306,
+          "scope": "OFFLINE_UNSCORED",
+          "cases": 600,
+          "self_reported_verified": 19,
+          "unknown": 581,
+          "errors": 0,
+          "independent_reviewed": 0
+        },
+        "handoff": {
+          "unique_gaps": 1935,
+          "phase2_typed_evidence_pairs": 1360,
+          "phase4_unsupported_learning_pairs": 575,
+          "artifact": "beta3-phase1-gap-handoff.json",
+          "status": "NEEDS_REVIEW"
+        },
+        "official_province_reference": {
+          "baseline_matches": 31,
+          "total": 34,
+          "baseline_effective": "2025-07-01",
+          "current_reference_as_of": "2026-12-06",
+          "amendment_test_commit": "f945e2892232ab52e71e9cef1c7468ae0cf3a091",
+          "verification": "PASSED_REFERENCE_COMPARISON",
+          "note": "Three name differences explained by resolutions 30/2026/QH16, 36/2026/QH16, 39/2026/QH16. Do not regress current catalog.",
+          "current_matches": 34,
+          "run_id": 47661464099
+        },
+        "source_factual_probes": {
+          "script": "scripts/beta3_factual_probes.py",
+          "cases": 10,
+          "source": "UNESCO World Heritage Centre",
+          "commit": "8664c1869353036de60343be7de8353bd0617b7b",
+          "status": "PASSED_MARKER_DIAGNOSTIC",
+          "official_accuracy": null,
+          "independent_human_reviewed": 0,
+          "baseline_marker_matches": 8,
+          "baseline_marker_missing": 2,
+          "run_id": 47662083454,
+          "missing_cases": [
+            "heritage:07",
+            "heritage:10"
+          ],
+          "fix_commit": "bb04dfccade53ee808949e989c61253ff0603127",
+          "verified_commit": "21e5517d7d56d8c1ab78e131975339527000227e",
+          "marker_matches": 10,
+          "marker_missing": 0
+        },
+        "independent_review_handoff": {
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
+          "question_count": 10000,
+          "batches": 50,
+          "batch_size": 200,
+          "approved": 0,
+          "scored": 0,
+          "gate": "BLOCKED_PENDING_REVIEW_OR_SCORING",
+          "phase_locked": false
+        },
+        "technical_assessment": {
+          "status": "BASELINE_RECORDED",
+          "commit": "21e5517d7d56d8c1ab78e131975339527000227e",
+          "run_id": 47662083454,
+          "workflow_successes": 3,
+          "unittest_passed": 265,
+          "pytest_passed": 166,
+          "limitations": "Technical checks and source-derived markers are not independent semantic accuracy. Evidence depth and learning limitations remain recorded for later phases."
+        },
+        "next_action": "Retain baseline and stop unchanged full CI repetition. Target additional source-backed review and substantive knowledge coverage, or obtain explicit acceptance of baseline-only phase completion before starting Phase 2. No automatic release or human approval.",
+        "bulk_ai_review": {
+          "status": "PARTIAL_SOURCE_COMPARISON",
+          "catalog_reference_file": "data/qa/beta3_ai_bulk_admin_reference_2025.json",
+          "catalog_reference_commit": "bfe9908848aa2de18ee27f18a165851e75df44fe",
+          "catalog_total": 3321,
+          "catalog_exact_matches": 3286,
+          "catalog_differences": 35,
+          "recognition_queue_total": 2000,
+          "recognition_2025_exact_matches": 1976,
+          "recognition_dong_nai_2026_changes": 7,
+          "recognition_bac_ninh_2026_changes": 8,
+          "recognition_spelling_differences": 9,
+          "amendment_sources": [
+            {
+              "resolution": "237/NQ-UBTVQH16",
+              "effective": "2026-04-30",
+              "url": "https://xaydungchinhsach.chinhphu.vn/thanh-lap-10-phuong-thuoc-tinh-dong-nai-119260421072221129.htm"
+            },
+            {
+              "resolution": "388/NQ-UBTVQH16",
+              "effective": "2026-09-20",
+              "url": "https://vanban.chinhphu.vn/?docid=219223&pageid=27160"
+            }
+          ],
+          "artifact_id": 15993226067,
+          "queue_diagnostic_rows_verified": 10000,
+          "queue_diagnostic_ids_unique": 10000,
+          "queue_ids_complete": true,
+          "remaining_semantic_review": 8000,
+          "human_approved": 0,
+          "official_accuracy": null,
+          "limitations": "2025 reference is a third-party transcription of official Annex II. Amendment differences have source support; spelling differences require normalization review. No claim of full 2026 legal coverage or semantic acceptance.",
+          "spelling_review": {
+            "scope": "ORTHOGRAPHIC_EQUIVALENCE_ONLY",
+            "catalog_cases": 13,
+            "recognition_queue_cases": 9,
+            "codes": [
+              "07330",
+              "24184",
+              "24280",
+              "24286",
+              "24412",
+              "24436",
+              "29254",
+              "29362",
+              "29371",
+              "29398",
+              "29516",
+              "31891",
+              "32041"
+            ],
+            "normalization": "Only straight/curly apostrophe and hòa/hoà, hóa/hoá. Not legal renaming; keep source strings.",
+            "remaining_dated_unit_type_changes": 22
+          }
+        },
+        "actual_answer_audit": {
+          "sample_run_id": 47661196201,
+          "artifact_id": 15993860884,
+          "reviewed_self_reported_verified": 19,
+          "admin_only_off_topic_in_sample": 14,
+          "admin_topic_answers_needing_depth_review": 5,
+          "fix": "Route explicit provincial non-admin facets into typed planner rather than registry-only verified response.",
+          "full_offline_answer_execution_target": 9000,
+          "learning_simulation_target": 1000,
+          "status": "FULL_OFFLINE_BASELINE_RECORDED",
+          "human_approved": 0,
+          "official_accuracy": null,
+          "verified_commit": "68c8c018ab2065c9a5c83677448a65151f060130",
+          "run_id": 47663390078,
+          "executed": 9000,
+          "self_reported_verified": 144,
+          "reference": 2,
+          "unknown": 8854,
+          "errors": 0,
+          "original_admin_only_flag": 0,
+          "reviewed_all_verified_and_reference": 146,
+          "admin_basic_only": 136,
+          "religion_off_topic": 8,
+          "reference_admin_scope_missing": 2,
+          "recognition_pending_official_reconciliation": 1998,
+          "scope_repair": "Extend explicit provincial topic routing to RELIGION; eight regression cases added."
+        },
+        "topic_overmatch_audit": {
+          "scope": "RAW_RECOGNITION_EXTRA_TOPICS_NOT_FINAL_PLAN",
+          "artifact_id": 15993860884,
+          "counts": {
+            "cognition": 606,
+            "synthesis": 518,
+            "complex": 500,
+            "guide": 216
+          },
+          "finding": "Accented homographs and entity names can trigger unrelated taxonomy keywords. Review separately from final plan matches; some extra topics are contextual rather than errors.",
+          "repair": {
+            "status": "VERIFIED_REGRESSION",
+            "change": "Do not fold accented words into different words; mask administrative entity spans for topic classification, retaining exact and unaccented cues.",
+            "examples": [
+              "Điện Biên / biển",
+              "Phú Thọ / thờ",
+              "Hồ Chí Minh / hồ",
+              "chưa / chùa"
+            ]
+          },
+          "latest": {
+            "total_cases_with_extra_topics": 887,
+            "counts": {
+              "cognition": 442,
+              "synthesis": 301,
+              "guide": 144,
+              "complex": 0
+            },
+            "previous_total": 1640,
+            "remaining_pairs": {
+              "topic:16 -> topic:09": 250,
+              "topic:11 -> topic:09": 106,
+              "topic:12 -> topic:09": 106,
+              "topic:13 -> topic:09": 106,
+              "topic:15 -> topic:09": 106,
+              "topic:28 -> topic:09": 71,
+              "topic:35 -> topic:09": 71,
+              "topic:39 -> topic:30": 71
+            },
+            "interpretation": "Remaining overlapping category keywords; not independent answer errors. Do not optimize raw counts by discarding valid contextual topics."
+          }
+        },
+        "admin_zone_scope_repair": {
+          "status": "VERIFIED_REGRESSION",
+          "cases": 2,
+          "baseline_run": 47663390078,
+          "change": "Explicit administrative special-zone lookup does not get replaced by sovereignty-only response; sovereignty requests unchanged."
+        },
+        "latest_verified_baseline": {
+          "commit": "9c7fa7766ec0e281faeb72a1bcf99c8ebc48f193",
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
+          "workflow_successes": 3,
+          "unittest_passed": 265,
+          "pytest_passed": 188,
+          "offline_answers": 9000,
+          "offline_execution_errors": 0,
+          "engine_verified_labels": 136,
+          "engine_unknown_labels": 8864,
+          "engine_reference_labels": 0,
+          "answer_rows_with_knowledge_evidence": 0,
+          "structural_cases": 5000,
+          "structural_criteria_matches": 5000,
+          "source_probe_marker_matches": 10,
+          "source_probe_total": 10,
+          "independent_accuracy": null
+        },
+        "full_corpus_triage": {
+          "scope": "READ_ONLY_ARTIFACT_TRIAGE_NOT_SEMANTIC_ACCEPTANCE",
+          "run_id": 47664090942,
+          "artifact_id": 15994360964,
+          "total": 10000,
+          "classes": {
+            "commune_recognized_pending_official_reconciliation": 2000,
+            "province_admin_basic_answer": 136,
+            "other_offline_answers_without_sufficient_evidence": 6864,
+            "simulated_learning_gap_policy_match": 425,
+            "simulated_learning_topic_unsupported": 575
+          },
+          "notes": [
+            "All 2000 recognition answers explicitly say official reconciliation is pending; correct identity is not publication clearance.",
+            "All 136 verified-labelled answers ask administrative geography (topic:14); they provide identity/type/region only, not substantive boundary coverage.",
+            "No recorded knowledge_evidence in the 9000 answer rows. Offline no-network coverage is not production accuracy.",
+            "The 8 previously observed religion off-topic verified labels and 2 special-zone reference labels no longer occur; no claim that missing answers are now substantive.",
+            "Remaining template keyword overlaps are lexical/contextual; final structural planner checks still match."
+          ]
+        },
+        "advance_decision": {
+          "date": "2026-12-06",
+          "scope": "User explicitly approved starting Phase 2 from diagnostic baseline; independent semantic acceptance remains pending.",
+          "official_accuracy": null,
+          "phase_locked": false
+        }
+      },
+      {
+        "id": 2,
+        "name": "Mở rộng chiều sâu tri thức",
+        "status": "IN_PROGRESS",
+        "target_topics": 40,
+        "target_provinces": 34,
+        "baseline_gap_pairs": 1360,
+        "batch_001": {
+          "status": "PASSED_REGRESSION",
+          "added_source_scoped_claims": 12,
+          "total_seed_claims": 52,
+          "provinces": [
+            "adm:48",
+            "adm:46",
+            "adm:37"
+          ],
+          "topics": [
+            "topic:09",
+            "topic:16",
+            "topic:27",
+            "topic:20",
+            "topic:02",
+            "topic:36"
+          ],
+          "method": "AI_AUTHORITATIVE_SOURCE_REVIEW",
+          "human_approved": 0,
+          "seed_file": "data/warehouse/typed_knowledge_seed_v3.json",
+          "test_file": "tests/test_typed_knowledge_seed_v3.py",
+          "source_urls": [
+            "https://whc.unesco.org/en/list/948",
+            "https://whc.unesco.org/en/list/949/",
+            "https://whc.unesco.org/en/list/678",
+            "https://whc.unesco.org/en/list/1438/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+            "https://baochinhphu.vn/thanh-lap-thanh-pho-hue-truc-thuoc-trung-uong-102241205150328922.htm"
+          ],
+          "run_id": 47664941096,
+          "verified_commit": "df2e804ffb8149f9dd62e3bbc23f64912215ddb6",
+          "unittest": 265,
+          "pytest": 200,
+          "offline_answers": {
+            "total": 9000,
+            "verified_label": 174,
+            "partial_label": 119,
+            "unknown": 8707
+          },
+          "artifact_id": 15993578707,
+          "independent_accuracy": null
+        },
+        "pending": [
+          "verify latest conservation import",
+          "continue source research for remaining cells",
+          "independent depth and semantic acceptance"
+        ],
+        "batch_002": {
+          "status": "PASSED_DATA_REGRESSION",
+          "new_claims": 46,
+          "seed_total": 98,
+          "province_count": 23,
+          "topics": [
+            "topic:01",
+            "topic:31/population_total"
+          ],
+          "source": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "source_date": "2025-06-12",
+          "scope": "Historical legal snapshot; not current population or final area; no inference for 11 unaffected provinces.",
+          "human_approved": 0,
+          "run_id": 47665363196,
+          "verified_commit": "1f4a7e0ab68a2f357b263e30422ff1ed5919c909",
+          "unittest": 265,
+          "pytest": 204,
+          "artifact_id": 15993892570
+        },
+        "batch_003": {
+          "status": "PASSED_DATA_REGRESSION",
+          "new_claims": 14,
+          "seed_total": 112,
+          "province_codes": [
+            "38",
+            "01",
+            "44",
+            "22",
+            "31"
+          ],
+          "topics": [
+            "topic:09",
+            "topic:16",
+            "topic:27",
+            "topic:02",
+            "topic:05",
+            "topic:08",
+            "topic:06"
+          ],
+          "source_urls": [
+            "https://whc.unesco.org/en/list/1358/",
+            "https://whc.unesco.org/en/list/1328/",
+            "https://whc.unesco.org/en/list/951/",
+            "https://whc.unesco.org/en/list/672/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+          ],
+          "scope": "Scoped heritage evidence and dated inscription milestones; no whole-province extrapolation or live travel details.",
+          "human_approved": 0,
+          "run_id": 47665612573
+        },
+        "batch_004": {
+          "status": "PASSED_DATA_REGRESSION",
+          "new_claims": 12,
+          "seed_total": 124,
+          "province_codes": [
+            "24",
+            "25",
+            "91",
+            "56",
+            "68",
+            "40",
+            "42"
+          ],
+          "topics": [
+            "topic:22",
+            "topic:25",
+            "topic:20",
+            "topic:19",
+            "topic:21"
+          ],
+          "human_approved": 0,
+          "limitations": [
+            "Some UNESCO item pages blocked direct access; Ví Giặm claims limited to indexed UNESCO descriptions and decision; other claims supported by readable government sources and accessible pottery dossier.",
+            "Selected examples only, not full provincial coverage or current event schedule."
+          ],
+          "run_id": 47665903057
+        },
+        "batch_005": {
+          "status": "PASSED_DATA_REGRESSION",
+          "new_claims": 12,
+          "seed_total": 136,
+          "province_codes": [
+            "04",
+            "11",
+            "12",
+            "14",
+            "20",
+            "01",
+            "48",
+            "37"
+          ],
+          "topics": [
+            "topic:02",
+            "topic:04",
+            "topic:25",
+            "topic:16",
+            "topic:22",
+            "topic:05",
+            "topic:20",
+            "topic:26"
+          ],
+          "human_approved": 0,
+          "limitations": [
+            "Selected facts only, not full coverage or independent expert acceptance. No live event information."
+          ],
+          "run_id": 47666231136
+        },
+        "coverage": {
+          "province_count": 34,
+          "province_topic_rows": 428,
+          "distinct_base_topics": 40,
+          "base_topic_pairs": 428,
+          "full_province_topic_coverage": false,
+          "classification": {
+            "total": 1360,
+            "NEEDS_SOURCE_RESEARCH": 932,
+            "DATED_CONSERVATION_PLAN_ONLY": 30,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 143,
+            "HISTORICAL_REGISTER_METADATA_ONLY": 134,
+            "DATED_STATISTICAL_INDICATOR_ONLY": 33,
+            "REGIONAL_CONTEXT_ONLY": 33,
+            "DATED_TOURISM_PLAN_ONLY": 31,
+            "SUBTOPIC_EVIDENCE_ONLY": 24,
+            "accepted": 0
+          }
+        },
+        "batch_006": {
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
+          "scope": "ONE_BULK_COMMIT_FOR_ALL_23_MISSING_TOPIC_GROUPS",
+          "new_claims": 56,
+          "total_seed_claims": 192,
+          "topic_groups": 23,
+          "source_backed_initial_examples": 22,
+          "dated_admin_history": 34,
+          "matrix_path": "data/qa/phase2_bulk_23_topic_matrix.json",
+          "matrix_summary": {
+            "total": 782,
+            "with_scoped_seed": 56,
+            "needs_source_research": 726,
+            "full_coverage": 0
+          },
+          "limitations": [
+            "Scoped examples do not establish complete province coverage; historical legal names use the 2025 date; planning objectives are not realized achievements.",
+            "Actual answer routing for all new topics and independent semantic quality remain unverified."
+          ],
+          "run_id": 47666790875
+        },
+        "batch_007": {
+          "status": "FOCUSED_TESTS_PASSED_FULL_RUN_PENDING",
+          "scope": "REGIONAL_CONTEXT_AND_SOURCE_RECONCILIATION",
+          "new_claims": 33,
+          "seed_total": 225,
+          "regional_memberships": 34,
+          "legal_area_population_values_checked": 46,
+          "legal_mismatches": 0,
+          "coverage_file": "data/qa/phase2_coverage_v2.json",
+          "coverage": {
+            "total": 1360,
+            "NEEDS_SOURCE_RESEARCH": 1175,
+            "REGIONAL_CONTEXT_ONLY": 33,
+            "SUBTOPIC_EVIDENCE_ONLY": 24,
+            "SCOPED_SEED_NEEDS_DEPTH_REVIEW": 128,
+            "accepted": 0
+          },
+          "limitations": [
+            "33 records are regional context only; not province-specific depth.",
+            "No independent semantic acceptance."
+          ],
+          "run_id": 47667131677
+        },
+        "batch_008": {
+          "status": "CI_PENDING",
+          "new_verified_label_records": 15,
+          "candidate_records": 3,
+          "seed_total": 240,
+          "coverage_file": "data/qa/phase2_coverage_v3.json",
+          "source_urls": [
+            "https://vietnam.travel/place-to-go/northern-midlands-mountains/ha-giang/",
+            "https://www.vietnam.travel/places-to-go/northern-vietnam/sapa",
+            "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+            "https://vietnam.travel/place-to-go/mekong-delta/can-tho/",
+            "https://vietnam.travel/place-to-go/mekong-delta/dong-thap/",
+            "https://vietnam.travel/place-to-go/mekong-delta/ca-mau/",
+            "https://vietnam.travel/place-to-go/mekong-delta/an-giang/",
+            "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+          ],
+          "limitations": [
+            "Three source pages returned indexed excerpts only; candidate records kept outside runtime seed.",
+            "Remaining claims based on returned source text, not independent expert approval. Source pages may change; no live service validation.",
+            "Historical matrix v2 retained unchanged."
+          ]
+        },
+        "bulk_acquisition": {
+          "status": "CONSERVATION_IMPORT_CI_PENDING",
+          "mode": "SOURCE_FIRST_CANDIDATE_ONLY",
+          "remaining_cells": 932,
+          "source_bundles": 6,
+          "heritage_snapshot": {
+            "raw_rows": 486,
+            "parsed_unique_rows": 486,
+            "duplicate_rows": 0,
+            "unparsed_rows": 0,
+            "mapped_rows": 481,
+            "rows_with_unresolved_location": 6,
+            "distinct_provinces": 34,
+            "topic_pairs": 118,
+            "missing_pairs_with_candidate_refs": 104
+          },
+          "source_scope": "Historical national intangible cultural heritage register page, returned rows 2012–2023; not a complete current register.",
+          "script": "scripts/phase2_bulk_acquisition.py",
+          "workflow": ".github/workflows/phase2-bulk-research.yml",
+          "limits": [
+            "No automatic source promotion or changes to runtime warehouse.",
+            "Statistics and tourism structured-import adapters still need implementation.",
+            "This workflow builds all research tasks from collected source snapshots; it does not autonomously fetch all 1160 source pages."
+          ],
+          "next": "Continue structured official imports; do not replace substantive local facts with general plans.",
+          "plan_run_id": 47669008349,
+          "heritage_reconciliation": {
+            "rows_added": 103,
+            "eligible_source_rows": 388,
+            "source_mismatch_rows": 0,
+            "source_scope": "Historical listing metadata only",
+            "independent_accepted": 0,
+            "report": "data/qa/phase2_coverage_v4.json"
+          },
+          "latest_import": {
+            "conservation_rows": 30,
+            "source_table_rows": 239,
+            "eligible_transition_rows": 137,
+            "report": "data/qa/phase2_coverage_v7.json"
+          },
+          "previous_verified_run": 47669405675
+        }
+      },
+      {
+        "id": 3,
+        "name": "Hoàn thiện thuyết minh",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 4,
+        "name": "Nghiệm thu tự học",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 5,
+        "name": "Nghiệm thu hiệu năng",
+        "status": "NOT_STARTED"
+      },
+      {
+        "id": 6,
+        "name": "Hợp nhất và chuẩn bị ra mắt",
+        "status": "NOT_STARTED"
+      }
+    ],
+    "policy": "Complete and accept each phase before advancing; candidate prompts are not approved answers or model accuracy."
+  }
+}

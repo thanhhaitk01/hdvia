@@ -175,6 +175,111 @@ def discover_entities():
             seen.add(key); result.append(e)
     return result
 
+# Beta 3.0: research exact entity/topic gaps through the existing evidence
+# pipeline. No change to the locked recognition/cognition/synthesis contracts.
+TYPED_DOMAINS={"topic:01":"GEOGRAPHY","topic:02":"GEOGRAPHY","topic:04":"GEOGRAPHY",
+    "topic:09":"HISTORY","topic:10":"HISTORY","topic:11":"HISTORY","topic:15":"HISTORY",
+    "topic:16":"HISTORY","topic:18":"CULTURE","topic:19":"FESTIVAL","topic:20":"CULTURE",
+    "topic:21":"CULTURE","topic:22":"CULTURE","topic:23":"CULTURE","topic:25":"CULTURE",
+    "topic:26":"FOOD","topic:27":"ARCHITECTURE"}
+TYPED_PLACE_TOPICS=("topic:01","topic:09","topic:16","topic:18","topic:26","topic:27")
+
+# Conservative initial allowlist: only public historical/cultural facts about
+# identified civilian subjects. Not every taxonomy facet is an automatic
+# research target. No change to source access, task cap or publication policy.
+TYPED_DEEP_BY_TYPE={
+    "ARCHAEOLOGICAL_CULTURE":("topic:09/archaeological_cultures",),
+    "DYNASTY":("topic:11/capitals","topic:11/institutions",),
+    "FOOD":("topic:26/origin","topic:26/food_heritage",),
+    "FESTIVAL":("topic:19/festival_origin","topic:19/festival_meaning",),
+    "BELIEF":("topic:20/belief_history",),
+    "PAGODA":("topic:21/site_origin","topic:21/temple_architecture",),
+    "TEMPLE":("topic:21/site_origin","topic:21/temple_architecture",),
+    "COMMUNAL_HOUSE":("topic:21/site_origin","topic:21/temple_architecture",),
+}
+
+def plan_typed_gaps(orch, *, cap, now=None, entities=None, claims=None, include_deep=False):
+    """Bounded candidate-only pilot; exact IDs, no user text or new warehouse.
+
+    Pending administrative identities and ambiguous canonical names are excluded.
+    At most one task per entity per cycle. Open tasks cool down for 24 hours.
+    No claim is published from this task without separate curator review.
+    """
+    from datetime import datetime, timezone, timedelta
+    from knowledge_recognition import build_index, normalize, taxonomy, deep_facets
+    from knowledge_layer import load_typed_claims
+    from knowledge_synthesis import collect_facet
+    from collections import defaultdict
+    now=now or datetime.now(timezone.utc)
+    if cap<=0: return [], {"eligible_gaps":0,"cooldown":0,"scheduled":0,"policy":"CANDIDATE_REVIEW_ONLY"}
+    if entities is None:
+        index,_=build_index()
+        unique={}
+        for aliases in index[False].values():
+            for eid,row in aliases.items():
+                if len(index[False].get(normalize(row["name"]),{}))!=1: continue
+                if row.get("recognition_status")=="CATALOG" or (row.get("topics") and row.get("recognition_status")!="PENDING_OFFICIAL_RECONCILIATION"):
+                    unique[eid]=row
+        entities=list(unique.values())
+    claims=load_typed_claims() if claims is None else claims
+    claim_index=defaultdict(list)
+    for row in claims:
+        if row.get("status")=="VERIFIED" and not row.get("valid_to") and row.get("sources") and any(isinstance(p,dict) and p.get("source") for p in row.get("provenance") or []):
+            claim_index[(row.get("entity_id"),row.get("topic_id"))].append(row)
+    labels={r["id"]:r["label"] for r in taxonomy()}
+    deep_by_id={r["id"]:r for r in deep_facets()} if include_deep else {}
+    questions=[]; seen=set(); cooled=0; eligible=0
+    for entity in sorted(entities,key=lambda e:e["entity_id"]):
+        eid=entity["entity_id"]; name=entity["name"]
+        if entity.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION": continue
+        topics=entity.get("topics") or (TYPED_PLACE_TOPICS if entity.get("recognition_status")=="CATALOG" else ())
+        # Only explicit entity-type matches may generate a deep task.
+        # Never fan out 266 facets across all entities.
+        extra=TYPED_DEEP_BY_TYPE.get(entity.get("entity_type"),()) if include_deep else ()
+        for topic in dict.fromkeys([*topics,*extra]):
+            facet=deep_by_id.get(topic)
+            parent=facet["parent_topic_id"] if facet else topic
+            if parent not in TYPED_DOMAINS or (not facet and topic not in labels) or (eid,topic) in seen: continue
+            if facet and (not facet.get("source_ids") or topic not in extra): continue
+            label=facet["label"] if facet else labels[topic]
+            seen.add((eid,topic))
+            facts,conflicts=collect_facet(claim_index[(eid,topic)],lambda r:r["value"].strip() if isinstance(r.get("value"),str) else "",topic)
+            if facts and not conflicts and all(f.get("source_urls") for f in facts): continue
+            eligible+=1
+            province=str(entity.get("province") or "").strip()
+            subject=name+(" ("+province+")" if province and province not in name else "")
+            q={"question_id":"typed-gap-v3:"+eid+":"+topic,"entity_id":eid,"entity":name,
+               "entity_type":entity.get("entity_type"),"province":province,"domain":TYPED_DOMAINS[parent],
+               "question":f"{label} của {subject} — nguồn và dữ kiện kiểm chứng là gì?",
+               "status":"OPEN","topic_id":topic,"typed_research_review_required":True}
+            prior=orch.completion_ledger.get(q)
+            observed=None
+            if prior and prior.get("observed_at"):
+                try: observed=datetime.fromisoformat(prior["observed_at"].replace("Z","+00:00"))
+                except (ValueError,TypeError): pass
+            if observed is not None and observed.tzinfo is not None and now-observed<timedelta(hours=24):
+                cooled+=1;continue
+            # Candidate review is a separate pending gate, not a published
+            # fact. Hold collected evidence for a curator; retry genuinely
+            # unresolved or revoked published topics after the cooldown.
+            if prior and prior.get("status")=="COMPLETED" and prior.get("evidence_status")=="CANDIDATE_REVIEW": continue
+            questions.append((observed or datetime.min.replace(tzinfo=timezone.utc),q))
+    # Fairness: never attempted first, then oldest attempt, then stable IDs.
+    questions.sort(key=lambda item:(item[0],item[1]["question_id"]))
+    selected=[]; used=set()
+    for _,q in questions:
+        if q["entity_id"] in used: continue
+        used.add(q["entity_id"]);selected.append(q)
+        if len(selected)>=cap: break
+    tasks=orch.research.plan(selected,max_tasks=cap)
+    by_id={q["question_id"]:q for q in selected}
+    for task in tasks:
+        topic=by_id[task["question_id"]]["topic_id"]
+        task.update(topic_id=topic,typed_research_review_required=True)
+    return tasks,{"eligible_gaps":eligible,"cooldown":cooled,"scheduled":len(tasks),
+                  "deep_scheduled":sum(t["topic_id"] in deep_by_id for t in tasks),
+                  "policy":"CANDIDATE_REVIEW_ONLY"}
+
 def main():
     policy=research_policy()
     runtime=policy.get("runtime", {}) if isinstance(policy.get("runtime"), dict) else {}
@@ -187,9 +292,15 @@ def main():
     )
     execution_cap=max(1,int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))))
     review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
+    # Explicit opt-in until regression and live review are complete.
+    # Reuse the existing execution cap; no extra calls or scheduled workflow.
+    deep_enabled=__import__("os").environ.get("HDVIA_DEEP_LEARNING_ENABLED","0")=="1"
+    typed_tasks, typed_report = plan_typed_gaps(orch,cap=execution_cap//4,include_deep=deep_enabled)
+    result["typed_learning"]=typed_report
     research=result["research"]
     review_ids={t["task_id"] for t in review_tasks}
-    research["tasks"]=review_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in review_ids]
+    typed_ids={t["task_id"] for t in typed_tasks}
+    research["tasks"]=review_tasks+typed_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in review_ids|typed_ids]
     result["execution"]=orch.execute_research_cycle(
         result,
         max_tasks=execution_cap,
@@ -214,7 +325,7 @@ def main():
     path=BASE/"data"/"acquisition"/"autonomous_learning_loop.json"
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
-    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned","poi_candidates_loaded") if k in result},ensure_ascii=False,indent=2))
+    print(json.dumps({k:result[k] for k in ("ok","version","loop","questions","research","execution","entities_scanned","poi_candidates_loaded","typed_learning") if k in result},ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
     main()

@@ -1,0 +1,221 @@
+"""HDVIA 3.0 recognition foundation. Name identity is NOT fact verification.
+Read-only, deterministic local index; no external requests or publication.
+"""
+from __future__ import annotations
+import json, re, unicodedata, hashlib
+from pathlib import Path
+from functools import lru_cache
+from collections import defaultdict
+from coverage_registry import RECOGNIZED_PLACES
+from province_data import PROVINCES_CURRENT
+
+ROOT=Path(__file__).resolve().parent
+NON_GEOGRAPHIC={"PERSON","FESTIVAL","BELIEF","FOOD","DYNASTY","HISTORIC_EVENT","ARCHAEOLOGICAL_CULTURE"}
+VERSION="3.0-recognition-foundation-1"
+
+def normalize(value, *, fold=False):
+    s=unicodedata.normalize("NFC",str(value or "")).casefold()
+    if fold:
+        s="".join(c for c in unicodedata.normalize("NFD",s) if unicodedata.category(c)!="Mn").replace("đ","d")
+    return " ".join(re.findall(r"[^\W_]+",s,flags=re.UNICODE))
+
+def _type(name,kind):
+    n=normalize(name)
+    if kind!="landmark": return "DESTINATION"
+    for prefix,typ in (("chùa","PAGODA"),("đình","COMMUNAL_HOUSE"),("đền","TEMPLE"),("miếu","SHRINE"),("văn miếu","SHRINE"),("nhà thờ","CHURCH"),("sông","RIVER"),("vịnh","BAY"),("đảo","ISLAND"),("bán đảo","PENINSULA"),("hang","CAVE"),("động","CAVE"),("lăng","HISTORIC_SITE"),("dinh","HISTORIC_SITE"),("đại nội","HISTORIC_SITE"),("phố cổ","HERITAGE_SITE")):
+        if n==prefix or n.startswith(prefix+" "): return typ
+    return "LANDMARK"
+
+@lru_cache(maxsize=1)
+def taxonomy():
+    return json.loads((ROOT/"data/knowledge_taxonomy_v3.json").read_text(encoding="utf-8"))["topics"]
+
+@lru_cache(maxsize=1)
+def deep_facets():
+    """Static expanded taxonomy, preserving all parent and legacy facet IDs."""
+    path=ROOT/"data/knowledge_deep_facets_v1.json"
+    return tuple(json.loads(path.read_text(encoding="utf-8"))["facets"])
+
+
+@lru_cache(maxsize=512)
+def _keyword_forms(keyword):
+    return " "+normalize(keyword)+" "," "+normalize(keyword,fold=True)+" "
+
+def classify_topics(query):
+    q=" "+normalize(query)+" "
+    # An unaccented keyword may match genuinely unaccented input, but
+    # never fold an already accented word into a different Vietnamese word.
+    return [t["id"] for t in taxonomy()
+            if any(exact in q or folded in q
+                   for exact,folded in map(_keyword_forms,t["keywords"]))]
+
+def _id(prefix,*parts):
+    return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
+
+def _add(index,alias,row):
+    for folded in (False,True):
+        key=normalize(alias,fold=folded)
+        if key:
+            index[folded][key].setdefault(row["entity_id"],row)
+
+@lru_cache(maxsize=1)
+def build_index():
+    index={False:defaultdict(dict),True:defaultdict(dict)}
+    # Preserve existing catalog/coverage IDs and parent references, not name-only
+    # merges across different administrative contexts.
+    seeds=json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]
+    province_names={normalize(p["name"]) for p in PROVINCES_CURRENT}
+    bindings={(normalize(e["context_binding"]["legacy_name"]),normalize(e["context_binding"]["legacy_province"])):e for e in seeds if e.get("context_binding")}
+    bound=set()
+    for alias,old in RECOGNIZED_PLACES.items():
+        name=old["name"]
+        # Full official administrative names must map to admin IDs only.
+        if normalize(alias) in province_names: continue
+        typ=_type(name,old.get("kind"))
+        binding=bindings.get((normalize(name),normalize(old.get("admin_unit") or old.get("province"))))
+        if binding: typ=binding["type"]
+        catalog=old.get("catalog") or {}
+        eid=("dst:"+catalog["slug"]) if catalog.get("slug") else _id("rec",typ,name,old.get("admin_unit") or old.get("province"),old.get("parent_destination"))
+        row={**old,"entity_id":eid,"entity_type":typ,"recognition_status":"CATALOG" if catalog else "NAME_REFERENCE","is_geographic":True}
+        if binding:
+            row.update(entity_id=binding["id"],topics=binding["topics"])
+            bound.add(binding["id"])
+            for a in [binding["name"],*binding["aliases"]]: _add(index,a,row)
+        _add(index,alias,row)
+        # Explicit contextual alias for named landmarks, e.g. Đại Nội Huế.
+        if typ!="DESTINATION" and old.get("parent_destination"):
+            parent=old["parent_destination"]
+            if normalize(parent) not in normalize(name):
+                _add(index,name+" "+parent,row)
+    # Distinct administrative entity IDs. Full administrative names are indexed;
+    # bare province names retain legacy destination semantics.
+    for p in PROVINCES_CURRENT:
+        row={"entity_id":"adm:"+str(p["code"]),"name":p["name"],"entity_type":"PROVINCE","kind":"administrative","province":p["name"],"admin_unit":p["name"],"admin_type":p["type"],"region":p.get("region"),"recognition_status":"ADMIN_REFERENCE","is_geographic":True}
+        _add(index,p["name"],row)
+    units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
+    for u in units:
+        row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
+        _add(index,u["name"],row)
+    for item in seeds:
+        if item["id"] in bound: continue
+        typ=item["type"]; geo=typ not in NON_GEOGRAPHIC
+        row={"entity_id":item["id"],"name":item["name"],"entity_type":typ,"kind":"landmark" if geo else "non_geographic","is_geographic":geo,"recognition_status":"NAME_REFERENCE","topics":item["topics"],"province":"","region":""}
+        for alias in [item["name"],*item["aliases"]]:
+            _add(index,alias,row)
+    # Apply existing explicit search-only identity decisions, without publishing
+    # candidates or treating their evidence as verified knowledge.
+    review=json.loads((ROOT/"data/warehouse/poi_identity_review_2026-12-06.json").read_text(encoding="utf-8"))
+    for decision in review["decisions"]:
+        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH": continue
+        matches=list(index[False].get(normalize(decision["canonical_name"]),{}).values())
+        if len(matches)!=1: continue
+        row=matches[0]
+        for alias in decision.get("aliases",[]):
+            # This name also refers to the managing organization; the site alone
+            # must not win without context.
+            if alias=="Hội trường Thống Nhất": continue
+            _add(index,alias,row)
+    # The reviewed Sơn Trà administrative/geographic distinction must be visible
+    # to search even when the user omits the qualifying noun.
+    for full in ("Phường Sơn Trà","Bán đảo Sơn Trà"):
+        for row in index[False].get(normalize(full),{}).values():
+            _add(index,"Sơn Trà",row)
+    # First-token index; bounded span walk, exact matches before accent folding.
+    starts={}
+    for folded,rows in index.items():
+        groups=defaultdict(list)
+        for key in rows:
+            parts=tuple(key.split());groups[parts[0]].append(parts)
+        starts[folded]={k:sorted(v,key=len,reverse=True) for k,v in groups.items()}
+    return index,starts
+
+def recognize(query):
+    index,starts=build_index()
+    words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
+    mentions=[]; ambiguous=[]; spans=[]; mention_spans=[]; seen=set(); i=0
+    while i<len(words):
+        candidates=[]
+        for folded,seq in ((False,words),(True,folded_words)):
+            if i>=len(seq): continue
+            for parts in starts[folded].get(seq[i],()):
+                n=len(parts)
+                if tuple(seq[i:i+n])==parts:
+                    # Accent fallback is only for an unaccented mention. Do not
+                    # silently equate two distinct fully accented names.
+                    if folded and " ".join(words[i:i+n])!=" ".join(folded_words[i:i+n]): continue
+                    candidates.append((n,not folded,list(index[folded][" ".join(parts)].values())))
+                    break
+        if not candidates:
+            i+=1;continue
+        n,_,rows=max(candidates,key=lambda x:(x[0],x[1]))
+        spans.append((i,i+n))
+        # Exact same alias may refer to multiple real entities. A province mention
+        # in the remaining words can disambiguate same-name communes; otherwise
+        # never select a candidate arbitrarily.
+        if len(rows)>1:
+            remaining=" "+" ".join(words[:i]+words[i+n:])+" "
+            scoped=[r for r in rows if r.get("province") and " "+normalize(r["province"].removeprefix("Tỉnh ").removeprefix("Thành phố "))+" " in remaining]
+            if len(scoped)==1: rows=scoped
+        if len(rows)>1:
+            ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})
+        else:
+            row=rows[0]
+            mention_spans.append({"entity_id":row["entity_id"],"start":i,"end":i+n})
+            if row["entity_id"] not in seen:
+                mentions.append(dict(row));seen.add(row["entity_id"])
+        i+=n
+    # Administrative proper names describe the subject, not requested facets.
+    # Keep geographic/site name cues elsewhere for backwards compatibility.
+    admin_ids={m["entity_id"] for m in mentions if m["entity_type"] in {"PROVINCE","COMMUNE"}}
+    topic_words=words[:]
+    for span in mention_spans:
+        if span["entity_id"] in admin_ids:
+            for pos in range(span["start"],span["end"]):
+                topic_words[pos]="__subject__"
+    topics=classify_topics(" ".join(topic_words))
+    # Deep terms classify to their stable parents; use name-masked words.
+    deep_words=words[:]
+    for span in mention_spans:
+        for pos in range(span["start"],span["end"]): deep_words[pos]="zzsubjectboundaryzz"
+    deep_query=" "+" ".join(w for w in deep_words if w)+" "
+    unaccented=deep_query==(" "+normalize(deep_query,fold=True)+" ")
+    for row in deep_facets():
+        if row["routing"]!="EXACT_NEW": continue
+        if any(exact in deep_query or (unaccented and folded in deep_query)
+               for exact,folded in map(_keyword_forms,row["keywords"])):
+            topics.append(row["parent_topic_id"])
+    if admin_ids and not topics:
+        topics=["topic:14"]
+    for m in mentions:
+        topics.extend(m.get("topics",[]))
+    q=normalize(query,fold=True)
+    purpose="LOOKUP"
+    if re.search(r"\b(thuyet minh|kich ban)\b",q): purpose="GUIDE_SCRIPT"
+    elif re.search(r"\b(lap hanh trinh|lap lich trinh|phan tich hanh trinh)\b",q): purpose="ITINERARY"
+    elif re.search(r"\b(so sanh)\b",q): purpose="COMPARE"
+    # A named religious/historical site that is not in the local index may be
+    # accompanied by a known province. A parent city is not evidence of the site.
+    # Ignore generic plural/category questions; only gate an unmatched site noun
+    # followed by a potential name.
+    unresolved_specific=[]
+    prefixes=(("chua",),("dinh",),("den",),("mieu",),("nha","tho"),("bao","tang"),("dia","dao"),("lang",))
+    generic={"nao","gi","co","va","hay","o","tai","trong","noi","thanh","cua","viet","tho","chua","dinh","den","mieu","cac","nhung"}
+    # The full religious-site category list is a topic, not an unknown
+    # proper name. Ignore its internal nouns only; a later actual site
+    # mention must still be evaluated by the unresolved-name guard.
+    category_words=normalize("đình, đền, chùa, miếu, phủ, nhà thờ",fold=True).split()
+    category_spans=[(j,j+len(category_words)) for j in range(len(folded_words))
+                    if folded_words[j:j+len(category_words)]==category_words]
+    for pos in range(len(folded_words)):
+        if any(a<=pos<b for a,b in spans) or any(a<=pos<b for a,b in category_spans): continue
+        for prefix in prefixes:
+            end=pos+len(prefix)
+            if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
+            if pos and folded_words[pos-1] in {"cac","nhung","nhieu"}: continue
+            if folded_words[end] in generic: continue
+            # Use actual accented nouns (or unaccented input), not unrelated
+            # homographs such as "đến" that fold to "den".
+            exact=" ".join(words[pos:end])
+            accepted={"chùa","đình","đền","miếu","nhà thờ","bảo tàng","địa đạo","lăng","chua","dinh","den","mieu","nha tho","bao tang","dia dao","lang"}
+            if exact in accepted: unresolved_specific.append(exact)
+    return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}

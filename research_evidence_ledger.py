@@ -80,6 +80,8 @@ class ResearchEvidenceLedger:
                 str(observation.get("source") or ""),
                 json.dumps(compact, ensure_ascii=False, sort_keys=True, default=str),
             ])
+            if task.get("topic_id"):
+                identity += "|typed:" + str(task["topic_id"]) + "|" + str(observation.get("source_url") or "")
             evidence_id = "evc:" + hashlib.sha256(identity.encode("utf8")).hexdigest()[:28]
             row = {
                 "evidence_id": evidence_id,
@@ -87,6 +89,8 @@ class ResearchEvidenceLedger:
                 "candidate_id": task.get("candidate_id"),
                 "entity": task.get("entity"),
                 "domain": task.get("domain"),
+                "topic_id": task.get("topic_id"),
+                "review_required": task.get("typed_research_review_required") is True,
                 "question": task.get("question"),
                 "source": observation.get("source"),
                 "source_url": observation.get("source_url"),

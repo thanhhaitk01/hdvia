@@ -1,0 +1,12 @@
+{
+  "version": "phase2-comparison-integrity-pilot-v1",
+  "baseline_commit": "11560c44f07c043eacdf2ae11cbdb7220669db63",
+  "status": "STAGING",
+  "summary": {
+    "tests_added": 2,
+    "new_data_records": 0,
+    "local_candidate_gaps_unchanged": 514
+  },
+  "scope": "Population comparison pilot for exactly two distinct provincial identities. Only approved existing claims with explicit same scope id, scope text, date and unit; reject any conflict. Existing qualitative comparison remains side-by-side, no invented causal explanation.",
+  "limitations": "No existing population record has been promoted or independently checked in this change; numeric comparison remains unavailable until evidence metadata and approval are provided. No change to public deployment. CI pending."
+}

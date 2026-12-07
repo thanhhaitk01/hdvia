@@ -26,7 +26,12 @@ def task_identity(q: Dict[str, Any]) -> str:
     domain = str(q.get("domain") or "GENERAL").strip().upper()
     # JSON tuple prevents ambiguous separators and keeps entity IDs case-sensitive.
     import json
-    payload = json.dumps([entity_id or entity, domain, question], ensure_ascii=False, separators=(",", ":"))
+    identity = [entity_id or entity, domain, question]
+    # Generic followups on different typed facets can have identical wording.
+    # Keep untyped task identities and existing explicit question IDs stable.
+    if q.get("typed_research_review_required") is True and q.get("topic_id"):
+        identity.extend(["typed", str(q["topic_id"])])
+    payload = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     return "r:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
@@ -38,7 +43,7 @@ class ResearchBrain:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
             sources=self.source_plan(domain)
-            tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in ("lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication") if q.get(key) is not None},"sources":sources,"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
+            tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in ("lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","topic_id","typed_research_review_required") if q.get(key) is not None},"sources":sources,"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
         return tasks[:max(1,int(max_tasks))]
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.

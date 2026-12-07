@@ -1,0 +1,41 @@
+name: HDVIA Phase 2 Bulk Source Research
+on:
+  pull_request:
+    paths:
+      - 'scripts/phase2_bulk_acquisition.py'
+      - 'tests/test_phase2_bulk_acquisition.py'
+      - 'data/qa/phase2_source_bundles.json'
+      - 'data/qa/phase2_heritage_candidates.json'
+      - 'data/qa/phase2_coverage_v3.json'
+      - 'data/qa/phase2_coverage_v4.json'
+      - 'data/qa/phase2_coverage_v5.json'
+      - 'data/qa/phase2_coverage_v6.json'
+      - 'data/qa/phase2_coverage_v7.json'
+      - 'data/qa/phase2_coverage_v8.json'
+      - 'data/qa/phase2_coverage_v9.json'
+      - 'data/qa/phase2_coverage_v10.json'
+      - 'data/qa/phase2_coverage_v11.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-bulk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-first-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source snapshot and candidate-only policy
+        run: python -m unittest discover -s tests -p test_phase2_bulk_acquisition.py -v
+      - name: Build all unresolved province-topic research tasks
+        run: python -m scripts.phase2_bulk_acquisition --output phase2-bulk-research/plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase2-bulk-research-plan
+          path: phase2-bulk-research/plan.json
+          retention-days: 14

@@ -1,0 +1,424 @@
+{
+  "version": "3.0-foundation",
+  "status": "PROPOSED_APPROVED_TAXONOMY",
+  "topics": [
+    {
+      "id": "topic:01",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Vị trí địa lý, ranh giới",
+      "keywords": [
+        "vị trí địa lý",
+        "địa lý",
+        "ranh giới",
+        "giáp tỉnh"
+      ]
+    },
+    {
+      "id": "topic:02",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Địa hình, địa chất",
+      "keywords": [
+        "địa hình",
+        "địa chất"
+      ]
+    },
+    {
+      "id": "topic:03",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Khí hậu, thời tiết",
+      "keywords": [
+        "khí hậu",
+        "thời tiết",
+        "dự báo",
+        "nhiệt độ"
+      ]
+    },
+    {
+      "id": "topic:04",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Sông ngòi, hồ, đầm phá",
+      "keywords": [
+        "sông ngòi",
+        "hồ",
+        "đầm phá"
+      ]
+    },
+    {
+      "id": "topic:05",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Núi, đèo, hang động",
+      "keywords": [
+        "núi",
+        "đèo",
+        "hang động"
+      ]
+    },
+    {
+      "id": "topic:06",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Biển, đảo, bán đảo",
+      "keywords": [
+        "biển",
+        "đảo",
+        "bán đảo"
+      ]
+    },
+    {
+      "id": "topic:07",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Tài nguyên thiên nhiên",
+      "keywords": [
+        "tài nguyên thiên nhiên",
+        "khoáng sản"
+      ]
+    },
+    {
+      "id": "topic:08",
+      "group": "Địa lý – Tự nhiên",
+      "label": "Hệ sinh thái, đa dạng sinh học",
+      "keywords": [
+        "hệ sinh thái",
+        "đa dạng sinh học"
+      ]
+    },
+    {
+      "id": "topic:09",
+      "group": "Lịch sử – Hành chính",
+      "label": "Lịch sử hình thành và phát triển",
+      "keywords": [
+        "lịch sử",
+        "hình thành",
+        "phát triển"
+      ]
+    },
+    {
+      "id": "topic:10",
+      "group": "Lịch sử – Hành chính",
+      "label": "Nguồn gốc tên gọi",
+      "keywords": [
+        "nguồn gốc tên",
+        "tên gọi",
+        "địa danh có nghĩa"
+      ]
+    },
+    {
+      "id": "topic:11",
+      "group": "Lịch sử – Hành chính",
+      "label": "Thời kỳ lịch sử, triều đại",
+      "keywords": [
+        "triều đại",
+        "thời kỳ lịch sử",
+        "nhà nguyễn"
+      ]
+    },
+    {
+      "id": "topic:12",
+      "group": "Lịch sử – Hành chính",
+      "label": "Sự kiện lịch sử",
+      "keywords": [
+        "sự kiện lịch sử",
+        "mốc lịch sử"
+      ]
+    },
+    {
+      "id": "topic:13",
+      "group": "Lịch sử – Hành chính",
+      "label": "Lịch sử cách mạng",
+      "keywords": [
+        "cách mạng",
+        "kháng chiến"
+      ]
+    },
+    {
+      "id": "topic:14",
+      "group": "Lịch sử – Hành chính",
+      "label": "Địa giới và hành chính",
+      "keywords": [
+        "hành chính",
+        "địa giới",
+        "sáp nhập",
+        "xã phường"
+      ]
+    },
+    {
+      "id": "topic:15",
+      "group": "Lịch sử – Hành chính",
+      "label": "Danh nhân, nhân vật lịch sử",
+      "keywords": [
+        "danh nhân",
+        "nhân vật lịch sử",
+        "cuộc đời",
+        "sự nghiệp",
+        "tiểu sử"
+      ]
+    },
+    {
+      "id": "topic:16",
+      "group": "Lịch sử – Hành chính",
+      "label": "Di tích, di sản lịch sử",
+      "keywords": [
+        "di tích",
+        "di sản lịch sử"
+      ]
+    },
+    {
+      "id": "topic:17",
+      "group": "Văn hóa – Đời sống",
+      "label": "Con người và đời sống",
+      "keywords": [
+        "con người",
+        "đời sống",
+        "người dân"
+      ]
+    },
+    {
+      "id": "topic:18",
+      "group": "Văn hóa – Đời sống",
+      "label": "Phong tục, tập quán",
+      "keywords": [
+        "phong tục",
+        "tập quán",
+        "văn hóa"
+      ]
+    },
+    {
+      "id": "topic:19",
+      "group": "Văn hóa – Đời sống",
+      "label": "Lễ hội",
+      "keywords": [
+        "lễ hội",
+        "ngày hội",
+        "festival"
+      ]
+    },
+    {
+      "id": "topic:20",
+      "group": "Văn hóa – Đời sống",
+      "label": "Tôn giáo, tín ngưỡng",
+      "keywords": [
+        "tôn giáo",
+        "tín ngưỡng",
+        "thờ mẫu"
+      ]
+    },
+    {
+      "id": "topic:21",
+      "group": "Văn hóa – Đời sống",
+      "label": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+      "keywords": [
+        "đình",
+        "đền",
+        "chùa",
+        "miếu",
+        "phủ",
+        "nhà thờ"
+      ]
+    },
+    {
+      "id": "topic:22",
+      "group": "Văn hóa – Đời sống",
+      "label": "Nghệ thuật, âm nhạc, diễn xướng",
+      "keywords": [
+        "nghệ thuật",
+        "âm nhạc",
+        "diễn xướng",
+        "nhã nhạc"
+      ]
+    },
+    {
+      "id": "topic:23",
+      "group": "Văn hóa – Đời sống",
+      "label": "Văn học, thơ ca",
+      "keywords": [
+        "văn học",
+        "thơ ca",
+        "tác phẩm"
+      ]
+    },
+    {
+      "id": "topic:24",
+      "group": "Văn hóa – Đời sống",
+      "label": "Truyền thuyết, giai thoại, chuyện dân gian",
+      "keywords": [
+        "truyền thuyết",
+        "giai thoại",
+        "dân gian"
+      ]
+    },
+    {
+      "id": "topic:25",
+      "group": "Văn hóa – Đời sống",
+      "label": "Làng nghề, nghề truyền thống",
+      "keywords": [
+        "làng nghề",
+        "nghề truyền thống"
+      ]
+    },
+    {
+      "id": "topic:26",
+      "group": "Văn hóa – Đời sống",
+      "label": "Ẩm thực, đặc sản",
+      "keywords": [
+        "ẩm thực",
+        "đặc sản",
+        "món ăn"
+      ]
+    },
+    {
+      "id": "topic:27",
+      "group": "Văn hóa – Đời sống",
+      "label": "Kiến trúc, công trình",
+      "keywords": [
+        "kiến trúc",
+        "công trình"
+      ]
+    },
+    {
+      "id": "topic:28",
+      "group": "Kinh tế – Xã hội",
+      "label": "Kinh tế và phát triển",
+      "keywords": [
+        "kinh tế",
+        "tăng trưởng"
+      ]
+    },
+    {
+      "id": "topic:29",
+      "group": "Kinh tế – Xã hội",
+      "label": "Nông nghiệp, lâm nghiệp, ngư nghiệp",
+      "keywords": [
+        "nông nghiệp",
+        "lâm nghiệp",
+        "ngư nghiệp"
+      ]
+    },
+    {
+      "id": "topic:30",
+      "group": "Kinh tế – Xã hội",
+      "label": "Công nghiệp, thương mại, dịch vụ",
+      "keywords": [
+        "công nghiệp",
+        "thương mại",
+        "dịch vụ"
+      ]
+    },
+    {
+      "id": "topic:31",
+      "group": "Kinh tế – Xã hội",
+      "label": "Dân số và cơ cấu dân cư",
+      "keywords": [
+        "dân số",
+        "mật độ dân số",
+        "dân tộc",
+        "cơ cấu dân cư",
+        "dân cư",
+        "độ tuổi",
+        "di cư",
+        "lao động"
+      ],
+      "children": [
+        "Tổng dân số",
+        "Mật độ dân số",
+        "Số lượng dân tộc cùng sinh sống",
+        "Thành phần và tỷ lệ dân số từng dân tộc",
+        "Phân bố dân cư theo địa bàn",
+        "Dân số thành thị và nông thôn",
+        "Cơ cấu độ tuổi",
+        "Tỷ lệ tăng dân số",
+        "Nguồn lao động",
+        "Di cư và hình thành cộng đồng dân cư"
+      ]
+    },
+    {
+      "id": "topic:32",
+      "group": "Kinh tế – Xã hội",
+      "label": "Giáo dục, khoa học, công nghệ",
+      "keywords": [
+        "giáo dục",
+        "khoa học",
+        "công nghệ"
+      ]
+    },
+    {
+      "id": "topic:33",
+      "group": "Kinh tế – Xã hội",
+      "label": "Giao thông và cơ sở hạ tầng",
+      "keywords": [
+        "giao thông",
+        "hạ tầng",
+        "đô thị hóa"
+      ]
+    },
+    {
+      "id": "topic:34",
+      "group": "Kinh tế – Xã hội",
+      "label": "Quốc phòng, an ninh, chủ quyền và biên giới",
+      "keywords": [
+        "quốc phòng",
+        "an ninh",
+        "chủ quyền",
+        "biên giới"
+      ]
+    },
+    {
+      "id": "topic:35",
+      "group": "Kinh tế – Xã hội",
+      "label": "Thành tựu, định hướng phát triển",
+      "keywords": [
+        "thành tựu",
+        "định hướng phát triển"
+      ]
+    },
+    {
+      "id": "topic:36",
+      "group": "Du lịch – Trải nghiệm",
+      "label": "Điểm du lịch, thắng cảnh",
+      "keywords": [
+        "điểm du lịch",
+        "thắng cảnh",
+        "tham quan"
+      ]
+    },
+    {
+      "id": "topic:37",
+      "group": "Du lịch – Trải nghiệm",
+      "label": "Check-in, vui chơi, giải trí",
+      "keywords": [
+        "check in",
+        "vui chơi",
+        "giải trí"
+      ]
+    },
+    {
+      "id": "topic:38",
+      "group": "Du lịch – Trải nghiệm",
+      "label": "Sản phẩm và loại hình du lịch",
+      "keywords": [
+        "sản phẩm du lịch",
+        "loại hình du lịch"
+      ]
+    },
+    {
+      "id": "topic:39",
+      "group": "Du lịch – Trải nghiệm",
+      "label": "Nhà hàng, khách sạn, dịch vụ du lịch",
+      "keywords": [
+        "nhà hàng",
+        "khách sạn",
+        "dịch vụ du lịch"
+      ]
+    },
+    {
+      "id": "topic:40",
+      "group": "Du lịch – Trải nghiệm",
+      "label": "Tuyến du lịch, trải nghiệm, tiềm năng",
+      "keywords": [
+        "tuyến du lịch",
+        "lịch trình",
+        "hành trình",
+        "trải nghiệm",
+        "tiềm năng du lịch"
+      ]
+    }
+  ]
+}

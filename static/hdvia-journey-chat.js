@@ -178,6 +178,7 @@
     const riskMap = result.risk_map && typeof result.risk_map === "object" ? result.risk_map : {};
     const contexts = Array.isArray(result.destination_context) ? result.destination_context : [];
     const card = make("div", "journey-overview-card");
+    card.id = "tong-quan";
     const head = make("div", "journey-overview-head");
     const copy = make("div");
     copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của anh"));
@@ -344,7 +345,7 @@
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
-    if (!days.length && !destinations.length) return null;
+    if (!days.length && !destinations.length && !Array.isArray(result.knowledge_evidence)) return null;
     const root = make("section", "hdvia-chat-structured-result");
     if (days.length) {
       root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
@@ -401,11 +402,21 @@
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
         const structured = renderStructuredResult(data.result);
-        if (structured) {
+        const itinerary = document.getElementById("workspace-itinerary-content");
+        const knowledge = document.getElementById("workspace-knowledge-content");
+        const hasDays = Array.isArray(data.result?.days) && data.result.days.length > 0;
+        if (itinerary && knowledge) {
+          itinerary.replaceChildren(make("p", "", hasDays ? "Đang hiển thị hành trình mới." : "Yêu cầu mới không tạo lịch trình. Nội dung trao đổi trước đó vẫn ở vùng trợ lý AI."));
+          knowledge.replaceChildren(make("p", "", hasDays ? "Xem thuyết minh và tri thức theo từng ngày trong lịch trình." : "Xem câu trả lời chuyên đề trong vùng trợ lý AI."));
+          if (structured) {
+            (hasDays ? itinerary : knowledge).replaceChildren(structured);
+            registerImages(structured);
+          }
+        } else if (structured) {
           log.appendChild(structured);
           registerImages(structured);
-          structured.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
+        document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
         showSuggestions(data.predicted_questions);
       } catch (error) {
         const answer = pending.querySelector("p");

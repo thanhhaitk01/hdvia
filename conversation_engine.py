@@ -13,6 +13,8 @@ from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES, resolve_known_place
+from knowledge_recognition import recognize
+from knowledge_cognition import plan_query, synthesize
 from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
@@ -320,7 +322,7 @@ class ConversationIntelligenceEngine:
         self._geocode_cache[key] = coords
         return coords
 
-    def detect_intents(self, query: str) -> List[str]:
+    def detect_intents(self, query: str, *, resolved_places=None) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
         scores: Dict[str, int] = {}
@@ -345,7 +347,8 @@ class ConversationIntelligenceEngine:
         # explicit words "lịch trình" or "hành trình". Treat duration +
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
-        place_count = len(self.resolve_places(query))
+        places = self.resolve_places(query) if resolved_places is None else resolved_places
+        place_count = len(places)
         if duration_match and place_count >= 2:
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
@@ -353,7 +356,7 @@ class ConversationIntelligenceEngine:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
-        if self.resolve_places(query) and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
+        if places and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
             ranked.append("DESTINATION")
         return ranked[:4]
 
@@ -456,11 +459,20 @@ class ConversationIntelligenceEngine:
         # Longest-match registry covers all 34 current province records, tourism hubs
         # and catalogued landmarks while preserving the distinction between a
         # recognized name and a place for which detailed facts are actually curated.
-        for item in resolve_known_place(q):
-            key=_norm(item.get("name"))
+        recognition = recognize(query)
+        if recognition["ambiguities"] or recognition["unresolved_specific"]:
+            return []
+        for item in recognition["entities"]:
+            if not item.get("is_geographic"):
+                continue
+            key=item["entity_id"]
             if key in seen: continue
             seen.add(key)
             found.append(item)
+        # Recognized subjects are resolved locally, even when detailed facts
+        # are missing. Never confuse a person, belief or festival with a place.
+        if recognition["entities"]:
+            return found[:8]
 
         # IMPORTANT: recognition must not stop at the curated registry boundary.
         # If a legitimate tourism place is missing from the local registry, resolve
@@ -522,8 +534,11 @@ class ConversationIntelligenceEngine:
                 requested.append(key)
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
+        recognition = recognize(query)
         return {
             "primary": primary,
+            "recognition": {k:v for k,v in recognition.items() if k != "entities"},
+            "recognized_subjects": [{"entity_id":e["entity_id"],"name":e["name"],"type":e["entity_type"],"status":e["recognition_status"]} for e in recognition["entities"]],
             "requested_dimensions": requested or [primary.lower()],
             "places": [p.get("name") for p in places],
             "place_count": len(places),
@@ -545,7 +560,7 @@ class ConversationIntelligenceEngine:
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
         intents = intents or self.detect_intents(query)
-        places = places or self.resolve_places(query)
+        places = self.resolve_places(query) if places is None else places
         place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
         out=[]
         for intent in intents:
@@ -594,12 +609,19 @@ class ConversationIntelligenceEngine:
             "no_unrelated_expansion": True,
         }
 
-    def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def answer(self, query: str, *, journey: Dict[str, Any] | None = None, resolved_places=None, detected_intents=None) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
-        intents=self.detect_intents(q)
+        places = self.resolve_places(q) if resolved_places is None else resolved_places
+        intents = self.detect_intents(q, resolved_places=places) if detected_intents is None else detected_intents
         sovereignty_subjects = _sovereignty_subjects(q)
-        if sovereignty_subjects:
+        # An explicit administrative lookup of a special zone is not the
+        # same question as the sovereignty of an archipelago. Preserve the
+        # sovereignty branch for an explicit sovereignty query or bare name.
+        admin_zone_lookup = (_has_term(qn,"đặc khu")
+            and any(_has_term(qn,t) for t in ("đơn vị hành chính","thuộc tỉnh","thuộc thành phố","thuộc địa phương","mã hành chính"))
+            and not any(_has_term(qn,t) for t in ("chủ quyền","tranh chấp","quần đảo")))
+        if sovereignty_subjects and not admin_zone_lookup:
             subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)
             answer = (
                 f"Theo lập trường chính thức của Việt Nam, {subject_text} thuộc chủ quyền Việt Nam. "
@@ -631,9 +653,55 @@ class ConversationIntelligenceEngine:
                              "retrieval": "intent-aware multi-signal ranking",
                              "point_intelligence": "enabled"},
             }
-        places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        # Typed recognition is distinct from verified content. Unsupported
+        # non-geographic or ambiguous subjects fail closed, before retrieval.
+        recognition = recognize(q)
+        non_geo = [e for e in recognition["entities"] if not e.get("is_geographic")]
+        pending_admin = [e for e in recognition["entities"] if e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"]
+        cognitive_plan = plan_query(q, recognition, primary)
+        # A current, single-place administrative lookup already has a
+        # dedicated registry-backed specialist. Do not route that request to
+        # the typed historical corpus simply because another topic exists.
+        if (cognitive_plan is not None and primary in {"GEOGRAPHY","ADMIN"}
+                and cognitive_plan["action"]=="LOOKUP" and not cognitive_plan.get("year")
+                and not cognitive_plan.get("excluded_topics")
+                and set(cognitive_plan["topics"])=={"topic:14"}
+                and len(recognition["entities"])==len(places)==1
+                and not recognition["ambiguities"] and not recognition["unresolved_specific"]
+                and not pending_admin and not non_geo):
+            recognized=recognition["entities"][0]
+            place=places[0]
+            if (recognized.get("name")==place.get("name")
+                    and recognized.get("admin_unit") and recognized.get("admin_unit")==place.get("admin_unit")
+                    and place.get("admin_type")):
+                cognitive_plan=None
+        if cognitive_plan is not None:
+            synthesized = synthesize(cognitive_plan)
+            public_places = [] if non_geo else places
+            return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                    "places":public_places,**synthesized,"knowledge_enrichment":None,"self_healing":None,
+                    "predicted_questions":self.predict_questions(q,intents,public_places) if public_places else [],
+                    "routing":self._answer_scope(primary,public_places,q),
+                    "query_contract":self._query_contract(q,primary,public_places)}
+        if recognition["ambiguities"] or recognition["unresolved_specific"] or non_geo or pending_admin:
+            if recognition["ambiguities"]:
+                names = ", ".join(dict.fromkeys(c["name"] for a in recognition["ambiguities"] for c in a["candidates"]))
+                answer = "Tên đối tượng có nhiều khả năng trùng nhau: " + names + ". Vui lòng bổ sung địa phương hoặc loại đối tượng để xác định đúng."
+            elif recognition["unresolved_specific"]:
+                answer = "HDVIA chưa xác định được đúng công trình được hỏi. Vui lòng bổ sung tên đầy đủ hoặc địa phương để tránh nhầm với thông tin của tỉnh/thành."
+            elif pending_admin:
+                names = ", ".join(e["name"] for e in pending_admin)
+                answer = "HDVIA nhận diện tên tham chiếu " + names + ", nhưng hồ sơ hành chính vẫn đang chờ đối chiếu chính thức."
+            else:
+                names = ", ".join(e["name"] for e in non_geo)
+                answer = "HDVIA đã nhận diện " + names + ", nhưng hiện chưa có đủ tri thức đã kiểm chứng về đúng đối tượng để trả lời chi tiết."
+            return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                    "places":[],"answer":answer,"confidence":"LOW","data_status":"UNKNOWN",
+                    "sources":[],"knowledge_evidence":[],"knowledge_enrichment":None,"self_healing":None,
+                    "predicted_questions":[],"routing":self._answer_scope(primary,[],q),
+                    "query_contract":self._query_contract(q,primary,[])}
         # Primary intent is selected by the evidence-ranked router above.
         lines=[]; sources=[]; confidence="LOW"
         data_status="UNKNOWN"
@@ -951,6 +1019,10 @@ class ConversationIntelligenceEngine:
                     if hit_id and hit_id not in seen_hit_ids:
                         hits.append(catalog_hit)
                         seen_hit_ids.add(hit_id)
+        if not places:
+            # Unresolved or non-geographic subject must not inherit unrelated
+            # destination prose just because generic intent words matched.
+            hits=[]
         if places:
             place_names={_norm(p.get("name")) for p in places}
             # Match evidence to the resolved entity itself. A parent city's prose
@@ -960,8 +1032,7 @@ class ConversationIntelligenceEngine:
                 for field in ("destination", "place"):
                     if _norm(hit.get(field, "")) in place_names:
                         return True
-                title = _norm(hit.get("title", ""))
-                return any(title == name or title.startswith(name + " ") for name in place_names if name)
+                return False
             hits=[h for h in hits if _hit_matches_resolved_place(h)]
         # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
         if hits:
@@ -1018,25 +1089,6 @@ class ConversationIntelligenceEngine:
             lines.extend(pending_domain_boundary)
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
-        # Self-healing knowledge loop: when the curated warehouse is sparse,
-        # HDVIA automatically acquires reference evidence for the detected place
-        # and uses it in this answer immediately. It never promotes it to
-        # VERIFIED/PUBLISHED automatically.
-        auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
-        self_heal = None
-        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
-            try:
-                target_place = places[0].get("name") or ""
-                self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
-                if self_heal.get("ok"):
-                    # Newly acquired material is quarantined as internal reference evidence.
-                    # It can inform a later reviewed knowledge update, never this live answer.
-                    sources.append("HDVIA Internal Reference Review")
-                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
-                        data_status = "REFERENCE"
-            except Exception:
-                self_heal = None
-
         if not lines and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             # Preserve every resolved place in a multi-destination question.
             answered=0
@@ -1060,12 +1112,35 @@ class ConversationIntelligenceEngine:
             if answered:
                 confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
 
+        # Self-healing knowledge loop: when the curated warehouse is sparse,
+        # Acquire reference evidence only for unresolved domain coverage.
+        # Curated or verified answers must not wait for optional deep research.
+        # Newly acquired evidence remains quarantined.
+        auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
+        self_heal = None
+        covered = {_norm(h.get("destination") or h.get("place") or (h.get("catalog") or {}).get("name")) for h in used_verified}
+        if data_status == "VERIFIED":
+            covered.update(_norm(p.get("name")) for p in places if _knowledge_fact_for_domain({"catalog":p.get("catalog") or {}}, primary))
+        missing = [p for p in places if _norm(p.get("name")) not in covered]
+        if auto_heal and missing and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
+            try:
+                target_place = missing[0].get("name") or ""
+                self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
+                if self_heal.get("ok"):
+                    # Newly acquired material is quarantined as internal reference evidence.
+                    # It can inform a later reviewed knowledge update, never this live answer.
+                    sources.append("HDVIA Internal Reference Review")
+                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
+                        data_status = "REFERENCE"
+            except Exception:
+                self_heal = None
+
         if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
             labels = {
                 "ARCHITECTURE": "kiến trúc",
                 "MEDIA": "hình ảnh và tư liệu truyền thông",
                 "RELATIONSHIPS": "mối liên hệ giữa địa điểm, nhân vật và sự kiện",
-                "CURRENT_STATUS": "tình trạng và thay đổi mới nhất",
+                "CURRENT_STATUS": "tình trạng hôm nay và thay đổi mới nhất",
                 "RISK": "cảnh báo và rủi ro hiện tại",
             }
             place_name = places[0].get("name") or "địa điểm này"

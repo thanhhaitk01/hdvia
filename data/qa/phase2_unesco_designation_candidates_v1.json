@@ -1,0 +1,530 @@
+{
+  "version": "phase2-unesco-designation-candidates-v1",
+  "baseline_commit": "02e529a87764f6db9ad84bb7498827a1ade94c3e",
+  "retrieved_on": "2026-12-07",
+  "scope": "Danh mục danh hiệu UNESCO, không phải kho POI mới hoặc nội dung thuyết minh đã duyệt.",
+  "source_urls": [
+    "https://whc.unesco.org/en/statesparties/VN",
+    "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+    "https://www.unesco.org/en/articles/crocodile-jaws-and-ancient-seabed-5-things-know-about-lang-son-viet-nams-newest-unesco-geopark?hub=66925",
+    "https://www.unesco.org/en/articles/unesco-designates-14-new-biosphere-reserves-world-environment-day?hub=701",
+    "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+  ],
+  "summary": {
+    "world_heritage": 9,
+    "biosphere_reserves": 12,
+    "global_geoparks": 4,
+    "designation_records": 25,
+    "natural_topic_candidate_links": 17,
+    "previously_missing_natural_topic_links": 16,
+    "accepted_cells": 0
+  },
+  "records": [
+    {
+      "candidate_id": "unesco-20261207-01",
+      "name": "Hoàng thành Thăng Long",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 2010,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-02",
+      "name": "Thành nhà Hồ",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 2011,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-03",
+      "name": "Quần thể di tích Cố đô Huế",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 1993,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:46"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-04",
+      "name": "Phố cổ Hội An",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 1999,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-05",
+      "name": "Thánh địa Mỹ Sơn",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 1999,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-06",
+      "name": "Quần thể Yên Tử – Vĩnh Nghiêm – Côn Sơn, Kiếp Bạc",
+      "program": "WORLD_HERITAGE",
+      "classification": "CULTURAL",
+      "year_first_inscribed": 2025,
+      "note": "Liên địa phương; cần đối chiếu từng hợp phần.",
+      "source_url": "https://whc.unesco.org/en/list/1732/",
+      "province_entity_ids_candidate": [
+        "adm:22",
+        "adm:24",
+        "adm:31"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-07",
+      "name": "Vịnh Hạ Long – Quần đảo Cát Bà",
+      "program": "WORLD_HERITAGE",
+      "classification": "NATURAL",
+      "year_first_inscribed": 1994,
+      "note": "Mở rộng 2000 và 2023; không tách thành hai di sản thế giới.",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:22",
+        "adm:31"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-08",
+      "name": "Vườn quốc gia Phong Nha – Kẻ Bàng và Vườn quốc gia Hin Nam No",
+      "program": "WORLD_HERITAGE",
+      "classification": "NATURAL",
+      "year_first_inscribed": 2003,
+      "note": "Mở rộng 2015 và 2025; di sản xuyên quốc gia Việt Nam–Lào; ID tỉnh chỉ phần Việt Nam.",
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-09",
+      "name": "Quần thể danh thắng Tràng An",
+      "program": "WORLD_HERITAGE",
+      "classification": "MIXED",
+      "year_first_inscribed": 2014,
+      "source_url": "https://whc.unesco.org/en/statesparties/VN",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-10",
+      "name": "Miền Tây Nghệ An",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-11",
+      "name": "Châu thổ sông Hồng",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "note": "Phạm vi liên tỉnh; cần đối chiếu hợp phần với địa giới hiện hành.",
+      "source_url": "https://www.unesco.org/en/mab/red-river-delta",
+      "province_entity_ids_candidate": [
+        "adm:37",
+        "adm:33"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-12",
+      "name": "Phong Nha – Kẻ Bàng",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": 2026,
+      "note": "Công nhận khu dự trữ sinh quyển ngày 05/06/2026; độc lập với danh hiệu di sản thế giới.",
+      "source_url": "https://www.unesco.org/en/mab/phong-nha-ke-bang",
+      "province_entity_ids_candidate": [
+        "adm:44"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-13",
+      "name": "Núi Chúa",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:56"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-14",
+      "name": "Mũi Cà Mau",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:96"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-15",
+      "name": "Langbiang",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:68"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-16",
+      "name": "Cao nguyên Kon Hà Nừng",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": 2021,
+      "note": "Hai vùng lõi: VQG Kon Ka Kinh và Khu bảo tồn thiên nhiên Kon Chư Răng.",
+      "source_url": "https://www.unesco.org/en/mab/kon-ha-nung-highland",
+      "province_entity_ids_candidate": [
+        "adm:52"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-17",
+      "name": "Kiên Giang",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:91"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-18",
+      "name": "Đồng Nai",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": 2001,
+      "note": "Tên trước đây: khu dự trữ sinh quyển Cát Tiên; cần rà soát toàn bộ phạm vi liên tỉnh.",
+      "source_url": "https://www.unesco.org/en/mab/dong-nai",
+      "province_entity_ids_candidate": [
+        "adm:75"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-19",
+      "name": "Cù Lao Chàm – Hội An",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:48"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-20",
+      "name": "Cát Bà",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-21",
+      "name": "Rừng ngập mặn Cần Giờ",
+      "program": "BIOSPHERE_RESERVE",
+      "year_designated": null,
+      "source_url": "https://www.unesco.org/en/mab/grid?date_from=&date_to=&fq%5Bsm_unsc_field_ref_countries_label%5D%5B0%5D=Viet+Nam&op=Search&query=&sort=sort_title_desc",
+      "province_entity_ids_candidate": [
+        "adm:79"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-22",
+      "name": "Cao nguyên đá Đồng Văn",
+      "program": "GLOBAL_GEOPARK",
+      "year_joined_network": 2010,
+      "source_url": "https://www.unesco.org/en/articles/crocodile-jaws-and-ancient-seabed-5-things-know-about-lang-son-viet-nams-newest-unesco-geopark?hub=66925",
+      "province_entity_ids_candidate": [
+        "adm:08"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-23",
+      "name": "Non nước Cao Bằng",
+      "program": "GLOBAL_GEOPARK",
+      "year_joined_network": 2018,
+      "source_url": "https://www.unesco.org/en/articles/crocodile-jaws-and-ancient-seabed-5-things-know-about-lang-son-viet-nams-newest-unesco-geopark?hub=66925",
+      "province_entity_ids_candidate": [
+        "adm:04"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-24",
+      "name": "Đắk Nông",
+      "program": "GLOBAL_GEOPARK",
+      "year_joined_network": 2020,
+      "source_url": "https://www.unesco.org/en/articles/crocodile-jaws-and-ancient-seabed-5-things-know-about-lang-son-viet-nams-newest-unesco-geopark?hub=66925",
+      "province_entity_ids_candidate": [
+        "adm:68"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "candidate_id": "unesco-20261207-25",
+      "name": "Lạng Sơn",
+      "program": "GLOBAL_GEOPARK",
+      "year_joined_network": 2025,
+      "source_url": "https://www.unesco.org/en/articles/crocodile-jaws-and-ancient-seabed-5-things-know-about-lang-son-viet-nams-newest-unesco-geopark?hub=66925",
+      "province_entity_ids_candidate": [
+        "adm:20"
+      ],
+      "province_mapping_status": "NEEDS_ADMIN_BOUNDARY_REVIEW",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "topic_07_candidate_links": [
+    {
+      "entity_id": "adm:22",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-07"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-07",
+        "unesco-20261207-20"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:44",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-08",
+        "unesco-20261207-12"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:37",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-09",
+        "unesco-20261207-11"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-10"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:33",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-11"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:56",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-13"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:96",
+      "topic_id": "topic:07",
+      "previous_queue": "DEPTH_REVIEW",
+      "candidate_ids": [
+        "unesco-20261207-14"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:68",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-15",
+        "unesco-20261207-24"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-16"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:91",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-17"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:75",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-18"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:48",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-19"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-21"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-22"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:04",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-23"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    },
+    {
+      "entity_id": "adm:20",
+      "topic_id": "topic:07",
+      "previous_queue": "NEEDS_SOURCE_RESEARCH",
+      "candidate_ids": [
+        "unesco-20261207-25"
+      ],
+      "status": "SUBTOPIC_CANDIDATE_ONLY"
+    }
+  ],
+  "limitations": "Danh hiệu cùng địa điểm được giữ riêng theo chương trình UNESCO; không đếm là POI độc lập. Ánh xạ tỉnh là ứng viên theo địa giới sau sắp xếp, chưa xác minh từng ranh giới/hợp phần; không kết luận các tỉnh khác không có tài nguyên thiên nhiên. Năm chưa đọc riêng để null. Không thay đổi coverage v11 hoặc đưa vào runtime.",
+  "publication_authorized": false
+}

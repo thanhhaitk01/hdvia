@@ -77,6 +77,12 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
         self.assertIn("SELECT kind,payload_json,status,updated_at FROM warehouse_records", block)
         self.assertIn("normalize_records(rows)", block)
         self.assertIn("hdvia21_orchestrator.health(health_records)", block)
+        self.assertIn("load_typed_claims()", block)
+        self.assertIn('"runtime_usable_records": len(health_records)', block)
+        self.assertIn('"typed_verified_records": len(typed)', block)
+        self.assertIn('"ready_for_data_qa": bool(health_records and typed)', block)
+        self.assertIn("idx_warehouse_kind_status_id ON warehouse_records(kind,status,id)", source)
+
 
 
 

@@ -1,0 +1,939 @@
+{
+  "version": "phase2-multi-source-candidate-batch-v8",
+  "baseline_commit": "fb543d7ad24fdb53e221f77d7eaed201d0dbe725",
+  "previous_batch": "data/qa/phase2_multi_source_candidate_batch_v7.json",
+  "summary": {
+    "candidate_records": 15,
+    "new_candidate_pairs": 15,
+    "distinct_provinces": 14,
+    "remaining_without_candidate": 448,
+    "candidate_or_partial_total": 912,
+    "accepted_cells": 0,
+    "primary_reference_groups": 2
+  },
+  "records": [
+    {
+      "entity_id": "adm:25",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Vĩnh Phúc",
+          "Hòa Bình",
+          "Phú Thọ"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 42; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:33",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Thái Bình",
+          "Hưng Yên"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 48; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Bình Định",
+          "Gia Lai"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 56; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:66",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Phú Yên",
+          "Đắk Lắk"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 61; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "TP. Hồ Chí Minh",
+          "Bà Rịa - Vũng Tàu",
+          "Bình Dương"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 62; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:82",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Tiền Giang",
+          "Đồng Tháp"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 67; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:91",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Kiên Giang",
+          "An Giang"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 70; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:92",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Cần Thơ",
+          "Sóc Trăng",
+          "Hậu Giang"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 65; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:96",
+      "topic_id": "topic:09",
+      "facet_id": "topic:09/historical_settlement",
+      "scope": "Mốc hình thành đơn vị hành chính theo nghị quyết năm 2025; không phải lịch sử hình thành toàn vùng.",
+      "value": {
+        "predecessor_provinces": [
+          "Bạc Liêu",
+          "Cà Mau"
+        ],
+        "resolution": "202/2025/QH15",
+        "effective_date": "2025-06-12",
+        "local_government_start": "2025-07-01"
+      },
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/quoc-hoi-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612101356465.htm",
+      "additional_source_url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-202-2025-qh15-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-119250612174148722.htm",
+      "source_locator": "Dòng 68; dòng 71–77 về hiệu lực và hoạt động chính quyền.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:15",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Lễ cúng rừng (Mủ đẳng mai) của người Thu Lao",
+        "designation_decision": "2067/QĐ - BVHTTDL ngày 13/6/2016",
+        "recorded_locality": "lào cai"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 244; STT 166 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:08",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/worship",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Lễ cúng Bàn Vương của người Dao đỏ",
+        "designation_decision": "779/QĐ-BVHTTDL ngày 04/4/2022",
+        "recorded_locality": "hà giang"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 502; STT 424 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:66",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Lễ cúng trưởng thành của người Ê Đê",
+        "designation_decision": "3325/QĐ-BVHTTDL ngày 04/9/2018",
+        "recorded_locality": "phú yên"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 331; STT 253 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:11",
+      "topic_id": "topic:25",
+      "facet_id": "topic:25/craft_heritage",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Nghề làm giày thêu của người Hoa Xạ Phang",
+        "designation_decision": "829/QĐ-BVHTTDL ngày 09/3/2021",
+        "recorded_locality": "điện biên"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 455; STT 377 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:25",
+      "facet_id": "topic:25/craft_heritage",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Nghệ thuật trang trí trên trang phục của người Dao Tiền",
+        "designation_decision": "469/QĐ-BVHTTDL ngày 06/03/2023",
+        "recorded_locality": "sơn la"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 551; STT 473 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    },
+    {
+      "entity_id": "adm:46",
+      "topic_id": "topic:18",
+      "facet_id": "topic:18/community_rituals",
+      "scope": "Danh mục ghi danh lịch sử tại địa phương nêu trong nguồn; không suy ra tập quán của toàn bộ dân cư hoặc hiện trạng.",
+      "value": {
+        "heritage_name": "Lễ hội Ada Koohn (Mừng lúa mới) của người Pa Cô",
+        "designation_decision": "4582/QĐ-BVHTTDL ngày 20/12/2019",
+        "recorded_locality": "thừa thiên huế"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 404; STT 326 trong danh mục.",
+      "source_access": "OPEN_HTML_TEXT_READ",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false,
+      "reviewed_date": "2026-12-07"
+    }
+  ],
+  "remaining_by_topic": [
+    {
+      "topic_id": "topic:01",
+      "label": "Vị trí địa lý, ranh giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46"
+      ]
+    },
+    {
+      "topic_id": "topic:02",
+      "label": "Địa hình, địa chất",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:03",
+      "label": "Khí hậu, thời tiết",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:04",
+      "label": "Sông ngòi, hồ, đầm phá",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:56",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:05",
+      "label": "Núi, đèo, hang động",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:14",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:07",
+      "label": "Tài nguyên thiên nhiên",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:46",
+        "adm:51",
+        "adm:66",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:92"
+      ]
+    },
+    {
+      "topic_id": "topic:08",
+      "label": "Hệ sinh thái, đa dạng sinh học",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:24"
+      ]
+    },
+    {
+      "topic_id": "topic:09",
+      "label": "Lịch sử hình thành và phát triển",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:22",
+        "adm:40"
+      ]
+    },
+    {
+      "topic_id": "topic:10",
+      "label": "Nguồn gốc tên gọi",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:38",
+        "adm:46",
+        "adm:52",
+        "adm:66",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử, triều đại",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:52",
+        "adm:66",
+        "adm:68",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:15",
+      "label": "Danh nhân, nhân vật lịch sử",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:24",
+        "adm:25",
+        "adm:33",
+        "adm:37",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:17",
+      "label": "Con người và đời sống",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91"
+      ]
+    },
+    {
+      "topic_id": "topic:18",
+      "label": "Phong tục, tập quán",
+      "remaining_entity_ids": [
+        "adm:31",
+        "adm:42",
+        "adm:68",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:20",
+      "label": "Tôn giáo, tín ngưỡng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:21",
+      "label": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:48",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:23",
+      "label": "Văn học, thơ ca",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:24",
+      "label": "Truyền thuyết, giai thoại, chuyện dân gian",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:25",
+      "label": "Làng nghề, nghề truyền thống",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:22",
+        "adm:31",
+        "adm:33",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:52"
+      ]
+    },
+    {
+      "topic_id": "topic:26",
+      "label": "Ẩm thực, đặc sản",
+      "remaining_entity_ids": [
+        "adm:08"
+      ]
+    },
+    {
+      "topic_id": "topic:27",
+      "label": "Kiến trúc, công trình",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:75",
+        "adm:79",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:34",
+      "label": "Quốc phòng, an ninh, chủ quyền và biên giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:36",
+      "label": "Điểm du lịch, thắng cảnh",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:68",
+        "adm:75",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:37",
+      "label": "Check-in, vui chơi, giải trí",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:38",
+      "label": "Sản phẩm và loại hình du lịch",
+      "remaining_entity_ids": [
+        "adm:01"
+      ]
+    },
+    {
+      "topic_id": "topic:39",
+      "label": "Nhà hàng, khách sạn, dịch vụ du lịch",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:37",
+        "adm:38",
+        "adm:46",
+        "adm:51",
+        "adm:82",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:40",
+      "label": "Tuyến du lịch, trải nghiệm, tiềm năng",
+      "remaining_entity_ids": [
+        "adm:24",
+        "adm:33"
+      ]
+    }
+  ],
+  "limitations": "Đã đọc văn bản HTML Cổng Chính phủ và danh mục Cục Di sản văn hóa trong lượt này. Chỉ hỗ trợ các mốc hành chính và dữ kiện ghi danh cụ thể; không nghiệm thu toàn bộ lịch sử/tri thức địa phương, không xuất bản. Các lô trước cần xác minh lại độc lập.",
+  "publication_authorized": false
+}

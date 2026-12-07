@@ -1,0 +1,14 @@
+{
+  "version": "phase2-explanation-pilot-v1",
+  "baseline_commit": "191ac9d52cddbb0d854ed549441bbcf253284c3a",
+  "status": "STAGING",
+  "summary": {
+    "annotations": 3,
+    "existing_claims": 2,
+    "new_facts": 0,
+    "tests_added": 3,
+    "local_candidate_gaps_unchanged": 514
+  },
+  "limitations": "Thí điểm 3 kiểu giải thích trên 2 hồ sơ sẵn có, nhận diện cụm yêu cầu rõ và đúng đối tượng. Không tự suy ra nguyên nhân, không coi yếu tố góp phần là nguyên nhân duy nhất, không suy ra từ thứ tự thời gian. Không xác minh lại nguồn độc lập; chưa triển khai website. Các câu hỏi đa thời kỳ hoặc không khớp hồ sơ giải thích sẽ báo thiếu dữ kiện.",
+  "publication_authorized": false
+}

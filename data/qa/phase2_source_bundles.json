@@ -1,0 +1,151 @@
+{
+  "version": "phase2-source-bundles-002",
+  "policy": "Discovery and factual candidate metadata only. Never mark a cell verified from a source URL, listing name or matching keyword; respect publisher access and reuse conditions.",
+  "sources": [
+    {
+      "id": "heritage",
+      "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "topics": [
+        "18",
+        "19",
+        "22",
+        "23",
+        "25"
+      ],
+      "kind": "OFFICIAL_HISTORICAL_TABLE",
+      "state": "SNAPSHOT_COLLECTED",
+      "snapshot": "data/qa/phase2_heritage_candidates.json"
+    },
+    {
+      "id": "statistics",
+      "url": "https://www.nso.gov.vn/default/2026/07/nien-giam-thong-ke-2025/",
+      "topics": [
+        "17",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "35"
+      ],
+      "kind": "OFFICIAL_STATISTICAL_PUBLICATION",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "tourism",
+      "url": "https://csdl.vietnamtourism.gov.vn/",
+      "topics": [
+        "16",
+        "26",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40"
+      ],
+      "kind": "OFFICIAL_TOURISM_DATABASE",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "unesco",
+      "url": "https://whc.unesco.org/en/list/",
+      "topics": [
+        "02",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "11",
+        "16",
+        "27",
+        "36"
+      ],
+      "kind": "OFFICIAL_HERITAGE_DIRECTORY",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "legal",
+      "url": "https://vanban.chinhphu.vn/",
+      "topics": [
+        "01",
+        "12",
+        "13",
+        "14",
+        "28",
+        "33",
+        "34",
+        "35"
+      ],
+      "kind": "OFFICIAL_LEGAL_DIRECTORY",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "government",
+      "url": "https://baochinhphu.vn/",
+      "topics": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40"
+      ],
+      "kind": "OFFICIAL_NEWS_DIRECTORY",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT"
+    },
+    {
+      "id": "statistics_pxweb_34_population",
+      "url": "https://pxweb.nso.gov.vn/pxweb/vi/PLV02D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/PLV02D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/PL.V02.02-04.px/",
+      "topics": [
+        "31"
+      ],
+      "kind": "OFFICIAL_AGENCY_STATISTICAL_QUERY",
+      "state": "SOURCE_DISCOVERED_NEEDS_STRUCTURED_IMPORT",
+      "matrix": "PL.V02.02-04",
+      "publisher": "Cục Thống kê",
+      "table_label": "Dân số trung bình phân theo địa phương, giới tính và thành thị nông thôn",
+      "updated_at": "2026-08-21",
+      "unit": "Nghìn người",
+      "reference_page": "https://www.nso.gov.vn/default/2026/07/nien-giam-thong-ke-2025/",
+      "reviewed_on": "2026-12-06",
+      "review_note": "Đã đọc trang chọn biến của ma trận phụ lục; chưa lấy ô dữ liệu. Thông tin ma trận ghi Thống kê chính thức: Không; không suy ra trạng thái công bố hoặc mức độ xác minh chỉ từ tên cơ quan. Đối chiếu năm, đơn vị, địa giới, chỉ tiêu tổng và phạm vi trước khi nhập. Dân số trung bình không đồng nhất quy mô dân số theo nghị quyết hành chính.",
+      "publication_authorized": false
+    }
+  ]
+}
