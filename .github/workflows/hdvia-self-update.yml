@@ -5,11 +5,13 @@ name: HDVIA Self-Update
   workflow_dispatch:
 permissions:
   contents: write
+  id-token: write
 concurrency:
   group: hdvia-remote-refresh
   cancel-in-progress: false
 jobs:
   self-update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -17,10 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run controlled HDVIA knowledge update (resilient)
+      - name: Run controlled HDVIA knowledge update using GitHub OIDC
         env:
-          HDVIA_SELF_UPDATE_URL: ${{ secrets.HDVIA_SELF_UPDATE_URL }}
-          HDVIA_SELF_UPDATE_CRON_TOKEN: ${{ secrets.HDVIA_SELF_UPDATE_CRON_TOKEN }}
+          HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 5
       - name: Commit workflow state
         if: always() && hashFiles('data/system/workflow_state/self-update.json') != ''

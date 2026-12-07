@@ -27,7 +27,12 @@ def test_unknown_does_not_invent_facts():
     e=ConversationIntelligenceEngine()
     r=e.answer("Một địa điểm không có trong kho dữ liệu HDVIA")
     assert r["confidence"] == "LOW"
-    assert "chưa có nguồn dữ liệu đủ tin cậy" in r["answer"]
+    assert r["data_status"] == "UNKNOWN"
+    assert not r["places"]
+    answer = r["answer"].casefold()
+    assert ("chưa có đủ dữ liệu" in answer or "chưa có nguồn dữ liệu" in answer)
+    assert "tin cậy" in answer
+    assert "thêm tên địa điểm" in answer
 def test_high_frequency_landmark_aliases_resolve():
     e = ConversationIntelligenceEngine()
     assert [x["name"] for x in e.resolve_places("Bà Nà lịch sử")] == ["Bà Nà Hills"]
@@ -77,7 +82,13 @@ def test_plan_b_without_live_context_does_not_invent_alternative():
     r=e.answer("Nếu trời mưa ở Huế thì Plan B là gì?")
     assert r["intent"] == "PLAN_B"
     assert r["data_status"] == "UNKNOWN"
-    assert "Không tự bịa" in r["answer"]
+    answer = r["answer"].casefold()
+    assert "huế" in answer
+    assert "chưa có đủ dữ liệu" in answer
+    assert "thời tiết" in answer and "lịch trình" in answer
+    assert "để chốt một điểm thay thế cụ thể" in answer
+    assert "phương án an toàn" in answer
+    assert not r.get("knowledge_evidence")
 
 
 def test_tourist_profile_does_not_stereotype_without_verified_profile():
@@ -85,7 +96,13 @@ def test_tourist_profile_does_not_stereotype_without_verified_profile():
     r=e.answer("Khách Ấn Độ đến Hội An nên lưu ý gì?")
     assert r["intent"] == "TOURIST_PROFILE"
     assert r["data_status"] == "UNKNOWN"
-    assert "không suy diễn" in r["answer"]
+    answer = r["answer"].casefold()
+    assert "hội an" in answer
+    assert "chưa có đủ thông tin về đoàn" in answer
+    assert any(marker in answer for marker in ("không nên suy đoán", "không suy diễn", "không nên suy diễn"))
+    assert "quốc tịch" in answer
+    assert "đặc điểm thực tế của đoàn" in answer
+    assert not r.get("knowledge_evidence")
 
 def test_route_intent_wins_when_weather_is_only_a_secondary_condition():
     e = ConversationIntelligenceEngine()
@@ -125,3 +142,34 @@ def test_question_brain_route_template_uses_distinct_configured_target(monkeypat
     assert all("Đà Nẵng" in row["question"] for row in rows)
     assert all("Hội An" in row["question"] for row in rows)
     assert all("đến Đà Nẵng" not in row["question"] for row in rows)
+
+
+def test_exact_place_retrieval_excludes_other_entities_and_pending():
+    from knowledge_layer import exact_place_claims
+    hits = exact_place_claims(["Đà Nẵng"])
+    assert any(row["id"] == "dn-festival-quanam" for row in hits)
+    assert all(row.get("destination") == "Đà Nẵng" for row in hits)
+    assert all(row.get("status", "VERIFIED") == "VERIFIED" for row in hits)
+
+
+def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
+    from conversation_engine import ConversationIntelligenceEngine
+    engine = ConversationIntelligenceEngine()
+    result = engine.answer("Lễ hội hoặc sự kiện văn hóa nào gắn với Đà Nẵng?")
+    assert result["intent"] == "FESTIVAL"
+    assert "Đà Nẵng" in result["answer"]
+    assert "Quán Thế Âm" in result["answer"]
+    upcoming = engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?")
+    assert upcoming["intent"] == "CURRENT_EVENTS"
+    assert upcoming["data_status"] != "VERIFIED"
+    assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()
+
+
+def test_curated_explicit_topic_does_not_leak_into_other_domains():
+    from conversation_engine import _knowledge_fact_for_domain
+    from knowledge_layer import exact_place_claims
+    row = next(r for r in exact_place_claims(["Hạ Long"]) if r["id"] == "halong-religion-longtien")
+    assert "Long Tiên" in _knowledge_fact_for_domain(row, "RELIGION")
+    assert _knowledge_fact_for_domain(row, "SERVICE") == ""
+    assert _knowledge_fact_for_domain(row, "CURRENT_STATUS") == ""
+    assert _knowledge_fact_for_domain(row, "FESTIVAL") == ""

@@ -5,10 +5,11 @@ It does not invent facts: answers are synthesized from the curated knowledge
 layer and live Journey Intelligence context, while unknowns are surfaced as such.
 """
 from __future__ import annotations
-import os, re, unicodedata
+import os, re, unicodedata, math
+from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Tuple
 
-from knowledge_layer import search_knowledge, catalog_entries
+from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
@@ -125,6 +126,11 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     summary = str(item.get("summary") or item.get("content") or "").strip()
     if not summary:
         return ""
+    # Official claims must have an explicit subject tag. An untagged claim
+    # cannot fall through to incidental keywords in titles or prose.
+    explicit_domain = str(item.get("domain") or "").strip().upper()
+    if item.get("source_type") == "curated_official_reference":
+        return summary if explicit_domain and explicit_domain == domain else ""
     category = _norm(" ".join([
         str(item.get("category") or ""),
         str(item.get("topic") or ""),
@@ -137,6 +143,7 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
         "GUIDE_SCRIPT": ("tổng quan", "lịch sử", "văn hóa", "ẩm thực", "di sản"),
         "FESTIVAL": ("lễ hội", "sự kiện"), "EVENT": ("lễ hội", "sự kiện"),
         "ARCHITECTURE": ("kiến trúc", "công trình"),
+        "RELIGION": ("tôn giáo", "tín ngưỡng"), "PEOPLE": ("nhân vật", "cộng đồng"),
         "SERVICE": ("dịch vụ", "lưu trú", "nhà hàng"),
         "MEDIA": ("hình ảnh", "media"), "RELATIONSHIPS": ("liên hệ", "liên quan"),
         "CURRENT_STATUS": ("cập nhật", "hiện tại"),
@@ -146,6 +153,7 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     if any(_norm(hint) in category for hint in category_hints.get(domain, ())):
         return summary
 
+    # Explicit topical labels take precedence over broad summaries.
     if domain == "NATURE":
         nature_text = _norm(" ".join([str(catalog.get("type") or ""), summary]))
         if any(term in nature_text for term in ("thiên nhiên", "hệ sinh thái", "núi đá", "biển đảo", "cảnh quan")):
@@ -361,6 +369,11 @@ class ConversationIntelligenceEngine:
         """Choose the user's requested action, not incidental context words."""
         q=_norm(query)
 
+        # A festival tradition and its next scheduled edition are different jobs.
+        # Historical/general records cannot establish upcoming dates.
+        if any(_has_term(q, term) for term in ("lễ hội", "sự kiện", "lịch sự kiện")) and any(_has_term(q, term) for term in ("sắp tới", "đang diễn ra", "hôm nay", "ngày mai")):
+            return "CURRENT_EVENTS"
+
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
@@ -539,7 +552,7 @@ class ConversationIntelligenceEngine:
             return "CURATED_CATALOG"
         if status == "REFERENCE" or item.get("source_type") == "editorial_reference":
             return "EDITORIAL_REFERENCE"
-        if status == "DISCOVERY_SOURCE":
+        if status != "VERIFIED":
             return "DISCOVERY"
         return "VERIFIED_SOURCE"
 
@@ -702,6 +715,9 @@ class ConversationIntelligenceEngine:
                 highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
                 if highlights:
                     lines.append("Các địa danh/POI liên quan được liên kết trong hồ sơ: " + "; ".join(highlights[:8]) + ".")
+                elif any(item.get("domain") == "GEOGRAPHY" and item.get("source_type") == "curated_official_reference" and _knowledge_fact_for_domain(item, "GEOGRAPHY") for item in exact_place_claims([place_name])):
+                    # Exact source-backed geography claims are rendered below, not a contradictory gap notice.
+                    pass
                 else:
                     lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {place_name}.")
                     confidence = "LOW" if not admin_unit else confidence
@@ -842,7 +858,7 @@ class ConversationIntelligenceEngine:
             # Direct weather questions must not degrade into a generic
             # "data unavailable" message when a resolved place has coordinates.
             try:
-                from public_apis import weather as live_weather
+                live_weather = OPEN_API_ADAPTER.weather
                 live_weather_lines = []
                 live_weather_ok = False
                 for place in places[:4]:
@@ -850,28 +866,43 @@ class ConversationIntelligenceEngine:
                     if lat is None or lon is None:
                         continue
                     payload = live_weather(float(lat), float(lon), days=7)
-                    daily = ((payload.get("data") or {}).get("daily") or {}) if isinstance(payload, dict) else {}
+                    if not isinstance(payload, dict) or not payload.get("ok"):
+                        continue
+                    freshness = payload.get("freshness") or {}
+                    if freshness.get("state") not in {"LIVE", "CACHE"}:
+                        continue
+                    data = payload.get("data") or {}
+                    if not isinstance(data, dict):
+                        continue
+                    daily = data.get("daily") or {}
+                    if not isinstance(daily, dict):
+                        continue
                     dates = daily.get("time") or []
                     tmax = daily.get("temperature_2m_max") or []
                     tmin = daily.get("temperature_2m_min") or []
                     rain = daily.get("precipitation_probability_max") or []
                     wind = daily.get("wind_speed_10m_max") or []
-                    if not dates:
+                    today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                    if not isinstance(dates, list) or not dates or dates[0] != today_vn:
+                        continue
+                    def valid_number(value):
+                        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+                    today_bits = []
+                    if tmin and tmax and valid_number(tmin[0]) and valid_number(tmax[0]) and tmin[0] <= tmax[0]:
+                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
+                    if rain and valid_number(rain[0]) and 0 <= rain[0] <= 100:
+                        today_bits.append(f"khả năng mưa {rain[0]}%")
+                    if wind and valid_number(wind[0]) and wind[0] >= 0:
+                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
+                    if not today_bits:
                         continue
                     live_weather_ok = True
-                    today_bits = []
-                    if tmin and tmax:
-                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
-                    if rain and isinstance(rain[0], (int, float)):
-                        today_bits.append(f"khả năng mưa {rain[0]}%")
-                    if wind and isinstance(wind[0], (int, float)):
-                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
                     if today_bits:
                         live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
-                    valid_rain = [x for x in rain if isinstance(x, (int, float))]
+                    valid_rain = [x for x in rain[:7] if valid_number(x) and 0 <= x <= 100]
                     if valid_rain:
                         live_weather_lines.append(f"7 ngày tới: xác suất mưa cao nhất khoảng {max(valid_rain)}%.")
-                    valid_wind = [x for x in wind if isinstance(x, (int, float))]
+                    valid_wind = [x for x in wind[:7] if valid_number(x) and x >= 0]
                     if valid_wind:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
                     live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")
@@ -944,6 +975,21 @@ class ConversationIntelligenceEngine:
 
         hits=search_knowledge(q, limit=12, intent=primary)
         if places:
+            # A globally ranked top-k list can omit locally available verified claims.
+            # Supplement with exact-entity matches before filtering and synthesis.
+            exact_names = [p.get("name") for p in places if p.get("name")]
+            hits = exact_place_claims(exact_names) + hits
+            _seen_ids = set()
+            _unique_hits = []
+            for hit in hits:
+                hit_id = str(hit.get("id") or hit.get("knowledge_id") or "")
+                if hit_id and hit_id in _seen_ids:
+                    continue
+                if hit_id:
+                    _seen_ids.add(hit_id)
+                _unique_hits.append(hit)
+            hits = _unique_hits
+        if places:
             seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
             for place in places:
                 for catalog_hit in catalog_entries(str(place.get("name") or "")):
@@ -960,8 +1006,10 @@ class ConversationIntelligenceEngine:
                 for field in ("destination", "place"):
                     if _norm(hit.get(field, "")) in place_names:
                         return True
+                if hit.get("destination") or hit.get("place"):
+                    return False
                 title = _norm(hit.get("title", ""))
-                return any(title == name or title.startswith(name + " ") for name in place_names if name)
+                return title in place_names
             hits=[h for h in hits if _hit_matches_resolved_place(h)]
         # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
         if hits:
@@ -997,13 +1045,22 @@ class ConversationIntelligenceEngine:
                         continue
                     domain_label = {
                         "HISTORY": "Lịch sử",
+                        "GEOGRAPHY": "Địa lý và địa danh",
                         "CULTURE": "Văn hóa",
                         "FOOD": "Ẩm thực và đặc sản",
-                        "ARCHITECTURE": "Kiến trúc",
+                        "ARCHITECTURE": "Kiến trúc và cảnh quan",
+                        "PEOPLE": "Nhân vật và cộng đồng",
+                        "RELIGION": "Tôn giáo và tín ngưỡng",
+                        "RELATIONSHIPS": "Mối liên hệ",
+                        "FESTIVAL": "Lễ hội và sự kiện",
                         "TOURISM": "Trải nghiệm và tham quan",
                         "DESTINATION": "Tổng quan điểm đến",
                     }.get(primary, "Thông tin theo chủ đề")
-                    lines.append(f"• {domain_label} – {item.get('title') or item.get('destination') or 'Thông tin đã kiểm chứng'}: {detail}")
+                    subject = str(item.get("destination") or catalog.get("name") or item.get("place") or "").strip()
+                    title = str(item.get("title") or subject or "Thông tin đã kiểm chứng").strip()
+                    if subject and _norm(subject) not in _norm(title):
+                        title = f"{subject} – {title}"
+                    lines.append(f"• {domain_label} – {title}: {detail}")
                     if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
                         label = "Trải nghiệm và tham quan tiêu biểu" if primary == "TOURISM" else "Điểm nổi bật"
                         lines.append("  " + label + ": " + ", ".join(catalog["highlights"][:5]) + ".")
@@ -1108,7 +1165,7 @@ class ConversationIntelligenceEngine:
 
         knowledge_evidence = []
         for item in hits:
-            if not isinstance(item, dict):
+            if not isinstance(item, dict) or self._source_class(item) not in ("CURATED_CATALOG", "VERIFIED_SOURCE"):
                 continue
             catalog = item.get("catalog") or {}
             fact = _knowledge_fact_for_domain(item, primary)
@@ -1117,6 +1174,7 @@ class ConversationIntelligenceEngine:
                     "subject": (item.get("destination") or (places[0].get("name") if places else "")),
                     "claim_key": primary,
                     "source": item.get("source") or item.get("title") or "UNKNOWN",
+                    "source_urls": item.get("source_urls") or ([item["source_url"]] if item.get("source_url") else []),
                     "fact": str(fact)[:1200],
                     "updated_at": item.get("updated_at"),
                     "published_at": item.get("published_at"),

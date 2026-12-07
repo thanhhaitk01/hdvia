@@ -1,4 +1,4 @@
-"""Verify short-lived GitHub Actions OIDC identity for the Weather Watch job."""
+"""Verify short-lived, workflow-specific GitHub Actions OIDC identities."""
 from __future__ import annotations
 import base64
 import json
@@ -11,6 +11,9 @@ AUDIENCE = "hdvia-weather-watch"
 REPOSITORY = "thanhhaitk01/hdvia"
 REF = "refs/heads/main"
 WORKFLOW_REF = "thanhhaitk01/hdvia/.github/workflows/hdvia-weather-watch.yml@refs/heads/main"
+REPOSITORY_ID = "1467246052"
+SELF_UPDATE_AUDIENCE = "hdvia-self-update"
+SELF_UPDATE_WORKFLOW_REF = "thanhhaitk01/hdvia/.github/workflows/hdvia-self-update.yml@refs/heads/main"
 _JWKS_CACHE: dict[str, Any] = {"expires": 0, "keys": None}
 
 
@@ -34,13 +37,16 @@ def _jwks() -> dict:
     return payload
 
 
-def verify_weather_watch_oidc(token: str, *, now: int | None = None) -> bool:
-    """Accept only this repository's Weather Watch workflow on main."""
+def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_update: bool = False, now: int | None = None) -> bool:
+    """Verify the signature and a fixed, endpoint-specific identity."""
     try:
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-        parts = str(token or "").split(".")
+        token = str(token or "")
+        if len(token) > 16384:
+            return False
+        parts = token.split(".")
         if len(parts) != 3:
             return False
         header = json.loads(_b64url(parts[0]))
@@ -61,7 +67,7 @@ def verify_weather_watch_oidc(token: str, *, now: int | None = None) -> bool:
         current = int(time.time()) if now is None else int(now)
         aud = claims.get("aud")
         audiences = aud if isinstance(aud, list) else [aud]
-        if claims.get("iss") != ISSUER or AUDIENCE not in audiences:
+        if claims.get("iss") != ISSUER or audience not in audiences:
             return False
         if int(claims.get("exp", 0)) < current - 30:
             return False
@@ -69,8 +75,31 @@ def verify_weather_watch_oidc(token: str, *, now: int | None = None) -> bool:
             return False
         if claims.get("repository") != REPOSITORY:
             return False
-        if claims.get("ref") != REF or claims.get("workflow_ref") != WORKFLOW_REF:
+        if claims.get("ref") != REF or claims.get("workflow_ref") != workflow_ref:
             return False
+        if strict_self_update:
+            if str(claims.get("repository_id", "")) != REPOSITORY_ID:
+                return False
+            if claims.get("event_name") not in ("schedule", "workflow_dispatch"):
+                return False
+            if claims.get("sub") != f"repo:{REPOSITORY}:ref:{REF}":
+                return False
+            iat, exp, nbf = (int(claims[k]) for k in ("iat", "exp", "nbf"))
+            if iat > current + 30 or current >= exp or not (iat <= nbf + 30 and nbf < exp):
+                return False
+            if not 0 < exp - iat <= 600 or not claims.get("jti"):
+                return False
+            if audiences != [audience]:
+                return False
         return True
     except Exception:
         return False
+
+
+def verify_weather_watch_oidc(token: str, *, now: int | None = None) -> bool:
+    return _verify_oidc(token, audience=AUDIENCE, workflow_ref=WORKFLOW_REF, now=now)
+
+
+def verify_self_update_oidc(token: str, *, now: int | None = None) -> bool:
+    """Allow only scheduled/manual self-update from this repository on main."""
+    return _verify_oidc(token, audience=SELF_UPDATE_AUDIENCE, workflow_ref=SELF_UPDATE_WORKFLOW_REF, strict_self_update=True, now=now)

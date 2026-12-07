@@ -76,7 +76,9 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
     # Vietnam match; never select the first plausible coordinate result.
     try:
         result = geocode(entity, count=5, language="vi")
-        data = result.get("data") if isinstance(result, dict) else None
+        if not isinstance(result, dict) or result.get("ok") is not True:
+            return None
+        data = result.get("data")
         candidates = data.get("results", []) if isinstance(data, dict) else data if isinstance(data, list) else []
         query = _normalized_geocode_name(entity)
         matches = []

@@ -97,6 +97,28 @@ class PersistentConnection:
 
 
 def database_url():
+    # Preview is isolated: never inherit the shared Neon/production credentials.
+    # Explicitly configure a separate QA database for every Vercel preview.
+    if os.environ.get('VERCEL_ENV', '').strip().lower() == 'preview':
+        preview = os.environ.get('HDVIA_PREVIEW_DATABASE_URL', '').strip()
+        shared = {os.environ.get(key, '').strip() for key in (
+            'NEON_DATABASE_URL', 'NEON_POSTGRES_URL', 'NEON_DATABASE_URL_UNPOOLED',
+            'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_PRISMA_URL', 'SUPABASE_DB_URL'
+        )}
+        if not preview or preview in shared:
+            return ''
+        # Pooling variants can have different URLs for the same endpoint.
+        from urllib.parse import urlsplit
+        def endpoint(value):
+            try:
+                host = urlsplit(value).hostname or ''
+                return host.lower().replace('-pooler.', '.')
+            except ValueError:
+                return ''
+        preview_host = endpoint(preview)
+        if not preview_host or preview_host in {endpoint(value) for value in shared if value}:
+            return ''
+        return preview
     # Prefer the database provisioned by the Vercel Neon integration. This
     # prevents a legacy DATABASE_URL from masking the newly connected Neon
     # PostgreSQL instance during production authentication and identity flows.
@@ -115,6 +137,10 @@ def connect(default_sqlite_path):
     # Vercel instances are ephemeral. Falling back to /tmp SQLite would make
     # accounts and warehouse writes appear successful while disappearing on
     # cold starts/redeploys. Fail closed instead of silently losing user data.
+    if os.environ.get('VERCEL_ENV', '').strip().lower() == 'preview':
+        raise RuntimeError(
+            "Isolated preview PostgreSQL is required; configure a distinct HDVIA_PREVIEW_DATABASE_URL."
+        )
     if os.environ.get('VERCEL'):
         raise RuntimeError(
             "Persistent PostgreSQL is required on Vercel; configure NEON_DATABASE_URL "

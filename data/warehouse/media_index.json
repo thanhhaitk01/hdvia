@@ -27,9 +27,11 @@
         ],
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-02T21:54:15Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-0dee69132c7a055d5b52",
@@ -43,7 +45,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -56,9 +58,11 @@
         ],
         "title": "Hoi An ancient town"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:02Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-40f673e8808597bfe558",
@@ -72,7 +76,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -85,9 +89,11 @@
         ],
         "title": "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T01:32:20Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-ae7480fe451330131f71",
@@ -101,7 +107,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -114,9 +120,11 @@
         ],
         "title": "Ba Na Hills"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:06Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-de31c63df7e5014ef647",
@@ -130,7 +138,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -143,9 +151,11 @@
         ],
         "title": "Day 3: Sơn Trà banyan tree"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:07Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-6023082baf90cbd014ce",
@@ -159,7 +169,7 @@
       "description": "",
       "license": "by-sa",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -172,9 +182,11 @@
         ],
         "title": "Huế"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:09Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-254bfba7534ba367380c",
@@ -188,7 +200,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -201,9 +213,11 @@
         ],
         "title": "Hạ Long bay, 5/2014"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:22Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-99e6916ac339df6215bb",
@@ -217,7 +231,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -230,9 +244,11 @@
         ],
         "title": "Hang Bi - Phong Nha - Quảng Bình"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:23Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-c60258c2ab81a6afcc0f",
@@ -246,7 +262,7 @@
       "description": "",
       "license": "by",
       "artist": "",
-      "score": 89.0,
+      "score": 89,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -259,9 +275,11 @@
         ],
         "title": "1 thoáng Hà Nội"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:22Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-1499c048fa67e432dac2",
@@ -275,7 +293,7 @@
       "description": "",
       "license": "CC BY 4.0",
       "artist": "",
-      "score": 100.0,
+      "score": 100,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -289,9 +307,11 @@
         ],
         "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:01Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-13466e1e5f82f3938996",
@@ -347,9 +367,11 @@
         ],
         "title": "File:Hoàng thành Huế.jpg"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-04T10:03:05Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-14853d2ae216334d3552",
@@ -377,9 +399,11 @@
         ],
         "title": "File:Hanoi Skyline - NKS.jpg"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-04T10:03:07Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     },
     {
       "media_id": "media-1b1a2335976f902227a1",
@@ -393,7 +417,7 @@
       "description": "",
       "license": "by-nc",
       "artist": "",
-      "score": 99.0,
+      "score": 99,
       "confidence": "HIGH",
       "evidence": {
         "distance_km": null,
@@ -406,9 +430,11 @@
         ],
         "title": "Mỹ Sơn Sanctuary"
       },
-      "verified": true,
+      "verified": false,
       "retrieved_at": "2026-12-05T08:02:05Z",
-      "status": "VERIFIED"
+      "status": "CANDIDATE",
+      "previous_status": "VERIFIED",
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
     }
   ],
   "updated_at": "2026-12-05T08:02:23Z",

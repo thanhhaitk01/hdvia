@@ -29,11 +29,34 @@ if name=='weather-watch':
     if oidc_error and result.get('status')=='DEGRADED':
         result['reason']='OIDC_TOKEN_REQUEST_FAILED'
         result['error_type']=oidc_error
+elif name=='self-update':
+    # Bind the credential to the production host and this one endpoint.
+    # No fallback to a long-lived secret, redirects, or alternate hosts.
+    if base_url != 'https://www.hdvia.vn' or path != '/api/v1/self-update/run':
+        result={'ok':False,'status':'DEGRADED','reason':'INVALID_SELF_UPDATE_TARGET'}
+    else:
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+        try:
+            token=github_actions_oidc_token('hdvia-self-update')
+            if not token:
+                raise ValueError('missing_oidc_identity')
+            opener=urllib.request.build_opener(NoRedirect())
+            req=urllib.request.Request(base_url+path,data=json.dumps({'limit':limit}).encode('utf-8'),method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'HDVIA-Workflow/1.0'})
+            with opener.open(req,timeout=40) as response:
+                payload=json.loads(response.read(100000).decode('utf-8'))
+                count=payload.get('count')
+                processed=payload.get('processed')
+                valid=(response.status==200 and payload.get('ok') is True and isinstance(count,int) and not isinstance(count,bool) and 0<=count<=limit and isinstance(processed,list) and len(processed)==count and all(isinstance(row,dict) and row.get('status')=='CANDIDATE' and row.get('candidate_stored') is True for row in processed))
+                result={'ok':valid,'status':'SUCCESS' if valid else 'DEGRADED','http_status':response.status,'count':count if isinstance(count,int) else None,'reason':'NONE' if valid else 'SELF_UPDATE_RESULT_NOT_VERIFIED'}
+        except Exception as exc:
+            result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED','error_type':type(exc).__name__}
 else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
 status=result.get('status','DEGRADED')
-save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name=='weather-watch' else 'RESILIENT_REMOTE_REFRESH')
+save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))
 if status=='DEGRADED':
     raise SystemExit(1)

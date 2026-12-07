@@ -1,0 +1,96 @@
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from hdvia_automation_control import Ledger, task_inputs, execute, validate_result, LEASE_SECONDS
+
+def inputs(n=4):
+    q={"mode":"PLANNING_ONLY","formal_acceptance":"LOCKED","published_facts":0,"verified_facts":0,"production_write":False,"queued":n,"total":n,"remaining":0,"tasks":[]}
+    t={"mode":"SOURCE_CONTENT_TRIAGE_ONLY","formal_acceptance":"LOCKED","verified_facts":0,"publication_authorized":False,"original_claim_review_required":True,"planned_cells":n,"rows":[]}
+    for i in range(n):
+        base={"cell_id":f"adm:01:topic:{i+1:02}","task_id":f"research{i}","province":"Hà Nội","topic":f"T{i}"}
+        q["tasks"].append({**base,"publication_authorized":False,"authoritative_source_review_required":True,"external_ai_calls":0,"state":"PENDING_FACT_AND_SCOPE_REVIEW","score":.9-i*.1})
+        t["rows"].append({**base,"verified":False,"publication_authorized":False,"original_claim_supplied":False,"state":"INTRO_RELEVANCE_REVIEWED","matched_intro_pages":[1],"official_reference_leads":["https://example.gov.vn"]})
+    return q,t
+
+class ControlTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=TemporaryDirectory()
+        self.path=Path(self.tmp.name)/"checkpoint.sqlite"
+        self.ledger=Ledger(self.path)
+        self.q,self.t=inputs()
+        self.rows=task_inputs(self.q,self.t)
+        self.ledger.seed(self.rows)
+    def tearDown(self):
+        self.ledger.close()
+        self.tmp.cleanup()
+    def test_resume_and_idempotency(self):
+        first=self.ledger.cycle(max_starts=3)
+        self.assertEqual(first["starts"],3)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.ledger.seed(self.rows)
+        second=self.ledger.cycle(max_starts=8)
+        self.assertEqual(second["starts"],5)
+        self.assertEqual(second["after"]["review_plans"],4)
+        self.assertEqual(self.ledger.cycle()["starts"],0)
+        self.assertEqual(self.ledger.stats()["claims"],8)
+    def test_dependencies_and_priority(self):
+        a=self.ledger.claim(100)
+        self.assertEqual(a["stage"],"SOURCE_TRIAGE")
+        self.assertEqual(a["payload"]["research_task_id"],"research0")
+        self.ledger.finish(a,execute(a["stage"],a["payload"]),101)
+        b=self.ledger.claim(102)
+        self.assertEqual(b["stage"],"REVIEW_PLAN")
+        self.assertEqual(b["payload"]["research_task_id"],"research0")
+        self.assertIsNotNone(b["parent"])
+    def test_expired_lease_and_no_stale_finish(self):
+        a=self.ledger.claim(100)
+        b=self.ledger.claim(100+LEASE_SECONDS+1)
+        self.assertEqual(a["id"],b["id"])
+        self.assertNotEqual(a["token"],b["token"])
+        with self.assertRaises(ValueError):
+            self.ledger.finish(a,execute(a["stage"],a["payload"]),100+LEASE_SECONDS+2)
+        self.ledger.finish(b,execute(b["stage"],b["payload"]),100+LEASE_SECONDS+2)
+    def test_failure_bounded_and_dependency_blocked(self):
+        for i in range(3):
+            a=self.ledger.claim(100+i)
+            self.ledger.fail(a,100+i)
+        self.ledger.cycle()
+        self.assertEqual(self.ledger.stats()["states"],{"BLOCKED":1,"DONE":6,"FAILED":1})
+    def test_stop_and_pause(self):
+        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"1"}):
+            self.assertEqual(self.ledger.cycle()["starts"],0)
+        a=self.ledger.claim(100)
+        self.ledger.pause()
+        self.assertFalse(self.ledger.finish(a,execute(a["stage"],a["payload"]),101))
+        self.assertEqual(self.ledger.cycle()["starts"],0)
+        self.ledger.pause(False)
+        self.assertEqual(self.ledger.cycle()["after"]["review_plans"],4)
+    def test_unsafe_output(self):
+        a=self.ledger.claim(100)
+        result=execute(a["stage"],a["payload"])
+        result["publication_authorized"]=True
+        with self.assertRaises(ValueError):
+            self.ledger.finish(a,result,101)
+        self.assertEqual(self.ledger.stats()["checkpointed"],0)
+        with self.assertRaises(ValueError):validate_result("SHELL_COMMAND",result)
+    def test_artifact_scope_and_changed_input(self):
+        self.t["rows"][0]["official_reference_leads"]=["https://different.gov.vn"]
+        with self.assertRaises(ValueError): self.ledger.seed(task_inputs(self.q,self.t))
+        self.t["rows"][0]["province"]="Other"
+        with self.assertRaises(ValueError):task_inputs(self.q,self.t)
+    def test_budget(self):
+        for n in (0,-1,1501,True):
+            with self.assertRaises(ValueError):self.ledger.cycle(max_starts=n)
+        self.assertEqual(self.ledger.cycle(max_starts=1)["starts"],1)
+    def test_no_permission_escalation(self):
+        q,t=inputs()
+        for key,value in (("verified",True),("publication_authorized",True),("original_claim_supplied",True)):
+            original=t["rows"][0][key]
+            t["rows"][0][key]=value
+            with self.assertRaises(ValueError):task_inputs(q,t)
+            t["rows"][0][key]=original
+
+if __name__=="__main__":unittest.main()

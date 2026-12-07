@@ -13,7 +13,7 @@ import os
 import fcntl
 
 class ResearchCompletionLedger:
-    VERSION = "2.4.2"
+    VERSION = "2.4.3"
 
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_completion_ledger.jsonl"
@@ -126,9 +126,15 @@ class ResearchCompletionLedger:
                 if current_size != self._index_size:
                     self._load_index()
                 latest = self._latest.get(cid)
+                # Only a repeated current state is idempotent. A state seen
+                # historically may become current again after a contradiction.
+                if latest and latest.get("state_fingerprint") == state_fingerprint:
+                    return {**latest, "idempotent": True}
+                if latest:
+                    record["previous_record_id"] = latest.get("record_id")
+                    record["record_id"] = self._record_id(cid, state_fingerprint + "|" + str(latest.get("record_id"))) 
                 if record["record_id"] in self._record_ids:
-                    prior = latest if latest and latest.get("record_id") == record["record_id"] else record
-                    return {**prior, "idempotent": True}
+                    raise RuntimeError("research transition identity collision")
                 f.seek(0, os.SEEK_END)
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 f.flush()

@@ -32,7 +32,13 @@ def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced():
 
 
 def test_admin_cannot_manually_bypass_verification_for_guide_or_partner():
-    assert "Chỉ hồ sơ đã VERIFIED mới được cấp quyền HDV/Đối tác." in APP
+    start = APP.index("def admin_user_identity(")
+    end = APP.index('@app.post("/admin/kinh-nghiem/', start)
+    block = APP[start:end]
+    assert 'if verification == "VERIFIED" else "USER"' in block
+    assert "status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" in block
+    assert "changed.rowcount != 1" in block
+    assert block.index("changed.rowcount") < block.index("INSERT INTO user_identity_profiles")
 
 
 def test_ai_connect_uses_verified_effective_role_not_raw_user_role():
@@ -65,5 +71,75 @@ def test_data_acquisition_admin_checks_use_effective_role():
     start = APP.index("def data_acquisition_fetch(")
     end = APP.index("@app.get(\"/api/v1/data-warehouse/<kind>\")", start)
     block = APP[start:end]
-    assert block.count("effective_role(current_user())") == 2
+    import ast
+    tree = ast.parse(block)
+    routes = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+    assert {node.name for node in routes} == {
+        "data_acquisition_fetch", "data_acquisition_google_search",
+        "tour_reference_observations_ingest", "tour_reference_collect_page",
+        "tour_reference_observations_list", "tour_reference_review_preview",
+    }
+    for node in routes:
+        first = node.body[0]
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+            first = node.body[1]
+        assert isinstance(first, ast.If), node.name
+        test = ast.unparse(first.test)
+        assert "effective_role(current_user()) not in" in test, node.name
+        assert "'ADMIN'" in test and "'SUPER_ADMIN'" in test, node.name
+        assert isinstance(first.body[0], ast.Return), node.name
+        assert ast.unparse(first.body[0].value).endswith(", 403)"), node.name
     assert 'current_user().get("role")' not in block
+
+
+def test_manual_identity_and_role_change_fail_closed(tmp_path, monkeypatch):
+    import sqlite3
+    import app as hdvia_app
+    path = tmp_path / "identities.sqlite"
+    def connect():
+        conn = sqlite3.connect(path)
+        conn.row_factory = sqlite3.Row
+        return conn
+    conn = connect()
+    conn.executescript("""
+        CREATE TABLE users(id INTEGER PRIMARY KEY, role TEXT, status TEXT, session_version INTEGER);
+        CREATE TABLE user_identity_profiles(user_id INTEGER PRIMARY KEY, account_type TEXT,
+            verification_status TEXT, verified_at TEXT, verified_by INTEGER, note TEXT);
+        INSERT INTO users VALUES(1,'SUPER_ADMIN','ACTIVE',1);
+        INSERT INTO users VALUES(2,'USER','DELETED',5);
+        INSERT INTO users VALUES(3,'USER','SUSPENDED',3);
+        INSERT INTO users VALUES(4,'USER','ACTIVE',1);
+        INSERT INTO users VALUES(5,'USER','ACTIVE',1);
+        INSERT INTO user_identity_profiles VALUES(4,'GUIDE','PENDING',NULL,NULL,'');
+        INSERT INTO user_identity_profiles VALUES(5,'HOTEL','VERIFIED',NULL,NULL,'');
+    """)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(hdvia_app, "db", connect)
+    monkeypatch.setattr(hdvia_app, "current_user", lambda: {"id":1,"role":"SUPER_ADMIN"})
+    monkeypatch.setattr(hdvia_app, "require_csrf", lambda: True)
+    monkeypatch.setattr(hdvia_app, "log", lambda *a, **kw: None)
+    monkeypatch.setattr(hdvia_app, "flash", lambda *a, **kw: None)
+    for user_id in (1,2,3,99):
+        with hdvia_app.app.test_request_context("/admin/users/identity", method="POST",
+                data={"account_type":"GUIDE","verification_status":"VERIFIED"}):
+            assert hdvia_app.admin_user_identity(user_id)[1] == 403
+    for user_id, role, status, code in [(2,"USER","ACTIVE",403),(4,"GUIDE","ACTIVE",403),
+                                      (5,"GUIDE","ACTIVE",403),(99,"USER","ACTIVE",404),
+                                      (1,"SUPER_ADMIN","SUSPENDED",400)]:
+        with hdvia_app.app.test_request_context("/admin/users/update", method="POST",
+                data={"role":role,"status":status}):
+            assert hdvia_app.admin_user_update(user_id)[1] == code
+    conn = connect()
+    assert [tuple(r) for r in conn.execute("SELECT * FROM users ORDER BY id")] == [
+        (1,"SUPER_ADMIN","ACTIVE",1),(2,"USER","DELETED",5),(3,"USER","SUSPENDED",3),
+        (4,"USER","ACTIVE",1),(5,"USER","ACTIVE",1)]
+    assert conn.execute("SELECT COUNT(*) FROM user_identity_profiles").fetchone()[0] == 2
+    conn.close()
+    with hdvia_app.app.test_request_context("/admin/users/identity", method="POST",
+            data={"account_type":"GUIDE","verification_status":"VERIFIED"}):
+        assert hdvia_app.admin_user_identity(4).status_code == 302
+    conn = connect()
+    assert tuple(conn.execute("SELECT role,session_version FROM users WHERE id=4").fetchone()) == ("GUIDE",2)
+    assert tuple(conn.execute("SELECT account_type,verification_status FROM user_identity_profiles WHERE user_id=4").fetchone()) == ("GUIDE","VERIFIED")
+    conn.close()

@@ -83,15 +83,36 @@ def test_completion_ledger_can_complete_again_after_reopen():
         assert ledger.get(t)["record_id"] == latest["record_id"]
 
 
-def test_completion_ledger_a_b_a_transition_is_idempotent():
+def test_completion_ledger_a_b_a_transition_restores_latest_state():
     with tempfile.TemporaryDirectory() as tmp:
         ledger = ResearchCompletionLedger(Path(tmp))
         t = task()
         done = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
         reopen = ledger.mark(t, evaluation("RESEARCH_AGAIN"), {"independent_sources": 1, "status": "CONFLICT"})
         done_again = ledger.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})
-        assert done_again["idempotent"] is True
-        assert done_again["record_id"] == done["record_id"]
-        assert ledger.get(t)["record_id"] == reopen["record_id"]
+        assert not done_again.get("idempotent", False)
+        assert done_again["record_id"] != done["record_id"]
+        assert done_again["previous_record_id"] == reopen["record_id"]
+        assert ledger.is_completed(t)
+        assert ledger.get(t)["record_id"] == done_again["record_id"]
+        restored = ResearchCompletionLedger(Path(tmp))
+        assert restored.is_completed(t)
+        assert restored.mark(t, evaluation("DONE"), {"independent_sources": 2, "status": "VERIFIED"})["idempotent"] is True
         rows = [json.loads(line) for line in ledger.path.read_text(encoding="utf8").splitlines() if line.strip()]
-        assert len(rows) == 2
+        assert len(rows) == 3
+        assert len({r["record_id"] for r in rows}) == 3
+
+def test_completion_ledger_repeated_conflict_reopens_after_success():
+    with tempfile.TemporaryDirectory() as tmp:
+        ledger = ResearchCompletionLedger(Path(tmp))
+        t = task()
+        conflict = {"independent_sources": 1, "status": "CONFLICT"}
+        verified = {"independent_sources": 2, "status": "VERIFIED"}
+        first = ledger.mark(t, evaluation("RESEARCH_AGAIN"), conflict)
+        done = ledger.mark(t, evaluation("DONE"), verified)
+        reopened = ResearchCompletionLedger(Path(tmp)).mark(t, evaluation("RESEARCH_AGAIN"), conflict)
+        assert reopened["record_id"] != first["record_id"]
+        assert reopened["previous_record_id"] == done["record_id"]
+        assert not ledger.is_completed(t)
+        assert not ResearchCompletionLedger(Path(tmp)).is_completed(t)
+        assert ledger.mark(t, evaluation("RESEARCH_AGAIN"), conflict)["idempotent"] is True

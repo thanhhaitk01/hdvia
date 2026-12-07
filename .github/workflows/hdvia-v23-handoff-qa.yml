@@ -1,0 +1,70 @@
+name: HDVIA V23 - bounded depth research handoff
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-v23-handoff-qa.yml']
+  workflow_dispatch:
+    inputs:
+      prior_run:
+        description: 'Optional numeric prior run ID from this workflow on QA branch'
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-v23-handoff
+  cancel-in-progress: false
+jobs:
+  handoff:
+    if: github.ref == 'refs/heads/qa/phase2-source-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HDVIA_API_USER_AGENT: 'HDVIA-PublicResearch/1.0 (https://github.com/thanhhaitk01/hdvia)'
+      HDVIA_AUTOMATION_STOP: '0'
+      PRIOR_RUN: ${{ inputs.prior_run || '47775787230' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate handoff and existing control contracts
+        run: |
+          set -e
+          for test in test_phase2_v23_handoff.py test_hdvia_automation_control.py test_hdvia_research_feedback.py test_hdvia_checkpoint_recovery.py test_hdvia_advisory_learning.py test_hdvia_free_advisory_gateway.py; do
+            python -m unittest discover -s tests -p "$test" -v
+          done
+      - name: Restore checkpoint when explicitly requested
+        run: |
+          set -e
+          mkdir -p handoff-evidence
+          if [ -n "$PRIOR_RUN" ]; then
+            [[ "$PRIOR_RUN" =~ ^[0-9]+$ ]]
+            gh run view "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" --json name,status,headBranch > prior.json
+            python -c 'import json; r=json.load(open("prior.json")); assert r["name"]=="HDVIA V23 - bounded depth research handoff" and r["status"]=="completed" and r["headBranch"]=="qa/phase2-source-audit"'
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" --name hdvia-v23-handoff-evidence --dir restored
+            cp restored/checkpoint.json handoff-evidence/checkpoint.json
+          fi
+      - name: Process public discovery only, persist results after each cell
+        run: |
+          python phase2_v23_handoff.py --checkpoint handoff-evidence/checkpoint.json --output handoff-evidence/report.json --max-calls 251
+      - name: Automatically assess research outcomes and route consultation requests
+        if: always() && hashFiles('handoff-evidence/report.json') != ''
+        run: |
+          python hdvia_advisory_learning.py --scope qa/phase2-v23-handoff-scope.json --report handoff-evidence/report.json --output handoff-evidence/advisory-requests.json
+      - name: Plan free-only AI consultation without network or credentials
+        if: always() && hashFiles('handoff-evidence/advisory-requests.json') != ''
+        env:
+          HDVIA_FREE_ADVISORY_ENABLED: '0'
+        run: |
+          python hdvia_free_advisory_gateway.py --advisory handoff-evidence/advisory-requests.json --output handoff-evidence/free-advisory-plan.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-v23-handoff-evidence
+          path: handoff-evidence/
+          retention-days: 14

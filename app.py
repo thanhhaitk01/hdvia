@@ -56,8 +56,8 @@ from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
 from persistent_db import connect as persistent_db_connect, database_url
-from github_actions_oidc import verify_weather_watch_oidc
-from github_actions_oidc import verify_weather_watch_oidc
+from github_actions_oidc import verify_weather_watch_oidc, verify_self_update_oidc
+import hmac
 
 BASE=os.path.dirname(__file__)
 HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text(encoding="utf-8").strip()
@@ -2334,16 +2334,25 @@ def admin_learning_ingest():
 
 @app.post("/api/v1/self-update/run")
 def self_update_run():
-    # Supports both an authenticated admin and a tightly scoped scheduled runner.
-    # The scheduler uses a deployment secret, never a user session cookie.
+    # An endpoint-specific, signed GitHub identity replaces stored CI credentials.
+    # Keep the explicitly configured operator token and admin path compatible.
     cron_token=os.environ.get("HDVIA_SELF_UPDATE_CRON_TOKEN", "").strip()
     auth=request.headers.get("Authorization", "")
-    cron_ok=bool(cron_token and auth == "Bearer " + cron_token)
-    u=current_user() if not cron_ok else None
-    if not cron_ok and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
+    bearer=auth[7:] if auth.startswith("Bearer ") else ""
+    cron_ok=bool(cron_token and hmac.compare_digest(bearer.encode("utf-8"),cron_token.encode("utf-8")))
+    oidc_ok=bool(not cron_ok and bearer and verify_self_update_oidc(bearer))
+    u=current_user() if not (cron_ok or oidc_ok) else None
+    if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
         return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN hoặc scheduler đã xác thực được chạy Self-Update."}),403
     body=request.get_json(silent=True) or {}
-    limit=max(1,min(10,int(body.get("limit",5))))
+    if not isinstance(body,dict):
+        return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
+    if body.get("probe_only") is True:
+        return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
+    try:
+        limit=max(1,min(10,int(body.get("limit",5))))
+    except (TypeError,ValueError):
+        return jsonify({"ok":False,"error":"Giới hạn không hợp lệ."}),400
     c=db(); rows=c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?",(limit,)).fetchall(); c.close()
     processed=[]
     for row in rows:
@@ -2424,18 +2433,28 @@ def admin_user_identity(user_id):
     account_type=request.form.get("account_type","TRAVELER").upper()
     verification=request.form.get("verification_status","UNVERIFIED").upper()
     note=request.form.get("note","").strip()[:500]
-    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING","ADMIN","SUPER_ADMIN"}
+    allowed={"TRAVELER","GUIDE","TOUR_OPERATOR","TRANSPORT","HOTEL","RESTAURANT","SHOPPING"}
     statuses={"UNVERIFIED","PENDING","VERIFIED","REJECTED","SUSPENDED"}
     if account_type not in allowed or verification not in statuses: return "Dữ liệu xác minh không hợp lệ",400
-    # Quy tắc quyền: chỉ quản trị viên mới được cấp nhóm nghiệp vụ.
-    # GUIDE/PARTNER chỉ được kích hoạt sau khi quản trị viên xác minh VERIFIED.
+    actor=current_user()
     role_for_verified = {"GUIDE":"GUIDE", "TOUR_OPERATOR":"PARTNER", "TRANSPORT":"PARTNER", "HOTEL":"PARTNER", "RESTAURANT":"PARTNER", "SHOPPING":"PARTNER"}
     target_role = role_for_verified.get(account_type, "USER") if verification == "VERIFIED" else "USER"
     c=db()
-    c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(user_id,account_type,verification,now() if verification=="VERIFIED" else None,current_user()["id"],note))
-    c.execute("UPDATE users SET role=?,session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(target_role,user_id))
-    c.commit(); c.close()
-    log(current_user()["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}; role={target_role}")
+    try:
+        # Lock the eligible user row before changing identity; reject inactive,
+        # removed and privileged accounts, including a concurrent status change.
+        changed=c.execute("UPDATE users SET role=?,session_version=session_version+1 WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')",(target_role,user_id))
+        if changed.rowcount != 1:
+            c.rollback()
+            return "Tài khoản không đủ điều kiện xác minh.",403
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(user_id,account_type,verification,now() if verification=="VERIFIED" else None,actor["id"],note))
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+    finally:
+        c.close()
+    log(actor["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}; role={target_role}")
     flash("Đã cập nhật nhóm và trạng thái xác minh. Chỉ tài khoản được quản trị viên VERIFIED mới được cấp quyền HDV/Đối tác.")
     return redirect(url_for("admin_verification"))
 
@@ -2523,20 +2542,35 @@ def admin_user_update(user_id):
     # ADMIN không được tự cấp ADMIN/SUPER_ADMIN; chỉ SUPER_ADMIN mới được quản lý cấp quản trị.
     if actor["role"] == "ADMIN" and role in ("ADMIN","SUPER_ADMIN"):
         return "Chỉ SUPER_ADMIN mới được cấp quyền quản trị.",403
-    if actor["role"] == "ADMIN":
-        target=db().execute("SELECT role FROM users WHERE id=?",(user_id,)).fetchone()
-        if target and target["role"] in ("ADMIN","SUPER_ADMIN"):
-            return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
     c=db()
-    if role in ("GUIDE","PARTNER"):
-        if role == "GUIDE":
-            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(user_id,)).fetchone()
-        else:
-            verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
-        if not verified or verified["verification_status"] != "VERIFIED":
-            c.close(); return "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED; không thể cấp quyền.",403
-    c.execute("UPDATE users SET role=?,status=?,session_version=session_version+1 WHERE id=?",(role,status,user_id)); c.commit(); c.close()
-    log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
+    try:
+        target=c.execute("SELECT role,status,session_version FROM users WHERE id=?",(user_id,)).fetchone()
+        if not target:
+            return "Không tìm thấy tài khoản.",404
+        if target["status"]=="DELETED":
+            return "Không thể khôi phục tài khoản đã xóa bằng chức năng đổi quyền.",403
+        if actor["role"]=="ADMIN" and target["role"] in ("ADMIN","SUPER_ADMIN"):
+            return "ADMIN không được thay đổi tài khoản quản trị cấp cao.",403
+        if user_id==actor["id"] and status!="ACTIVE":
+            return "Không thể tự khóa tài khoản quản trị hiện tại.",400
+        if role in ("GUIDE","PARTNER"):
+            if role == "GUIDE":
+                verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(user_id,)).fetchone()
+            else:
+                verified=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(user_id,)).fetchone()
+            if not verified or verified["verification_status"] != "VERIFIED":
+                return "Nhóm nghiệp vụ không khớp hoặc hồ sơ chưa VERIFIED; không thể cấp quyền.",403
+        changed=c.execute("UPDATE users SET role=?,status=?,session_version=session_version+1 WHERE id=? AND status=? AND role=? AND session_version=? AND status<>'DELETED'",(role,status,user_id,target["status"],target["role"],target["session_version"]))
+        if changed.rowcount!=1:
+            c.rollback()
+            return "Tài khoản vừa thay đổi; cần kiểm tra lại.",409
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+    finally:
+        c.close()
+    log(actor["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
     return redirect(url_for("admin_users"))
 

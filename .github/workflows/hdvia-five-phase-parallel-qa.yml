@@ -1,0 +1,206 @@
+name: HDVIA - Kiem tra song song 5 dot (isolated)
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['qa/five-phase-launch.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-five-phase-parallel-qa
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      target_sha: ${{ steps.launch.outputs.target_sha }}
+      source_run_id: ${{ steps.launch.outputs.source_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: launch
+        name: Validate explicit launch request
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          x=json.loads(Path("qa/five-phase-launch.json").read_text())
+          sha=x["target_sha"]
+          run=str(x["source_run_id"])
+          assert re.fullmatch(r"[0-9a-f]{40}",sha)
+          assert re.fullmatch(r"[0-9]{1,20}",run)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write(f"target_sha={sha}\nsource_run_id={run}\n")
+          PY
+  checks:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        phase: [foundation, intelligence, ecosystem, competition, release]
+    name: ${{ matrix.phase }}
+    env:
+      HDVIA_STRESS_QUESTIONS: '10000'
+      HDVIA_SEMANTIC_SAMPLE: '10000'
+      HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
+      FLASK_DEBUG: '0'
+      HDVIA_QA_BASE: http://127.0.0.1:8000
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.target_sha }}
+          persist-credentials: false
+      - name: Confirm isolated baseline
+        env:
+          EXPECTED_SHA: ${{ needs.prepare.outputs.target_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
+            if [ -n "$(printenv "$key" || true)" ]; then echo "Unexpected database/deployment configuration: $key"; exit 1; fi
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dot 1 - foundation and warehouse regression
+        if: matrix.phase == 'foundation'
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python scripts/validate_admin_reference.py
+          python -m pytest -q tests/test_data_core_integration.py tests/test_commune_catalog_coverage.py tests/test_data_core_8_warehouses.py tests/test_data_core_four_workstreams.py tests/test_data_core_linked.py tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_legacy_core_contract.py tests/test_administrative_crosswalk_review.py tests/test_destination_parent_resolution.py tests/test_poi_review_queue.py
+          python self_qa_engine.py
+          python -m pytest -q tests/test_hdvia_automation_coordinator.py tests/test_hdvia_automation_control.py tests/test_hdvia_research_feedback.py tests/test_hdvia_checkpoint_recovery.py tests/test_phase2_source_content_triage.py tests/test_phase2_v23_handoff.py tests/test_hdvia_advisory_learning.py tests/test_hdvia_free_advisory_gateway.py tests/test_research_completion_ledger_2_4_8.py
+      - name: Dot 2 - intelligence regression
+        if: matrix.phase == 'intelligence'
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python -m pytest -q tests/test_journey_realworld_matrix.py tests/test_engine.py tests/test_journey_intelligence_upgrade.py tests/test_journey_hardening_141.py tests/test_journey_hardening_1231.py tests/test_unified_tourism_intelligence_2_4.py tests/test_verified_image_resolution.py tests/test_autonomous_research_hardening_2_1_1.py
+          python -m pytest -q tests/test_100k_tourism_questions.py -k 'test_100m_tourism_questions_route_without_empty_intent or answer_contract_matrix_across_vietnam_tourism_domains'
+      - name: Dot 2 - reuse source audit report without rerunning crawler
+        if: matrix.phase == 'intelligence'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ needs.prepare.outputs.source_run_id }}
+        run: |
+          gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,status,headBranch > source-run.json
+          python - <<'PY'
+          import json
+          x=json.load(open("source-run.json"))
+          assert x["headBranch"]=="qa/phase2-source-audit" and x["status"]=="completed" and x["conclusion"]=="success", "Source audit not ready"
+          PY
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-source-audit --dir source-audit
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          matches=list(Path("source-audit").rglob("retrieval_report.json"))
+          assert len(matches)==1
+          r=json.loads(matches[0].read_text())
+          assert r["planned"]==r["processed"]==316
+          assert r["screening_version"]>=8
+          print(json.dumps({k:r.get(k) for k in ("planned","processed","counts","failure_kinds","cell_next_actions","verified_facts","depth_accepted","phase3_gate")},ensure_ascii=False))
+          assert r["phase3_gate"]=="LOCKED", "This diagnostic cannot approve publication"
+          print("Source screening is not fact-level or depth acceptance.")
+          PY
+      - name: Dot 3 - ecosystem permissions and accounts
+        if: matrix.phase == 'ecosystem'
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python -m pytest -q tests/test_auth_registration_flow_2_4_1.py tests/test_account_policy.py tests/test_admin_full_access.py tests/test_adaptive_learning_persistence.py tests/test_auto_verification_policy.py tests/test_identity_authorization_hardening_2_4_1.py tests/test_account_deletion_tombstone_privacy.py
+      - name: Dot 4 - competition in isolated test database
+        if: matrix.phase == 'competition'
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -p "test_championship_rules.py" -v
+      - name: Dot 5 - release contract and compile
+        if: matrix.phase == 'release'
+        run: |
+          python -m pip install -r requirements.txt
+          python release_qa.py
+          python -m compileall -q .
+      - uses: actions/setup-node@v4
+        if: matrix.phase == 'release'
+        with:
+          node-version: '22'
+      - name: Dot 5 - local PC/mobile and API smoke
+        if: matrix.phase == 'release'
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright@1.57.0 install --with-deps chromium
+          PORT=8000 python app.py > "$RUNNER_TEMP/hdvia-local.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS "$HDVIA_QA_BASE/" >/dev/null && break
+            sleep 1
+          done
+          curl -fsS "$HDVIA_QA_BASE/" >/dev/null
+          node qa/api-contract.mjs
+          node qa/api-platform-contract.mjs
+          node qa/journey-intelligence-contract.mjs
+          node qa/visual-qa.mjs
+          python - <<'PY'
+          import json
+          r=json.load(open("qa-results/report.json"))
+          assert not r.get("failures"), "Visual route failures"
+          assert not r.get("consoleErrors"), "Browser console errors"
+          assert not r.get("networkErrors"), "Browser network errors"
+          PY
+      - name: Record test evidence
+        if: always()
+        env:
+          PHASE: ${{ matrix.phase }}
+          TARGET_SHA: ${{ needs.prepare.outputs.target_sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p phase-evidence
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          Path("phase-evidence/result.json").write_text(json.dumps({"phase":os.environ["PHASE"],"target_sha":os.environ["TARGET_SHA"],"diagnostic_status":os.environ["JOB_STATUS"],"formal_acceptance":"NOT_VERIFIED","production_write":False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-${{ matrix.phase }}
+          path: |
+            phase-evidence/
+            qa-results/report.json
+          retention-days: 14
+  summarize:
+    if: always()
+    needs: [prepare, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase-*
+          path: phase-reports
+      - name: Consolidate diagnostic gates
+        env:
+          TARGET_SHA: ${{ needs.prepare.outputs.target_sha }}
+          MATRIX_RESULT: ${{ needs.checks.result }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[json.loads(p.read_text()) for p in Path("phase-reports").rglob("result.json")]
+          expected={"foundation","intelligence","ecosystem","competition","release"}
+          valid=len(rows)==5 and {r["phase"] for r in rows}==expected and all(r["target_sha"]==os.environ["TARGET_SHA"] for r in rows)
+          result={"target_sha":os.environ["TARGET_SHA"],"diagnostics":rows,"diagnostics_all_pass":valid and os.environ["MATRIX_RESULT"]=="success" and all(r["diagnostic_status"]=="success" for r in rows),"formal_acceptance":"LOCKED","remaining_gates":["authoritative data and independent factual depth","live read-only DB and staging migration/restore evidence","verified identity and OAuth provider tests","verified competition question inventory and approved rules","production monitoring, budget and real-user pilot","human release approval"]}
+          Path("five-phase-summary.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          assert result["diagnostics_all_pass"], "One or more diagnostic lanes failed or evidence is missing"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-five-phase-summary
+          path: five-phase-summary.json
+          retention-days: 14

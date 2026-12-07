@@ -37,6 +37,7 @@ REQUIRED_BY_DOMAIN = {
     "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "đơn vị hành chính", "vùng", "địa danh", "poi", "liên quan"),
     "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi", "thương cảng", "kinh đô", "triều nguyễn", "thế kỷ"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
+    "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ tự", "chùa", "đền", "nhà thờ", "nghi lễ", "phật giáo"),
     "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "cư dân", "dân tộc"),
     "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
     "FOOD": ("ẩm thực", "món", "đặc sản", "thưởng thức", "nguồn gốc"),
@@ -120,7 +121,13 @@ def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str
     q, a = _norm(query), _norm(answer)
     score, failures = 0, []
     required = REQUIRED_BY_DOMAIN.get(domain, ())
-    if required and any(term in a for term in required):
+    # A location answer may name a geographical region without saying
+    # "vị trí" or "địa lý". Recognize a bounded Vietnamese locative phrase.
+    # This is topic relevance only, never evidence of factual correctness.
+    geographical_region = domain == "GEOGRAPHY" and bool(re.search(
+        r"\b(?:nằm|tọa lạc)\s+(?:ở|tại|trong)\s+(?:đồng bằng|cao nguyên|trung du|ven biển|miền bắc|miền trung|miền nam|tây nguyên|bắc trung bộ|nam trung bộ|đông nam bộ|tây bắc|đông bắc)\b", a
+    ))
+    if (required and any(term in a for term in required)) or geographical_region:
         score += 1
     else:
         failures.append("topic_missing")
@@ -157,6 +164,29 @@ def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str
         else:
             failures.append("time_context_missing")
     return score, failures
+
+def evidence_layer(query: str, domain: str) -> str:
+    """Classify evidence requirements, not answer correctness; preserve the original score."""
+    q = _norm(query)
+    d = str(domain or "").upper()
+    if d == "MEDIA":
+        return "MEDIA_REVIEW"
+    if d in {"CURRENT", "CURRENT_STATUS", "CURRENT_EVENTS", "WEATHER", "SAFETY", "RISK", "SERVICE", "ACCOMMODATION", "ROUTE", "PLAN_B", "TRANSPORT"}:
+        return "DYNAMIC_OR_OPERATIONAL"
+    if d in {"FESTIVAL", "EVENT"} and any(term in q for term in ("sắp tới", "đang diễn ra", "hôm nay", "ngày mai", "lịch sự kiện")):
+        return "DYNAMIC_OR_OPERATIONAL"
+    return "STABLE_KNOWLEDGE"
+
+
+def evidence_layer_summary(rows):
+    summary = {}
+    for row in rows:
+        layer = row["evidence_layer"]
+        counts = summary.setdefault(layer, {"evaluated": 0, "offline_pass": 0, "offline_unresolved": 0})
+        counts["evaluated"] += 1
+        counts["offline_pass" if row["ok"] else "offline_unresolved"] += 1
+    return summary
+
 
 def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
     answer = str(result.get("answer") or "").strip()
@@ -213,6 +243,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "ok": not failures,
         "query": query,
         "expected_domain": expected_domain,
+        "evidence_layer": evidence_layer(query, expected_domain),
         "actual_intent": actual,
         "answer_chars": len(answer),
         "contract_score": contract_score,
@@ -273,10 +304,11 @@ class SelfQALoop:
             "pass_rate": round((len(results) - len(failures)) / len(results), 4) if results else 0.0,
             "quality_score": round(total_score / max_score, 4) if max_score else 0.0,
             "domain_distribution": dict(domain_counts),
+            "evidence_layers": evidence_layer_summary(results),
             "failure_types": dict(Counter(
                 failure for row in failures for failure in row["failures"]
             )),
-            "failures": failures[:100],
+            "failures": failures,
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(Counter(
                 row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
@@ -324,12 +356,16 @@ class SelfQALoop:
         failed = sum(int(report.get("failed", 0)) for report in reports)
         failure_types = Counter()
         domain_distribution = Counter()
+        layer_counts = {}
         gap_summary = Counter()
         failures = []
         next_questions = []
         for report in reports:
             failure_types.update(report.get("failure_types", {}))
             domain_distribution.update(report.get("domain_distribution", {}))
+            for layer, counts in report.get("evidence_layers", {}).items():
+                total_layer = layer_counts.setdefault(layer, Counter())
+                total_layer.update(counts)
             gap_summary.update(report.get("gap_summary", {}))
             entity_name = str((report.get("entity") or {}).get("name") or "")
             failures.extend({**row, "entity_name": entity_name} for row in report.get("failures", []))
@@ -352,6 +388,8 @@ class SelfQALoop:
             "pass_rate": round(passed / total, 4) if total else 0.0,
             "quality_score": round(quality_score, 4),
             "domain_distribution": dict(domain_distribution),
+            "evidence_layers": {layer: dict(counts) for layer, counts in layer_counts.items()},
+            "evidence_limitations": "Offline checks are not live-source acceptance; unresolved cases remain failures.",
             "failure_types": dict(failure_types),
             "entity_reports": [
                 {
@@ -366,7 +404,7 @@ class SelfQALoop:
                 }
                 for report in reports
             ],
-            "failures": failures[:100],
+            "failures": failures,
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),
             "next_questions": next_questions[:50],

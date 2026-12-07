@@ -1,0 +1,47 @@
+name: HDVIA 1.0 - Automation integration planning QA
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-automation-integration-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-automation-integration-qa
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: '47765860290'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test planning and verification policy
+        run: |
+          mkdir -p integration-evidence
+          set -o pipefail
+          python -m unittest discover -s tests -p test_hdvia_automation_coordinator.py -v 2>&1 | tee integration-evidence/coordinator-tests.log
+          python -m unittest discover -s tests -p test_auto_verification_policy.py -v 2>&1 | tee integration-evidence/verification-tests.log
+      - name: Read completed replacement discovery artifact
+        run: |
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json conclusion,status,headBranch > source-run.json
+          python -c 'import json; r=json.load(open("source-run.json")); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"'
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-replacement-leads --dir discovery-input
+          test -f discovery-input/report.json
+      - name: Build candidate-only review queue using existing research engines
+        run: |
+          set -o pipefail
+          python hdvia_automation_coordinator.py --discovery-report discovery-input/report.json --output integration-evidence/review-queue.json | tee integration-evidence/summary.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-1-0-automation-integration
+          path: integration-evidence/
+          retention-days: 14
