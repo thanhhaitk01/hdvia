@@ -12,3 +12,5 @@ env
 *.sqlite
 *.sqlite3
 .env
+# Archived Phase 2 candidate evidence: not part of the deployed application.
+data/staging/phase2-legacy/

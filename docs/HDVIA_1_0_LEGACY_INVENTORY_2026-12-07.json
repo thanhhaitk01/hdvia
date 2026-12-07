@@ -1,0 +1,556 @@
+{
+  "status": "ARCHIVED_FOR_REVIEW_NOT_PUBLISHED",
+  "source_commit": "5cfa8de250d825ae327369671c4fabff2d96c92a",
+  "baseline_main": "fae0378c39417c225fc8c94d22528debe049947d",
+  "files": [
+    {
+      "source_path": "data/qa/beta3_ai_bulk_admin_reference_2025.json",
+      "target_path": "data/staging/phase2-legacy/beta3_ai_bulk_admin_reference_2025.json",
+      "blob_sha": "714aac045791829aa713264b5cc73fcdbfc8c860",
+      "size": 51313
+    },
+    {
+      "source_path": "data/qa/beta3_ai_source_review_batch_001.json",
+      "target_path": "data/staging/phase2-legacy/beta3_ai_source_review_batch_001.json",
+      "blob_sha": "9d214678581db1b7d91837ed17950716d765d80c",
+      "size": 8768
+    },
+    {
+      "source_path": "data/qa/phase2_bulk_23_topic_matrix.json",
+      "target_path": "data/staging/phase2-legacy/phase2_bulk_23_topic_matrix.json",
+      "blob_sha": "0a25fc11f5862cb9577ca6665803f9709876bb98",
+      "size": 358113
+    },
+    {
+      "source_path": "data/qa/phase2_bulk_register_cross_reference_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_bulk_register_cross_reference_v1.json",
+      "blob_sha": "3e8f65d46f5dbe2ffa8c86b9974983031ded020c",
+      "size": 52457
+    },
+    {
+      "source_path": "data/qa/phase2_bulk_review_queue_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_bulk_review_queue_v1.json",
+      "blob_sha": "8a8e92dfc5d9e59ebca6f0f763fe3bc607b2dfba",
+      "size": 32941
+    },
+    {
+      "source_path": "data/qa/phase2_comparison_integrity_pilot_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_comparison_integrity_pilot_v1.json",
+      "blob_sha": "90a1fc989539fd9646073d722431d11dd00d740d",
+      "size": 781
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v10.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v10.json",
+      "blob_sha": "4be58840c4803e532d491ce922f07cf50c21ff71",
+      "size": 271569
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v11.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v11.json",
+      "blob_sha": "0aa39c08e78f0babf35615c72aca6688fdc4e2ff",
+      "size": 280233
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v2.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v2.json",
+      "blob_sha": "10bab9c4c2b5888f39b600c39c65b9f6b096b84b",
+      "size": 269933
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v3.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v3.json",
+      "blob_sha": "8d0a03c8ba74ac5076b3b9ce8fbcb8ccccbac00f",
+      "size": 261936
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v4.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v4.json",
+      "blob_sha": "9c245eaf1a8558ac1dd128349d143f835b63a64f",
+      "size": 357640
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v5.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v5.json",
+      "blob_sha": "2b2af4319fc1b1d92747245007983378dcfe5bf7",
+      "size": 331757
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v6.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v6.json",
+      "blob_sha": "e2a94d79b0801e56b60cfec5f9d493673a9bb9d3",
+      "size": 335121
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v7.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v7.json",
+      "blob_sha": "91ec359de01809d2002e2cc9a2e9fa89b5ed3563",
+      "size": 305907
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v8.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v8.json",
+      "blob_sha": "7921f91613346f3d1cb846edc6e01b76ab52ed3b",
+      "size": 270872
+    },
+    {
+      "source_path": "data/qa/phase2_coverage_v9.json",
+      "target_path": "data/staging/phase2-legacy/phase2_coverage_v9.json",
+      "blob_sha": "95c8acefd1946975f1b3772f65579529638075cf",
+      "size": 317764
+    },
+    {
+      "source_path": "data/qa/phase2_deep_facet_source_candidates_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_deep_facet_source_candidates_v1.json",
+      "blob_sha": "088200b1b3d18ac2f609290d5c723055393572e3",
+      "size": 3728
+    },
+    {
+      "source_path": "data/qa/phase2_deep_learning_bridge_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_deep_learning_bridge_v1.json",
+      "blob_sha": "678b7f23e4b35eec768e6e413928fb2fa42cc347",
+      "size": 2088
+    },
+    {
+      "source_path": "data/qa/phase2_direct_relationship_pilot_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_direct_relationship_pilot_v1.json",
+      "blob_sha": "ab58624c2941fe8444d116c9247afefaa7780eda",
+      "size": 687
+    },
+    {
+      "source_path": "data/qa/phase2_economic_indicator_candidates_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_economic_indicator_candidates_v1.json",
+      "blob_sha": "92ff182895f1267d3ca70d270b867d1b581f2c52",
+      "size": 46127
+    },
+    {
+      "source_path": "data/qa/phase2_economic_indicator_candidates_v2.json",
+      "target_path": "data/staging/phase2-legacy/phase2_economic_indicator_candidates_v2.json",
+      "blob_sha": "9049149ebdec638fdcba6666f66ca34a9199a16f",
+      "size": 133884
+    },
+    {
+      "source_path": "data/qa/phase2_explanation_pilot_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_explanation_pilot_v1.json",
+      "blob_sha": "e929334b0cc5b33b5c6677e215a5ed378f10310e",
+      "size": 790
+    },
+    {
+      "source_path": "data/qa/phase2_heritage_candidates.json",
+      "target_path": "data/staging/phase2-legacy/phase2_heritage_candidates.json",
+      "blob_sha": "cb65292e3de8de309a5465bf1ebf741ab7b6fb88",
+      "size": 290375
+    },
+    {
+      "source_path": "data/qa/phase2_heritage_normalized_index_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_heritage_normalized_index_v1.json",
+      "blob_sha": "fc1dadf837366521b32ee05079b4b6f65d626c02",
+      "size": 270656
+    },
+    {
+      "source_path": "data/qa/phase2_history_monument_link_review_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_history_monument_link_review_v1.json",
+      "blob_sha": "8119f817b91b6e21eeb5324f60c344eeb5b03cfc",
+      "size": 13434
+    },
+    {
+      "source_path": "data/qa/phase2_history_recognition_bridge_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_history_recognition_bridge_v1.json",
+      "blob_sha": "90429b345049d430c9ae6a81ccdea0eefb8d1772",
+      "size": 9799
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v1.json",
+      "blob_sha": "653cae33b21fd353bcbbfec4080a13a259f08005",
+      "size": 43788
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v10.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v10.json",
+      "blob_sha": "637435cc9683216a078b13aa31ce720b975d6c40",
+      "size": 20016
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v11.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v11.json",
+      "blob_sha": "bed22b789e916a8b80c1b1ae92f83467518b3a5c",
+      "size": 34656
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v2.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v2.json",
+      "blob_sha": "c3c95cea82398ee431a9bcb49e65de54676e8e7b",
+      "size": 75652
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v3.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v3.json",
+      "blob_sha": "a43c422f3c7cd2bd7d36b8c6eb0ea80cf4453367",
+      "size": 26431
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v4.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v4.json",
+      "blob_sha": "55183b361b00e2c0f7ae6cec1013379a4cdd63cb",
+      "size": 31772
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v5.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v5.json",
+      "blob_sha": "e372a46af834b85ab2c96f9449152e80113fecf3",
+      "size": 20934
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v6.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v6.json",
+      "blob_sha": "38dc06995ce5f77d9eed3bdc30bac7560d7b2ad2",
+      "size": 29147
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v7.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v7.json",
+      "blob_sha": "df88f203c945dc2159f903490a288cad331108dc",
+      "size": 21226
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v8.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v8.json",
+      "blob_sha": "8e49575309649f12ef950a889972d64d61423f66",
+      "size": 27549
+    },
+    {
+      "source_path": "data/qa/phase2_multi_source_candidate_batch_v9.json",
+      "target_path": "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v9.json",
+      "blob_sha": "abe1649746a6510cb6e351e76e0a14e585d2f6b3",
+      "size": 25053
+    },
+    {
+      "source_path": "data/qa/phase2_national_history_extension_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_national_history_extension_v1.json",
+      "blob_sha": "0c4f55116c5fccaaa36dc56ad9459b6b2862ddc6",
+      "size": 43840
+    },
+    {
+      "source_path": "data/qa/phase2_national_monument_candidates_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_national_monument_candidates_v1.json",
+      "blob_sha": "6b3854d5908e161f665a90023947f2d3f4aaec3e",
+      "size": 71053
+    },
+    {
+      "source_path": "data/qa/phase2_national_monument_gap_2019_2024_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_national_monument_gap_2019_2024_v1.json",
+      "blob_sha": "8c6a6ab7605e162dc46100cf9353757673f9431c",
+      "size": 23999
+    },
+    {
+      "source_path": "data/qa/phase2_population_candidates_34_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_population_candidates_34_v1.json",
+      "blob_sha": "1f84b840b96893f6a7aa8b235c24d164d84e5a1d",
+      "size": 14517
+    },
+    {
+      "source_path": "data/qa/phase2_remaining_source_registry_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_remaining_source_registry_v1.json",
+      "blob_sha": "e0c1b2ee86c3b88fa1aba0d69889312774a0ca20",
+      "size": 40506
+    },
+    {
+      "source_path": "data/qa/phase2_source_bundles.json",
+      "target_path": "data/staging/phase2-legacy/phase2_source_bundles.json",
+      "blob_sha": "a9c5aee4ff9e62ebcbcae73d1e150efc16ff8ed3",
+      "size": 4014
+    },
+    {
+      "source_path": "data/qa/phase2_source_first_queue_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_source_first_queue_v1.json",
+      "blob_sha": "0072eb9309f4eeb849c282d47aaef2a8f67372a3",
+      "size": 145057
+    },
+    {
+      "source_path": "data/qa/phase2_statistical_facet_reference_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_statistical_facet_reference_v1.json",
+      "blob_sha": "1c29704e7de02d161a913dd53c16fe94172bb5d0",
+      "size": 203048
+    },
+    {
+      "source_path": "data/qa/phase2_temporal_scope_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_temporal_scope_v1.json",
+      "blob_sha": "1529de42e1b7d2fe7f997ad4d5074f1ccc636ff1",
+      "size": 679
+    },
+    {
+      "source_path": "data/qa/phase2_unesco_designation_candidates_v1.json",
+      "target_path": "data/staging/phase2-legacy/phase2_unesco_designation_candidates_v1.json",
+      "blob_sha": "3d800bdf90c6f29a3f61aa305383768e8f4420a2",
+      "size": 19046
+    }
+  ],
+  "branch_snapshot": [
+    {
+      "name": "backup/main-before-pr55-2026-12-06",
+      "sha": "ea384d70203e2cb417262bb435b6221f9f7c3780"
+    },
+    {
+      "name": "backup/pre-consolidation-main-2026-12-06",
+      "sha": "92e4eba22de7dbb2463384bd20af1b59fb963a77"
+    },
+    {
+      "name": "backup/pre-consolidation-release-2026-12-06",
+      "sha": "6297277c121fb4a5807a700f5d41415fea826ffc"
+    },
+    {
+      "name": "beta-2.4.2-upload",
+      "sha": "7ea08397fd1d691bca2f2644ae8e21ae557f3795"
+    },
+    {
+      "name": "brain-chat-batch-2026-12-04",
+      "sha": "e2c2516bd5b7cc8e12dfd8691914f57579485c9a"
+    },
+    {
+      "name": "ci/fix-visual-qa-pytest",
+      "sha": "3e1b057a6f7620a6a8cda401f183faf0912cb7f1"
+    },
+    {
+      "name": "ci/media-refresh-on-truth-changes",
+      "sha": "a7136905a9212677c7206f1182d0abc9b09eac1a"
+    },
+    {
+      "name": "ci/split-long-running-regression",
+      "sha": "cf29db15ad6b256d49423b29c748ee349309e8e4"
+    },
+    {
+      "name": "design/hdvia-background-pair-20261202",
+      "sha": "7cfe28941cce00b4ba4a96bc94afb4df2121331e"
+    },
+    {
+      "name": "feat/continuous-tourism-intelligence",
+      "sha": "abc65aefa724d10cceed2719260f4169453d02bd"
+    },
+    {
+      "name": "feat/real-world-readiness",
+      "sha": "fb280dbc5e9c26358d07ad83d22f8a38af644275"
+    },
+    {
+      "name": "feat/strategic-roadmap-vault",
+      "sha": "635890aace38876d28e0b94830f24cc99a4dc0b8"
+    },
+    {
+      "name": "feature/hdvia-2.0-ai-workspace",
+      "sha": "317b22f67b637ae6cdc260e52e5bd40dc3bab486"
+    },
+    {
+      "name": "feature/hdvia-championship-2.4.3.0",
+      "sha": "a20811d9d23acf1f6baa3ce20e5400ad3bc4d169"
+    },
+    {
+      "name": "feature/hdvia-workspace-pc-mobile",
+      "sha": "3f11bbdd137394d22505a623f0545ac34fae9010"
+    },
+    {
+      "name": "fix/adaptive-followup-priority",
+      "sha": "f251b87d9ac1a3059ae9e978cfaf480163e48381"
+    },
+    {
+      "name": "fix/adaptive-followup-source-query",
+      "sha": "feb062b27552fb21f3acccf5bbcb7ace5cc8cb2b"
+    },
+    {
+      "name": "fix/commune-admin-catalog-2026",
+      "sha": "5d63aaf0c95334b6b7c4b539bd6ffc05f3e8aaac"
+    },
+    {
+      "name": "fix/continuous-learning-push-trigger",
+      "sha": "ad397acfcafcbebe3364d511de3476770c511670"
+    },
+    {
+      "name": "fix/continuous-learning-schedule-5m-2026-12-05",
+      "sha": "f84aa1ba08bd39a52cf6d558c1f3b88999d236d4"
+    },
+    {
+      "name": "fix/coordinate-geocoder-rate-limit",
+      "sha": "29d4c6a74e6f7c10a58f94ec4048aa4244423870"
+    },
+    {
+      "name": "fix/data-core-graph-integrity-report",
+      "sha": "2d860d011a7ad4b4457c76d07573bc327707308d"
+    },
+    {
+      "name": "fix/data-core-syntax",
+      "sha": "3ef3e5a4f30af04403c54e703bffe9111ca5459f"
+    },
+    {
+      "name": "fix/data-ingestion-root-cause-2026-12-05",
+      "sha": "fbd3775341c6230c026ab5b4a8f24569842d5c9a"
+    },
+    {
+      "name": "fix/evidence-family-comparable-claims-2026-12-05",
+      "sha": "e5c2aa3fb621ead4231d3eab2d58bc0494330529"
+    },
+    {
+      "name": "fix/hdvia-ui-auth-consolidation",
+      "sha": "5f66af68f053505787625b780d37374467ef63a5"
+    },
+    {
+      "name": "fix/image-truth-fail-closed-default",
+      "sha": "8f30a4c19f8d21ecdde514130690c9fefb89366b"
+    },
+    {
+      "name": "fix/journey-latency-budget",
+      "sha": "bf166d5694b6af4ae891482fbfbf78411e1c1794"
+    },
+    {
+      "name": "fix/journey-visual-data-contract",
+      "sha": "8717d496ab391bf10dc511172ea3132ebd5bfa32"
+    },
+    {
+      "name": "fix/learning-sync-rebase-before-push",
+      "sha": "c93c8f8f9513da231b6a5b4e7e465062110b735f"
+    },
+    {
+      "name": "fix/media-truth-publication-gate",
+      "sha": "14285c14c3c273da41cb912dbca0aa4dabb48e62"
+    },
+    {
+      "name": "fix/normalize-research-claims-weather-route",
+      "sha": "beba7de5bcd7002d3367e54bd459be32242fc457"
+    },
+    {
+      "name": "fix/p0-10k-tourism-qa",
+      "sha": "3e36eb113079ffe41ec6030f36842809706f8471"
+    },
+    {
+      "name": "fix/p0-intelligence-2.4.2",
+      "sha": "9825621b5ab72c09273d30c0bc5aaeb1d668bee7"
+    },
+    {
+      "name": "fix/provider-throttle-and-transient-retry",
+      "sha": "1fb0106e4e495725e01d0d6dd967c7d724364cff"
+    },
+    {
+      "name": "fix/release-version-metadata-sync",
+      "sha": "ea9cab026804f1d90220cbc052d9d92a7f7efaa5"
+    },
+    {
+      "name": "fix/research-coordinate-context-2026-12-05",
+      "sha": "d151ad357f1bec29db86175b1f38cddc5717f031"
+    },
+    {
+      "name": "fix/restore-learning-sync-rebase",
+      "sha": "0f5ea72ff630f58a9eb11a0e00bcdf59fea2e5ba"
+    },
+    {
+      "name": "fix/restore-learning-sync-rebase-current",
+      "sha": "419ae322c9edf23e9bfc53603e3335e81c11d8d3"
+    },
+    {
+      "name": "fix/self-qa-evidence-gate-mainline",
+      "sha": "d3fa2982a8015494bcd996e07cf4b1a8ef8f9259"
+    },
+    {
+      "name": "fix/self-qa-release-gate",
+      "sha": "73306744f5edf5d974ec0a26bdcd5effac952b1c"
+    },
+    {
+      "name": "fix/self-qa-validate-evidence-provenance",
+      "sha": "89afae82fd5abe151864e9393537a7c0fc5f19d2"
+    },
+    {
+      "name": "fix/smart-knowledge-osm-list-shape",
+      "sha": "93db13160b251bdeec8f9999755eee3ba8f40ca0"
+    },
+    {
+      "name": "fix/unified-visual-system-pc-mobile",
+      "sha": "605093d5b90caf4eab04e012a48ba1ad2e64a9b1"
+    },
+    {
+      "name": "fix/warehouse-seed-health-2-4-2-4",
+      "sha": "2cf0ad80dee931eb60580c44ba67c01a3a2170b8"
+    },
+    {
+      "name": "fix/weather-watch-github-oidc-2026-12-05",
+      "sha": "cced2c6bc4d09070daf3ae4426b397f3a2719aa6"
+    },
+    {
+      "name": "fix/weather-watch-trigger-on-code-change",
+      "sha": "caca5aa342bffdb91bc04999b996d6c2c5ac7e5a"
+    },
+    {
+      "name": "fix/workspace-a-on-main-20261207",
+      "sha": "8c81075d95b58f643c7f1f988607a40670b7cc8d"
+    },
+    {
+      "name": "fix/workspace-approved-layout-2026-12-06",
+      "sha": "5cfa8de250d825ae327369671c4fabff2d96c92a"
+    },
+    {
+      "name": "hdvia-2.4.3-research-loop-hardening",
+      "sha": "f7a68b45777f7023f0dc6fb9e45d30ef084dea3d"
+    },
+    {
+      "name": "hdvia-2.4.4-event-idempotency",
+      "sha": "4357ff9c1cdf388ceb01c84cdb2e3d7bc822447b"
+    },
+    {
+      "name": "hdvia-2.4.5-learning-dedupe",
+      "sha": "f9b6d9bdc4eb5a8b0bf64ab39d9a0c486ee24476"
+    },
+    {
+      "name": "hdvia-2.4.6-verified-task-suppression",
+      "sha": "6eca4ea3d1a80dda8da7c400753a441c0629c38d"
+    },
+    {
+      "name": "hdvia-2.4.7-self-qa-duplicate-integrity",
+      "sha": "c547d5c5a081b66e3e5ca5237f383f3f0748a2e9"
+    },
+    {
+      "name": "hdvia-2.4.8-completion-ledger-state-hardening",
+      "sha": "bd51c07c91cde2fc9892996c9cbeb2302d46218a"
+    },
+    {
+      "name": "hotfix/production-image-truth-gate",
+      "sha": "6119d2c0fc80ce2fdc98b607712882ea1639fa72"
+    },
+    {
+      "name": "perf/smart-sync-batch-4",
+      "sha": "d22ca71b5d2546bb792c46f2b4f7ad26304e11ff"
+    },
+    {
+      "name": "qa/full-core-regression-2-4-2-3",
+      "sha": "e4ba267c4c5b86c7557aeb6b7d7d67bf53fb898f"
+    },
+    {
+      "name": "qa/image-truth-fallback-loop",
+      "sha": "8727457783dccd8b463cbd4f491e0a7fd4bd5c08"
+    },
+    {
+      "name": "qa/phase2-source-audit",
+      "sha": "59b9e6fd81d171eff4eba9940ae3d86d634a6621"
+    },
+    {
+      "name": "qa/raise-semantic-sample-100k",
+      "sha": "6d8792b5a45067ef433b58aeaa12578a850a9dbc"
+    },
+    {
+      "name": "qa/report-verified-warehouse-counts",
+      "sha": "d382e9f07a691902a35c86f0c948a8eacf445f04"
+    },
+    {
+      "name": "qa/10k-tourism-questions",
+      "sha": "24aa45b96cda83026f20c37592752137f561a64d"
+    },
+    {
+      "name": "qa/100k-tourism-question-bank",
+      "sha": "d844bb4757bd0412bbf1fedbe3fad52d4cbe0510"
+    },
+    {
+      "name": "release/hdvia-public-launch-2026-12-07",
+      "sha": "1368370e34533e92dab3fce0f4636709c10932dd"
+    }
+  ],
+  "notes": [
+    "Preserve the original candidate/evidence artifacts without promoting their contents or replacing current data.",
+    "The branch snapshot is an inventory, not evidence that the branch contents are functionally integrated.",
+    "Formal release acceptance remains locked."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "version": "phase2-deep-facet-source-candidates-v1",
+  "status": "CANDIDATE_REVIEW",
+  "summary": {
+    "candidate_records": 6,
+    "local_coverage_increment": 0
+  },
+  "records": [
+    {
+      "entity_id_candidate": "river:song-tra-khuc",
+      "facet_id": "topic:04/river_basin",
+      "value": "Quyết định 4473/QĐ-BNNMT ngày 30/11/2026 phê duyệt quy hoạch tổng hợp lưu vực Trà Khúc và vùng phụ cận đến 2030, tầm nhìn 2050.",
+      "source_url": "https://dwrm.mae.gov.vn/phe-duyet-quy-hoach-luu-vuc-song-tra-khuc-hoan-thien-quan-ly-tong-hop-tai-nguyen-nuoc-theo-luu-vuc-song-16967.htm",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    },
+    {
+      "entity_id_candidate": "river:song-vu-gia-thu-bon",
+      "facet_id": "topic:04/river_basin",
+      "value": "Quy hoạch lưu vực Vu Gia – Thu Bồn theo Quyết định 3653/QĐ-BNNMT ngày 18/9/2026, phạm vi gồm Đà Nẵng và một phần Huế, Quảng Ngãi.",
+      "source_url": "https://dwrm.mae.gov.vn/SMPT_Publishing_UC/KhaiThac/TinTuc/pInTinTuc.aspx?ItemID=16755",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    },
+    {
+      "entity_id_candidate": "heritage:pho-ha-noi",
+      "facet_id": "topic:26/food_heritage",
+      "value": {
+        "name": "Tri thức dân gian Phở Hà Nội",
+        "decision": "2328/QĐ-BVHTTDL",
+        "date": "2024-08-09"
+      },
+      "source_url": "https://dsvh.gov.vn/bo-van-hoa-the-thao-va-du-lich-de-nghi-xu-ly-thong-tin-xuyen-tac-sai-su-that-22165",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    },
+    {
+      "entity_id_candidate": "heritage:pho-nam-dinh",
+      "facet_id": "topic:26/food_heritage",
+      "value": {
+        "name": "Tri thức dân gian Phở Nam Định",
+        "decision": "2326/QĐ-BVHTTDL",
+        "date": "2024-08-09"
+      },
+      "source_url": "https://dsvh.gov.vn/bo-van-hoa-the-thao-va-du-lich-de-nghi-xu-ly-thong-tin-xuyen-tac-sai-su-that-22165",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    },
+    {
+      "entity_id_candidate": "heritage:mi-quang",
+      "facet_id": "topic:26/food_heritage",
+      "value": {
+        "name": "Tri thức dân gian Mì Quảng",
+        "decision": "2327/QĐ-BVHTTDL",
+        "date": "2024-08-09"
+      },
+      "source_url": "https://dsvh.gov.vn/bo-van-hoa-the-thao-va-du-lich-de-nghi-xu-ly-thong-tin-xuyen-tac-sai-su-that-22165",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    },
+    {
+      "entity_id_candidate": "museum:bao-tang-lich-su-quoc-gia",
+      "facet_id": "topic:16/documentary_heritage",
+      "value": "Trang trưng bày thường xuyên giới thiệu lịch sử Việt Nam từ tiền sử đến hết triều Nguyễn và từ giữa thế kỷ XIX đến hiện đại.",
+      "source_url": "https://baotanglichsuquocgia.vn/vi/Articles/3144/trung-bay-thuong-xuyen",
+      "source_status": "PUBLIC_SOURCE_LOCATED",
+      "identity_status": "NEEDS_CANONICAL_RECONCILIATION",
+      "publication_authorized": false
+    }
+  ],
+  "limitations": "Đối chiếu từng hồ sơ, loại trùng với kho hiện có trước khi nhập. Không coi là dữ liệu mới đã nghiệm thu hoặc thay đổi độ phủ. Không trích xuất cả 22 nguồn trong lô này."
+}

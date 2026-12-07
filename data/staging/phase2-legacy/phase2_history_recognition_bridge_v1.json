@@ -1,0 +1,273 @@
+{
+  "version": "phase2-history-recognition-bridge-v1",
+  "baseline_commit": "de48c6fb59061b691ef92286b30d16f6574978ff",
+  "summary": {
+    "new_name_references": 27,
+    "archaeological_cultures": 14,
+    "dynasties": 10,
+    "persons": 3,
+    "existing_seed_records_preserved": 11,
+    "local_gaps_unchanged": 514,
+    "published_claims": 0
+  },
+  "recognition_references": [
+    {
+      "id": "culture:son-vi",
+      "name": "Văn hóa Sơn Vi",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:hoa-binh",
+      "name": "Văn hóa Hòa Bình",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:bac-son",
+      "name": "Văn hóa Bắc Sơn",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:a-but",
+      "name": "Văn hóa Đa Bút",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:bau-tro",
+      "name": "Văn hóa Bàu Tró",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:hoa-loc",
+      "name": "Văn hóa Hoa Lộc",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:ha-long",
+      "name": "Văn hóa Hạ Long",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:phung-nguyen",
+      "name": "Văn hóa Phùng Nguyên",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:ong-au",
+      "name": "Văn hóa Đồng Đậu",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:go-mun",
+      "name": "Văn hóa Gò Mun",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:ong-son",
+      "name": "Văn hóa Đông Sơn",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:sa-huynh",
+      "name": "Văn hóa Sa Huỳnh",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:oc-eo",
+      "name": "Văn hóa Óc Eo",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/2006/67098/2006-nhung-nen-van-hoa-khao-co-tieu-bieu-o-viet-nam.html",
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "culture:ong-nai",
+      "name": "Văn hóa Đồng Nai",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-ngo",
+      "name": "Nhà Ngô",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-inh",
+      "name": "Nhà Đinh",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-tien-le",
+      "name": "Nhà Tiền Lê",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-ly",
+      "name": "Nhà Lý",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-tran",
+      "name": "Nhà Trần",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-ho",
+      "name": "Nhà Hồ",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-le-so",
+      "name": "Nhà Lê sơ",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-mac",
+      "name": "Nhà Mạc",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-le-trung-hung",
+      "name": "Nhà Lê Trung Hưng",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "dynasty:nha-tay-son",
+      "name": "Nhà Tây Sơn",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/4001/trung-bay-thuong-xuyen"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "person:phan-boi-chau",
+      "name": "Phan Bội Châu",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "person:phan-chau-trinh",
+      "name": "Phan Châu Trinh",
+      "source_urls": [
+        "https://baotanglichsuquocgia.vn/vi/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "id": "person:nguyen-thi-thu",
+      "name": "Nguyễn Thị Thứ",
+      "source_urls": [
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+        "https://baochinhphu.vn/quang-nam-hoan-thanh-tuong-dai-ba-me-viet-nam-anh-hung-102178927.htm"
+      ],
+      "status": "NAME_REFERENCE_ONLY",
+      "publication_authorized": false
+    }
+  ],
+  "pending": "Historical polities, periods and award categories need context-aware identity disambiguation before becoming named subjects. Candidate IDs are retained, not declared canonical. Regression cases added; actual CI result required."
+}

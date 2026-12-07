@@ -1,0 +1,670 @@
+{
+  "version": "phase2-national-monument-gap-2019-2024-v1",
+  "baseline_commit": "8269d7e5c9c02b57a84d682b5b031abdc8f1176b",
+  "source_register": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+  "retrieved_on": "2026-12-07",
+  "summary": {
+    "new_source_rows": 35,
+    "new_designation_candidates": 33,
+    "new_extension_rows": 2,
+    "previous_rows": 118,
+    "combined_rows": 153,
+    "combined_extensions": 4,
+    "combined_non_extension_candidates": 149,
+    "reported_total_2026_02_11": 149,
+    "accepted_cells": 0
+  },
+  "batches": [
+    {
+      "batch": 10,
+      "decision": "1954",
+      "date": "2019-12-31",
+      "url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "row_count": 7
+    },
+    {
+      "batch": 11,
+      "decision": "2280",
+      "date": "2020-12-31",
+      "url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "row_count": 7
+    },
+    {
+      "batch": 12,
+      "decision": "93",
+      "date": "2022-01-18",
+      "url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "row_count": 5
+    },
+    {
+      "batch": 13,
+      "decision": "1649",
+      "date": "2022-12-29",
+      "url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "row_count": 5
+    },
+    {
+      "batch": 14,
+      "decision": "1225",
+      "date": "2023-10-24",
+      "url": "https://baochinhphu.vn/xep-hang-2-di-tich-quoc-gia-dac-biet-102231024151116301.htm",
+      "row_count": 2
+    },
+    {
+      "batch": 15,
+      "decision": "694",
+      "date": "2024-07-18",
+      "url": "https://baochinhphu.vn/xep-hang-3-di-tich-quoc-gia-dac-biet-1022407181913109.htm",
+      "row_count": 3
+    },
+    {
+      "batch": 16,
+      "decision": "1473",
+      "date": "2024-11-26",
+      "url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "row_count": 6
+    }
+  ],
+  "records": [
+    {
+      "record_id": "dsvh-batch-10-1",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Chi Lăng",
+      "province_at_designation": "Lạng Sơn",
+      "province_entity_ids_candidate": [
+        "adm:20"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-2",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Địa điểm Chiến thắng Xương Giang",
+      "province_at_designation": "Bắc Giang",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-3",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Núi Non Nước",
+      "province_at_designation": "Ninh Bình",
+      "province_entity_ids_candidate": [
+        "adm:37"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-4",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Sầm Sơn",
+      "province_at_designation": "Thanh Hóa",
+      "province_entity_ids_candidate": [
+        "adm:38"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-5",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Ruộng bậc thang Mù Cang Chải",
+      "province_at_designation": "Yên Bái",
+      "province_entity_ids_candidate": [
+        "adm:15"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-6",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Đình Đại Phùng",
+      "province_at_designation": "Hà Nội",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-10-7",
+      "batch": 10,
+      "decision": "1954/QĐ-TTg",
+      "decision_date": "2019-12-31",
+      "name": "Đền - Chùa - Đình Hai Bà Trưng",
+      "province_at_designation": "Hà Nội",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2019-3119",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-1",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Hệ thống di tích lưu niệm Chủ tịch Hồ Chí Minh tại Thừa Thiên Huế",
+      "province_at_designation": "Thừa Thiên Huế",
+      "province_entity_ids_candidate": [
+        "adm:46"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-2",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "An toàn khu II Hiệp Hòa",
+      "province_at_designation": "Bắc Giang",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-3",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Căn cứ Cái Chanh",
+      "province_at_designation": "Bạc Liêu",
+      "province_entity_ids_candidate": [
+        "adm:96"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-4",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Đền An Xá",
+      "province_at_designation": "Hưng Yên",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-5",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Đình Hạ Hiệp",
+      "province_at_designation": "Hà Nội",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-6",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Lăng mộ và Đền thờ Nguyễn Xí",
+      "province_at_designation": "Nghệ An",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-11-7",
+      "batch": 11,
+      "decision": "2280/QĐ-TTg",
+      "decision_date": "2020-12-31",
+      "name": "Gành Đá Đĩa",
+      "province_at_designation": "Phú Yên",
+      "province_entity_ids_candidate": [
+        "adm:66"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/thu-tuong-chinh-phu-ky-quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-nam-2020-3299",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-12-1",
+      "batch": 12,
+      "decision": "93/QĐ-TTg",
+      "decision_date": "2022-01-18",
+      "name": "Quần thể di tích Tây Sơn Thượng Đạo",
+      "province_at_designation": "Gia Lai",
+      "province_entity_ids_candidate": [
+        "adm:52"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-12-2",
+      "batch": 12,
+      "decision": "93/QĐ-TTg",
+      "decision_date": "2022-01-18",
+      "name": "Khu lưu niệm Chủ tịch Hồ Chí Minh trên đảo Cô Tô",
+      "province_at_designation": "Quảng Ninh",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-12-3",
+      "batch": 12,
+      "decision": "93/QĐ-TTg",
+      "decision_date": "2022-01-18",
+      "name": "Khu di tích lịch sử cách mạng Việt Nam - Lào",
+      "province_at_designation": "Sơn La",
+      "province_entity_ids_candidate": [
+        "adm:14"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-12-4",
+      "batch": 12,
+      "decision": "93/QĐ-TTg",
+      "decision_date": "2022-01-18",
+      "name": "Bổ sung di tích Đắk Tô - Tân Cảnh",
+      "province_at_designation": "Kon Tum",
+      "province_entity_ids_candidate": [
+        "adm:51"
+      ],
+      "event_type": "EXTENSION",
+      "same_designation_candidate": "dsvh-register-86",
+      "source_url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-12-5",
+      "batch": 12,
+      "decision": "93/QĐ-TTg",
+      "decision_date": "2022-01-18",
+      "name": "Thăng Long tứ trấn",
+      "province_at_designation": "Hà Nội",
+      "province_entity_ids_candidate": [
+        "adm:01"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/quyet-dinh-xep-hang-di-tich-quoc-gia-dac-biet-dot-12-3450",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-13-1",
+      "batch": 13,
+      "decision": "1649/QĐ-TTg",
+      "decision_date": "2022-12-29",
+      "name": "Rộc Tưng - Gò Đá",
+      "province_at_designation": "Gia Lai",
+      "province_entity_ids_candidate": [
+        "adm:52"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-13-2",
+      "batch": 13,
+      "decision": "1649/QĐ-TTg",
+      "decision_date": "2022-12-29",
+      "name": "Văn hóa Sa Huỳnh",
+      "province_at_designation": "Quảng Ngãi",
+      "province_entity_ids_candidate": [
+        "adm:51"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-13-3",
+      "batch": 13,
+      "decision": "1649/QĐ-TTg",
+      "decision_date": "2022-12-29",
+      "name": "Cụm đình Hương Canh",
+      "province_at_designation": "Vĩnh Phúc",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-13-4",
+      "batch": 13,
+      "decision": "1649/QĐ-TTg",
+      "decision_date": "2022-12-29",
+      "name": "Đền thờ Vua Mai Hắc Đế",
+      "province_at_designation": "Nghệ An",
+      "province_entity_ids_candidate": [
+        "adm:40"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-13-5",
+      "batch": 13,
+      "decision": "1649/QĐ-TTg",
+      "decision_date": "2022-12-29",
+      "name": "Chiến thắng Ấp Bắc",
+      "province_at_designation": "Tiền Giang",
+      "province_entity_ids_candidate": [
+        "adm:82"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-05-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-duoc-xep-hang-nam-2022-22086",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-14-1",
+      "batch": 14,
+      "decision": "1225/QĐ-TTg",
+      "decision_date": "2023-10-24",
+      "name": "Quần thể Thương cảng Vân Đồn",
+      "province_at_designation": "Quảng Ninh",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://baochinhphu.vn/xep-hang-2-di-tich-quoc-gia-dac-biet-102231024151116301.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-14-2",
+      "batch": 14,
+      "decision": "1225/QĐ-TTg",
+      "decision_date": "2023-10-24",
+      "name": "Đình Trà Cổ",
+      "province_at_designation": "Quảng Ninh",
+      "province_entity_ids_candidate": [
+        "adm:22"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://baochinhphu.vn/xep-hang-2-di-tich-quoc-gia-dac-biet-102231024151116301.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-15-1",
+      "batch": 15,
+      "decision": "694/QĐ-TTg",
+      "decision_date": "2024-07-18",
+      "name": "Hang Xóm Trại và mái đá Làng Vành",
+      "province_at_designation": "Hòa Bình",
+      "province_entity_ids_candidate": [
+        "adm:25"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://baochinhphu.vn/xep-hang-3-di-tich-quoc-gia-dac-biet-1022407181913109.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-15-2",
+      "batch": 15,
+      "decision": "694/QĐ-TTg",
+      "decision_date": "2024-07-18",
+      "name": "Vĩnh Hưng",
+      "province_at_designation": "Bạc Liêu",
+      "province_entity_ids_candidate": [
+        "adm:96"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://baochinhphu.vn/xep-hang-3-di-tich-quoc-gia-dac-biet-1022407181913109.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-15-3",
+      "batch": 15,
+      "decision": "694/QĐ-TTg",
+      "decision_date": "2024-07-18",
+      "name": "Các địa điểm khởi nghĩa Trương Định",
+      "province_at_designation": "Tiền Giang",
+      "province_entity_ids_candidate": [
+        "adm:82"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://baochinhphu.vn/xep-hang-3-di-tich-quoc-gia-dac-biet-1022407181913109.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-1",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Quần thể đình, đền, chùa Tiên Lục",
+      "province_at_designation": "Bắc Giang",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-2",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Đình Đình Bảng",
+      "province_at_designation": "Bắc Ninh",
+      "province_entity_ids_candidate": [
+        "adm:24"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-3",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Khu di tích Đa Hòa - Dạ Trạch",
+      "province_at_designation": "Hưng Yên",
+      "province_entity_ids_candidate": [
+        "adm:33"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-4",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Mộ và Khu lưu niệm Lê Hữu Trác",
+      "province_at_designation": "Hà Tĩnh",
+      "province_entity_ids_candidate": [
+        "adm:42"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-5",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Đường Hồ Chí Minh trên biển",
+      "province_at_designation": "Hải Phòng; Phú Yên; Bà Rịa - Vũng Tàu; Cà Mau",
+      "province_entity_ids_candidate": [
+        "adm:31",
+        "adm:66",
+        "adm:79",
+        "adm:96"
+      ],
+      "event_type": "DESIGNATION",
+      "same_designation_candidate": null,
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-batch-16-6",
+      "batch": 16,
+      "decision": "1473/QĐ-TTg",
+      "decision_date": "2024-11-26",
+      "name": "Bổ sung di tích Chiến trường Điện Biên Phủ",
+      "province_at_designation": "Điện Biên",
+      "province_entity_ids_candidate": [
+        "adm:11"
+      ],
+      "event_type": "EXTENSION",
+      "same_designation_candidate": "dsvh-register-9",
+      "source_url": "https://dsvh.gov.vn/them-06-di-tich-duoc-xep-hang-di-tich-quoc-gia-dac-biet-nam-2024-22189",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "prior_mapping_review_candidates": [
+    {
+      "record_id": "dsvh-register-35",
+      "province_entity_ids_candidate": [
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:66",
+        "adm:68",
+        "adm:75"
+      ],
+      "note": "Ánh xạ theo các tỉnh ghi trong đợt 4, cần đối chiếu phạm vi thực tế.",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-register-105",
+      "province_entity_ids_candidate": [
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:75"
+      ],
+      "note": "Ánh xạ theo các tỉnh ghi trong đợt 9, giữ quan hệ bổ sung.",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "limitations": "Tổng số sau khi tách các dòng bổ sung khớp 149 theo thông báo 11/02/2026; khớp tổng không chứng minh định danh từng hồ sơ hoặc không còn trùng. Đợt 10 ghi năm 2020 trên trang tổng hợp nhưng nguồn đợt 10 ghi ngày quyết định 31/12/2019; dùng ngày quyết định. Ánh xạ tỉnh mới là ứng viên; cần đối chiếu hợp phần, tên và mã địa giới, POI, ngày quyết định; không cập nhật runtime hoặc coverage v11.",
+  "publication_authorized": false
+}

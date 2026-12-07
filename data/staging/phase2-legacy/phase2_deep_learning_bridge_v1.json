@@ -1,0 +1,53 @@
+{
+  "version": "phase2-deep-learning-bridge-v1",
+  "baseline_commit": "fdb42f12289aaf1229df3356a03dd0a7468a7f20",
+  "status": "OPT_IN_STAGED_NOT_LIVE",
+  "summary": {
+    "eligible_entity_types": 8,
+    "distinct_initial_facets": 10,
+    "local_gaps_unchanged": 514,
+    "published_claims": 0
+  },
+  "initial_allowlist": {
+    "ARCHAEOLOGICAL_CULTURE": [
+      "topic:09/archaeological_cultures"
+    ],
+    "DYNASTY": [
+      "topic:11/capitals",
+      "topic:11/institutions"
+    ],
+    "FOOD": [
+      "topic:26/origin",
+      "topic:26/food_heritage"
+    ],
+    "FESTIVAL": [
+      "topic:19/festival_origin",
+      "topic:19/festival_meaning"
+    ],
+    "BELIEF": [
+      "topic:20/belief_history"
+    ],
+    "PAGODA": [
+      "topic:21/site_origin",
+      "topic:21/temple_architecture"
+    ],
+    "TEMPLE": [
+      "topic:21/site_origin",
+      "topic:21/temple_architecture"
+    ],
+    "COMMUNAL_HOUSE": [
+      "topic:21/site_origin",
+      "topic:21/temple_architecture"
+    ]
+  },
+  "activation": "HDVIA_DEEP_LEARNING_ENABLED=1 only after regression and review; default 0",
+  "budget": "Existing quarter of execution cap, one task per entity per cycle; existing source policy and cooldown remain.",
+  "limitations": "Chỉ thêm cầu nối lập nhiệm vụ theo đúng nhánh. Chưa thu thập dữ liệu mới, chưa xác minh nguồn riêng của từng dữ kiện, chưa chạy tự học thật, chưa nghiệm thu. Không mở rộng nghiên cứu tự động sang toàn bộ 266 nhánh, không thu thập thông tin quân sự hoặc dữ liệu cá nhân nhạy cảm. Chỉ sử dụng nguồn đã được cấu hình trong Research Brain; source_ids trong danh mục là tham chiếu, không phải quyền truy cập.",
+  "acceptance_next": [
+    "Run regression and compare task count/cap with feature off and on",
+    "Review candidate evidence by exact entity and facet before promotion",
+    "Add verified entity relations and temporal scope",
+    "Test narration, multi-subject requests, and no-evidence fallback"
+  ],
+  "publication_authorized": false
+}

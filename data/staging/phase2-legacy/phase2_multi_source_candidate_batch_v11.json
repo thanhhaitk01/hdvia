@@ -1,0 +1,1291 @@
+{
+  "version": "phase2-multi-source-candidate-batch-v11",
+  "baseline_commit": "da36167be139eb0e77e74db520b6bb4b546c2d10",
+  "previous_batch": "data/qa/phase2_multi_source_candidate_batch_v10.json",
+  "summary": {
+    "candidate_records": 18,
+    "new_candidate_pairs": 8,
+    "station_count": 9,
+    "annual_measurement_values": 90,
+    "remaining_without_candidate": 419,
+    "candidate_or_partial_total": 941,
+    "accepted_cells": 0
+  },
+  "records": [
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Tam Đường (Lai Châu), không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Tam Đường (Lai Châu)",
+        "locality_reference": "Lai Châu",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 2701.7
+          },
+          {
+            "year": 2022,
+            "value": 2474.8
+          },
+          {
+            "year": 2023,
+            "value": 1923.7
+          },
+          {
+            "year": 2024,
+            "value": 2349.3
+          },
+          {
+            "year": 2025,
+            "value": 3002.6
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1150",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Tam Đường (Lai Châu), không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Tam Đường (Lai Châu)",
+        "locality_reference": "Lai Châu",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 20.5
+          },
+          {
+            "year": 2022,
+            "value": 20.1
+          },
+          {
+            "year": 2023,
+            "value": 20.7
+          },
+          {
+            "year": 2024,
+            "value": 20.9
+          },
+          {
+            "year": 2025,
+            "value": 20
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1538",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Sơn La, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Sơn La",
+        "locality_reference": "Sơn La",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 1194.3
+          },
+          {
+            "year": 2022,
+            "value": 1717.9
+          },
+          {
+            "year": 2023,
+            "value": 1199.6
+          },
+          {
+            "year": 2024,
+            "value": 1758.5
+          },
+          {
+            "year": 2025,
+            "value": 1670.5
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1151",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Sơn La, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Sơn La",
+        "locality_reference": "Sơn La",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 22.2
+          },
+          {
+            "year": 2022,
+            "value": 21.6
+          },
+          {
+            "year": 2023,
+            "value": 22.6
+          },
+          {
+            "year": 2024,
+            "value": 22.6
+          },
+          {
+            "year": 2025,
+            "value": 21.8
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1539",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Hà Nội (Láng), không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Hà Nội (Láng)",
+        "locality_reference": "Hà Nội",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 1746.4
+          },
+          {
+            "year": 2022,
+            "value": 2204.9
+          },
+          {
+            "year": 2023,
+            "value": 1419.5
+          },
+          {
+            "year": 2024,
+            "value": 1945.3
+          },
+          {
+            "year": 2025,
+            "value": 2620.4
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1153",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Hà Nội (Láng), không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Hà Nội (Láng)",
+        "locality_reference": "Hà Nội",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 25.3
+          },
+          {
+            "year": 2022,
+            "value": 25
+          },
+          {
+            "year": 2023,
+            "value": 25.8
+          },
+          {
+            "year": 2024,
+            "value": 25.9
+          },
+          {
+            "year": 2025,
+            "value": 25.1
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1541",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Vinh, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Vinh",
+        "locality_reference": "Nghệ An",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 2984.3
+          },
+          {
+            "year": 2022,
+            "value": 3335.1
+          },
+          {
+            "year": 2023,
+            "value": 2201.1
+          },
+          {
+            "year": 2024,
+            "value": 2146.1
+          },
+          {
+            "year": 2025,
+            "value": 2942.5
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1156",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Vinh, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Vinh",
+        "locality_reference": "Nghệ An",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 25.4
+          },
+          {
+            "year": 2022,
+            "value": 24.7
+          },
+          {
+            "year": 2023,
+            "value": 25.5
+          },
+          {
+            "year": 2024,
+            "value": 25.7
+          },
+          {
+            "year": 2025,
+            "value": 24.5
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1544",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:48",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Đà Nẵng, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Đà Nẵng",
+        "locality_reference": "Đà Nẵng",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 3076.2
+          },
+          {
+            "year": 2022,
+            "value": 3034.4
+          },
+          {
+            "year": 2023,
+            "value": 3947.1
+          },
+          {
+            "year": 2024,
+            "value": 2610.7
+          },
+          {
+            "year": 2025,
+            "value": 3693.5
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1158",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:48",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Đà Nẵng, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Đà Nẵng",
+        "locality_reference": "Đà Nẵng",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 26.8
+          },
+          {
+            "year": 2022,
+            "value": 26.4
+          },
+          {
+            "year": 2023,
+            "value": 26
+          },
+          {
+            "year": 2024,
+            "value": 27.2
+          },
+          {
+            "year": 2025,
+            "value": 26.2
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1546",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Quy Nhơn, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Quy Nhơn",
+        "locality_reference": "Bình Định",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 1294.1
+          },
+          {
+            "year": 2022,
+            "value": 2470.2
+          },
+          {
+            "year": 2023,
+            "value": 1876.5
+          },
+          {
+            "year": 2024,
+            "value": 1475.9
+          },
+          {
+            "year": 2025,
+            "value": 2405.8
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1159",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Quy Nhơn, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Quy Nhơn",
+        "locality_reference": "Bình Định",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 27.6
+          },
+          {
+            "year": 2022,
+            "value": 27.2
+          },
+          {
+            "year": 2023,
+            "value": 27.8
+          },
+          {
+            "year": 2024,
+            "value": 27.9
+          },
+          {
+            "year": 2025,
+            "value": 27.2
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1547",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Pleiku, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Pleiku",
+        "locality_reference": "Gia Lai",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 2111.9
+          },
+          {
+            "year": 2022,
+            "value": 1961.6
+          },
+          {
+            "year": 2023,
+            "value": 2327.7
+          },
+          {
+            "year": 2024,
+            "value": 2201.1
+          },
+          {
+            "year": 2025,
+            "value": 2237.2
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1160",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Pleiku, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Pleiku",
+        "locality_reference": "Gia Lai",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 23
+          },
+          {
+            "year": 2022,
+            "value": 22.7
+          },
+          {
+            "year": 2023,
+            "value": 23
+          },
+          {
+            "year": 2024,
+            "value": 23.5
+          },
+          {
+            "year": 2025,
+            "value": 22.6
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1548",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:56",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Nha Trang, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Nha Trang",
+        "locality_reference": "Khánh Hòa",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 1225.8
+          },
+          {
+            "year": 2022,
+            "value": 1789.7
+          },
+          {
+            "year": 2023,
+            "value": 1242.3
+          },
+          {
+            "year": 2024,
+            "value": 955.5
+          },
+          {
+            "year": 2025,
+            "value": 1685.1
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1162",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:56",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Nha Trang, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Nha Trang",
+        "locality_reference": "Khánh Hòa",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 27.6
+          },
+          {
+            "year": 2022,
+            "value": 27.2
+          },
+          {
+            "year": 2023,
+            "value": 27.7
+          },
+          {
+            "year": 2024,
+            "value": 27.9
+          },
+          {
+            "year": 2025,
+            "value": 27.3
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1550",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/rainfall",
+      "scope": "Số liệu quan trắc tại trạm Vũng Tàu, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Vũng Tàu",
+        "locality_reference": "Bà Rịa - Vũng Tàu",
+        "unit": "mm",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 1423.9
+          },
+          {
+            "year": 2022,
+            "value": 1649.7
+          },
+          {
+            "year": 2023,
+            "value": 1399.6
+          },
+          {
+            "year": 2024,
+            "value": 1637.3
+          },
+          {
+            "year": 2025,
+            "value": 1718.4
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=51",
+      "source_locator": "Niên giám thống kê 2025, biểu 4, trang in 50, dòng văn bản chỉ mục 1163",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:79",
+      "topic_id": "topic:03",
+      "facet_id": "topic:03/temperature",
+      "scope": "Số liệu quan trắc tại trạm Vũng Tàu, không đại diện toàn tỉnh; năm 2021 không có cột trong biểu, không nội suy. Không phải chuẩn khí hậu dài hạn.",
+      "value": {
+        "station": "Vũng Tàu",
+        "locality_reference": "Bà Rịa - Vũng Tàu",
+        "unit": "°C",
+        "annual_observations": [
+          {
+            "year": 2020,
+            "value": 28.1
+          },
+          {
+            "year": 2022,
+            "value": 27.8
+          },
+          {
+            "year": 2023,
+            "value": 28.1
+          },
+          {
+            "year": 2024,
+            "value": 28.5
+          },
+          {
+            "year": 2025,
+            "value": 27.8
+          }
+        ]
+      },
+      "source_url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=56",
+      "source_locator": "Niên giám thống kê 2025, biểu 9, trang in 55, dòng văn bản chỉ mục 1551",
+      "source_access": "INDEXED_PDF_TEXT_READ_SCREENSHOT_UNAVAILABLE",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "remaining_by_topic": [
+    {
+      "topic_id": "topic:01",
+      "label": "Vị trí địa lý, ranh giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46"
+      ]
+    },
+    {
+      "topic_id": "topic:02",
+      "label": "Địa hình, địa chất",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:03",
+      "label": "Khí hậu, thời tiết",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:66",
+        "adm:75",
+        "adm:82",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:04",
+      "label": "Sông ngòi, hồ, đầm phá",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:56",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:05",
+      "label": "Núi, đèo, hang động",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:14",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:07",
+      "label": "Tài nguyên thiên nhiên",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:46",
+        "adm:51",
+        "adm:66",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:92"
+      ]
+    },
+    {
+      "topic_id": "topic:08",
+      "label": "Hệ sinh thái, đa dạng sinh học",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:24"
+      ]
+    },
+    {
+      "topic_id": "topic:09",
+      "label": "Lịch sử hình thành và phát triển",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:22",
+        "adm:40"
+      ]
+    },
+    {
+      "topic_id": "topic:10",
+      "label": "Nguồn gốc tên gọi",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:38",
+        "adm:46",
+        "adm:52",
+        "adm:66",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử, triều đại",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:52",
+        "adm:66",
+        "adm:68",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:15",
+      "label": "Danh nhân, nhân vật lịch sử",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:24",
+        "adm:25",
+        "adm:33",
+        "adm:37",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:17",
+      "label": "Con người và đời sống",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91"
+      ]
+    },
+    {
+      "topic_id": "topic:18",
+      "label": "Phong tục, tập quán",
+      "remaining_entity_ids": [
+        "adm:31",
+        "adm:42",
+        "adm:68",
+        "adm:82",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:20",
+      "label": "Tôn giáo, tín ngưỡng",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:31",
+        "adm:33",
+        "adm:68",
+        "adm:82",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:21",
+      "label": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:48",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:23",
+      "label": "Văn học, thơ ca",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:24",
+      "label": "Truyền thuyết, giai thoại, chuyện dân gian",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:25",
+      "label": "Làng nghề, nghề truyền thống",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:22",
+        "adm:31",
+        "adm:33",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:52"
+      ]
+    },
+    {
+      "topic_id": "topic:26",
+      "label": "Ẩm thực, đặc sản",
+      "remaining_entity_ids": [
+        "adm:08"
+      ]
+    },
+    {
+      "topic_id": "topic:27",
+      "label": "Kiến trúc, công trình",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:75",
+        "adm:79",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:34",
+      "label": "Quốc phòng, an ninh, chủ quyền và biên giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:36",
+      "label": "Điểm du lịch, thắng cảnh",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:68",
+        "adm:75",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:37",
+      "label": "Check-in, vui chơi, giải trí",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:38",
+      "label": "Sản phẩm và loại hình du lịch",
+      "remaining_entity_ids": [
+        "adm:01"
+      ]
+    },
+    {
+      "topic_id": "topic:39",
+      "label": "Nhà hàng, khách sạn, dịch vụ du lịch",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:37",
+        "adm:38",
+        "adm:46",
+        "adm:51",
+        "adm:82",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:40",
+      "label": "Tuyến du lịch, trải nghiệm, tiềm năng",
+      "remaining_entity_ids": [
+        "adm:24",
+        "adm:33"
+      ]
+    }
+  ],
+  "limitations": "Đọc bảng văn bản được lập chỉ mục của Niên giám thống kê 2025, biểu 4 và 9; công cụ ảnh trang PDF không truy cập được, cần đối chiếu bản gốc trước nghiệm thu. Số liệu trạm không đại diện toàn tỉnh, không gọi là chuẩn khí hậu, không dùng để dự báo. Các lô trước chưa được xác minh độc lập toàn bộ; nhãn đọc nguồn cũ không đủ chứng minh truy cập. Không xuất bản.",
+  "publication_authorized": false
+}
