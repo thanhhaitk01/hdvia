@@ -142,10 +142,16 @@
           "url": "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "dn-religion-quanam",
@@ -174,16 +180,22 @@
           "url": "https://50nam.danang.gov.vn/ky-uc-da-nang/con-so-va-su-kien-40402.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         },
         {
           "url": "https://vietnam.travel/things-to-do/must-do-da-nang-an-insider-list/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELIGION"
+      "domain": "RELIGION",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "dn-architecture-marble",
@@ -211,10 +223,16 @@
           "url": "https://vietnam.travel/things-to-do/around-marble-mountains/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "dn-related",
@@ -245,7 +263,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "ha-religion-unesco",
@@ -276,7 +298,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELIGION"
+      "domain": "RELIGION",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "ha-architecture-unesco",
@@ -304,10 +330,16 @@
           "url": "https://whc.unesco.org/en/list/948",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "ha-festival",
@@ -334,11 +366,17 @@
         {
           "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "ha-related",
@@ -366,10 +404,16 @@
           "url": "https://whc.unesco.org/en/list/948",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hue-architecture-unesco",
@@ -397,18 +441,24 @@
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hue-religion-thienmu",
       "destination": "Huế",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Chùa Thiên Mụ",
-      "summary": "Chùa Thiên Mụ bên sông Hương có tháp Phước Duyên và các điện thờ; là công trình gắn với đời sống tâm linh của Huế.",
-      "content": "Chùa Thiên Mụ bên sông Hương có tháp Phước Duyên và các điện thờ; là công trình gắn với đời sống tâm linh của Huế.",
+      "summary": "Chùa Thiên Mụ tại Huế có tháp Phước Duyên, chính điện, điện Đại Hùng và điện Quán Âm, là điểm giới thiệu kiến trúc và sinh hoạt tín ngưỡng.",
+      "content": "Chùa Thiên Mụ tại Huế có tháp Phước Duyên, chính điện, điện Đại Hùng và điện Quán Âm, là điểm giới thiệu kiến trúc và sinh hoạt tín ngưỡng.",
       "keywords": [
         "Huế",
         "Tôn giáo – tín ngưỡng",
@@ -417,8 +467,7 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
       "source_urls": [
-        "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
-        "https://svhttdl.hue.gov.vn/tin-trong-nuoc/chua-thien-mu-hue-la-mot-trong-8-diem-hanh-huong-linh-thieng-nhat-o-viet-nam.html"
+        "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -428,17 +477,17 @@
         {
           "url": "https://csdlsdl.hue.gov.vn/dulichso/chuathienmu.htm",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
-        },
-        {
-          "url": "https://svhttdl.hue.gov.vn/tin-trong-nuoc/chua-thien-mu-hue-la-mot-trong-8-diem-hanh-huong-linh-thieng-nhat-o-viet-nam.html",
-          "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELIGION"
+      "domain": "RELIGION",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hue-festival",
@@ -469,7 +518,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hue-related",
@@ -497,10 +550,16 @@
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hanoi-architecture-thanglong",
@@ -528,10 +587,16 @@
           "url": "https://whc.unesco.org/en/list/1328",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hanoi-people",
@@ -562,7 +627,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "PEOPLE"
+      "domain": "PEOPLE",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hanoi-religion",
@@ -593,7 +662,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELIGION"
+      "domain": "RELIGION",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hanoi-festival",
@@ -624,7 +697,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hanoi-related",
@@ -652,10 +729,16 @@
           "url": "https://whc.unesco.org/en/list/1328",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "halong-architecture",
@@ -683,18 +766,24 @@
           "url": "https://whc.unesco.org/en/list/672",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "halong-related",
       "destination": "Hạ Long",
       "category": "Mối liên hệ",
       "title": "Vịnh Hạ Long và quần đảo Cát Bà",
-      "summary": "Quần đảo Cát Bà có mối liên hệ với vịnh Hạ Long qua việc mở rộng phạm vi di sản thế giới năm 2023, trải trên địa bàn Quảng Ninh và Hải Phòng.",
-      "content": "Quần đảo Cát Bà có mối liên hệ với vịnh Hạ Long qua việc mở rộng phạm vi di sản thế giới năm 2023, trải trên địa bàn Quảng Ninh và Hải Phòng.",
+      "summary": "Vịnh Hạ Long và quần đảo Cát Bà cùng thuộc một di sản thế giới ở vùng Đông Bắc Việt Nam, trải trên địa bàn Quảng Ninh và Hải Phòng.",
+      "content": "Vịnh Hạ Long và quần đảo Cát Bà cùng thuộc một di sản thế giới ở vùng Đông Bắc Việt Nam, trải trên địa bàn Quảng Ninh và Hải Phòng.",
       "keywords": [
         "Hạ Long",
         "Mối liên hệ",
@@ -703,8 +792,7 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://whc.unesco.org/en/list/672",
       "source_urls": [
-        "https://whc.unesco.org/en/list/672",
-        "https://whc.unesco.org/en/decisions/8593/"
+        "https://whc.unesco.org/en/list/672"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -715,16 +803,16 @@
           "url": "https://whc.unesco.org/en/list/672",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
-        },
-        {
-          "url": "https://whc.unesco.org/en/decisions/8593/",
-          "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "halong-festival",
@@ -755,7 +843,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "dalat-festival",
@@ -786,7 +878,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "dalat-related",
@@ -817,7 +913,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hcm-festival",
@@ -855,7 +955,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hcm-architecture",
@@ -886,7 +990,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "ARCHITECTURE"
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hcm-related",
@@ -917,24 +1025,29 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "quangngai-festival",
       "destination": "Quảng Ngãi",
       "category": "Lễ hội",
       "title": "Lễ khao lề thế lính Hoàng Sa",
-      "summary": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng nhớ những người lính của đội Hoàng Sa trong lịch sử, thường gắn với tháng Ba âm lịch.",
-      "content": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng nhớ những người lính của đội Hoàng Sa trong lịch sử, thường gắn với tháng Ba âm lịch.",
+      "summary": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng niệm những người tham gia đội Hoàng Sa trong lịch sử; nghi lễ của các tộc họ thường diễn ra trong tháng Hai hoặc tháng Ba âm lịch. Lịch từng năm và từng đình làng cần xác minh riêng.",
+      "content": "Lễ khao lề thế lính Hoàng Sa ở Lý Sơn là lễ hội tưởng niệm những người tham gia đội Hoàng Sa trong lịch sử; nghi lễ của các tộc họ thường diễn ra trong tháng Hai hoặc tháng Ba âm lịch. Lịch từng năm và từng đình làng cần xác minh riêng.",
       "keywords": [
         "Quảng Ngãi",
         "Lễ hội",
         "Lễ khao lề thế lính Hoàng Sa"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
+      "source_url": "https://quangngai.gov.vn/du-lich/di-tich-lich-su-van-hoa/le-khao-le-the-linh-hoang-sa-tri-an-cac-hung-binh-va-khang-dinh-chu-quyen-bien-dao.html",
       "source_urls": [
-        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/"
+        "https://quangngai.gov.vn/du-lich/di-tich-lich-su-van-hoa/le-khao-le-the-linh-hoang-sa-tri-an-cac-hung-binh-va-khang-dinh-chu-quyen-bien-dao.html",
+        "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/van-hoa-nghe-thuat/le-khao-le-the-linh-hoang-sa-o-ly-son-quy-mo-y-nghia-cua-le-hoi-cap-quoc-gia.html"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -942,13 +1055,25 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
+          "url": "https://quangngai.gov.vn/du-lich/di-tich-lich-su-van-hoa/le-khao-le-the-linh-hoang-sa-tri-an-cac-hung-binh-va-khang-dinh-chu-quyen-bien-dao.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
+        },
+        {
+          "url": "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/van-hoa-nghe-thuat/le-khao-le-the-linh-hoang-sa-o-ly-son-quy-mo-y-nghia-cua-le-hoi-cap-quoc-gia.html",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
       ],
-      "domain": "FESTIVAL"
+      "domain": "FESTIVAL",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "quangngai-relationships",
@@ -979,7 +1104,11 @@
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
       ],
-      "domain": "RELATIONSHIPS"
+      "domain": "RELATIONSHIPS",
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "dn-people-huynh-thuc-khang",
@@ -997,20 +1126,33 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang",
+      "source_url": "https://thanhmy.danang.gov.vn/van-hoa-xa-hoi-y-te-giao-duc/ky-niem-150-nam-ngay-sinh-cu-huynh-thuc-khang-01-10-1876-01-10-2026-nha-chi-si-yeu-nuoc-dai-tri--349376",
       "source_urls": [
-        "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang"
+        "https://thanhmy.danang.gov.vn/van-hoa-xa-hoi-y-te-giao-duc/ky-niem-150-nam-ngay-sinh-cu-huynh-thuc-khang-01-10-1876-01-10-2026-nha-chi-si-yeu-nuoc-dai-tri--349376",
+        "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/130/nid/5746/cu-huynh-thuc-khang--tam-guong-cao-dep-cua-bac-dai-tri-thuc-yeu-nuoc-tron-doi-phan-dau-vi-to-quoc-vi-nhan-dan"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://thanhbinh.danang.gov.vn/chi-tiet-tin/group/119/nid/4570/dau-an-huynh-thuc-khang-tren-que-huong-xu-quang",
+          "url": "https://thanhmy.danang.gov.vn/van-hoa-xa-hoi-y-te-giao-duc/ky-niem-150-nam-ngay-sinh-cu-huynh-thuc-khang-01-10-1876-01-10-2026-nha-chi-si-yeu-nuoc-dai-tri--349376",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
+        },
+        {
+          "url": "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/130/nid/5746/cu-huynh-thuc-khang--tam-guong-cao-dep-cua-bac-dai-tri-thuc-yeu-nuoc-tron-doi-phan-dau-vi-to-quoc-vi-nhan-dan",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hue-people-nguyen",
@@ -1048,7 +1190,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "halong-religion-longtien",
@@ -1079,7 +1225,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "dalat-religion",
@@ -1110,7 +1260,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "hcm-people-nharong",
@@ -1128,20 +1282,33 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html",
+      "source_url": "https://baotanghochiminh.vn/chuyen-di-lich-su.htm",
       "source_urls": [
-        "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html"
+        "https://baotanghochiminh.vn/chuyen-di-lich-su.htm",
+        "https://baotanghochiminh.vn/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh.htm"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://svhtt.hochiminhcity.gov.vn/en/web/guest/tin-chi-tiet/-/chi-tiet/%C4%91ai-hoi-tdtt-thanh-pho-ho-chi-minh-lan-thu-ix-2022-cam-xuc-tai-le-dang-huong-nhan-lua-va-truyen-lua-23777-1953.html",
+          "url": "https://baotanghochiminh.vn/chuyen-di-lich-su.htm",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
+        },
+        {
+          "url": "https://baotanghochiminh.vn/bao-tang-ho-chi-minh-chi-nhanh-thanh-pho-ho-chi-minh.htm",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
+      }
     },
     {
       "id": "hcm-religion-ngochuang",
@@ -1172,7 +1339,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "quangngai-people-huynh",
@@ -1203,7 +1374,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "quangngai-religion-thienan",
@@ -1234,7 +1409,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "quangngai-architecture-landscape",
@@ -1265,7 +1444,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     },
     {
       "id": "quangngai-geo-poi-official",
@@ -1299,7 +1482,11 @@
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
           "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
         }
-      ]
+      ],
+      "release_source_review": {
+        "status": "PENDING_DIRECT_REVIEW",
+        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+      }
     }
   ],
   "pending_review_entries": [
@@ -1370,8 +1557,9 @@
   ],
   "source_review": {
     "reviewed_at": "2026-12-07",
-    "reviewed_records": 37,
-    "method": "Publisher pages and indexed excerpts; claims narrowed to supported facts. Not independent multi-source or full-document archival validation.",
-    "formal_acceptance": "PENDING_RELEASE_REVIEW"
+    "publisher_evidence_checked": 16,
+    "pending_direct_review": 21,
+    "formal_acceptance": "PENDING_RELEASE_REVIEW",
+    "method": "Publisher page text or indexed publisher excerpt; no independent full-dataset factual certification."
   }
 }
