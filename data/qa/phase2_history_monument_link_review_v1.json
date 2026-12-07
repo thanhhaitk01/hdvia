@@ -1,0 +1,327 @@
+{
+  "version": "phase2-history-monument-link-review-v1",
+  "baseline_commit": "2533f769142f6c1e1101823dfb74f9806b6ea022",
+  "retrieved_on": "2026-12-07",
+  "sources": [
+    "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+    "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+  ],
+  "mapping_corrections": [
+    {
+      "record_id": "dsvh-152-2025-3",
+      "previous_ids": [],
+      "province_entity_ids_candidate": [
+        "adm:31"
+      ],
+      "source_locator": "Đợt 17, mục 3",
+      "historical_location": "Hải Phòng",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "administrative_source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "record_id": "dsvh-register-34",
+      "previous_ids": [
+        "adm:75"
+      ],
+      "province_entity_ids_candidate": [
+        "adm:75",
+        "adm:68"
+      ],
+      "source_locator": "Đợt 3, mục 11",
+      "historical_location": "Đồng Nai, Lâm Đồng, Bình Phước",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "administrative_source_url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "links": [
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-8",
+      "reference_label": "Hồ Chí Minh",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 1/8",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-17",
+      "reference_label": "Hồ Chí Minh",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 2/7",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:91",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-18",
+      "reference_label": "Tôn Đức Thắng",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 2/8",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:42",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-29",
+      "reference_label": "Nguyễn Du",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 3/6",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-36",
+      "reference_label": "Hai Bà Trưng",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 4/2",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:38",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-56",
+      "reference_label": "Bà Triệu",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 5/8",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-69",
+      "reference_label": "Nguyễn Bỉnh Khiêm",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 6/7",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:86",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-80",
+      "reference_label": "Nguyễn Đình Chiểu",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 7/7",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-81",
+      "reference_label": "Phan Bội Châu",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 7/8",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:38",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-register-99",
+      "reference_label": "Lê Hoàn",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 9/3",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:01",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-10-7",
+      "reference_label": "Hai Bà Trưng",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 10/7",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:46",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-11-1",
+      "reference_label": "Hồ Chí Minh",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 11/1",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-11-6",
+      "reference_label": "Nguyễn Xí",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 11/6",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:22",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-12-2",
+      "reference_label": "Hồ Chí Minh",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 12/2",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-13-4",
+      "reference_label": "Mai Hắc Đế",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 13/4",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:82",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-15-3",
+      "reference_label": "Trương Định",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 15/3",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:42",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-batch-16-4",
+      "reference_label": "Lê Hữu Trác",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 16/4",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-152-2025-4",
+      "reference_label": "Ngô Quyền",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 17/4",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:82",
+      "topic_id": "topic:15",
+      "monument_record_id": "dsvh-1959-2025-1",
+      "reference_label": "Nguyễn Sinh Sắc",
+      "relationship": "SITE_ASSOCIATION",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 18/1",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:24",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-register-49",
+      "reference_label": "Triều Lý",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 5/1",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:33",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-register-50",
+      "reference_label": "Triều Trần",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 5/2",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:22",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-register-38",
+      "reference_label": "Triều Trần",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 4/4",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-152-2025-3",
+      "reference_label": "Nhà Mạc",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 17/3",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:31",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-152-2025-4",
+      "reference_label": "Năm 938",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 17/4",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:11",
+      "monument_record_id": "dsvh-1959-2025-2",
+      "reference_label": "1930–1931",
+      "relationship": "PERIOD_REFERENCE",
+      "source_url": "https://xaydungchinhsach.chinhphu.vn/danh-sach-di-tich-quoc-gia-dac-biet-119260211160043009.htm",
+      "source_locator": "Đợt/mục 18/2",
+      "status": "SUBTOPIC_CANDIDATE_ONLY",
+      "publication_authorized": false
+    }
+  ],
+  "summary": {
+    "mapping_corrections": 2,
+    "person_association_links": 19,
+    "period_links": 6,
+    "distinct_topic_pairs": 15,
+    "previously_missing_pairs": 14,
+    "accepted_cells": 0
+  },
+  "limitations": "Chỉ dùng quan hệ có trong tên hoặc mô tả danh mục. Không suy ra tiểu sử, quê quán, thời kỳ sinh sống hoặc nội dung sự kiện. Không tăng coverage, không sửa dữ liệu gốc hoặc xuất bản. Cần xác minh địa giới và nguồn độc lập.",
+  "publication_authorized": false
+}
