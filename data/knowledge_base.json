@@ -260,13 +260,15 @@
           "url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELATIONSHIPS",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -295,13 +297,15 @@
           "url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chua-phat-quan-am-1225.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELIGION",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -494,8 +498,8 @@
       "destination": "Huế",
       "category": "Lễ hội",
       "title": "Festival Huế",
-      "summary": "Festival Huế là sự kiện văn hóa gắn với không gian di sản và nghệ thuật cung đình. Huế còn có các lễ hội truyền thống như lễ tế Giao được phục dựng. Lịch từng kỳ cần kiểm tra riêng.",
-      "content": "Festival Huế là sự kiện văn hóa gắn với không gian di sản và nghệ thuật cung đình. Huế còn có các lễ hội truyền thống như lễ tế Giao được phục dựng. Lịch từng kỳ cần kiểm tra riêng.",
+      "summary": "Lễ hội truyền thống của Huế gồm lễ hội điện Huệ Nam và lễ hội cầu ngư làng Thai Dương; các nghi lễ cung đình như lễ tế Giao và tế Xã Tắc cũng được phục dựng. Chương trình từng năm cần kiểm tra riêng.",
+      "content": "Lễ hội truyền thống của Huế gồm lễ hội điện Huệ Nam và lễ hội cầu ngư làng Thai Dương; các nghi lễ cung đình như lễ tế Giao và tế Xã Tắc cũng được phục dựng. Chương trình từng năm cần kiểm tra riêng.",
       "keywords": [
         "Huế",
         "Lễ hội",
@@ -515,13 +519,15 @@
           "url": "https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/cac-le-hoi-van-hoa-tren-dia-ban-thanh-pho-hue.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "FESTIVAL",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -603,17 +609,17 @@
       "destination": "Hà Nội",
       "category": "Nhân vật",
       "title": "Chu Văn An và Quốc Tử Giám",
-      "summary": "Nhân vật Chu Văn An là nhà giáo và học giả có đóng góp cho nền giáo dục Việt Nam; khu Văn Miếu – Quốc Tử Giám có không gian tưởng niệm ông.",
-      "content": "Nhân vật Chu Văn An là nhà giáo và học giả có đóng góp cho nền giáo dục Việt Nam; khu Văn Miếu – Quốc Tử Giám có không gian tưởng niệm ông.",
+      "summary": "Nhà giáo Chu Văn An là nhân vật gắn với Quốc Tử Giám: dưới thời Trần, vua Trần Minh Tông mời ông đảm nhiệm chức Tư nghiệp Quốc Tử Giám.",
+      "content": "Nhà giáo Chu Văn An là nhân vật gắn với Quốc Tử Giám: dưới thời Trần, vua Trần Minh Tông mời ông đảm nhiệm chức Tư nghiệp Quốc Tử Giám.",
       "keywords": [
         "Hà Nội",
         "Nhân vật",
         "Chu Văn An và Quốc Tử Giám"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/",
+      "source_url": "https://www.vanmieu.gov.vn/vi/introduction/site-history",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/"
+        "https://www.vanmieu.gov.vn/vi/introduction/site-history"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -621,16 +627,18 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/7-ideas-trump-kim-hanoi-itinerary/",
+          "url": "https://www.vanmieu.gov.vn/vi/introduction/site-history",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "PEOPLE",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -638,17 +646,17 @@
       "destination": "Hà Nội",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Văn Miếu và tín ngưỡng thờ Khổng Tử",
-      "summary": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; đây không phải chùa Phật giáo.",
-      "content": "Văn Miếu được dựng năm 1070 để thờ Khổng Tử và các môn đệ; đây không phải chùa Phật giáo.",
+      "summary": "Văn Miếu Hà Nội được khởi dựng năm 1070 dưới thời Lý Thánh Tông, thờ Khổng Tử cùng các bậc Tiên Hiền và Tiên Nho. Đây là di tích gắn với Nho học và tín ngưỡng, không phải chùa Phật giáo.",
+      "content": "Văn Miếu Hà Nội được khởi dựng năm 1070 dưới thời Lý Thánh Tông, thờ Khổng Tử cùng các bậc Tiên Hiền và Tiên Nho. Đây là di tích gắn với Nho học và tín ngưỡng, không phải chùa Phật giáo.",
       "keywords": [
         "Hà Nội",
         "Tôn giáo – tín ngưỡng",
         "Văn Miếu và tín ngưỡng thờ Khổng Tử"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi/",
+      "source_url": "https://vanmieu.gov.vn/vi/inner-temple",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi/"
+        "https://vanmieu.gov.vn/vi/inner-temple"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -656,16 +664,18 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/11-must-see-attractions-ha-noi/",
+          "url": "https://vanmieu.gov.vn/vi/inner-temple",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELIGION",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -673,17 +683,18 @@
       "destination": "Hà Nội",
       "category": "Lễ hội",
       "title": "Lễ hội đền Voi Phục",
-      "summary": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; chương trình mỗi năm cần được xác nhận khi lập tour.",
-      "content": "Lễ hội đền Voi Phục gắn với ngày 9–10 tháng Hai âm lịch; chương trình mỗi năm cần được xác nhận khi lập tour.",
+      "summary": "Lễ hội đền Voi Phục tưởng niệm Đức Thánh Linh Lang vào ngày 10 tháng Hai âm lịch; nghi lễ chuẩn bị có thể diễn ra từ ngày 9. Lịch từng năm cần xác nhận riêng.",
+      "content": "Lễ hội đền Voi Phục tưởng niệm Đức Thánh Linh Lang vào ngày 10 tháng Hai âm lịch; nghi lễ chuẩn bị có thể diễn ra từ ngày 9. Lịch từng năm cần xác nhận riêng.",
       "keywords": [
         "Hà Nội",
         "Lễ hội",
         "Lễ hội đền Voi Phục"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://beta-v1.vietnam.travel/jp/node/1463",
+      "source_url": "https://sovhtt.hanoi.gov.vn/quan-ba-dinh-khoi-phuc-tap-tuc-hat-tho-truoc-den-linh-lang-dai-vuong/",
       "source_urls": [
-        "https://beta-v1.vietnam.travel/jp/node/1463"
+        "https://sovhtt.hanoi.gov.vn/quan-ba-dinh-khoi-phuc-tap-tuc-hat-tho-truoc-den-linh-lang-dai-vuong/",
+        "https://giangvo.hanoi.gov.vn/thong-tin-cong-khai/thong-bao-le-hoi-den-voi-phuc-va-chuong-trinh-nghe-thuat-nam-2026-2808260326100438279.htm"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -691,16 +702,24 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://beta-v1.vietnam.travel/jp/node/1463",
+          "url": "https://sovhtt.hanoi.gov.vn/quan-ba-dinh-khoi-phuc-tap-tuc-hat-tho-truoc-den-linh-lang-dai-vuong/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
+        },
+        {
+          "url": "https://giangvo.hanoi.gov.vn/thong-tin-cong-khai/thong-bao-le-hoi-den-voi-phuc-va-chuong-trinh-nghe-thuat-nam-2026-2808260326100438279.htm",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "FESTIVAL",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -819,17 +838,18 @@
       "destination": "Hạ Long",
       "category": "Lễ hội",
       "title": "Carnaval Hạ Long",
-      "summary": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức được giới thiệu năm 2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
-      "content": "Carnaval Hạ Long là sự kiện du lịch có kỳ tổ chức được giới thiệu năm 2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
+      "summary": "Carnaval Hạ Long là lễ hội quảng bá du lịch Quảng Ninh; kỳ năm 2026 đã diễn ra ngày 30/4/2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
+      "content": "Carnaval Hạ Long là lễ hội quảng bá du lịch Quảng Ninh; kỳ năm 2026 đã diễn ra ngày 30/4/2026. Không suy ra lịch kỳ tiếp theo từ thông tin này.",
       "keywords": [
         "Hạ Long",
         "Lễ hội",
         "Carnaval Hạ Long"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/vi/things-to-do/festival-event/ha-long-carnival-2026/",
+      "source_url": "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=599",
       "source_urls": [
-        "https://vietnam.travel/vi/things-to-do/festival-event/ha-long-carnival-2026/"
+        "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=599",
+        "https://quangninh.gov.vn/So/songoaivu/Trang/ChiTietTinTuc.aspx?nid=1211"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -837,16 +857,24 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/vi/things-to-do/festival-event/ha-long-carnival-2026/",
+          "url": "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=599",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
+        },
+        {
+          "url": "https://quangninh.gov.vn/So/songoaivu/Trang/ChiTietTinTuc.aspx?nid=1211",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "FESTIVAL",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -854,17 +882,18 @@
       "destination": "Đà Lạt",
       "category": "Lễ hội",
       "title": "Lễ hội Hoa Đà Lạt",
-      "summary": "Cổng du lịch quốc gia có danh mục Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Đây là thông tin danh mục sự kiện; không xác nhận lịch hoặc tình trạng tổ chức hiện tại.",
-      "content": "Cổng du lịch quốc gia có danh mục Lễ hội Hoa Đà Lạt lần thứ 11 năm 2026. Đây là thông tin danh mục sự kiện; không xác nhận lịch hoặc tình trạng tổ chức hiện tại.",
+      "summary": "Festival Hoa Đà Lạt lần thứ XI năm 2026 là lễ hội văn hóa gắn với nghề trồng hoa và âm nhạc, được giới thiệu trên cổng thông tin lễ hội của tỉnh Lâm Đồng. Lịch chi tiết phải được truy xuất riêng theo thời điểm.",
+      "content": "Festival Hoa Đà Lạt lần thứ XI năm 2026 là lễ hội văn hóa gắn với nghề trồng hoa và âm nhạc, được giới thiệu trên cổng thông tin lễ hội của tỉnh Lâm Đồng. Lịch chi tiết phải được truy xuất riêng theo thời điểm.",
       "keywords": [
         "Đà Lạt",
         "Lễ hội",
         "Lễ hội Hoa Đà Lạt"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/vi/event/",
+      "source_url": "https://festivalhoadalat.lamdong.gov.vn/",
       "source_urls": [
-        "https://vietnam.travel/vi/event/"
+        "https://festivalhoadalat.lamdong.gov.vn/",
+        "https://festivalhoadalat.lamdong.gov.vn/gioi-thieu/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -872,16 +901,24 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/vi/event/",
+          "url": "https://festivalhoadalat.lamdong.gov.vn/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
+        },
+        {
+          "url": "https://festivalhoadalat.lamdong.gov.vn/gioi-thieu/",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "FESTIVAL",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -889,17 +926,17 @@
       "destination": "Đà Lạt",
       "category": "Mối liên hệ",
       "title": "Làng hoa Vạn Thành",
-      "summary": "Làng hoa Vạn Thành có mối liên hệ với nghề trồng hoa lâu đời ở Đà Lạt và là điểm tìm hiểu văn hóa làng nghề.",
-      "content": "Làng hoa Vạn Thành có mối liên hệ với nghề trồng hoa lâu đời ở Đà Lạt và là điểm tìm hiểu văn hóa làng nghề.",
+      "summary": "Làng hoa Vạn Thành, cùng với Hà Đông và Thái Phiên, gắn với nghề trồng hoa và thương hiệu hoa Đà Lạt.",
+      "content": "Làng hoa Vạn Thành, cùng với Hà Đông và Thái Phiên, gắn với nghề trồng hoa và thương hiệu hoa Đà Lạt.",
       "keywords": [
         "Đà Lạt",
         "Mối liên hệ",
         "Làng hoa Vạn Thành"
       ],
       "source": "Nguồn chính thức về du lịch/di sản",
-      "source_url": "https://vietnam.travel/vi/things-to-do/my-da-lat-liem/",
+      "source_url": "https://festivalhoadalat.lamdong.gov.vn/gioi-thieu/",
       "source_urls": [
-        "https://vietnam.travel/vi/things-to-do/my-da-lat-liem/"
+        "https://festivalhoadalat.lamdong.gov.vn/gioi-thieu/"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -907,16 +944,18 @@
       "reviewed_at": "2026-12-07",
       "provenance": [
         {
-          "url": "https://vietnam.travel/vi/things-to-do/my-da-lat-liem/",
+          "url": "https://festivalhoadalat.lamdong.gov.vn/gioi-thieu/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELATIONSHIPS",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -924,8 +963,8 @@
       "destination": "TP. Hồ Chí Minh",
       "category": "Lễ hội",
       "title": "Lễ hội Áo dài",
-      "summary": "Lễ hội Áo dài Thành phố Hồ Chí Minh là sự kiện giới thiệu trang phục truyền thống; danh mục du lịch ghi nhận các kỳ lễ hội vào tháng Ba. Lịch từng năm cần kiểm tra riêng.",
-      "content": "Lễ hội Áo dài Thành phố Hồ Chí Minh là sự kiện giới thiệu trang phục truyền thống; danh mục du lịch ghi nhận các kỳ lễ hội vào tháng Ba. Lịch từng năm cần kiểm tra riêng.",
+      "summary": "Lễ hội Áo dài Thành phố Hồ Chí Minh tôn vinh trang phục truyền thống; kỳ thứ 11 được giới thiệu vào tháng Ba năm 2025. Không sử dụng lịch năm 2025 để khẳng định lịch tương lai.",
+      "content": "Lễ hội Áo dài Thành phố Hồ Chí Minh tôn vinh trang phục truyền thống; kỳ thứ 11 được giới thiệu vào tháng Ba năm 2025. Không sử dụng lịch năm 2025 để khẳng định lịch tương lai.",
       "keywords": [
         "TP. Hồ Chí Minh",
         "Lễ hội",
@@ -934,8 +973,7 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
-        "https://vietnam.travel/vi/event/"
+        "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
@@ -945,20 +983,16 @@
         {
           "url": "https://vietnam.travel/things-to-do/festival-event/11th-ho-chi-minh-city-ao-dai",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
-        },
-        {
-          "url": "https://vietnam.travel/vi/event/",
-          "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "FESTIVAL",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -987,13 +1021,15 @@
           "url": "https://vietnam.travel/things-to-do/7-must-see-attractions-hcmc/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "ARCHITECTURE",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1022,13 +1058,15 @@
           "url": "https://vietnam.travel/things-to-do/7-must-see-attractions-hcmc/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELATIONSHIPS",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1080,8 +1118,8 @@
       "destination": "Quảng Ngãi",
       "category": "Mối liên hệ",
       "title": "Lý Sơn và di sản địa phương",
-      "summary": "Lý Sơn có mối liên hệ với địa chất núi lửa và lịch sử đội Hoàng Sa; có thể kết hợp hai chủ đề cảnh quan đảo và lịch sử hàng hải khi thuyết minh.",
-      "content": "Lý Sơn có mối liên hệ với địa chất núi lửa và lịch sử đội Hoàng Sa; có thể kết hợp hai chủ đề cảnh quan đảo và lịch sử hàng hải khi thuyết minh.",
+      "summary": "Lý Sơn có địa hình hình thành từ hoạt động núi lửa và có truyền thống tưởng niệm đội Hoàng Sa; đây là hai chủ đề cảnh quan và lịch sử có thể kết hợp trong bài thuyết minh.",
+      "content": "Lý Sơn có địa hình hình thành từ hoạt động núi lửa và có truyền thống tưởng niệm đội Hoàng Sa; đây là hai chủ đề cảnh quan và lịch sử có thể kết hợp trong bài thuyết minh.",
       "keywords": [
         "Quảng Ngãi",
         "Mối liên hệ",
@@ -1101,13 +1139,15 @@
           "url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "domain": "RELATIONSHIPS",
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1159,8 +1199,8 @@
       "destination": "Huế",
       "category": "Nhân vật",
       "title": "Các vua triều Nguyễn và quần thể lăng tẩm",
-      "summary": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức là các di tích liên hệ với hai vị vua trong quần thể di tích Huế.",
-      "content": "Các vua triều Nguyễn là những nhân vật gắn với lịch sử kinh đô Huế. Lăng Minh Mạng và lăng Tự Đức là các di tích liên hệ với hai vị vua trong quần thể di tích Huế.",
+      "summary": "Các vua triều Nguyễn gắn với lịch sử kinh đô Huế. Lăng vua Minh Mạng và lăng vua Tự Đức là những di tích trong Quần thể di tích Cố đô Huế.",
+      "content": "Các vua triều Nguyễn gắn với lịch sử kinh đô Huế. Lăng vua Minh Mạng và lăng vua Tự Đức là những di tích trong Quần thể di tích Cố đô Huế.",
       "keywords": [
         "Huế",
         "Nhân vật",
@@ -1173,7 +1213,7 @@
       "source_url": "https://whc.unesco.org/en/list/678",
       "source_urls": [
         "https://whc.unesco.org/en/list/678",
-        "https://whc.unesco.org/en/list/678/documents/"
+        "https://stp.hue.gov.vn/?cn=178&gd=12&tc=10041"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
@@ -1181,19 +1221,21 @@
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
-          "review_method": "PUBLISHER_PAGE_TEXT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         },
         {
-          "url": "https://whc.unesco.org/en/list/678/documents/",
+          "url": "https://stp.hue.gov.vn/?cn=178&gd=12&tc=10041",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1201,8 +1243,8 @@
       "destination": "Hạ Long",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Chùa Long Tiên",
-      "summary": "Chùa Long Tiên dưới chân núi Bài Thơ là điểm tín ngưỡng gắn với truyền thống Phật giáo Bắc Tông và việc thờ các vị tướng thời Trần.",
-      "content": "Chùa Long Tiên dưới chân núi Bài Thơ là điểm tín ngưỡng gắn với truyền thống Phật giáo Bắc Tông và việc thờ các vị tướng thời Trần.",
+      "summary": "Chùa Long Tiên nằm dưới chân núi Bài Thơ, thuộc phường Hồng Gai, Quảng Ninh. Ngôi chùa theo hệ phái Phật giáo Bắc Tông.",
+      "content": "Chùa Long Tiên nằm dưới chân núi Bài Thơ, thuộc phường Hồng Gai, Quảng Ninh. Ngôi chùa theo hệ phái Phật giáo Bắc Tông.",
       "keywords": [
         "Hạ Long",
         "Tôn giáo – tín ngưỡng",
@@ -1212,23 +1254,25 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+      "source_url": "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=537",
       "source_urls": [
-        "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e"
+        "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=537"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://travel.quangninh.gov.vn/article/kham-pha-chua-long-tien-ngoi-chua-toa-lac-duoi-chan-nui-bai-tho-42e",
+          "url": "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=537",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1236,8 +1280,8 @@
       "destination": "Đà Lạt",
       "category": "Tôn giáo – tín ngưỡng",
       "title": "Các chùa và cơ sở thờ tự Đà Lạt",
-      "summary": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước, Thiền viện Trúc Lâm và tổ chức Công giáo tại Đà Lạt. Đây là thông tin lịch sử về tôn giáo, không xác nhận tình trạng hoạt động hiện tại.",
-      "content": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước, Thiền viện Trúc Lâm và tổ chức Công giáo tại Đà Lạt. Đây là thông tin lịch sử về tôn giáo, không xác nhận tình trạng hoạt động hiện tại.",
+      "summary": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm, đồng thời giới thiệu các cơ sở Công giáo. Đây là tư liệu lịch sử tôn giáo, không phải danh sách hoạt động hiện tại.",
+      "content": "Địa chí Đà Lạt ghi nhận các chùa Linh Quang, Linh Sơn, Linh Phước và Thiền viện Trúc Lâm, đồng thời giới thiệu các cơ sở Công giáo. Đây là tư liệu lịch sử tôn giáo, không phải danh sách hoạt động hiện tại.",
       "keywords": [
         "Đà Lạt",
         "Tôn giáo – tín ngưỡng",
@@ -1257,13 +1301,15 @@
         {
           "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan4/c4-3.htm",
           "accessed_at": "2026-12-07",
-          "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1337,12 +1383,14 @@
           "url": "https://visithcmc.vn/vi/chua-ngoc-hoang-su-linh-thieng-giua-thanh-pho-ho-chi-minh/",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1363,7 +1411,8 @@
       "source": "Cổng thông tin chính thức",
       "source_url": "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
       "source_urls": [
-        "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html"
+        "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
+        "https://quangngai.gov.vn/tin-tuc/hoat-dong-lanh-dao-tinh/le-dang-huong-tuong-niem-79-nam-ngay-mat-cu-huynh-thuc-khang3.html"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
@@ -1372,12 +1421,20 @@
           "url": "https://nghiahanh.quangngai.gov.vn/van-hoa-xa-hoi/cuoc-doi-va-su-nghiep-cu-huynh-thuc-khang.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
+        },
+        {
+          "url": "https://quangngai.gov.vn/tin-tuc/hoat-dong-lanh-dao-tinh/le-dang-huong-tuong-niem-79-nam-ngay-mat-cu-huynh-thuc-khang3.html",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1407,12 +1464,14 @@
           "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1420,8 +1479,8 @@
       "destination": "Quảng Ngãi",
       "category": "Kiến trúc – cảnh quan",
       "title": "Cảnh quan đảo Lý Sơn",
-      "summary": "Cảnh quan Lý Sơn, Quảng Ngãi có vách đá ở Hang Câu gắn với địa hình núi lửa Thới Lới. Cần phân biệt cảnh quan tự nhiên với công trình kiến trúc nhân tạo.",
-      "content": "Cảnh quan Lý Sơn, Quảng Ngãi có vách đá ở Hang Câu gắn với địa hình núi lửa Thới Lới. Cần phân biệt cảnh quan tự nhiên với công trình kiến trúc nhân tạo.",
+      "summary": "Cảnh quan tự nhiên ở Lý Sơn gồm Hang Câu, Cổng Tò Vò và miệng núi lửa Thới Lới. Đây là địa hình địa chất, cần phân biệt với kiến trúc do con người xây dựng.",
+      "content": "Cảnh quan tự nhiên ở Lý Sơn gồm Hang Câu, Cổng Tò Vò và miệng núi lửa Thới Lới. Đây là địa hình địa chất, cần phân biệt với kiến trúc do con người xây dựng.",
       "keywords": [
         "Quảng Ngãi",
         "Kiến trúc – cảnh quan",
@@ -1431,23 +1490,32 @@
       "source_type": "curated_official_reference",
       "status": "VERIFIED",
       "source": "Cổng thông tin chính thức",
-      "source_url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
+      "source_url": "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/phat-trien-du-lich/tap-trung-xay-dung-ly-son-tro-thanh-trung-tam-du-lich-quoc-gia.html",
       "source_urls": [
-        "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/"
+        "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/phat-trien-du-lich/tap-trung-xay-dung-ly-son-tro-thanh-trung-tam-du-lich-quoc-gia.html",
+        "https://camthanh.quangngai.gov.vn/gioi-thieu/tin-tuc/van-hoa-xa-hoi/quang-ba-du-lich-tu-cau-chuyen-cua-toi2.html"
       ],
       "reviewed_at": "2026-12-07",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
       "provenance": [
         {
-          "url": "https://vietnam.travel/things-to-do/visit-ly-son-island-for-pristine-beaches-and-more/",
+          "url": "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/phat-trien-du-lich/tap-trung-xay-dung-ly-son-tro-thanh-trung-tam-du-lich-quoc-gia.html",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
+        },
+        {
+          "url": "https://camthanh.quangngai.gov.vn/gioi-thieu/tin-tuc/van-hoa-xa-hoi/quang-ba-du-lich-tu-cau-chuyen-cua-toi2.html",
+          "accessed_at": "2026-12-07",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     },
     {
@@ -1480,12 +1548,14 @@
           "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
           "accessed_at": "2026-12-07",
           "review_method": "INDEXED_PUBLISHER_EXCERPT",
-          "scope": "Chỉ mệnh đề ổn định được nguồn hỗ trợ; chưa kiểm tra độc lập toàn văn, băm nội dung hoặc dữ liệu đang hoạt động."
+          "scope": "Mệnh đề ổn định được hỗ trợ; không xác nhận thông tin theo thời gian thực."
         }
       ],
       "release_source_review": {
-        "status": "PENDING_DIRECT_REVIEW",
-        "note": "Không coi kiểm thử truy xuất hoặc nhãn VERIFIED trước đó là bằng chứng nghiệm thu nguồn độc lập."
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-07",
+        "independent_multi_source": false
       }
     }
   ],
@@ -1557,9 +1627,11 @@
   ],
   "source_review": {
     "reviewed_at": "2026-12-07",
-    "publisher_evidence_checked": 16,
-    "pending_direct_review": 21,
+    "publisher_evidence_checked": 37,
+    "pending_direct_review": 0,
+    "publisher_page_text_records": 14,
+    "indexed_excerpt_records": 23,
     "formal_acceptance": "PENDING_RELEASE_REVIEW",
-    "method": "Publisher page text or indexed publisher excerpt; no independent full-dataset factual certification."
+    "method": "Stable claims compared against publisher page text or indexed excerpts. Not independent verification of full dataset, current events, or every source in full."
   }
 }
