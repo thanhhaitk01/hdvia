@@ -76,7 +76,8 @@ def task_inputs(queue, triage):
         require(bool(matched)==(state=="INTRO_RELEVANCE_REVIEWED"),"inconsistent match")
         # Carry only scoped, non-sensitive counts; URLs are never executed.
         data={"cell_id":cid,"research_task_id":ident,"state":state,"matched_pages":len(set(matched)),
-              "official_reference_count":len(set(links)),"original_claim_supplied":False}
+              "official_reference_count":len(set(links)),"original_claim_supplied":False,
+              "input_evidence_sha256":digest([q,t])}
         fingerprint=digest(data)
         first=digest([ident,fingerprint,STAGES[0]])
         second=digest([ident,fingerprint,STAGES[1]])
