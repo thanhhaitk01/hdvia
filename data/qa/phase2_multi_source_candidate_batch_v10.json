@@ -1,0 +1,783 @@
+{
+  "version": "phase2-multi-source-candidate-batch-v10",
+  "baseline_commit": "c00fbabe9ff2569236e9f8be360bc1b36022e8e8",
+  "previous_batch": "data/qa/phase2_multi_source_candidate_batch_v9.json",
+  "summary": {
+    "candidate_records": 10,
+    "new_candidate_pairs": 10,
+    "remaining_without_candidate": 427,
+    "candidate_or_partial_total": 933,
+    "accepted_cells": 0
+  },
+  "records": [
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ cầu mưa của Yang Pơtao Apui",
+        "decision_number": "1877/QĐ-BVHTTDL",
+        "decision_date": "2015-06-08",
+        "locality_at_designation": "Gia Lai"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 182 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:51",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ \"Ét đông\" của nhóm Giơ Lâng (Ba Na)",
+        "decision_number": "1731/QĐ-BVHTTDL",
+        "decision_date": "2021-05-27",
+        "locality_at_designation": "Kon Tum"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 467 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:75",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ hội Cầu bông của người Kinh",
+        "decision_number": "823/QĐ-BVHTTDL",
+        "decision_date": "2021-03-09",
+        "locality_at_designation": "Bình Phước"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 461 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:92",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ hội Nghinh Ông",
+        "decision_number": "446/QĐ-BVHTTDL",
+        "decision_date": "2019-01-29",
+        "locality_at_designation": "Sóc Trăng"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 363 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:96",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ hội Nghinh Ông Sông Đốc",
+        "decision_number": "600/QĐ-BVHTTDL",
+        "decision_date": "2021-02-03",
+        "locality_at_designation": "Cà Mau"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 444 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:42",
+      "topic_id": "topic:20",
+      "facet_id": "topic:20/ritual_practice",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Lễ hội Cầu ngư Nhượng Bạn",
+        "decision_number": "1729/QĐ-BVHTTDL",
+        "decision_date": "2021-05-27",
+        "locality_at_designation": "Hà Tĩnh"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 465 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:68",
+      "topic_id": "topic:24",
+      "facet_id": "topic:24/cultural_tales",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Ot Ndrong (Sử thi) của người Mnông",
+        "decision_number": "4205/QĐ-BVHTTDL",
+        "decision_date": "2014-12-19",
+        "locality_at_designation": "Đắk Nông"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 148 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:66",
+      "topic_id": "topic:24",
+      "facet_id": "topic:24/cultural_tales",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Khan (Sử thi) của người Ê Đê",
+        "decision_number": "4205/QĐ-BVHTTDL",
+        "decision_date": "2014-12-19",
+        "locality_at_designation": "Đắk Lắk"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 147 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "topic_id": "topic:24",
+      "facet_id": "topic:24/cultural_tales",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Hơmon (Sử thi) của người Ba Na",
+        "decision_number": "4205/QĐ-BVHTTDL",
+        "decision_date": "2014-12-19",
+        "locality_at_designation": "Gia Lai"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 149 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:51",
+      "topic_id": "topic:24",
+      "facet_id": "topic:24/cultural_tales",
+      "scope": "Tên và ghi danh di sản tại địa phương lịch sử; không khẳng định nội dung nghi lễ hoặc dị bản chưa đọc.",
+      "value": {
+        "designation_title": "Hơmon (Sử thi) của người Ba Na - Rơ Ngao",
+        "decision_number": "4205/QĐ-BVHTTDL",
+        "decision_date": "2014-12-19",
+        "locality_at_designation": "Kon Tum"
+      },
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+      "source_locator": "Dòng 150 trong danh mục HTML",
+      "source_access": "OPEN_HTML_ROW_READ_2026_12_07",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ],
+  "remaining_by_topic": [
+    {
+      "topic_id": "topic:01",
+      "label": "Vị trí địa lý, ranh giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:20",
+        "adm:22",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46"
+      ]
+    },
+    {
+      "topic_id": "topic:02",
+      "label": "Địa hình, địa chất",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:03",
+      "label": "Khí hậu, thời tiết",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:04",
+      "label": "Sông ngòi, hồ, đầm phá",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:56",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:05",
+      "label": "Núi, đèo, hang động",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:14",
+        "adm:22",
+        "adm:24",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:46",
+        "adm:56",
+        "adm:66",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:07",
+      "label": "Tài nguyên thiên nhiên",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:24",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:46",
+        "adm:51",
+        "adm:66",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:92"
+      ]
+    },
+    {
+      "topic_id": "topic:08",
+      "label": "Hệ sinh thái, đa dạng sinh học",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:24"
+      ]
+    },
+    {
+      "topic_id": "topic:09",
+      "label": "Lịch sử hình thành và phát triển",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:22",
+        "adm:40"
+      ]
+    },
+    {
+      "topic_id": "topic:10",
+      "label": "Nguồn gốc tên gọi",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:38",
+        "adm:46",
+        "adm:52",
+        "adm:66",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:11",
+      "label": "Thời kỳ lịch sử, triều đại",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:38",
+        "adm:42",
+        "adm:52",
+        "adm:66",
+        "adm:68",
+        "adm:79",
+        "adm:82",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:12",
+      "label": "Sự kiện lịch sử",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:13",
+      "label": "Lịch sử cách mạng",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:15",
+      "label": "Danh nhân, nhân vật lịch sử",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:24",
+        "adm:25",
+        "adm:33",
+        "adm:37",
+        "adm:44",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:17",
+      "label": "Con người và đời sống",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91"
+      ]
+    },
+    {
+      "topic_id": "topic:18",
+      "label": "Phong tục, tập quán",
+      "remaining_entity_ids": [
+        "adm:31",
+        "adm:42",
+        "adm:68",
+        "adm:82",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:20",
+      "label": "Tôn giáo, tín ngưỡng",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:31",
+        "adm:33",
+        "adm:68",
+        "adm:82",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:21",
+      "label": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:38",
+        "adm:48",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:82",
+        "adm:86",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:23",
+      "label": "Văn học, thơ ca",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:24",
+      "label": "Truyền thuyết, giai thoại, chuyện dân gian",
+      "remaining_entity_ids": [
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:46",
+        "adm:48",
+        "adm:56",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:25",
+      "label": "Làng nghề, nghề truyền thống",
+      "remaining_entity_ids": [
+        "adm:12",
+        "adm:20",
+        "adm:22",
+        "adm:31",
+        "adm:33",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:52"
+      ]
+    },
+    {
+      "topic_id": "topic:26",
+      "label": "Ẩm thực, đặc sản",
+      "remaining_entity_ids": [
+        "adm:08"
+      ]
+    },
+    {
+      "topic_id": "topic:27",
+      "label": "Kiến trúc, công trình",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:42",
+        "adm:44",
+        "adm:51",
+        "adm:75",
+        "adm:79",
+        "adm:86",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:34",
+      "label": "Quốc phòng, an ninh, chủ quyền và biên giới",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:12",
+        "adm:14",
+        "adm:15",
+        "adm:19",
+        "adm:20",
+        "adm:22",
+        "adm:24",
+        "adm:25",
+        "adm:31",
+        "adm:33",
+        "adm:37",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:46",
+        "adm:48",
+        "adm:51",
+        "adm:52",
+        "adm:56",
+        "adm:66",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:80",
+        "adm:82",
+        "adm:86",
+        "adm:91",
+        "adm:92",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:36",
+      "label": "Điểm du lịch, thắng cảnh",
+      "remaining_entity_ids": [
+        "adm:01",
+        "adm:68",
+        "adm:75",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:37",
+      "label": "Check-in, vui chơi, giải trí",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:08",
+        "adm:11",
+        "adm:38",
+        "adm:40",
+        "adm:42",
+        "adm:44",
+        "adm:68",
+        "adm:75",
+        "adm:79",
+        "adm:86"
+      ]
+    },
+    {
+      "topic_id": "topic:38",
+      "label": "Sản phẩm và loại hình du lịch",
+      "remaining_entity_ids": [
+        "adm:01"
+      ]
+    },
+    {
+      "topic_id": "topic:39",
+      "label": "Nhà hàng, khách sạn, dịch vụ du lịch",
+      "remaining_entity_ids": [
+        "adm:04",
+        "adm:37",
+        "adm:38",
+        "adm:46",
+        "adm:51",
+        "adm:82",
+        "adm:91",
+        "adm:96"
+      ]
+    },
+    {
+      "topic_id": "topic:40",
+      "label": "Tuyến du lịch, trải nghiệm, tiềm năng",
+      "remaining_entity_ids": [
+        "adm:24",
+        "adm:33"
+      ]
+    }
+  ],
+  "limitations": "Read actual HTML rows from Cục Di sản and Government list in this turn; metadata only, not verified complete topic. Prior candidate batches not independently revalidated. Source routes not executed. No publication.",
+  "publication_authorized": false
+}

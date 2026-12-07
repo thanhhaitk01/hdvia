@@ -1,0 +1,5539 @@
+{
+  "version": "phase2-source-first-queue-v1",
+  "baseline_commit": "c00fbabe9ff2569236e9f8be360bc1b36022e8e8",
+  "scope": "Each remaining cell assigned to one initial source route; no source integration or execution implied.",
+  "summary": {
+    "tasks": 427,
+    "source_batches": 4,
+    "accepted_cells": 0
+  },
+  "batches": [
+    {
+      "source_id": "tourism_editorial",
+      "source_url": "https://vietnam.travel/vi/place-to-go/",
+      "task_count": 225,
+      "tasks": [
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:02",
+          "topic": "Địa hình, địa chất",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:05",
+          "topic": "Núi, đèo, hang động",
+          "source_ids": [
+            "geology",
+            "unesco",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:09",
+          "topic": "Lịch sử hình thành và phát triển",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:09",
+          "topic": "Lịch sử hình thành và phát triển",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:09",
+          "topic": "Lịch sử hình thành và phát triển",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:09",
+          "topic": "Lịch sử hình thành và phát triển",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:10",
+          "topic": "Nguồn gốc tên gọi",
+          "source_ids": [
+            "admin",
+            "gov",
+            "history",
+            "archives",
+            "library",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:17",
+          "topic": "Con người và đời sống",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "statistics",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:18",
+          "topic": "Phong tục, tập quán",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:18",
+          "topic": "Phong tục, tập quán",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:18",
+          "topic": "Phong tục, tập quán",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:18",
+          "topic": "Phong tục, tập quán",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:18",
+          "topic": "Phong tục, tập quán",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:20",
+          "topic": "Tôn giáo, tín ngưỡng",
+          "source_ids": [
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "monuments",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:21",
+          "topic": "Đình, đền, chùa, miếu, phủ, nhà thờ",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:23",
+          "topic": "Văn học, thơ ca",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:24",
+          "topic": "Truyền thuyết, giai thoại, chuyện dân gian",
+          "source_ids": [
+            "library",
+            "literature",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:25",
+          "topic": "Làng nghề, nghề truyền thống",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:26",
+          "topic": "Ẩm thực, đặc sản",
+          "source_ids": [
+            "gov",
+            "heritage",
+            "heritage_recent",
+            "ich",
+            "tourism_db",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:27",
+          "topic": "Kiến trúc, công trình",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "archives",
+            "museum",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:36",
+          "topic": "Điểm du lịch, thắng cảnh",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:36",
+          "topic": "Điểm du lịch, thắng cảnh",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:36",
+          "topic": "Điểm du lịch, thắng cảnh",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:36",
+          "topic": "Điểm du lịch, thắng cảnh",
+          "source_ids": [
+            "gov",
+            "unesco",
+            "monuments",
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:37",
+          "topic": "Check-in, vui chơi, giải trí",
+          "source_ids": [
+            "tourism_db",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:38",
+          "topic": "Sản phẩm và loại hình du lịch",
+          "source_ids": [
+            "gov",
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:39",
+          "topic": "Nhà hàng, khách sạn, dịch vụ du lịch",
+          "source_ids": [
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:40",
+          "topic": "Tuyến du lịch, trải nghiệm, tiềm năng",
+          "source_ids": [
+            "gov",
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:40",
+          "topic": "Tuyến du lịch, trải nghiệm, tiềm năng",
+          "source_ids": [
+            "gov",
+            "tourism_db",
+            "tourism_stats",
+            "tourism_editorial",
+            "osm",
+            "govietnam"
+          ],
+          "publication_authorized": false
+        }
+      ],
+      "status": "SOURCE_ROUTE_ONLY_NOT_EXECUTED",
+      "publication_authorized": false
+    },
+    {
+      "source_id": "archives",
+      "source_url": "https://luutru.moha.gov.vn/home.htm",
+      "task_count": 110,
+      "tasks": [
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:11",
+          "topic": "Thời kỳ lịch sử, triều đại",
+          "source_ids": [
+            "unesco",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:12",
+          "topic": "Sự kiện lịch sử",
+          "source_ids": [
+            "gov",
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:13",
+          "topic": "Lịch sử cách mạng",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:15",
+          "topic": "Danh nhân, nhân vật lịch sử",
+          "source_ids": [
+            "history",
+            "archives",
+            "museum",
+            "library",
+            "monuments"
+          ],
+          "publication_authorized": false
+        }
+      ],
+      "status": "SOURCE_ROUTE_ONLY_NOT_EXECUTED",
+      "publication_authorized": false
+    },
+    {
+      "source_id": "gov",
+      "source_url": "https://vanban.chinhphu.vn/",
+      "task_count": 70,
+      "tasks": [
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:01",
+          "topic": "Vị trí địa lý, ranh giới",
+          "source_ids": [
+            "admin",
+            "gov",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:04",
+          "topic": "Sông ngòi, hồ, đầm phá",
+          "source_ids": [
+            "gov",
+            "water",
+            "osm"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:07",
+          "topic": "Tài nguyên thiên nhiên",
+          "source_ids": [
+            "gov",
+            "geology",
+            "water",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:08",
+          "topic": "Hệ sinh thái, đa dạng sinh học",
+          "source_ids": [
+            "gov",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:08",
+          "topic": "Hệ sinh thái, đa dạng sinh học",
+          "source_ids": [
+            "gov",
+            "biodiversity",
+            "unesco"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:04",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:08",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:15",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:22",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:24",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:37",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:46",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:68",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:80",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:91",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:92",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:96",
+          "topic_id": "topic:34",
+          "topic": "Quốc phòng, an ninh, chủ quyền và biên giới",
+          "source_ids": [
+            "admin",
+            "gov"
+          ],
+          "publication_authorized": false
+        }
+      ],
+      "status": "SOURCE_ROUTE_ONLY_NOT_EXECUTED",
+      "publication_authorized": false
+    },
+    {
+      "source_id": "weather",
+      "source_url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "task_count": 22,
+      "tasks": [
+        {
+          "entity_id": "adm:01",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:11",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:12",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:14",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:19",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:20",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:25",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:31",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:33",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:38",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:40",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:42",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:44",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:48",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:51",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:52",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:56",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:66",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:75",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:79",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:82",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        },
+        {
+          "entity_id": "adm:86",
+          "topic_id": "topic:03",
+          "topic": "Khí hậu, thời tiết",
+          "source_ids": [
+            "weather"
+          ],
+          "publication_authorized": false
+        }
+      ],
+      "status": "SOURCE_ROUTE_ONLY_NOT_EXECUTED",
+      "publication_authorized": false
+    }
+  ],
+  "publication_authorized": false
+}

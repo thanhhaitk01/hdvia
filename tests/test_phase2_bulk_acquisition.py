@@ -34,12 +34,12 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
 
     def test_current_handoff_preserves_review_gates_and_no_duplicate_research(self):
         plan=build_current_handoff()
-        self.assertEqual(plan["research_count"],437)
-        self.assertEqual(plan["candidate_review_count"],453)
+        self.assertEqual(plan["research_count"],427)
+        self.assertEqual(plan["candidate_review_count"],463)
         self.assertEqual(plan["depth_review_count"],470)
         self.assertEqual(plan["accepted_count"],0)
         self.assertEqual(plan["statistical_reference_count"],272)
-        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),77)
+        self.assertEqual(sum(len(r["current_batch_references"]) for r in plan["candidate_review_tasks"]),87)
         tasks=plan["research_tasks"]+plan["candidate_review_tasks"]+plan["depth_review_tasks"]
         self.assertEqual(len({(r["entity_id"],r["topic_id"]) for r in tasks}),1360)
         self.assertTrue(all(r["publication_authorized"] is False for r in tasks))
@@ -52,12 +52,23 @@ class Phase2BulkAcquisitionTests(unittest.TestCase):
         cells={(r["entity_id"],r["topic_id"]) for r in rows} & research_cells
         self.assertEqual(plan["bulk_register_reference_count"],len(rows))
         self.assertEqual(plan["bulk_register_gap_cells"],len(cells))
-        self.assertEqual(plan["research_count"],437)
+        self.assertEqual(plan["research_count"],427)
         self.assertEqual(plan["accepted_count"],0)
         self.assertTrue(all(r["publication_authorized"] is False for r in rows))
         self.assertEqual({(r["entity_id"],r["topic_id"]) for r in plan["research_tasks"] if r["bulk_register_references"]},cells)
         self.assertTrue(all(r["bulk_register_references"] for r in plan["research_tasks"][:len(cells)]))
         self.assertTrue(all(r["state"]=="REFERENCE_ONLY_NEEDS_FACT_REVIEW" for r in rows))
+
+    def test_source_first_queue_partitions_remaining_tasks(self):
+        plan=build_current_handoff()
+        grouped=read(ROOT,"data/qa/phase2_source_first_queue_v1.json")
+        rows=[r for b in grouped["batches"] for r in b["tasks"]]
+        self.assertEqual(len(rows),plan["research_count"])
+        self.assertEqual({(r["entity_id"],r["topic_id"]) for r in rows},
+                         {(r["entity_id"],r["topic_id"]) for r in plan["research_tasks"]})
+        self.assertTrue(all(not r["publication_authorized"] for r in rows))
+        self.assertTrue(all(b["source_id"] in r["source_ids"] for b in grouped["batches"] for r in b["tasks"]))
+        self.assertTrue(all(b["source_id"] in {"admin","gov"} for b in grouped["batches"] for r in b["tasks"] if r["topic_id"]=="topic:34"))
 
     def test_statistical_reference_keeps_original_evidence_and_missing_value(self):
         rows=read(ROOT,"data/qa/phase2_statistical_facet_reference_v1.json")["records"]
