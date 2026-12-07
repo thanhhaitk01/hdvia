@@ -35,6 +35,12 @@ CAPABILITIES = (
     ("18", "operations", "Parallel diagnostic coordination", (".github/workflows/hdvia-five-phase-parallel-qa.yml",)),
     ("19", "operations", "Detect errors and propose corrections", ("self_qa_engine.py", "release_qa.py")),
     ("20", "operations", "Monitor budgets, recovery and performance", ("scripts/safe_commit_sync.py", "release_qa.py")),
+    ("21", "control", "Dependency scheduling and idempotency", ("hdvia_automation_control.py",)),
+    ("22", "control", "Output quality and scope gates", ("hdvia_automation_control.py", "verification_policy_engine.py")),
+    ("23", "control", "Resource and work limits", ("hdvia_automation_control.py",)),
+    ("24", "control", "Checkpoint and recovery", ("hdvia_automation_control.py", "research_completion_ledger.py")),
+    ("25", "control", "Measure progress and detect regressions", ("hdvia_automation_control.py", "knowledge_health.py")),
+    ("26", "control", "Safety, pause and administrator boundaries", ("hdvia_automation_control.py", "auto_verification_policy.py")),
 )
 # An inventory of related implementation files, not an assertion that the
 # named business process has been completely implemented.
