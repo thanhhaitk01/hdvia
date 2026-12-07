@@ -35,7 +35,7 @@ jobs:
       - name: Validate handoff and existing control contracts
         run: |
           set -e
-          for test in test_phase2_v23_handoff.py test_hdvia_automation_control.py test_hdvia_research_feedback.py test_hdvia_checkpoint_recovery.py test_hdvia_advisory_learning.py; do
+          for test in test_phase2_v23_handoff.py test_hdvia_automation_control.py test_hdvia_research_feedback.py test_hdvia_checkpoint_recovery.py test_hdvia_advisory_learning.py test_hdvia_free_advisory_gateway.py; do
             python -m unittest discover -s tests -p "$test" -v
           done
       - name: Restore checkpoint when explicitly requested
@@ -56,6 +56,12 @@ jobs:
         if: always() && hashFiles('handoff-evidence/report.json') != ''
         run: |
           python hdvia_advisory_learning.py --scope qa/phase2-v23-handoff-scope.json --report handoff-evidence/report.json --output handoff-evidence/advisory-requests.json
+      - name: Plan free-only AI consultation without network or credentials
+        if: always() && hashFiles('handoff-evidence/advisory-requests.json') != ''
+        env:
+          HDVIA_FREE_ADVISORY_ENABLED: '0'
+        run: |
+          python hdvia_free_advisory_gateway.py --advisory handoff-evidence/advisory-requests.json --output handoff-evidence/free-advisory-plan.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
