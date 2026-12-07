@@ -18,7 +18,7 @@ import sqlite3
 import time
 import uuid
 
-STAGES = ("SOURCE_TRIAGE", "REVIEW_PLAN")
+STAGES = ("SOURCE_TRIAGE", "REVIEW_PLAN", "RESEARCH_FEEDBACK")
 MAX_CELLS = 1360
 MAX_ATTEMPTS = 3
 MAX_STARTS = 1500
@@ -48,7 +48,7 @@ def index(rows, key):
         result[ident] = row
     return result
 
-def task_inputs(queue, triage):
+def task_inputs(queue, triage, *, feedback=False):
     require(queue.get("mode")=="PLANNING_ONLY" and queue.get("formal_acceptance")=="LOCKED" and queue.get("published_facts")==0 and queue.get("verified_facts")==0 and queue.get("production_write") is False, "invalid queue scope")
     require(triage.get("mode")=="SOURCE_CONTENT_TRIAGE_ONLY" and triage.get("formal_acceptance")=="LOCKED" and triage.get("verified_facts")==0 and triage.get("publication_authorized") is False and triage.get("original_claim_review_required") is True, "invalid triage scope")
     tasks = index(queue.get("tasks"),"cell_id")
@@ -82,6 +82,11 @@ def task_inputs(queue, triage):
         first=digest([ident,fingerprint,STAGES[0]])
         second=digest([ident,fingerprint,STAGES[1]])
         out.extend([(first,STAGES[0],None,score,encode(data)),(second,STAGES[1],first,score,encode(data))])
+        if feedback:
+            from hdvia_research_feedback import scoped_input
+            payload=scoped_input(q,t,data)
+            third=digest([ident,digest(payload),STAGES[2]])
+            out.append((third,STAGES[2],second,score,encode(payload)))
     return out
 
 def validate_result(stage,result):
@@ -91,6 +96,9 @@ def validate_result(stage,result):
         require(set(result)==set(common)|{"outcome"} and result["outcome"] in ("SCOPE_LEAD_ONLY","ALTERNATIVE_REQUIRED"),"invalid triage output")
     elif stage=="REVIEW_PLAN":
         require(set(result)==set(common)|{"outcome","needs_original_claim","needs_authoritative_source"} and result["outcome"]=="MANUAL_OR_AUTHORIZED_FACT_REVIEW" and result["needs_original_claim"] is True and result["needs_authoritative_source"] is True,"invalid review output")
+    elif stage=="RESEARCH_FEEDBACK":
+        from hdvia_research_feedback import validate_feedback
+        validate_feedback(result)
     else:
         raise ValueError("stage not allowed")
     return result
@@ -104,6 +112,10 @@ def execute(stage,data,parent=None):
     if stage=="REVIEW_PLAN":
         validate_result("SOURCE_TRIAGE",parent)
         return validate_result(stage,{**common,"outcome":"MANUAL_OR_AUTHORIZED_FACT_REVIEW","needs_original_claim":True,"needs_authoritative_source":True})
+    if stage=="RESEARCH_FEEDBACK":
+        validate_result("REVIEW_PLAN",parent)
+        from hdvia_research_feedback import build_feedback
+        return validate_result(stage,build_feedback(data))
     raise ValueError("stage not allowed")
 
 class Ledger:
@@ -126,7 +138,7 @@ class Ledger:
     def close(self):
         self.db.close()
     def seed(self,rows):
-        require(0<len(rows)<=MAX_CELLS*2,"task cap exceeded")
+        require(0<len(rows)<=MAX_CELLS*len(STAGES),"task cap exceeded")
         self.db.execute("BEGIN IMMEDIATE")
         try:
             fingerprint=digest(rows)
@@ -201,7 +213,8 @@ class Ledger:
     def stats(self):
         states={r[0]:r[1] for r in self.db.execute("SELECT state,count(*) FROM task GROUP BY state")}
         ready=self.db.execute("SELECT count(*) FROM task WHERE stage='REVIEW_PLAN' AND state='DONE'").fetchone()[0]
-        return {"states":states,"review_plans":ready,"checkpointed":states.get("DONE",0),"claims":self.db.execute("SELECT count(*) FROM event WHERE kind='CLAIMED'").fetchone()[0],"verified_facts":0,"published_facts":0}
+        feedback=self.db.execute("SELECT count(*) FROM task WHERE stage=\'RESEARCH_FEEDBACK\' AND state=\'DONE\'").fetchone()[0]
+        return {"states":states,"review_plans":ready,"feedback_plans":feedback,"checkpointed":states.get("DONE",0),"claims":self.db.execute("SELECT count(*) FROM event WHERE kind='CLAIMED'").fetchone()[0],"verified_facts":0,"published_facts":0}
     def cycle(self,*,max_starts=100,max_seconds=60):
         require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
         require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
@@ -228,12 +241,13 @@ def main():
     for key in ("queue","triage","checkpoint","output"):
         p.add_argument("--"+key,required=True,type=Path)
     p.add_argument("--max-starts",type=int,default=100)
+    p.add_argument("--feedback",action="store_true")
     args=p.parse_args()
     require(args.checkpoint.resolve()!=args.output.resolve(),"output must not overwrite checkpoint")
     args.checkpoint.parent.mkdir(parents=True,exist_ok=True)
     ledger=Ledger(args.checkpoint)
     try:
-        ledger.seed(task_inputs(read_json(args.queue),read_json(args.triage)))
+        ledger.seed(task_inputs(read_json(args.queue),read_json(args.triage),feedback=args.feedback))
         result=ledger.cycle(max_starts=args.max_starts)
     finally:ledger.close()
     args.output.parent.mkdir(parents=True,exist_ok=True)
