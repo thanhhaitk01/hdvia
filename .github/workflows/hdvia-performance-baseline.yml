@@ -1,0 +1,49 @@
+name: HDVIA 1.0 - isolated performance baseline
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-performance-baseline.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-performance-baseline
+  cancel-in-progress: false
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      HDVIA_PERFORMANCE_ISOLATED: '1'
+      HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
+      FLASK_DEBUG: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_OSM: 'false'
+      HDVIA_LIVE_WIKIPEDIA: 'false'
+      HDVIA_LIVE_WIKIDATA: 'false'
+      HDVIA_LIVE_AIR_QUALITY: 'false'
+      HDVIA_LIVE_MARINE: 'false'
+      HDVIA_LIVE_SUN: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Measure bounded response times without external network
+        run: python -m qa.performance_probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-isolated-performance
+          path: performance-evidence/
+          retention-days: 14
