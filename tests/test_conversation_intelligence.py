@@ -125,3 +125,24 @@ def test_question_brain_route_template_uses_distinct_configured_target(monkeypat
     assert all("Đà Nẵng" in row["question"] for row in rows)
     assert all("Hội An" in row["question"] for row in rows)
     assert all("đến Đà Nẵng" not in row["question"] for row in rows)
+
+
+def test_exact_place_retrieval_excludes_other_entities_and_pending():
+    from knowledge_layer import exact_place_claims
+    hits = exact_place_claims(["Đà Nẵng"])
+    assert any(row["id"] == "dn-festival-quanam" for row in hits)
+    assert all(row.get("destination") == "Đà Nẵng" for row in hits)
+    assert all(row.get("status", "VERIFIED") == "VERIFIED" for row in hits)
+
+
+def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
+    from conversation_engine import ConversationIntelligenceEngine
+    engine = ConversationIntelligenceEngine()
+    result = engine.answer("Lễ hội hoặc sự kiện văn hóa nào gắn với Đà Nẵng?")
+    assert result["intent"] == "FESTIVAL"
+    assert "Đà Nẵng" in result["answer"]
+    assert "Quán Thế Âm" in result["answer"]
+    upcoming = engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?")
+    assert upcoming["intent"] == "CURRENT_EVENTS"
+    assert upcoming["data_status"] != "VERIFIED"
+    assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()

@@ -203,6 +203,21 @@ def catalog_entries(query=""):
                         "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry"})
     return out
 
+@lru_cache(maxsize=1024)
+def _exact_place_claims(names):
+    """Return curated/verified claims for exact entities, independent of global top-k."""
+    accepted = set(names)
+    return tuple(item for item, _ in _knowledge_index()
+                 if _norm(item.get("destination") or item.get("place") or "") in accepted
+                 and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
+                 and item.get("source_type") != "editorial_reference")
+
+
+def exact_place_claims(names):
+    normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
+    return list(_exact_place_claims(normalized)) if normalized else []
+
+
 def search_knowledge(query, limit=5, intent=None):
     """Return relevant curated entries with deterministic cached retrieval."""
     query_norm = _norm(query)
@@ -244,7 +259,7 @@ def answer_from_knowledge(query, limit=3):
         return None, []
     approved = [
         item for item in hits
-        if str(item.get("status", "VERIFIED")).upper() not in ("REFERENCE", "DISCOVERY_SOURCE", "CANDIDATE")
+        if str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
         and item.get("source_type") != "editorial_reference"
     ]
     if not approved:

@@ -283,7 +283,7 @@ class SelfQALoop:
             "failure_types": dict(Counter(
                 failure for row in failures for failure in row["failures"]
             )),
-            "failures": failures[:100],
+            "failures": failures,
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(Counter(
                 row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
@@ -373,7 +373,7 @@ class SelfQALoop:
                 }
                 for report in reports
             ],
-            "failures": failures[:100],
+            "failures": failures,
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),
             "next_questions": next_questions[:50],
