@@ -1,4 +1,4 @@
-name: HDVIA Phase 2 isolated source audit
+name: HDVIA Phase 2 isolated source audit and evidence screening
 on:
   push:
     branches: [qa/phase2-source-audit]
@@ -22,8 +22,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: phase2-review-output
-          key: phase2-source-audit-v7-${{ github.run_id }}-${{ github.run_attempt }}
+          key: phase2-source-audit-v8-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            phase2-source-audit-v8-
             phase2-source-audit-v7-
       - name: Retrieve reviewed public source list (no publishing)
         run: |
@@ -32,6 +33,7 @@ jobs:
           QUEUE
           cat > phase2-source-audit.py <<'PYTHON'
           import collections, concurrent.futures, datetime, hashlib, html.parser, ipaddress, io, json, pathlib, socket, threading, time, urllib.parse, urllib.request, urllib.robotparser
+          import re, unicodedata
           from pypdf import PdfReader
           ROOT=pathlib.Path("phase2-review-output")
           ROOT.mkdir(exist_ok=True)
@@ -83,14 +85,63 @@ jobs:
               def handle_data(self,data):
                   if not self.skip:self.parts.append(data)
                   if self.in_title:self.title.append(data)
+          PROVINCES=dict(zip("01 04 08 11 12 14 15 19 20 22 24 25 31 33 37 38 40 42 44 46 48 51 52 56 66 68 75 79 80 82 86 91 92 96".split(), "Hà Nội|Cao Bằng|Tuyên Quang|Điện Biên|Lai Châu|Sơn La|Lào Cai|Thái Nguyên|Lạng Sơn|Quảng Ninh|Bắc Ninh|Phú Thọ|Hải Phòng|Hưng Yên|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Khánh Hòa|Đắk Lắk|Lâm Đồng|Đồng Nai|Hồ Chí Minh|Tây Ninh|Đồng Tháp|Vĩnh Long|An Giang|Cần Thơ|Cà Mau".split("|")))
+          TOPICS=dict(zip([f"{i:02}" for i in range(1,41)],"vị trí địa lý,ranh giới,diện tích|địa hình,địa chất|khí hậu,nhiệt độ,lượng mưa,thời tiết|sông,hồ,đầm phá|núi,đèo,hang động|biển,đảo,bán đảo|tài nguyên,khoáng sản|hệ sinh thái,đa dạng sinh học,khu dự trữ sinh quyển,biosphere|lịch sử,hình thành,thành lập|tên gọi,danh xưng,từ nguyên|triều đại,thời kỳ,lịch sử|sự kiện,lịch sử|cách mạng,kháng chiến|hành chính,sáp nhập,xã phường|danh nhân,nhân vật|di tích,di sản|đời sống,sinh hoạt,chỉ số giá|phong tục,tập quán|lễ hội|tôn giáo,tín ngưỡng|đình,đền,chùa,miếu,nhà thờ|nghệ thuật,âm nhạc,diễn xướng|văn học,thơ ca|truyền thuyết,giai thoại,dân gian|làng nghề,nghề truyền thống|ẩm thực,đặc sản|kiến trúc,công trình|kinh tế,grdp|nông nghiệp,lâm nghiệp,thủy sản,rừng|công nghiệp,thương mại,bán lẻ,dịch vụ|dân số,dân cư|giáo dục,học sinh,khoa học,công nghệ|giao thông,vận tải,hành khách|quốc phòng,an ninh,chủ quyền,biên giới|định hướng,phát triển,quy hoạch|du lịch,thắng cảnh|check-in,vui chơi,giải trí|sản phẩm du lịch,loại hình du lịch|nhà hàng,khách sạn,doanh thu du lịch,lữ hành|tuyến du lịch,trải nghiệm,tiềm năng".split("|")))
+          def norm(s):
+              s=unicodedata.normalize("NFKD",str(s).casefold().replace("đ","d"))
+              return " ".join(re.sub(r"[^a-z0-9\s]"," ", "".join(c for c in s if not unicodedata.combining(c))).split())
+          def screen(body,ids):
+              text=" "+norm(body)+" "
+              rows={}
+              for cid in ids:
+                  _,p,_,t=cid.split(":")
+                  place=" "+norm(PROVINCES[p])+" "
+                  terms=[norm(v) for v in TOPICS[t].split(",")]
+                  matches=list(re.finditer(re.escape(place),text))
+                  near=any(any(" "+term+" " in text[max(0,m.start()-350):m.end()+350] for term in terms) for m in matches)
+                  rows[cid]={"place_mentioned":bool(matches),"topic_near_place":near,"status":"RELEVANCE_CANDIDATE" if near else "REVIEW_REQUIRED"}
+              return rows
+          def failure_kind(row):
+              status=row.get("status","")
+              error=row.get("error","").lower()
+              if status=="ROBOTS_DISALLOWED":return "POLICY_RESTRICTED"
+              if status=="INSUFFICIENT_TEXT_NEEDS_FALLBACK":return "INSUFFICIENT_CONTENT"
+              if "403" in error or "401" in error:return "ACCESS_RESTRICTED"
+              if "404" in error or "410" in error:return "MISSING_PAGE"
+              if "redirect outside" in error or "not permitted" in error or "non-public" in error:return "SECURITY_POLICY"
+              if any(k in error for k in ("timed out","timeout","429","502","503","504","500","temporary","connection reset")):return "TRANSIENT"
+              return "OTHER_RETRIEVAL_ERROR"
+          def cell_report(results):
+              by_cell=collections.defaultdict(list)
+              for row in results:
+                  for cid in row["cell_ids"]:
+                      match=row.get("screening",{}).get(cid,{})
+                      by_cell[cid].append({"url":row["url"],"status":row["status"],"relevance":match.get("status","NOT_SCREENED"),"failure_kind":row.get("failure_kind"),"pdf_visual_review_required":row.get("pdf_visual_review_required",False)})
+              out={}
+              for cid,rows in sorted(by_cell.items()):
+                  _,p,_,t=cid.split(":")
+                  leads=[r["url"] for r in rows if r["relevance"]=="RELEVANCE_CANDIDATE" and r["status"]=="TEXT_AVAILABLE_NEEDS_FACT_REVIEW"]
+                  out[cid]={"source_count":len(rows),"candidate_sources":leads,"sources":rows,"next_action":"FACT_AND_SCOPE_REVIEW" if leads else "FIND_REPLACEMENT_SOURCE","replacement_query":PROVINCES[p]+" "+TOPICS[t].split(",")[0]+" nguồn chính thức","verified":False,"publication_authorized":False}
+              return out
+          def self_test():
+              assert len(PROVINCES)==34 and len(TOPICS)==40
+              cid="adm:48:topic:19"
+              assert screen("Đà Nẵng có lễ hội truyền thống", [cid])[cid]["topic_near_place"]
+              assert not screen("Hà Nội có lễ hội truyền thống", [cid])[cid]["topic_near_place"]
+              assert not screen("Đà Nẵng có nhiều cây xanh", [cid])[cid]["topic_near_place"]
+              assert failure_kind({"status":"ROBOTS_DISALLOWED"})=="POLICY_RESTRICTED"
+              assert failure_kind({"status":"RETRIEVAL_FAILED","error":"HTTP Error 404"})=="MISSING_PAGE"
+              assert failure_kind({"status":"RETRIEVAL_FAILED","error":"timed out"})=="TRANSIENT"
+              assert cell_report([{"url":"https://example.org","cell_ids":[cid],"status":"TEXT_AVAILABLE_NEEDS_FACT_REVIEW","screening":screen("Đà Nẵng có lễ hội",[cid])}])[cid]["verified"] is False
+              print("SCREENING_SELF_TEST_PASS")
           def fetch(job):
               u=job["url"]
-              out={**job,"status":"RETRIEVAL_FAILED","publication_authorized":False,"independent_depth_accepted":False,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              out={**job,"status":"RETRIEVAL_FAILED","screening_version":8,"publication_authorized":False,"independent_depth_accepted":False,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat()}
               try:
                   host=guard(u)
                   with LOCKS[host]:
                       if not allowed(u,host):
-                          out["status"]="ROBOTS_DISALLOWED";return out
+                          out["status"]="ROBOTS_DISALLOWED";out["failure_kind"]="POLICY_RESTRICTED";return out
                       time.sleep(1)
                       data,final,code,typ,enc=get(u,LIMIT)
                   out.update(final_url=final,http_status=code,content_type=typ,sha256=hashlib.sha256(data).hexdigest())
@@ -105,10 +156,23 @@ jobs:
                   else:raise ValueError("Unsupported content type")
                   out["text_characters"]=len(body.strip())
                   out["status"]="TEXT_AVAILABLE_NEEDS_FACT_REVIEW" if out["text_characters"]>=500 else "INSUFFICIENT_TEXT_NEEDS_FALLBACK"
+                  if out["status"]=="TEXT_AVAILABLE_NEEDS_FACT_REVIEW":
+                      out["screening"]=screen(body,job["cell_ids"])
+                      out["screening_limit"]="Lexical relevance only, not factual verification; no full text retained."
+                  else:out["failure_kind"]="INSUFFICIENT_CONTENT"
               except Exception as e:
                   out["error"]=(type(e).__name__+": "+str(e))[:350]
+                  out["failure_kind"]=failure_kind(out)
               return out
+          def retry_fetch(job):
+              row=fetch(job)
+              if row.get("failure_kind")=="TRANSIENT":
+                  time.sleep(5)
+                  row=fetch(job)
+                  row["retried_once"]=True
+              return row
           def main():
+              self_test()
               assert len(JOBS)==316 and len({j["url"] for j in JOBS})==316
               checkpoint=ROOT/"checkpoint.jsonl"
               prior={}
@@ -117,12 +181,24 @@ jobs:
                       try:
                           r=json.loads(line);prior[r["url"]]=r
                       except (ValueError,KeyError):continue
-              pending=[j for j in JOBS if prior.get(j["url"],{}).get("status")!="TEXT_AVAILABLE_NEEDS_FACT_REVIEW"]
+              def needs_screen(j):
+                  row=prior.get(j["url"],{})
+                  if row.get("screening_version")==8:return False
+                  if row.get("status") and failure_kind(row) in {"POLICY_RESTRICTED","ACCESS_RESTRICTED","MISSING_PAGE","SECURITY_POLICY"}:
+                      row["failure_kind"]=failure_kind(row);return False
+                  return True
+              pending=[j for j in JOBS if needs_screen(j)]
+              print(json.dumps({"cached_rows":len(prior),"pending_screen_or_retry":len(pending)}))
               with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool, checkpoint.open("a",encoding="utf-8") as f:
-                  for future in concurrent.futures.as_completed([pool.submit(fetch,j) for j in pending]):
+                  for future in concurrent.futures.as_completed([pool.submit(retry_fetch,j) for j in pending]):
                       r=future.result();prior[r["url"]]=r;f.write(json.dumps(r,ensure_ascii=False)+"\n");f.flush()
               results=[prior[j["url"]] for j in JOBS if j["url"] in prior]
-              report={"planned":316,"processed":len(results),"counts":dict(collections.Counter(r["status"] for r in results)),"verified_facts":0,"depth_accepted":0,"phase3_gate":"LOCKED","results":results}
+              for row in results:
+                  if row["status"]!="TEXT_AVAILABLE_NEEDS_FACT_REVIEW":row.setdefault("failure_kind",failure_kind(row))
+              cells=cell_report(results)
+              cell_counts=dict(collections.Counter(r["next_action"] for r in cells.values()))
+              (ROOT/"cell_screening_report.json").write_text(json.dumps(cells,ensure_ascii=False,indent=2),encoding="utf-8")
+              report={"planned":316,"processed":len(results),"counts":dict(collections.Counter(r["status"] for r in results)),"failure_kinds":dict(collections.Counter(r["failure_kind"] for r in results if r.get("failure_kind"))),"cells":len(cells),"cell_next_actions":cell_counts,"screening_version":8,"verified_facts":0,"depth_accepted":0,"phase3_gate":"LOCKED","results":results}
               (ROOT/"retrieval_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
               print(json.dumps({k:v for k,v in report.items() if k!="results"},ensure_ascii=False))
           if __name__=="__main__":main()
@@ -133,7 +209,7 @@ jobs:
         if: always()
         with:
           path: phase2-review-output
-          key: phase2-source-audit-v7-${{ github.run_id }}-${{ github.run_attempt }}
+          key: phase2-source-audit-v8-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
