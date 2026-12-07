@@ -12,6 +12,8 @@ on:
       - 'self_qa_loop.py'
       - 'question_brain.py'
       - 'data/knowledge_base.json'
+      - 'api_adapters.py'
+      - 'tests/test_data_layers.py'
 permissions:
   contents: read
 concurrency:
@@ -55,7 +57,7 @@ jobs:
           python -m pip install pytest
       - name: Regression tests for taxonomy and evidence boundary
         if: matrix.subject == 'candidate'
-        run: python -m pytest -q tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py tests/test_conversation_intelligence.py
+        run: python -m pytest -q tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py tests/test_conversation_intelligence.py tests/test_data_layers.py
       - name: Checkout baseline separately with the same evaluator and question generator
         if: matrix.subject == 'baseline'
         uses: actions/checkout@v4
@@ -97,6 +99,7 @@ jobs:
           result = {"target_sha": os.environ["EVALUATED_SHA"], "rubric_sha": os.environ["TARGET_SHA"], "subject": os.environ["QA_SUBJECT"], "questions_evaluated": evaluated,
                     "pass_rate": rate, "minimum_pass_rate": 0.70,
                     "quality_score": report.get("quality_score"), "gap_summary": report.get("gap_summary"),
+                    "evidence_layers": report.get("evidence_layers"), "live_source_acceptance": "NOT_TESTED_IN_OFFLINE_RUN",
                     "quality_gate_pass": evaluated == 300 and rate >= 0.70,
                     "full_300_target_pass": evaluated == 300 and int(report.get("passed", 0)) == 300,
                     "remaining_questions_to_full_target": 300 - int(report.get("passed", 0)),

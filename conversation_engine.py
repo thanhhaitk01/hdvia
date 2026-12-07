@@ -714,6 +714,9 @@ class ConversationIntelligenceEngine:
                 highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
                 if highlights:
                     lines.append("Các địa danh/POI liên quan được liên kết trong hồ sơ: " + "; ".join(highlights[:8]) + ".")
+                elif any(item.get("domain") == "GEOGRAPHY" and item.get("source_type") == "curated_official_reference" and _knowledge_fact_for_domain(item, "GEOGRAPHY") for item in exact_place_claims([place_name])):
+                    # Exact source-backed geography claims are rendered below, not a contradictory gap notice.
+                    pass
                 else:
                     lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {place_name}.")
                     confidence = "LOW" if not admin_unit else confidence
@@ -1026,6 +1029,7 @@ class ConversationIntelligenceEngine:
                         continue
                     domain_label = {
                         "HISTORY": "Lịch sử",
+                        "GEOGRAPHY": "Địa lý và địa danh",
                         "CULTURE": "Văn hóa",
                         "FOOD": "Ẩm thực và đặc sản",
                         "ARCHITECTURE": "Kiến trúc và cảnh quan",

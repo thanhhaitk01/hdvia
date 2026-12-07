@@ -113,3 +113,13 @@ def test_geography_region_expression_does_not_waive_other_checks():
     for answer in ("Bạc Liêu rất đẹp.", "Huế nằm ở Bắc Trung Bộ.", "Bạc Liêu nằm ở Đồng bằng sông Cửu Long nhưng chưa có đủ dữ liệu."):
         assert not evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", {**good, "answer": answer})["ok"]
     assert not evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", {**good, "intent": "FOOD"})["ok"]
+
+
+def test_evidence_layer_does_not_turn_unknown_into_pass():
+    from self_qa_loop import evidence_layer, evidence_layer_summary
+    assert evidence_layer("Lễ hội nào gắn với Huế?", "FESTIVAL") == "STABLE_KNOWLEDGE"
+    assert evidence_layer("Lễ hội sắp tới tại Huế?", "FESTIVAL") == "DYNAMIC_OR_OPERATIONAL"
+    assert evidence_layer("Ảnh đại diện Huế?", "MEDIA") == "MEDIA_REVIEW"
+    row = evaluate_case("Thời tiết Huế hôm nay?", "WEATHER", {"intent": "WEATHER", "answer": "Huế: chưa có đủ dữ liệu thời tiết."})
+    assert not row["ok"]
+    assert evidence_layer_summary([row])["DYNAMIC_OR_OPERATIONAL"] == {"evaluated": 1, "offline_pass": 0, "offline_unresolved": 1}

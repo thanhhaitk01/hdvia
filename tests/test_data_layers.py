@@ -1,0 +1,54 @@
+"""Bounded deterministic checks: never infer live availability from fixtures."""
+from api_adapters import OpenAPIAdapter
+from media_warehouse import media_is_publishable
+from conversation_engine import ConversationIntelligenceEngine
+
+
+def test_zero_cache_ttl_never_reuses_old_data(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr("api_adapters.time.time", lambda: clock[0])
+    adapter = OpenAPIAdapter()
+    calls = []
+    def fetch():
+        calls.append(True)
+        return {"ok": True, "value": len(calls)}
+    assert adapter._cached("key", fetch, ttl=0)["value"] == 1
+    clock[0] += 1
+    assert adapter._cached("key", fetch, ttl=0)["value"] == 2
+    assert "key" not in adapter._cache
+
+
+def test_cache_expires_and_failure_does_not_reuse_expired_value(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr("api_adapters.time.time", lambda: clock[0])
+    adapter = OpenAPIAdapter()
+    calls = []
+    def fetch():
+        calls.append(True)
+        return {"ok": True, "value": len(calls)}
+    assert adapter._cached("key", fetch, ttl=300)["value"] == 1
+    clock[0] = 399
+    assert adapter._cached("key", fetch, ttl=300)["freshness"]["state"] == "CACHE"
+    clock[0] = 400
+    error = adapter._cached("key", lambda: {"ok": False}, ttl=300)
+    assert error["ok"] is False
+    assert error["freshness"]["state"] == "ERROR"
+    assert "value" not in error
+    assert "key" not in adapter._cache
+
+
+def test_media_metadata_without_pixel_evidence_is_not_publishable():
+    record = {"verified": True, "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY 4.0"}
+    assert not media_is_publishable(record)
+    record["visual_verification"] = {"status": "VERIFIED", "score": 95, "verdict": "MATCH", "observed_subjects": ["Điểm đến"], "contradictions": []}
+    assert media_is_publishable(record)
+    record["license"] = "CC BY-NC 4.0"
+    assert not media_is_publishable(record)
+
+
+def test_quang_ngai_poi_answer_contains_source_backed_geography():
+    result = ConversationIntelligenceEngine().answer("Các địa danh/POI quan trọng lân cận Quảng Ngãi là gì?")
+    assert result["intent"] == "GEOGRAPHY"
+    assert "Thiên Ấn" in result["answer"] and "Sơn Mỹ" in result["answer"]
+    assert "chưa có danh sách POI" not in result["answer"]
+    assert any("hoinghiketnoi.quangngai.gov.vn" in url for row in result.get("knowledge_evidence", []) for url in row.get("source_urls", []))

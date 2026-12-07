@@ -1174,6 +1174,43 @@
           "scope": "Mệnh đề giới hạn theo kết quả tra cứu công khai; không xác nhận dữ liệu live."
         }
       ]
+    },
+    {
+      "id": "quangngai-geo-poi-official",
+      "destination": "Quảng Ngãi",
+      "category": "Địa lý",
+      "domain": "GEOGRAPHY",
+      "title": "Địa danh du lịch Quảng Ngãi",
+      "summary": "Một số địa danh du lịch trong khu vực Quảng Ngãi là núi và chùa Thiên Ấn (phường Trương Quang Trọng), làng du lịch Sơn Mỹ (xã Tịnh Khê), bãi biển Mỹ Khê và sông Trà Khúc. Đây là các điểm trong khu vực, không phải xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
+      "content": "Một số địa danh du lịch trong khu vực Quảng Ngãi là núi và chùa Thiên Ấn (phường Trương Quang Trọng), làng du lịch Sơn Mỹ (xã Tịnh Khê), bãi biển Mỹ Khê và sông Trà Khúc. Đây là các điểm trong khu vực, không phải xác nhận khoảng cách từ vị trí hiện tại hoặc giờ mở cửa.",
+      "keywords": [
+        "Quảng Ngãi",
+        "địa danh",
+        "POI",
+        "Thiên Ấn",
+        "Sơn Mỹ",
+        "Mỹ Khê"
+      ],
+      "source": "Cổng thông tin tỉnh Quảng Ngãi và Cổng thông tin du lịch quốc gia",
+      "source_url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
+      "source_urls": [
+        "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
+        "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "reviewed_at": "2026-12-07",
+      "verification_scope": "DIRECT_PUBLISHER_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "url": "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai",
+          "accessed_at": "2026-12-07"
+        },
+        {
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/quang-ngai/",
+          "accessed_at": "2026-12-07"
+        }
+      ]
     }
   ],
   "pending_review_entries": [
