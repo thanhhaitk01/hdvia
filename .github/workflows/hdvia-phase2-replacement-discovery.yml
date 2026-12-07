@@ -1,0 +1,151 @@
+name: HDVIA - Phase 2 replacement source discovery
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-phase2-replacement-discovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-phase2-replacement-discovery
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/qa/phase2-source-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SOURCE_RUN_ID: '47762642913'
+      HDVIA_API_USER_AGENT: 'HDVIA-ResearchDiscovery/1.0 (https://github.com/thanhhaitk01/hdvia)'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '26741f5af42061dec62436bff87c346d41d35ba7'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve completed V8 audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,status,headBranch > source-run.json
+          python -c 'import json; r=json.load(open("source-run.json")); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"'
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-source-audit --dir source-audit
+      - uses: actions/cache/restore@v4
+        with:
+          path: replacement-output
+          key: hdvia-phase2-replacement-v1-47762642913-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            hdvia-phase2-replacement-v1-47762642913-
+      - name: Generate and search bounded source leads (not verified facts)
+        run: |
+          cat > phase2_replacement_discovery.py <<'PY'
+          import collections, datetime, json, pathlib, re, time, unicodedata
+          from urllib.parse import quote, unquote, urlsplit, parse_qs
+          from public_apis import wikipedia_search
+          from source_registry import allowed_for_auto
+          ROOT=pathlib.Path("replacement-output")
+          ROOT.mkdir(exist_ok=True)
+          PROVINCES=dict(zip("01 04 08 11 12 14 15 19 20 22 24 25 31 33 37 38 40 42 44 46 48 51 52 56 66 68 75 79 80 82 86 91 92 96".split(),"Hà Nội|Cao Bằng|Tuyên Quang|Điện Biên|Lai Châu|Sơn La|Lào Cai|Thái Nguyên|Lạng Sơn|Quảng Ninh|Bắc Ninh|Phú Thọ|Hải Phòng|Hưng Yên|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|Huế|Đà Nẵng|Quảng Ngãi|Gia Lai|Khánh Hòa|Đắk Lắk|Lâm Đồng|Đồng Nai|Hồ Chí Minh|Tây Ninh|Đồng Tháp|Vĩnh Long|An Giang|Cần Thơ|Cà Mau".split("|")))
+          # Canonical province/topic identities checked against the 1360-cell master matrix.
+          TOPICS=dict(zip([f"{i:02}" for i in range(1,41)],"Vị trí địa lý, ranh giới|Địa hình, địa chất|Khí hậu, thời tiết|Sông ngòi, hồ, đầm phá|Núi, đèo, hang động|Biển, đảo, bán đảo|Tài nguyên thiên nhiên|Hệ sinh thái, đa dạng sinh học|Lịch sử hình thành và phát triển|Nguồn gốc tên gọi|Thời kỳ lịch sử, triều đại|Sự kiện lịch sử|Lịch sử cách mạng|Địa giới và hành chính|Danh nhân, nhân vật lịch sử|Di tích, di sản lịch sử|Con người và đời sống|Phong tục, tập quán|Lễ hội|Tôn giáo, tín ngưỡng|Đình, đền, chùa, miếu, phủ, nhà thờ|Nghệ thuật, âm nhạc, diễn xướng|Văn học, thơ ca|Truyền thuyết, giai thoại, chuyện dân gian|Làng nghề, nghề truyền thống|Ẩm thực, đặc sản|Kiến trúc, công trình|Kinh tế và phát triển|Nông nghiệp, lâm nghiệp, ngư nghiệp|Công nghiệp, thương mại, dịch vụ|Dân số và cơ cấu dân cư|Giáo dục, khoa học, công nghệ|Giao thông và cơ sở hạ tầng|Quốc phòng, an ninh, chủ quyền và biên giới|Thành tựu, định hướng phát triển|Điểm du lịch, thắng cảnh|Check-in, vui chơi, giải trí|Sản phẩm và loại hình du lịch|Nhà hàng, khách sạn, dịch vụ du lịch|Tuyến du lịch, trải nghiệm, tiềm năng".split("|")))
+          TERMS=dict(zip(TOPICS,"địa lý|địa hình|khí hậu|sông hồ|núi hang động|biển đảo|tài nguyên thiên nhiên|hệ sinh thái|lịch sử|tên gọi|triều đại|sự kiện lịch sử|lịch sử cách mạng|hành chính sáp nhập|danh nhân|di tích lịch sử|đời sống|phong tục|lễ hội|tín ngưỡng|đình chùa|nghệ thuật|văn học|truyền thuyết|làng nghề|ẩm thực|kiến trúc|kinh tế|nông nghiệp|thương mại|dân số|giáo dục|giao thông|địa giới hành chính|phát triển|du lịch|danh lam thắng cảnh|du lịch|dịch vụ du lịch|tuyến du lịch".split("|")))
+          def norm(s):
+              s=unicodedata.normalize("NFKC",str(s)).casefold().replace("_"," ")
+              return " ".join(s.split())
+          def wiki_key(url):
+              p=urlsplit(url)
+              if p.hostname not in {"vi.wikipedia.org","www.vi.wikipedia.org"}:return ""
+              if p.path.startswith("/wiki/"):return "title:"+norm(unquote(p.path[6:]))
+              q=parse_qs(p.query)
+              if q.get("curid"):return "id:"+q["curid"][0]
+              if q.get("title"):return "title:"+norm(q["title"][0])
+              return ""
+          def build_task(cid,row):
+              a,p,b,t=cid.split(":")
+              assert a=="adm" and b=="topic" and p in PROVINCES and t in TOPICS
+              return {"cell_id":cid,"province":PROVINCES[p],"topic":TOPICS[t],"query":PROVINCES[p]+" "+TERMS[t],"prior_urls":[x["url"] for x in row.get("sources",[]) if isinstance(x,dict) and isinstance(x.get("url"),str)]}
+          def select(task,data):
+              existing={wiki_key(u) for u in task["prior_urls"]}
+              rows=data.get("query",{}).get("search",[]) if isinstance(data,dict) and isinstance(data.get("query"),dict) else []
+              leads=[]; seen=set()
+              for r in rows if isinstance(rows,list) else []:
+                  if not isinstance(r,dict):continue
+                  title=r.get("title"); pageid=r.get("pageid")
+                  if not isinstance(title,str) or not title.strip() or type(pageid)!=int or pageid<=0 or pageid in seen:continue
+                  if "title:"+norm(title) in existing or "id:"+str(pageid) in existing:continue
+                  seen.add(pageid)
+                  leads.append({"url":"https://vi.wikipedia.org/wiki/"+quote(title.replace(" ","_"),safe=""),"title":title[:240],"pageid":pageid,"source_family":"wikimedia","source_type":"SECONDARY_SEARCH_LEAD","publication_authorized":False,"verified":False})
+              return leads[:3]
+          def self_test():
+              assert len(PROVINCES)==34 and len(TOPICS)==len(TERMS)==40
+              t=build_task("adm:48:topic:17",{"sources":[{"url":"https://vi.wikipedia.org/wiki/%C4%90%C3%A0_N%E1%BA%B5ng"}]})
+              assert t["topic"]=="Con người và đời sống" and "đời sống" in t["query"]
+              hits=select(t,{"query":{"search":[{"title":"Đà Nẵng","pageid":1},{"title":"Bài thử","pageid":2},{"title":"Bài thử","pageid":2}]}})
+              assert len(hits)==1 and hits[0]["verified"] is False
+              assert not select(t,{"error":"provider unavailable"})
+              print("REPLACEMENT_DISCOVERY_SELF_TEST_PASS")
+          def main():
+              self_test()
+              assert allowed_for_auto("wikipedia")
+              files=list(pathlib.Path("source-audit").rglob("cell_screening_report.json"))
+              assert len(files)==1
+              data=json.loads(files[0].read_text())
+              assert len(data)==849
+              tasks=[build_task(cid,r) for cid,r in sorted(data.items()) if r.get("next_action")=="FIND_REPLACEMENT_SOURCE"]
+              assert len(tasks)==638
+              # Keep authoritative-source review pending for every cell; search leads are not evidence.
+              cp=ROOT/"checkpoint.jsonl"
+              latest={}
+              if cp.exists():
+                  for line in cp.read_text().splitlines():
+                      try:
+                          r=json.loads(line)
+                          latest[r["cell_id"]]=r
+                      except (ValueError,KeyError):continue
+              started=time.monotonic();calls=0;errors=0;stop="QUEUE_COMPLETE"
+              with cp.open("a",encoding="utf8") as f:
+                  for t in tasks:
+                      old=latest.get(t["cell_id"],{})
+                      if old.get("status") in {"LEADS_FOUND","NO_NEW_LEADS"}:continue
+                      if calls>=638 or time.monotonic()-started>=1500:
+                          stop="BUDGET_OR_TIME_LIMIT";break
+                      try:
+                          result=wikipedia_search(t["query"],lang="vi",limit=5)
+                      except Exception as e:
+                          result={"ok":False,"error":type(e).__name__}
+                      calls+=1
+                      body=result.get("data") if isinstance(result,dict) else None
+                      success=bool(isinstance(result,dict) and result.get("ok") and isinstance(body,dict) and isinstance(body.get("query"),dict) and isinstance(body["query"].get("search"),list) and not body.get("error"))
+                      leads=select(t,body) if success else []
+                      error=str(result.get("error","invalid provider response"))[:200] if isinstance(result,dict) else "invalid response"
+                      row={**t,"status":("LEADS_FOUND" if leads else "NO_NEW_LEADS") if success else "PROVIDER_ERROR","leads":leads,"verified":False,"publication_authorized":False,"authoritative_source_review_required":True,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+                      if not success:row["error"]=error
+                      latest[t["cell_id"]]=row;f.write(json.dumps(row,ensure_ascii=False)+"\n");f.flush()
+                      errors=0 if success else errors+1
+                      if not success and ("429" in error or "403" in error or "maxlag" in error.lower() or errors>=3):
+                          stop="PROVIDER_LIMIT_OR_FAILURE";break
+                      time.sleep(1.2)
+              rows=[latest[t["cell_id"]] for t in tasks if t["cell_id"] in latest]
+              report={"planned":len(tasks),"attempted_cells":len(rows),"calls_this_run":calls,"unattempted":len(tasks)-len(rows),"counts":dict(collections.Counter(r["status"] for r in rows)),"unique_lead_urls":len({l["url"] for r in rows for l in r["leads"]}),"verified_facts":0,"publication_authorized":False,"phase3_gate":"LOCKED","stop_reason":stop,"official_source_search":"NOT_ENABLED: existing official discovery requires configured CSE credentials and approved budget","rows":rows}
+              (ROOT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+              print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+              # A blocked or partial run is explicitly incomplete; always upload its checkpoint.
+              if stop!="QUEUE_COMPLETE" or len(rows)!=len(tasks) or any(r["status"]=="PROVIDER_ERROR" for r in rows):raise SystemExit(2)
+          if __name__=="__main__":main()
+          PY
+          python -m py_compile phase2_replacement_discovery.py
+          python phase2_replacement_discovery.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: replacement-output
+          key: hdvia-phase2-replacement-v1-47762642913-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-phase2-replacement-leads
+          path: replacement-output/
+          retention-days: 14
