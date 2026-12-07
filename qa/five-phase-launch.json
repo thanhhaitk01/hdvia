@@ -1,6 +1,6 @@
 {
-  "target_sha": "26741f5af42061dec62436bff87c346d41d35ba7",
+  "target_sha": "96020f441e09b153aabcdc1ff832e49746fcfaae",
   "source_run_id": 47762642913,
-  "mode": "isolated_diagnostics_only",
+  "mode": "isolated_integrated_diagnostics_only",
   "formal_acceptance": "LOCKED"
 }
