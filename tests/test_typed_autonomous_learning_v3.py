@@ -168,7 +168,7 @@ class TypedLearningTests(unittest.TestCase):
             record={"completion_id":ledger._completion_id(a,legacy=True),"record_id":"qa:old",
                     "status":"COMPLETED","decision":"DONE","evidence_status":"CANDIDATE_REVIEW",
                     "topic_id":a["topic_id"],"review_required":True}
-            ledger.path.write_text(json.dumps(record)+"\\n",encoding="utf8")
+            ledger.path.write_text(json.dumps(record)+"\n",encoding="utf8")
             self.assertTrue(ledger.is_completed(a))
             self.assertFalse(ledger.is_completed(b))
 
