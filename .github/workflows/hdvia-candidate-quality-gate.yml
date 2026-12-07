@@ -14,6 +14,9 @@ on:
       - 'data/knowledge_base.json'
       - 'api_adapters.py'
       - 'tests/test_data_layers.py'
+      - 'media_warehouse.py'
+      - 'data/warehouse/media_index.json'
+      - 'qa_source_evidence.py'
 permissions:
   contents: read
 concurrency:
@@ -116,6 +119,11 @@ jobs:
           if os.environ["QA_SUBJECT"] == "candidate":
               assert result["quality_gate_pass"], "Candidate has not met the existing quality gate"
           PY
+      - name: Read-only source and media evidence audit (separate from offline score)
+        if: always() && matrix.subject == 'candidate'
+        env:
+          HDVIA_LIVE_WEATHER: '1'
+        run: python qa_source_evidence.py quality-evidence/source_audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

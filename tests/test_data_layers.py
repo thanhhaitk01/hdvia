@@ -52,3 +52,27 @@ def test_quang_ngai_poi_answer_contains_source_backed_geography():
     assert "Thiên Ấn" in result["answer"] and "Sơn Mỹ" in result["answer"]
     assert "chưa có danh sách POI" not in result["answer"]
     assert any("hoinghiketnoi.quangngai.gov.vn" in url for row in result.get("knowledge_evidence", []) for url in row.get("source_urls", []))
+
+
+def test_media_review_reasons_do_not_claim_visual_mismatch():
+    from media_warehouse import review_reasons
+    row = {"url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY-NC 4.0", "verified": True}
+    assert set(review_reasons(row)) == {"PIXEL_PROOF_MISSING_OR_FAILED", "REUSE_RIGHTS_NOT_APPROVED"}
+
+
+def test_direct_weather_rejects_stale_forecast_even_with_numbers(monkeypatch):
+    from conversation_engine import OPEN_API_ADAPTER
+    monkeypatch.setattr(OPEN_API_ADAPTER, "weather", lambda *args, **kwargs: {"ok": True, "freshness": {"state": "CACHE"}, "data": {"daily": {"time": ["2000-01-01"], "temperature_2m_min": [20], "temperature_2m_max": [28]}}})
+    result = ConversationIntelligenceEngine().answer("Thời tiết Đà Nẵng hôm nay thế nào?")
+    assert result["intent"] == "WEATHER"
+    assert result["data_status"] == "UNKNOWN"
+    assert "chưa lấy được dữ liệu" in result["answer"].lower()
+
+
+def test_direct_weather_rejects_date_only_payload(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from conversation_engine import OPEN_API_ADAPTER
+    today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+    monkeypatch.setattr(OPEN_API_ADAPTER, "weather", lambda *args, **kwargs: {"ok": True, "freshness": {"state": "LIVE"}, "data": {"daily": {"time": [today]}}})
+    result = ConversationIntelligenceEngine().answer("Thời tiết Đà Nẵng hôm nay thế nào?")
+    assert result["data_status"] == "UNKNOWN"

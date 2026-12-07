@@ -5,7 +5,8 @@ It does not invent facts: answers are synthesized from the curated knowledge
 layer and live Journey Intelligence context, while unknowns are surfaced as such.
 """
 from __future__ import annotations
-import os, re, unicodedata
+import os, re, unicodedata, math
+from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Tuple
 
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims
@@ -857,7 +858,7 @@ class ConversationIntelligenceEngine:
             # Direct weather questions must not degrade into a generic
             # "data unavailable" message when a resolved place has coordinates.
             try:
-                from public_apis import weather as live_weather
+                live_weather = OPEN_API_ADAPTER.weather
                 live_weather_lines = []
                 live_weather_ok = False
                 for place in places[:4]:
@@ -865,28 +866,43 @@ class ConversationIntelligenceEngine:
                     if lat is None or lon is None:
                         continue
                     payload = live_weather(float(lat), float(lon), days=7)
-                    daily = ((payload.get("data") or {}).get("daily") or {}) if isinstance(payload, dict) else {}
+                    if not isinstance(payload, dict) or not payload.get("ok"):
+                        continue
+                    freshness = payload.get("freshness") or {}
+                    if freshness.get("state") not in {"LIVE", "CACHE"}:
+                        continue
+                    data = payload.get("data") or {}
+                    if not isinstance(data, dict):
+                        continue
+                    daily = data.get("daily") or {}
+                    if not isinstance(daily, dict):
+                        continue
                     dates = daily.get("time") or []
                     tmax = daily.get("temperature_2m_max") or []
                     tmin = daily.get("temperature_2m_min") or []
                     rain = daily.get("precipitation_probability_max") or []
                     wind = daily.get("wind_speed_10m_max") or []
-                    if not dates:
+                    today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                    if not isinstance(dates, list) or not dates or dates[0] != today_vn:
+                        continue
+                    def valid_number(value):
+                        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+                    today_bits = []
+                    if tmin and tmax and valid_number(tmin[0]) and valid_number(tmax[0]) and tmin[0] <= tmax[0]:
+                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
+                    if rain and valid_number(rain[0]) and 0 <= rain[0] <= 100:
+                        today_bits.append(f"khả năng mưa {rain[0]}%")
+                    if wind and valid_number(wind[0]) and wind[0] >= 0:
+                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
+                    if not today_bits:
                         continue
                     live_weather_ok = True
-                    today_bits = []
-                    if tmin and tmax:
-                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
-                    if rain and isinstance(rain[0], (int, float)):
-                        today_bits.append(f"khả năng mưa {rain[0]}%")
-                    if wind and isinstance(wind[0], (int, float)):
-                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
                     if today_bits:
                         live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
-                    valid_rain = [x for x in rain if isinstance(x, (int, float))]
+                    valid_rain = [x for x in rain[:7] if valid_number(x) and 0 <= x <= 100]
                     if valid_rain:
                         live_weather_lines.append(f"7 ngày tới: xác suất mưa cao nhất khoảng {max(valid_rain)}%.")
-                    valid_wind = [x for x in wind if isinstance(x, (int, float))]
+                    valid_wind = [x for x in wind[:7] if valid_number(x) and x >= 0]
                     if valid_wind:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
                     live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")

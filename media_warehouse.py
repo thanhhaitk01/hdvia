@@ -77,6 +77,25 @@ def media_is_publishable(record: Any) -> bool:
             and source_url.lower().startswith("https://") and license_reuse_allowed(license_value))
 
 
+def review_reasons(record: Any) -> List[str]:
+    """Return specific evidence defects, not a visual verdict inferred from metadata."""
+    if not isinstance(record, dict):
+        return ["INVALID_RECORD"]
+    reasons = []
+    if not pixel_verification_passes(record):
+        reasons.append("PIXEL_PROOF_MISSING_OR_FAILED")
+    if not str(record.get("url") or record.get("image_url") or "").startswith("https://"):
+        reasons.append("IMAGE_URL_MISSING")
+    if not str(record.get("source_url") or "").startswith("https://"):
+        reasons.append("PROVENANCE_URL_MISSING")
+    provenance = record.get("provenance") or {}
+    if not isinstance(provenance, dict):
+        provenance = {}
+    if not license_reuse_allowed(record.get("license") or provenance.get("license")):
+        reasons.append("REUSE_RIGHTS_NOT_APPROVED")
+    return reasons
+
+
 def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str, Any],
                        score: float, confidence: str, evidence: Dict[str, Any]) -> Dict[str, Any]:
     url = str(candidate.get("url") or "").strip()
