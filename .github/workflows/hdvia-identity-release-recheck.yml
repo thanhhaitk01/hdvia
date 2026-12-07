@@ -1,0 +1,40 @@
+name: HDVIA 1.0 - identity security release recheck
+on:
+  push:
+    branches: [qa/phase2-source-audit]
+    paths: ['.github/workflows/hdvia-identity-release-recheck.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-identity-release-recheck
+  cancel-in-progress: false
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
+      FLASK_DEBUG: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ensure isolated database and run account regressions
+        run: |
+          set -e -o pipefail
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
+            test -z "$(printenv "$key" || true)"
+          done
+          python -m pip install -r requirements.txt pytest
+          mkdir -p identity-evidence
+          python -m pytest -q tests/test_auth_registration_flow_2_4_1.py tests/test_account_policy.py tests/test_admin_full_access.py tests/test_adaptive_learning_persistence.py tests/test_auto_verification_policy.py tests/test_identity_authorization_hardening_2_4_1.py tests/test_account_deletion_tombstone_privacy.py 2>&1 | tee identity-evidence/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-release-recheck
+          path: identity-evidence/
+          retention-days: 14
