@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-07T15:14:14Z",
+  "updated_at": "2026-12-07T15:48:24Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 19869,
+      "bytes": 20164,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -19,7 +19,7 @@
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 28876,
+      "bytes": 28875,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -29,22 +29,22 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 47466,
+      "bytes": 49380,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 349042,
+      "bytes": 348480,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 124352,
+      "bytes": 128501,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
       "exists": true,
-      "bytes": 103,
+      "bytes": 102,
       "record_count": 0
     },
     "data/acquisition/state.json": {
@@ -67,6 +67,16 @@
       "bytes": 82243,
       "record_count": 0
     },
+    "data/knowledge_deep_facets_v1.json": {
+      "exists": true,
+      "bytes": 109328,
+      "record_count": 0
+    },
+    "data/knowledge_taxonomy_v3.json": {
+      "exists": true,
+      "bytes": 10129,
+      "record_count": 0
+    },
     "data/poi_name_catalog_candidates.json": {
       "exists": true,
       "bytes": 90132,
@@ -81,6 +91,21 @@
       "exists": true,
       "bytes": 16680,
       "record_count": 0
+    },
+    "data/recognition_seed_v3.json": {
+      "exists": true,
+      "bytes": 14228,
+      "record_count": 0
+    },
+    "data/staging/beta3/beta3_contract_lock.json": {
+      "exists": true,
+      "bytes": 34431,
+      "record_count": 0
+    },
+    "data/staging/beta3/typed_knowledge_seed_v3.json": {
+      "exists": true,
+      "bytes": 1015058,
+      "record_count": 510
     },
     "data/system/self_qa_report.json": {
       "exists": true,
@@ -105,6 +130,11 @@
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
       "bytes": 2746,
+      "record_count": 0
+    },
+    "data/tourism_question_bank_100k.lock.json": {
+      "exists": true,
+      "bytes": 610,
       "record_count": 0
     },
     "data/tourist_profiles.json": {
@@ -314,7 +344,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 3035346,
+      "bytes": 3137901,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -409,18 +439,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 147013,
-      "record_count": 259
+      "bytes": 157341,
+      "record_count": 277
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 252306,
-      "record_count": 274
+      "bytes": 277430,
+      "record_count": 303
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 107951,
-      "record_count": 261
+      "bytes": 115800,
+      "record_count": 279
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -444,7 +474,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 311444,
+      "bytes": 310915,
       "record_count": 55
     },
     "data/warehouse/validated_knowledge.jsonl": {

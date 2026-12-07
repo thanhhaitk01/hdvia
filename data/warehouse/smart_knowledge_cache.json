@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-07T12:59:04Z",
+  "updated_at": "2026-12-07T15:46:04Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -5335,7 +5335,7 @@
         "name": "Bà Nà Hills",
         "image_url": "https://api.openverse.org/v1/images/ee2e5f56-5e8d-400f-a8ca-e2dbb3142331/thumb/",
         "confidence": "HIGH",
-        "score": 99,
+        "score": 99.0,
         "title": "Ba Na Hills",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/25777909@N00/9642472549",
@@ -5375,25 +5375,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:54:01Z"
+          "assessed_at": "2026-12-07T15:40:05Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:54:01Z"
+          "assessed_at": "2026-12-07T15:40:05Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:54:01Z"
+          "assessed_at": "2026-12-07T15:40:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -5404,7 +5404,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T22:54:01Z",
+      "acquired_at": "2026-12-07T15:40:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hà nội": {
@@ -5414,18 +5414,9 @@
         "input": "Hà Nội",
         "normalized": "ha noi",
         "canonical_name": "Hà Nội",
-        "confidence": "HIGH",
-        "resolved_by": "provider_search",
-        "wikidata": {
-          "id": "Q1858",
-          "label": "Hanoi",
-          "description": "capital of Vietnam",
-          "match": {
-            "type": "alias",
-            "language": "en",
-            "text": "Hà Nội"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Hà Nội",
@@ -5447,7 +5438,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238217543,
+            "place_id": 238529713,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903516,
@@ -5478,69 +5469,58 @@
       "representative_image": {
         "ok": true,
         "name": "Hà Nội",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Hanoi_Opera_House%2C_24_December_2016.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/da171dc5-7315-4ff3-9016-a71cdb60b90a/thumb/",
         "confidence": "HIGH",
-        "score": 100,
-        "title": "File:Hanoi Opera House, 24 December 2016.jpg",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Opera_House,_24_December_2016.jpg",
-        "entity_id": "Q1858",
+        "score": 89.0,
+        "title": "1 thoáng Hà Nội",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/29947781@N00/3210413386",
+        "entity_id": null,
         "evidence": {
-          "distance_km": 1.264,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
-            "license_metadata_present",
-            "geo_le_3km"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:Hanoi Opera House, 24 December 2016.jpg"
+          "title": "1 thoáng Hà Nội"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC BY 2.0",
+          "source": "openverse",
+          "license": "by",
           "retrieved_at": null
         }
       },
-      "source_count": 3,
+      "source_count": 2,
       "sources": [
-        "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:56:03Z"
-        },
-        {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:56:03Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-07T15:42:19Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-05T22:56:03Z"
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-07T15:42:19Z"
         }
       ],
       "status": "REFERENCE",
@@ -5551,7 +5531,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T22:56:03Z",
+      "acquired_at": "2026-12-07T15:42:19Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hạ long": {
@@ -5594,7 +5574,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239029065,
+            "place_id": 239296734,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19272141,
@@ -5622,7 +5602,7 @@
             ]
           },
           {
-            "place_id": 238127683,
+            "place_id": 238694988,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 6434128354,
@@ -5652,7 +5632,7 @@
             ]
           },
           {
-            "place_id": 255723902,
+            "place_id": 259049157,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 12240478916,
@@ -5681,7 +5661,7 @@
             ]
           },
           {
-            "place_id": 238672670,
+            "place_id": 239122173,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19521162,
@@ -5709,7 +5689,7 @@
             ]
           },
           {
-            "place_id": 35678667,
+            "place_id": 35736552,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 3639887038,
@@ -5743,7 +5723,7 @@
         "name": "Hạ Long",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Bai_Chay_beach%2C_Ha_Long%2C_Vietnam%2C_20240129_0915_3958.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92,
+        "score": 92.0,
         "title": "File:Bai Chay beach, Ha Long, Vietnam, 20240129 0915 3958.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Bai_Chay_beach,_Ha_Long,_Vietnam,_20240129_0915_3958.jpg",
@@ -5784,25 +5764,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:45:02Z"
+          "assessed_at": "2026-12-07T15:44:05Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:45:02Z"
+          "assessed_at": "2026-12-07T15:44:05Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-05T19:45:02Z"
+          "assessed_at": "2026-12-07T15:44:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -5813,7 +5793,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-05T19:45:02Z",
+      "acquired_at": "2026-12-07T15:44:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "ninh bình": {
@@ -5888,33 +5868,34 @@
       "representative_image": {
         "ok": true,
         "name": "Ninh Bình",
-        "image_url": "https://api.openverse.org/v1/images/df64fe20-b822-4e75-9d84-828d6c16936e/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Okolice_Ninh_Binh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 99,
-        "title": "Ninh Bình",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=3804463",
+        "score": 100.0,
+        "title": "File:Okolice Ninh Binh.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Okolice_Ninh_Binh.jpg",
         "entity_id": "Q33929",
         "evidence": {
           "distance_km": null,
           "reasons": [
-            "exact_alias_title",
+            "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
             "license_metadata_present"
           ],
-          "title": "Ninh Bình"
+          "title": "File:Okolice Ninh Binh.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by",
+          "source": "wikidata_p18",
+          "license": "Public domain",
           "retrieved_at": null
         }
       },
@@ -5922,7 +5903,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -5930,25 +5911,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:12:02Z"
+          "assessed_at": "2026-12-07T15:46:04Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:12:02Z"
+          "assessed_at": "2026-12-07T15:46:04Z"
         },
         {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:12:02Z"
+          "assessed_at": "2026-12-07T15:46:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -5959,7 +5940,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:12:02Z",
+      "acquired_at": "2026-12-07T15:46:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "sa pa": {
@@ -9937,13 +9918,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 50,
-    "next_cursor": 54,
+    "cursor": 54,
+    "next_cursor": 3,
     "targets": [
-      "Cà Mau",
-      "Phong Nha",
-      "Sơn Trà",
-      "Lăng Khải Định"
+      "Bà Nà Hills",
+      "Hà Nội",
+      "Hạ Long",
+      "Ninh Bình"
     ],
     "error_details": [],
     "partial_profiles": 3
