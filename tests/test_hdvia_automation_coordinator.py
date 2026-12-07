@@ -19,8 +19,9 @@ def fixture():
 class AutomationCoordinatorTests(unittest.TestCase):
     def test_inventory(self):
         rows = inventory(pathlib.Path(__file__).resolve().parent.parent)
-        self.assertEqual(len(rows), 20)
-        self.assertEqual(len({r["id"] for r in rows}), 20)
+        self.assertEqual(len(rows), 26)
+        self.assertEqual(len({r["id"] for r in rows}), 26)
+        self.assertEqual(sum(r["group"]=="control" for r in rows),6)
         self.assertTrue(all(r["acceptance"] == "NOT_VERIFIED" for r in rows))
     def test_candidate_queue_and_dedup(self):
         result = build_review_queue(fixture())
