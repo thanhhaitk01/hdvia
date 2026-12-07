@@ -443,31 +443,49 @@ def test_source_research_geocoding_requires_exact_unique_vietnam_match():
         "name": "Da Nang", "country_code": "VN",
         "latitude": 16.0544, "longitude": 108.2022,
     }]}}
-    with patch("source_research_engine.geocode", return_value=valid):
+    # Exercise the external fallback explicitly; Đà Nẵng normally resolves
+    # from the catalog before any geocoder request.
+    with patch("source_research_engine._catalog_coordinates", return_value=None), \
+         patch("source_research_engine.geocode", return_value=valid) as geocoder:
         assert _resolve_coordinates("Đà Nẵng", {}) == (
             16.0544, 108.2022, "OPEN_METEO_GEOCODING"
         )
+        geocoder.assert_called_once_with("Đà Nẵng", count=5, language="vi")
 
     wrong_country = {"ok": True, "data": {"results": [{
         "name": "Địa danh thử nghiệm", "country_code": "US",
         "latitude": 35.0, "longitude": -80.0,
     }]}}
-    with patch("source_research_engine.geocode", return_value=wrong_country):
+    with patch("source_research_engine._catalog_coordinates", return_value=None), \
+         patch("source_research_engine.geocode", return_value=wrong_country):
         assert _resolve_coordinates("Địa danh thử nghiệm", {}) is None
 
     ambiguous = {"ok": True, "data": {"results": [
         {"name": "Địa danh thử nghiệm", "country_code": "VN", "latitude": 15.0, "longitude": 108.0},
         {"name": "Địa danh thử nghiệm", "country_code": "VN", "latitude": 15.1, "longitude": 108.1},
     ]}}
-    with patch("source_research_engine.geocode", return_value=ambiguous):
+    with patch("source_research_engine._catalog_coordinates", return_value=None), \
+         patch("source_research_engine.geocode", return_value=ambiguous):
         assert _resolve_coordinates("Địa danh thử nghiệm", {}) is None
+
+    # A failed provider response or another Vietnamese place is not evidence.
+    for payload in (
+        {**valid, "ok": False},
+        {"ok": True, "data": {"results": [{
+            "name": "Huế", "country_code": "VN",
+            "latitude": 16.4637, "longitude": 107.5909,
+        }]}},
+    ):
+        with patch("source_research_engine._catalog_coordinates", return_value=None), \
+             patch("source_research_engine.geocode", return_value=payload):
+            assert _resolve_coordinates("Đà Nẵng", {}) is None
 
 
 def test_source_research_prefers_catalog_before_external_geocoding():
     from unittest.mock import patch
     from source_research_engine import _resolve_coordinates
 
-    with patch("source_research_engine.geocode", side_effect=AssertionError("geocoder should not run")):
+    with patch("source_research_engine.geocode", side_effect=AssertionError("geocoder should not run")) as geocoder:
         result = _resolve_coordinates("Đà Nẵng", {})
-    assert result is not None
-    assert result[2] in {"DESTINATION_CATALOG", "COVERAGE_REGISTRY", "PARENT_DESTINATION_CATALOG"}
+        geocoder.assert_not_called()
+    assert result == (16.0544, 108.2022, "DESTINATION_CATALOG")

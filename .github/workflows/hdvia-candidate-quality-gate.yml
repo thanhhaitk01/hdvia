@@ -15,6 +15,7 @@ on:
       - 'api_adapters.py'
       - 'tests/test_data_layers.py'
       - 'tests/test_data_ingestion_regressions.py'
+      - 'source_research_engine.py'
       - 'media_warehouse.py'
       - 'data/warehouse/media_index.json'
       - 'qa_source_evidence.py'
