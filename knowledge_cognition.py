@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from functools import lru_cache
-from knowledge_recognition import normalize, taxonomy
+from knowledge_recognition import normalize, taxonomy, deep_facets
 from knowledge_layer import load_typed_claims
 from knowledge_synthesis import collect_facet, render_sections, VERSION as SYNTHESIS_VERSION
 
@@ -68,6 +68,11 @@ FACETS=(
  ("topic:40","Tuyến và trải nghiệm du lịch",("tuyến du lịch","tiềm năng du lịch","trải nghiệm"),"tourism_routes"),
  ("overview","Tổng quan",("tổng quan","giới thiệu chung","du lịch"),"overview"),
 )
+# Only explicit new routes are enabled; legacy IDs and generic wording stay stable.
+_DEEP_ROWS=tuple((f["id"],f["label"],tuple(f["keywords"]),None)
+                 for f in deep_facets() if f["routing"]=="EXACT_NEW")
+_DEEP_IDS=frozenset(row[0] for row in _DEEP_ROWS)
+FACETS=FACETS+_DEEP_ROWS
 BY_ID={row[0]:row for row in FACETS}
 # Known output requests must not be treated as subject matter.
 OPERATIONAL={"WEATHER","CURRENT_STATUS","ITINERARY","ROUTE","RISK","PLAN_B","PRICE","OPENING_HOURS","ACCESSIBILITY","ENTRY","SERVICE","TOURISM_MANAGEMENT","CURRENT_EVENTS","MEDIA","KNOWLEDGE_GAP","TOURIST_PROFILE"}
@@ -94,6 +99,19 @@ def _phrase(text,term):
 def _facets(text):
     context=_phrase_context(text)
     rows=[row[0] for row in FACETS if any(_phrase_in(context,k) for k in row[2])]
+    # A narrow explicit phrase must not also request its parent just because
+    # that parent's keyword is embedded in the phrase. Independent parent
+    # wording is preserved. Never silently widen a narrow request to overview.
+    for parent in dict.fromkeys(f.split("/",1)[0] for f in rows if f in _DEEP_IDS):
+        if parent not in rows: continue
+        remaining=context[0]
+        for f in rows:
+            if f in _DEEP_IDS and f.startswith(parent+"/"):
+                for term in BY_ID[f][2]:
+                    exact,folded=_term_forms(term)
+                    remaining=remaining.replace(folded if context[1] else exact," ")
+        if not any(_phrase_in((remaining,context[1]),k) for k in BY_ID[parent][2]):
+            rows=[f for f in rows if f!=parent]
     # A broad history keyword embedded in a named narrower facet is not
     # an additional request. Remove only those token spans before checking
     # whether the user independently asked for general history.
@@ -208,7 +226,7 @@ def plan_query(query, recognition, primary):
     province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY","RELIGION"}
         and len(subjects)==1 and subjects[0].get("entity_type")=="PROVINCE"
         and any(f not in {"topic:01","topic:14","overview"} for f in facets))
-    if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or any(f.startswith(NUMERIC_PREFIX) for f in facets)):
+    if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or excluded or typed_subjects or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -241,7 +259,7 @@ def plan_query(query, recognition, primary):
         seen.add((e["entity_id"],f))
         # Do not suppress independent broad facets merely because another
         # requested facet needs a precise count or origin.
-        strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
+        strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
     guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
     guide_audience="GENERAL"

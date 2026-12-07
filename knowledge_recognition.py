@@ -30,6 +30,13 @@ def _type(name,kind):
 def taxonomy():
     return json.loads((ROOT/"data/knowledge_taxonomy_v3.json").read_text(encoding="utf-8"))["topics"]
 
+@lru_cache(maxsize=1)
+def deep_facets():
+    """Static expanded taxonomy, preserving all parent and legacy facet IDs."""
+    path=ROOT/"data/knowledge_deep_facets_v1.json"
+    return tuple(json.loads(path.read_text(encoding="utf-8"))["facets"])
+
+
 @lru_cache(maxsize=512)
 def _keyword_forms(keyword):
     return " "+normalize(keyword)+" "," "+normalize(keyword,fold=True)+" "
@@ -166,6 +173,17 @@ def recognize(query):
             for pos in range(span["start"],span["end"]):
                 topic_words[pos]="__subject__"
     topics=classify_topics(" ".join(topic_words))
+    # Deep terms classify to their stable parents; use name-masked words.
+    deep_words=words[:]
+    for span in mention_spans:
+        for pos in range(span["start"],span["end"]): deep_words[pos]=""
+    deep_query=" "+" ".join(w for w in deep_words if w)+" "
+    unaccented=deep_query==(" "+normalize(deep_query,fold=True)+" ")
+    for row in deep_facets():
+        if row["routing"]!="EXACT_NEW": continue
+        if any(exact in deep_query or (unaccented and folded in deep_query)
+               for exact,folded in map(_keyword_forms,row["keywords"])):
+            topics.append(row["parent_topic_id"])
     if admin_ids and not topics:
         topics=["topic:14"]
     for m in mentions:
