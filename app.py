@@ -2445,7 +2445,7 @@ def admin_user_identity(user_id):
         raise
     finally:
         c.close()
-    log(current_user()["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}; role={target_role}")
+    log(actor["id"],"USER_IDENTITY_UPDATED","USER",user_id,f"{account_type}/{verification}; role={target_role}")
     flash("Đã cập nhật nhóm và trạng thái xác minh. Chỉ tài khoản được quản trị viên VERIFIED mới được cấp quyền HDV/Đối tác.")
     return redirect(url_for("admin_verification"))
 
@@ -2561,7 +2561,7 @@ def admin_user_update(user_id):
         raise
     finally:
         c.close()
-    log(current_user()["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
+    log(actor["id"],"USER_ADMIN_UPDATE","USER",user_id,f"role={role};status={status};session_invalidated=1")
     flash("Đã cập nhật quyền và trạng thái thành viên.")
     return redirect(url_for("admin_users"))
 
