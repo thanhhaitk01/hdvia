@@ -123,3 +123,24 @@ def test_coordinate_candidates_remain_private_and_exclude_uncertain_points():
     assert all(n==1 for n in Counter(commune_coords).values())
     assert not (ROOT/"static/maps/admin-points-v1.candidate.geojson").exists()
     assert "admin-points-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
+
+
+def test_optional_google_companion_is_review_gated_and_separate():
+    app=(ROOT/"app.py").read_text(encoding="utf-8")
+    html=(ROOT/"templates/journey.html").read_text(encoding="utf-8")
+    js=(ROOT/"static/hdvia-google-companion.js").read_text(encoding="utf-8")
+    local=(ROOT/"static/hdvia-workspace-a.js").read_text(encoding="utf-8")
+    assert 'os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"' in app
+    assert 'os.environ.get("HDVIA_GOOGLE_EMBED_REVIEWED", "") == "1"' in app
+    assert "{% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}" in html
+    assert 'data-reviewed="1"' in html
+    assert 'root.dataset.reviewed !== "1"' in js
+    assert 'window.confirm(' in js
+    assert 'if (permit()) window.open' in js
+    assert 'if(!p || !permit()) return' in js
+    assert 'https://www.google.com/maps/embed/v1/view' in js
+    assert 'language:"vi",region:"VN"' in js
+    assert 'preview.replaceChildren()' in js
+    assert 'fetch(' not in js
+    assert 'google.com/maps' not in local
+    assert 'frame-src' in app
