@@ -1,0 +1,103 @@
+name: HDVIA 1.0 - isolated exact candidate QA
+"on":
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hdvia-1-0-candidate-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-1-0-exact-candidate-qa
+  cancel-in-progress: false
+jobs:
+  candidate-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CANDIDATE_SHA: '5131b3cd8201cb096043499889e575a957c5370c'
+      HDVIA_SECRET_KEY: isolated-ci-only
+      FLASK_DEBUG: '0'
+      HDVIA_QA_BASE: http://127.0.0.1:8000
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '5131b3cd8201cb096043499889e575a957c5370c'
+          persist-credentials: false
+      - name: Verify exact candidate and isolated environment
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL HDVIA_PREVIEW_DATABASE_URL VERCEL OPENAI_API_KEY GEMINI_API_KEY ANTHROPIC_API_KEY; do
+            if [ -n "$(printenv "$key" || true)" ]; then
+              echo "::error::Unexpected production or AI configuration: $key"
+              exit 1
+            fi
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install candidate dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile and check release contract
+        run: |
+          python -m compileall -q .
+          python release_qa.py
+      - name: Run evolution, recovery and legacy control regression
+        run: |
+          python -m pytest -q tests/test_hdvia_evolution_control.py tests/test_hdvia_automation_coordinator.py tests/test_hdvia_automation_control.py tests/test_hdvia_checkpoint_recovery.py tests/test_workflow_resilience.py
+      - name: Run provider and person recognition regression
+        run: |
+          python -m pytest -q tests/test_public_provider_resilience.py tests/test_open_api_adapters_1144.py tests/test_beta3_port_foundation.py tests/test_conversation_intelligence.py
+          python qa/provider-state-contract.py
+      - name: Run identity and persistence regression
+        run: |
+          python -m pytest -q tests/test_persistent_db.py tests/test_auth_registration_flow_2_4_1.py tests/test_identity_authorization_hardening_2_4_1.py tests/test_account_deletion_tombstone_privacy.py
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright@1.57.0 install --with-deps chromium
+      - name: Local API and PC Mobile visual QA
+        run: |
+          HOST=127.0.0.1 PORT=8000 python app.py > "$RUNNER_TEMP/hdvia-local.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl --max-time 3 -fsS "$HDVIA_QA_BASE/" >/dev/null && break
+            sleep 1
+          done
+          curl --max-time 5 -fsS "$HDVIA_QA_BASE/" >/dev/null
+          node qa/api-contract.mjs
+          node qa/api-platform-contract.mjs
+          node qa/journey-intelligence-contract.mjs
+          node qa/visual-qa.mjs
+      - name: Record non-content evidence
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p candidate-evidence
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          actual=subprocess.run(["git","rev-parse","HEAD"], capture_output=True,text=True)
+          visual=Path("qa-results/report.json")
+          report={"target_sha":os.environ["CANDIDATE_SHA"],"actual_sha":actual.stdout.strip(),
+                  "job_status":os.environ["JOB_STATUS"],"scope":"ISOLATED_QA_ONLY",
+                  "production_write":False,"formal_acceptance":"LOCKED"}
+          if visual.is_file():
+              r=json.loads(visual.read_text())
+              report["visual"]={"routes":r.get("routesDiscovered",0),
+                               **{k:len(r.get(k,[])) for k in ("failures","consoleErrors","networkErrors","contrastWarnings")}}
+          Path("candidate-evidence/result.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-1-0-exact-candidate-evidence
+          path: candidate-evidence/result.json
+          retention-days: 14
+          if-no-files-found: error
