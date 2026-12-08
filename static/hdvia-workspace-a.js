@@ -81,17 +81,21 @@
   function selectMapLabels(candidates,w,h,zoom) {
   const accepted=[], boxes=[], seen=new Set();
   const sorted=candidates.filter(c=>c&&typeof c.name==="string"&&c.name.trim()&&Number.isFinite(c.x)&&Number.isFinite(c.y))
-    .map(c=>({...c,name:c.name.trim().slice(0,120),priority:c.kind==="province"?0:c.kind==="archipelago"?0:c.kind==="commune"?1:2}))
+    .map(c=>({...c,name:c.name.trim().slice(0,120),priority:c.kind==="archipelago"?-1:c.kind==="province"?0:c.kind==="commune"?1:2}))
     .filter(c=>zoom>=(c.kind==="province"||c.kind==="archipelago"?5:c.kind==="commune"?10:9))
     .sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name,"vi")||a.x-b.x||a.y-b.y);
   for(const c of sorted){
     const key=c.kind+"|"+(c.code||c.name+"|"+Math.round(c.x)+"|"+Math.round(c.y));
     if(seen.has(key))continue;
-    const width=Math.min(730,Math.max(20,Array.from(c.name).length*7.6)),x=c.x+5,y=c.y-5;
-    const bounds={l:x-2,r:x+width+3,t:y-12,b:y+4};
+    if(c.x<0||c.y<0||c.x>w||c.y>h)continue;
+    const lines=c.kind==="archipelago"?c.name.split(" - "):[c.name];
+    const width=Math.min(730,Math.max(20,...lines.map(line=>Array.from(line).length*7.6)));
+    const x=c.kind==="archipelago"?Math.max(3,Math.min(w-width-4,c.x-width/2)):c.x+5;
+    const y=c.kind==="archipelago"?Math.max(13,Math.min(h-5-(lines.length-1)*13,c.y-5)):c.y-5;
+    const bounds={l:x-2,r:x+width+3,t:y-12,b:y+4+(lines.length-1)*13};
     if(bounds.l<0||bounds.t<0||bounds.r>w||bounds.b>h)continue;
     if(boxes.some(b=>bounds.l<b.r&&bounds.r>b.l&&bounds.t<b.b&&bounds.b>b.t))continue;
-    accepted.push({name:c.name,x,y,kind:c.kind});boxes.push(bounds);seen.add(key);
+    accepted.push({name:c.name,lines,x,y,kind:c.kind});boxes.push(bounds);seen.add(key);
     if(accepted.length>=60)break;
   }
   return accepted;
@@ -142,7 +146,11 @@
     for(const item of selectMapLabels(labels,w,h,zoom)){
       const label=svg("text",{x:item.x,y:item.y,fill:"#e4f4fa","font-size":10,
         stroke:"#082638","stroke-width":2.5,"paint-order":"stroke","stroke-linejoin":"round"});
-      label.textContent=item.name;group.append(label);
+      if(item.lines.length>1){
+        label.setAttribute("aria-label",item.name);
+        item.lines.forEach((line,i)=>{const span=svg("tspan",{x:item.x,dy:i?13:0});span.textContent=line;label.append(span);});
+      }else label.textContent=item.name;
+      group.append(label);
     }
     canvas.append(group);
   }
@@ -161,14 +169,14 @@
     const all = points.map(p=>mercator(p.lon,p.lat)).concat(routes.flatMap(r=>r.coords.map(p=>mercator(p[0],p[1]))));
     let minX=1,maxX=0,minY=1,maxY=0;
     all.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);});
-    const w=760,h=380,tile=256;
+    const w=Math.max(300,Math.min(760,Math.floor(mapRoot.clientWidth||760))),h=380,tile=256;
     const initial={cx:(minX+maxX)/2,cy:(minY+maxY)/2,z:Math.max(0,Math.min(15,Math.floor(Math.log2(Math.min((w-100)/(tile*Math.max(maxX-minX,1e-8)),(h-80)/(tile*Math.max(maxY-minY,1e-8)))))))};
     let view={...initial},showRoutes=true,showPoints=true,showRisk=false,selectedDay="";
     let background=null,baseEnabled=false,loadedKey="",requestedKey="",viewTimer=null,viewController=null,requestSerial=0;const activeLayers=new Set();
     let scheduleView=()=>{};
     const weather=object(data.weather), risks=object(data.risk_map);
     const note=el("p","Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền địa lý chưa được duyệt; sơ đồ không thể hiện địa giới hay phạm vi chủ quyền.");
-    const canvas=svg("svg",{viewBox:"0 0 760 380",role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
+    const canvas=svg("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
     const status=el("p");status.setAttribute("role","status");
     mapRoot.append(note,canvas,status);
     const draw=()=>{
