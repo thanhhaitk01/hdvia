@@ -64,3 +64,45 @@ def test_candidate_unknown_landmark_does_not_inherit_province(monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
     result = ConversationIntelligenceEngine().answer("Giới thiệu lịch sử chùa QA chưa xác minh Hà Nội")
     assert result["places"] == [] and result["data_status"] == "UNKNOWN"
+
+
+def test_geography_guard_does_not_conflate_person_and_named_site():
+    from entity_geography_guard import known_person_name, has_unqualified_person, non_geographic
+    for name in ("Nguyễn Du", "Nguyen Du", "Nguyễn Trãi"):
+        assert known_person_name(name)
+        assert has_unqualified_person(name)
+        assert non_geographic({"name": name, "lat": 18.0, "lon": 105.0})
+    for name in ("Đền thờ Nguyễn Du", "Khu lưu niệm Nguyễn Du", "Phường Nguyễn Du", "Den tho Nguyen Du"):
+        assert not known_person_name(name)
+        assert not has_unqualified_person(name)
+        assert not non_geographic({"name": name})
+    assert non_geographic({"name": "QA", "entity_type": "HISTORICAL_PERSON"})
+
+
+def test_production_person_resolution_does_not_call_external_provider(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine, EntityResolver
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "0")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "1")
+    calls = []
+    def unexpected(*args, **kwargs):
+        calls.append(args)
+        return None
+    monkeypatch.setattr(EntityResolver, "resolve", unexpected)
+    assert ConversationIntelligenceEngine().resolve_places("Nguyễn Du") == []
+    assert JourneyIntelligenceEngine(geocoder=unexpected).detect_places("Nguyễn Du") == []
+    assert not calls
+
+
+def test_named_site_may_resolve_but_person_result_is_rejected():
+    from journey_engine.engine import JourneyIntelligenceEngine
+    calls = []
+    def geocode(name):
+        calls.append(name)
+        return {"name": name, "lat": 18.0, "lon": 105.0}
+    e = JourneyIntelligenceEngine(geocoder=geocode)
+    site = "Đền thờ Nguyễn Du"
+    assert e.detect_places(site)[0]["name"] == site
+    assert calls == [site]
+    bad = JourneyIntelligenceEngine(geocoder=lambda _: {"name": "Nguyễn Du", "lat": 18.0, "lon": 105.0})
+    assert bad.detect_places(site) == []

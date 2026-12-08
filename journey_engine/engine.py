@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
+from entity_geography_guard import has_unqualified_person, non_geographic
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -192,6 +193,8 @@ class JourneyIntelligenceEngine:
         # Preserve recognized Vietnam tourism names even when this local route cache
         # has no coordinates. Never silently drop a known place from a journey.
         for item in resolve_known_place(text or ""):
+            if non_geographic(item):
+                continue
             name=item.get("name")
             catalog=item.get("catalog") or {}
             canonical_catalog_name=catalog.get("name")
@@ -228,12 +231,14 @@ class JourneyIntelligenceEngine:
                 normalized_part = canonical_entity_name(part)
                 if any(canonical_entity_name(str(x.get("name",""))) == normalized_part for x in found):
                     continue
+                if has_unqualified_person(part):
+                    continue
                 p = self.geocoder(part)
-                if p:
+                if p and not non_geographic(p):
                     found.append(p)
         # Final entity collapse is deliberately done before Weather/Routing so
         # aliases cannot trigger duplicate API calls or duplicate visible cards.
-        return deduplicate_places(found)
+        return deduplicate_places([p for p in found if not non_geographic(p)])
 
     def _persistent_coordinate(self, name):
         """Read the coordinate learned by the autonomous coordinate engine."""

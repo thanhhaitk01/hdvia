@@ -37,6 +37,7 @@ from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAI
 from open_api import OPEN_API_VERSION, OPEN_API_CATALOG, issue_key, hash_key, utcnow
 from api_adapters import OPEN_API_ADAPTER, API_LAYER_VERSION
 from entity_resolution import EntityResolver, deduplicate_places
+from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
 from data_acquisition import candidate_from_web, google_cse_search, source_manifest
@@ -1461,7 +1462,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         for card in result.get("destination_context") or []:
             coords=card.get("coordinates") or {}
             name=str(card.get("name") or "").strip()
-            if name and name not in existing and coords.get("lat") is not None and coords.get("lon") is not None:
+            if name and not non_geographic(card) and name not in existing and coords.get("lat") is not None and coords.get("lon") is not None:
                 p={"name":name,"lat":float(coords["lat"]),"lon":float(coords["lon"]),"source":"deep-world-research"}
                 result.setdefault("places",[]).append(p); existing[name]=p
                 if not result.get("days"):
@@ -1713,7 +1714,7 @@ def _register_weather_watch(result):
     """Persist every resolved Journey point for round-the-clock weather refresh."""
     rows=[]
     for p in (result or {}).get("places") or []:
-        if not isinstance(p,dict) or p.get("lat") is None or p.get("lon") is None: continue
+        if not isinstance(p,dict) or non_geographic(p) or p.get("lat") is None or p.get("lon") is None: continue
         rows.append(p)
     if not rows: return
     c=db()
@@ -1818,7 +1819,7 @@ def _ai_query_analyze(query):
     # Journey Memory: when a follow-up omits the place name (e.g.
     # "Ngày 2 mưa thì làm sao?"), reuse the latest saved journey as context.
     remembered_journey = None
-    if not places and (weather_intent or journey_like):
+    if not places and not has_unqualified_person(q) and (weather_intent or journey_like):
         try:
             u = current_user()
             if u:
@@ -1863,7 +1864,7 @@ def _ai_query_analyze(query):
         except Exception:
             pass
 
-    if journey_like:
+    if journey_like and not (not places and has_unqualified_person(q)):
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
         result, error = _safe_journey_analyze(title, compact or q, start_date=start_date, quick_plan=bool(compact))
         if result is not None:
@@ -2088,6 +2089,8 @@ def journey_api():
 @app.get("/api/v1/weather")
 def weather_api():
     name=request.args.get("name","").strip(); lat=request.args.get("lat"); lon=request.args.get("lon")
+    if known_person_name(name):
+        return jsonify({"error":"Vui lòng chọn địa điểm cụ thể để xem thời tiết."}),422
     if not lat or not lon:
         p=engine.detect_places(name)
         if not p:return jsonify({"error":"Không nhận diện được địa điểm"}),404
@@ -2110,7 +2113,11 @@ def weather_watch_refresh():
     limit=max(1,min(50,int(body.get("limit",25))))
     c=db(); rows=c.execute("SELECT * FROM weather_watch_points WHERE active=1 ORDER BY updated_at LIMIT ?",(limit,)).fetchall(); c.close()
     updated=[]
+    skipped_non_geographic=0
     for row in rows:
+        if known_person_name(row["name"]):
+            skipped_non_geographic += 1
+            continue
         try:
             p={"name":row["name"],"lat":float(row["lat"]),"lon":float(row["lon"])}
             w=engine._normalize_weather(engine.weather_provider(p))
@@ -2118,7 +2125,7 @@ def weather_watch_refresh():
             updated.append({"name":p["name"],"updated_at":now(),"days":len(w)})
         except Exception as exc:
             updated.append({"name":row["name"],"error":str(exc)[:160]})
-    return jsonify({"ok":True,"count":len(updated),"updated":updated,"server_time":now()})
+    return jsonify({"ok":True,"count":len(updated),"updated":updated,"skipped_non_geographic":skipped_non_geographic,"server_time":now()})
 
 def _public_knowledge_profile(profile):
     """Return visitor-safe knowledge while retaining factual content and attribution."""

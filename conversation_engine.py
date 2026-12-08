@@ -21,6 +21,7 @@ from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
+from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
 
 # Cache only within one synchronous analysis, never across user requests.
 _place_resolution_cache = ContextVar('hdvia_place_resolution_cache', default=None)
@@ -521,6 +522,8 @@ class ConversationIntelligenceEngine:
             if recognized["entities"] and not any(e.get("is_geographic") for e in recognized["entities"]):
                 return []
         for item in resolve_known_place(q):
+            if non_geographic(item):
+                continue
             key=_norm(item.get("name"))
             if key in seen: continue
             seen.add(key)
@@ -541,13 +544,13 @@ class ConversationIntelligenceEngine:
         )
         should_resolve_specific = any(_has_term(q, marker) for marker in specific_place_markers)
         allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
-        if allow_external_resolution and q and (not found or should_resolve_specific):
+        if allow_external_resolution and q and not has_unqualified_person(query) and (not found or should_resolve_specific):
             try:
                 resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
                 if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
                     name = str(resolved.get("canonical_name") or
                                (resolved.get("wikidata") or {}).get("label") or "").strip()
-                    if name and _norm(name) not in seen:
+                    if name and not known_person_name(name) and not known_person_name(resolved['wikidata'].get('label')) and _norm(name) not in seen:
                         found.insert(0, {
                             "name": name,
                             "canonical_name": name,
