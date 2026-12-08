@@ -1,3 +1,41 @@
 {
-  "version": 2
+  "version": 2,
+  "headers": [
+    {
+      "source": "/static/:file(hdvia-app-shell\\.css|hdvia-app-visual\\.css|hdvia-1-0-approved-shell\\.css|hdvia-workspace-a\\.css|hdvia-workspace-a\\.js|hdvia-journey-chat\\.js|icons\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/static/optimized/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/static/backgrounds/:file(hdvia-home-desktop-approved\\.jpg|hdvia-home-mobile-approved\\.jpg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/static/assets/hdvia-logo.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ]
 }

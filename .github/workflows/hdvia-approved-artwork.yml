@@ -1,0 +1,45 @@
+name: HDVIA Approved Artwork Optimization
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/optimize_approved_artwork.py'
+      - '.github/workflows/hdvia-approved-artwork.yml'
+      - 'static/assets/hdvia-logo.png'
+      - 'static/backgrounds/hdvia-home-desktop-approved.jpg'
+      - 'static/backgrounds/hdvia-home-mobile-approved.jpg'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: approved-artwork-main
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.1.1
+      - name: Generate and validate derivatives then update main without force
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python scripts/optimize_approved_artwork.py
+            python -m unittest discover -s tests -p test_approved_shell_contract.py
+            git add -- static/optimized/hdvia-logo-header-v1.webp static/optimized/hdvia-home-desktop-approved-v1.webp static/optimized/hdvia-home-mobile-approved-v1.webp templates/base.html static/hdvia-1-0-approved-shell.css
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "perf: publish approved artwork WebP derivatives"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo "main changed or push blocked; no force push attempted"
+          exit 1
