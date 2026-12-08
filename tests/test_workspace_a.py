@@ -200,3 +200,41 @@ def test_reviewed_view_selects_only_visible_layers_and_rejects_bad_grid(tmp_path
     assert read_reviewed_view(str(tmp_path),"",5,0,0,0,0) is None
     with pytest.raises(ValueError):
         read_reviewed_view(str(tmp_path),sha,12,0,0,100,100)
+
+
+def test_tile_archive_review_and_view(tmp_path):
+    import gzip, hashlib, json, sqlite3
+    import pytest
+    from map_tile_release import ARCHIVE_PATH, REVIEW_PATH, REVIEWS, read_tile_view
+    sha=lambda raw:hashlib.sha256(raw).hexdigest()
+    path=tmp_path/ARCHIVE_PATH
+    path.parent.mkdir(parents=True)
+    source={"status":"APPROVED_FOR_PUBLICATION","version":"test-fixture","attribution":[{"layer":"river","credit":"fixture","license":"fixture"}]}
+    tile={"type":"FeatureCollection","hdvia":{"version":"test-fixture","status":"PENDING_TILE_VISUAL_REVIEW"},"tile":[5,25,14],"features":[{"type":"Feature","properties":{"layer":"river"},"geometry":{"type":"LineString","coordinates":[[108,16],[108.1,16.1]]}}]}
+    raw=json.dumps(tile).encode()
+    with sqlite3.connect(path) as db:
+        db.executescript("CREATE TABLE metadata (key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE tiles (z INTEGER,x INTEGER,y INTEGER,body BLOB,sha256 TEXT,raw_bytes INTEGER,PRIMARY KEY(z,x,y));")
+        meta={"format":"HDVIA_GEOJSON_TILE_PACK_V1","status":"PENDING_TILE_VISUAL_REVIEW","source_meta":source,"source_bundle_sha256":"a"*64,"levels":[5,8,11]}
+        db.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v)) for k,v in meta.items()])
+        db.execute("INSERT INTO tiles VALUES (?,?,?,?,?,?)",(5,25,14,gzip.compress(raw),sha(raw),len(raw)))
+    review={"status":"APPROVED_FOR_PUBLICATION","archive_sha256":sha(path.read_bytes()),"source_bundle_sha256":"a"*64,"reviews":{k:{"status":"PASS","reviewer":"test fixture only","evidence":"synthetic"} for k in REVIEWS}}
+    review_path=tmp_path/REVIEW_PATH
+    raw=json.dumps(review).encode()
+    review_path.write_bytes(raw)
+    version=sha(raw)
+    result=json.loads(read_tile_view(str(tmp_path),version,5,25,14,25,14))
+    assert result["features"]==tile["features"]
+    assert result["hdvia"]==source
+    assert json.loads(read_tile_view(str(tmp_path),version,5,0,0,0,0))["features"]==[]
+    assert read_tile_view(str(tmp_path),"0"*64,5,25,14,25,14) is None
+    with pytest.raises(ValueError):
+        read_tile_view(str(tmp_path),version,6,0,0,0,0)
+    review["reviews"]["tile_visual_review"]["status"]="PENDING"
+    raw=json.dumps(review).encode()
+    review_path.write_bytes(raw)
+    assert read_tile_view(str(tmp_path),sha(raw),5,25,14,25,14) is None
+    review["reviews"]["tile_visual_review"]["status"]="PASS"
+    review["archive_sha256"]="b"*64
+    raw=json.dumps(review).encode()
+    review_path.write_bytes(raw)
+    assert read_tile_view(str(tmp_path),sha(raw),5,25,14,25,14) is None
