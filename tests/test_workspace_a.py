@@ -76,3 +76,17 @@ def test_geography_candidates_are_quarantined_and_valid():
         for x,y in f["geometry"]["coordinates"]:
             assert 95<=x<=120 and 5<=y<=26
     assert "physical-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
+
+def test_candidate_admin_index_has_unique_codes_and_valid_hierarchy():
+    import json
+    from collections import Counter
+    data=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
+    assert data["status"]=="PENDING_SOURCE_CROSSCHECK"
+    assert "creativecommons.org/licenses/by/4.0/" in data["license"]
+    provinces=data["provinces"]
+    communes=data["communes"]
+    assert len(provinces)==len({p["code"] for p in provinces})==34
+    assert len(communes)==len({c["code"] for c in communes})==3321
+    counts=Counter(c["province_code"] for c in communes)
+    assert counts=={p["code"]:p["commune_count"] for p in provinces}
+    assert not (ROOT/"static/maps/admin-index-v1.candidate.json").exists()
