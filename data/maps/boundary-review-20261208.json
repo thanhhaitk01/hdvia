@@ -1,0 +1,451 @@
+{
+  "status": "PENDING_MANUAL_REVIEW",
+  "source_run": 47974085528,
+  "source": "https://tinhthanhpho.com/data/",
+  "publication": false,
+  "downloaded_files": 35,
+  "total_features": 3355,
+  "valid_geometries": 3343,
+  "missing_codes": [],
+  "duplicate_codes": [],
+  "name_variants": [
+    {
+      "file": "wards-08.geojson",
+      "code": "00922",
+      "source_name": "Xã Thuận Hoà",
+      "reference_name": "Xã Thuận Hòa"
+    },
+    {
+      "file": "wards-08.geojson",
+      "code": "02287",
+      "source_name": "Xã Chiêm Hoá",
+      "reference_name": "Xã Chiêm Hóa"
+    },
+    {
+      "file": "wards-08.geojson",
+      "code": "02353",
+      "source_name": "Xã Hoà An",
+      "reference_name": "Xã Hòa An"
+    },
+    {
+      "file": "wards-08.geojson",
+      "code": "02419",
+      "source_name": "Xã Thái Hoà",
+      "reference_name": "Xã Thái Hòa"
+    },
+    {
+      "file": "wards-08.geojson",
+      "code": "02620",
+      "source_name": "Xã Sơn Thuỷ",
+      "reference_name": "Xã Sơn Thủy"
+    },
+    {
+      "file": "wards-24.geojson",
+      "code": "07330",
+      "source_name": "Xã Phúc Hòa",
+      "reference_name": "Xã Phúc Hoà"
+    },
+    {
+      "file": "wards-24.geojson",
+      "code": "07840",
+      "source_name": "Phường Hiệp Hoà",
+      "reference_name": "Phường Hiệp Hòa"
+    },
+    {
+      "file": "wards-37.geojson",
+      "code": "13396",
+      "source_name": "Phường Nguyễn Uý",
+      "reference_name": "Phường Nguyễn Úy"
+    },
+    {
+      "file": "wards-37.geojson",
+      "code": "14167",
+      "source_name": "Xã Giao Thuỷ",
+      "reference_name": "Xã Giao Thủy"
+    },
+    {
+      "file": "wards-37.geojson",
+      "code": "14182",
+      "source_name": "Xã Giao Hoà",
+      "reference_name": "Xã Giao Hòa"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24184",
+      "source_name": "Xã Ea H’Leo",
+      "reference_name": "Xã Ea H'Leo"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24280",
+      "source_name": "Xã Cư M’gar",
+      "reference_name": "Xã Cư M'gar"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24286",
+      "source_name": "Xã Ea M’Droh",
+      "reference_name": "Xã Ea M'Droh"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24412",
+      "source_name": "Xã M’Drắk",
+      "reference_name": "Xã M'Drắk"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24436",
+      "source_name": "Xã Cư M’ta",
+      "reference_name": "Xã Cư M'ta"
+    },
+    {
+      "file": "wards-68.geojson",
+      "code": "22924",
+      "source_name": "Phường Phú Thuỷ",
+      "reference_name": "Phường Phú Thủy"
+    },
+    {
+      "file": "wards-68.geojson",
+      "code": "24829",
+      "source_name": "Phường B’Lao",
+      "reference_name": "Phường B'Lao"
+    },
+    {
+      "file": "wards-68.geojson",
+      "code": "24934",
+      "source_name": "Xã D’Ran",
+      "reference_name": "Xã D'Ran"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "29254",
+      "source_name": "Phường Nguyệt Hóa",
+      "reference_name": "Phường Nguyệt Hoá"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "29362",
+      "source_name": "Xã Hùng Hòa",
+      "reference_name": "Xã Hùng Hoà"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "29371",
+      "source_name": "Xã Tân Hòa",
+      "reference_name": "Xã Tân Hoà"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "29398",
+      "source_name": "Phường Hòa Thuận",
+      "reference_name": "Phường Hoà Thuận"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "29516",
+      "source_name": "Phường Trường Long Hòa",
+      "reference_name": "Phường Trường Long Hoà"
+    },
+    {
+      "file": "wards-96.geojson",
+      "code": "31891",
+      "source_name": "Xã Hòa Bình",
+      "reference_name": "Xã Hoà Bình"
+    },
+    {
+      "file": "wards-96.geojson",
+      "code": "32041",
+      "source_name": "Phường Hòa Thành",
+      "reference_name": "Phường Hoà Thành"
+    }
+  ],
+  "geometry_issues": [
+    {
+      "file": "wards-01.geojson",
+      "code": "09676",
+      "name": "Xã Bất Bạt",
+      "reason": "Ring Self-intersection[105.320151 21.108711]",
+      "proposal": {
+        "area_change_ratio": 1.2444325854342302e-15,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    },
+    {
+      "file": "wards-40.geojson",
+      "code": "17344",
+      "name": "Xã Nhân Hòa",
+      "reason": "Ring Self-intersection[104.934997 18.99685]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-44.geojson",
+      "code": "19066",
+      "name": "Phường Bắc Gianh",
+      "reason": "Self-intersection[106.457369332744 17.7774173737412]",
+      "proposal": {
+        "area_change_ratio": 2.5565704167252247e-7,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    },
+    {
+      "file": "wards-51.geojson",
+      "code": "23535",
+      "name": "Xã Ia Đal",
+      "reason": "Self-intersection[107.532501 14.244493]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-56.geojson",
+      "code": "22846",
+      "name": "Xã Vĩnh Hải",
+      "reason": "Ring Self-intersection[109.207023 11.715462]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-66.geojson",
+      "code": "24559",
+      "name": "Xã Ea Na",
+      "reason": "Self-intersection[108.079574470959 12.5074050354897]",
+      "proposal": {
+        "area_change_ratio": 5.648513442083081e-9,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    },
+    {
+      "file": "wards-68.geojson",
+      "code": "22963",
+      "name": "Xã Tuyên Quang",
+      "reason": "Self-intersection[108.00359671056 10.8672246489539]",
+      "proposal": {
+        "area_change_ratio": 7.220221899480434e-9,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    },
+    {
+      "file": "wards-79.geojson",
+      "code": "27031",
+      "name": "Phường Tân Phú",
+      "reason": "Ring Self-intersection[106.638107 10.796382]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-82.geojson",
+      "code": "29938",
+      "name": "Xã Tân Thành",
+      "reason": "Self-intersection[105.536276 10.843406]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-82.geojson",
+      "code": "29944",
+      "name": "Xã An Phước",
+      "reason": "Self-intersection[105.536276 10.843398]",
+      "proposal": "non_polygon_repair"
+    },
+    {
+      "file": "wards-86.geojson",
+      "code": "28948",
+      "name": "Xã Nhuận Phú Tân",
+      "reason": "Self-intersection[106.260900444159 10.1984197432606]",
+      "proposal": {
+        "area_change_ratio": 2.9321890601574293e-7,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    },
+    {
+      "file": "wards-92.geojson",
+      "code": "31399",
+      "name": "Xã Tân Bình",
+      "reason": "Self-intersection[105.644000498225 9.90794324293933]",
+      "proposal": {
+        "area_change_ratio": 9.185548938847257e-9,
+        "method": "shapely.make_valid",
+        "manual_review_required": true
+      }
+    }
+  ],
+  "file_checksums": [
+    {
+      "file": "provinces.geojson",
+      "sha256": "0f62d880e49fb7e52bc0f706b994f35845d61660720ec475270f7dcefa444d48",
+      "bytes": 1193703
+    },
+    {
+      "file": "wards-01.geojson",
+      "sha256": "27067588e0960e2ee4f07f62f98ea73a2249ea1183e113ce3923681d87b02da6",
+      "bytes": 1415281
+    },
+    {
+      "file": "wards-04.geojson",
+      "sha256": "e20cee846e99739a2f1f9f841be7eab26e6ec1c2f52085cdcd7f25c1c169feb4",
+      "bytes": 2046017
+    },
+    {
+      "file": "wards-08.geojson",
+      "sha256": "483062808b9e298e2ff3df2ef017db304403698cd0ea8d8c00b99df9306c0bf3",
+      "bytes": 4612218
+    },
+    {
+      "file": "wards-11.geojson",
+      "sha256": "878a04fd9b7069e8797c1efe873e02b583d4a8d754e51398a15081c9250e2680",
+      "bytes": 2202018
+    },
+    {
+      "file": "wards-12.geojson",
+      "sha256": "cc0d93af5030d33f29c6eee411014f6ab4458182ffe2eeae10f9ffb96005e6dd",
+      "bytes": 1959779
+    },
+    {
+      "file": "wards-14.geojson",
+      "sha256": "e0d301399f79fc7fb2bae73193bda3c95a4b24e5e30e2f3bb73bb416b9c44968",
+      "bytes": 3021097
+    },
+    {
+      "file": "wards-15.geojson",
+      "sha256": "76b850d8e49b6bdb1a4b528546a9c773153af7abe666ae000de77984d2f500b4",
+      "bytes": 3485348
+    },
+    {
+      "file": "wards-19.geojson",
+      "sha256": "d7327a400a42ae043525ed21506c2c83ca1d831e0870007e12742cca7def7c8c",
+      "bytes": 2798845
+    },
+    {
+      "file": "wards-20.geojson",
+      "sha256": "78022e2300aaf0fa1c941fa0ae443ae84fdeb15d0a57fc3fe7ddc392b0396591",
+      "bytes": 2797172
+    },
+    {
+      "file": "wards-22.geojson",
+      "sha256": "ab3fe22b7ce9c690773806be37e7dbfcf0383ed742db28405d3c13757f4dc52a",
+      "bytes": 3159762
+    },
+    {
+      "file": "wards-24.geojson",
+      "sha256": "63973407fe3d9be4b08d87c133bfc98f2a72431cf0fb46cb824a979fe0334771",
+      "bytes": 2086375
+    },
+    {
+      "file": "wards-25.geojson",
+      "sha256": "ab52018bfdc2ebd77d1d3de1ae2f5e698846123d3214e2bd64c1cf82bc1446ce",
+      "bytes": 3835095
+    },
+    {
+      "file": "wards-31.geojson",
+      "sha256": "f38fd557fc13838ecc18c3fa5d1535c7bf526f0a52bd6307d13c4b53db04c431",
+      "bytes": 1374156
+    },
+    {
+      "file": "wards-33.geojson",
+      "sha256": "c1c83b4d3680c6f1cbb999010eb0187feb503ea208846d98ed9fe9b92a9bf14c",
+      "bytes": 1055160
+    },
+    {
+      "file": "wards-37.geojson",
+      "sha256": "c1b46ed1c9928611b854c8c9086f61b7630bdb186ae05b66ca46a8c783cc011b",
+      "bytes": 1302105
+    },
+    {
+      "file": "wards-38.geojson",
+      "sha256": "012f68f908f0d6e965e0f00861e0175529bce2a245dbb8afb7cd2a0b24e1be41",
+      "bytes": 3471280
+    },
+    {
+      "file": "wards-40.geojson",
+      "sha256": "80c4d20ae258e93b05453da3db603d348a941b338a1cb8b04347d0d0159ea6ed",
+      "bytes": 4062828
+    },
+    {
+      "file": "wards-42.geojson",
+      "sha256": "e95d24c2a2750c63e2ec99b1aec777588d02d2d5bef81101286ac47c322a5490",
+      "bytes": 1637238
+    },
+    {
+      "file": "wards-44.geojson",
+      "sha256": "7176bc0d6f07af33102c0d7b203f6f95244de7a9915529f1dc9ede8bae18e25b",
+      "bytes": 2567998
+    },
+    {
+      "file": "wards-46.geojson",
+      "sha256": "3151593796f509abc80d641a845d08809bcfde0ab98b7c9604046411b7b054e8",
+      "bytes": 1308886
+    },
+    {
+      "file": "wards-48.geojson",
+      "sha256": "e4f2d501bfa706a2fb60e3bfab7087e66fef2307db5d04092d9a2a085f47cb67",
+      "bytes": 2847735
+    },
+    {
+      "file": "wards-51.geojson",
+      "sha256": "4e694f4abdbf61a3a4263907f5f508c7c362f61669801551f9d1a245bec17edd",
+      "bytes": 3190993
+    },
+    {
+      "file": "wards-52.geojson",
+      "sha256": "d7d376c88a69bae8d193f1e3004cd3b468ed2d65876c2868cbe8b44808139654",
+      "bytes": 5455001
+    },
+    {
+      "file": "wards-56.geojson",
+      "sha256": "be09fdd37e1b6ed1c47f2515eae932268d9fcded65007c7cc8986c7050340048",
+      "bytes": 2018480
+    },
+    {
+      "file": "wards-66.geojson",
+      "sha256": "82f1dd91c27b6e92e80a801f33246d22c0e493dab72485a110e45b60608a43b3",
+      "bytes": 4741836
+    },
+    {
+      "file": "wards-68.geojson",
+      "sha256": "6151dccacf87052f95085f1f72523a5e945a2ed5211010c33b07285bd23e37f1",
+      "bytes": 5615130
+    },
+    {
+      "file": "wards-75.geojson",
+      "sha256": "b88368feae384ea5333ed9e32afae182a09dc76808e2da80d8d97c16c4f9a387",
+      "bytes": 4032692
+    },
+    {
+      "file": "wards-79.geojson",
+      "sha256": "c53018efcee16c07f60def6e68d0d3005842b1d8ecd24e4e4f8fc66b01b5a7ab",
+      "bytes": 2235607
+    },
+    {
+      "file": "wards-80.geojson",
+      "sha256": "78d3ed2c3ffc44d579416ccb165848fe8bcb279517bd39a1edbd48427245a96a",
+      "bytes": 1562322
+    },
+    {
+      "file": "wards-82.geojson",
+      "sha256": "c6799432e26ffdd960bb4a24709ccc865aeabda48e0e5c9bbbf2b0a415cdaceb",
+      "bytes": 1258221
+    },
+    {
+      "file": "wards-86.geojson",
+      "sha256": "d40483da1c16911a3ac6858bd79870048a2220f1fbcc1ba5aae1104a61bd9cb4",
+      "bytes": 1579339
+    },
+    {
+      "file": "wards-91.geojson",
+      "sha256": "b991b5583a4bcfaf78b62f1ac2360db9e8c57bd8bbbc19152dbd5c843cf5221a",
+      "bytes": 1307137
+    },
+    {
+      "file": "wards-92.geojson",
+      "sha256": "aca86c2e1ce52579bb200e239d1372660629264549a993c6c599b4d29973838b",
+      "bytes": 1322807
+    },
+    {
+      "file": "wards-96.geojson",
+      "sha256": "13d95d5d63366ac6d527adcbe2b681255b608a772df5d93eda8fecabaec8c2b1",
+      "bytes": 1351571
+    }
+  ],
+  "notes": "Name variants are spelling/tone-placement/apostrophe differences only, and matched the same administrative code and provincial source file. Preserve source and reference names. Six repair proposals are not approved. No source rights, legal boundary, or sovereignty approval implied."
+}
