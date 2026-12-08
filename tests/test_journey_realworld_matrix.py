@@ -199,3 +199,62 @@ def test_maximum_supported_itinerary_is_14_days():
     days = e.parse_days(raw)
     assert len(days) == 14
     assert [d["day"] for d in days] == list(range(1, 15))
+
+
+
+def test_interday_route_transfer_for_single_destination_days(monkeypatch):
+    from journey_workspace_view import workspace_view
+    calls = []
+    def fake_route(coords):
+        calls.append(coords)
+        geometry = {"type": "LineString", "coordinates": [
+            [float(n) for n in pair.split(",")] for pair in coords.split(";")
+        ]}
+        return {"ok": True, "freshness": {"state": "LIVE"}, "data": {
+            "routes": [{"distance": 42000, "duration": 3600, "geometry": geometry}]}}
+    monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    result = e.analyze("QA liên ngày", "Đà Nẵng – Hội An – Huế 3 ngày 2 đêm")
+    days = result["days"]
+    assert [d["places"] for d in days] == [["Đà Nẵng"], ["Hội An"], ["Huế"]]
+    assert [d["distance_km"] for d in days] == [0, 42, 42]
+    assert [d["estimated_drive_minutes"] for d in days] == [0, 60, 60]
+    assert len(calls) == 2
+    assert calls[0].split(";")[-1] == calls[1].split(";")[0]
+    assert [d["interday_transfer_from"] for d in days] == [None, "Đà Nẵng", "Hội An"]
+    projected = workspace_view(result)
+    assert projected["days"][2]["interday_transfer_from"] == "Hội An"
+    assert projected["days"][2]["route_geometry"]["type"] == "LineString"
+
+
+def test_interday_route_does_not_duplicate_shared_boundary_or_bridge_missing_day(monkeypatch):
+    calls = []
+    def fake_route(coords):
+        calls.append(coords)
+        return {"ok": True, "data": {"routes": [{"distance": 42000, "duration": 3600}]}}
+    monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    days = e.analyze("QA ranh giới", "Ngày 1: Đà Nẵng → Hội An\nNgày 2: Hội An → Huế")["days"]
+    assert len(calls) == 2
+    assert all(len(c.split(";")) == 2 for c in calls)
+    assert days[1]["interday_transfer_from"] is None
+    calls.clear()
+    days = e.analyze("QA ngày trống", "Ngày 1: Đà Nẵng\nNgày 3: Huế")["days"]
+    assert not calls
+    assert days[1]["interday_transfer_from"] is None
+
+
+def test_interday_route_explicit_flight_not_invented(monkeypatch):
+    def unexpected_route(_coords):
+        raise AssertionError("Must not infer a road transfer for explicit flight")
+    monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", unexpected_route)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    # Fix parsed points to isolate transport/route logic from place detection.
+    monkeypatch.setattr(e, "parse_days", lambda _raw: [
+        {"day": 1, "text": "Đà Nẵng", "places": [e.detect_places("Đà Nẵng")[0]]},
+        {"day": 2, "text": "Huế, chuyến bay", "places": [e.detect_places("Huế")[0]]},
+    ])
+    result = e.analyze("QA chuyển tiếp", "Đà Nẵng, Huế")
+    assert result["days"][1]["distance_km"] is None
+    assert result["days"][1]["interday_transfer_from"] is None
+    assert result["days"][1]["interday_transfer_unknown"] is True

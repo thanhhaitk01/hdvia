@@ -25,7 +25,7 @@ def workspace_view(result, journey_id=None):
     for row in rows(result.get("days")):
         if not isinstance(row, dict):
             continue
-        item = pick(row, ("day", "distance_km", "estimated_drive_minutes", "recommended_buffer_minutes", "routing_confidence", "route_geometry_status"))
+        item = pick(row, ("day", "distance_km", "estimated_drive_minutes", "recommended_buffer_minutes", "routing_confidence", "route_geometry_status", "interday_transfer_from", "interday_transfer_unknown"))
         item["places"] = [p for p in rows(row.get("places")) if isinstance(p, str)]
         geom = obj(row.get("route_geometry"))
         coords=rows(geom.get("coordinates"))

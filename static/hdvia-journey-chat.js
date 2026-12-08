@@ -229,6 +229,8 @@
       const route = make("div", "journey-day-route");
       route.appendChild(make("strong", "", day.text || dayPlaces.join(" → ") || "Nội dung trong ngày"));
       const meta = [
+        day.interday_transfer_from ? "Chặng đường bộ đề xuất từ " + day.interday_transfer_from : "",
+        day.interday_transfer_unknown ? "Chặng nối cần xác nhận phương tiện/thời lượng" : "",
         day.distance_km != null ? day.distance_km + " km" : "",
         day.estimated_drive_minutes != null ? day.estimated_drive_minutes + " phút di chuyển" : "",
         day.recommended_buffer_minutes ? "+" + day.recommended_buffer_minutes + " phút dự phòng" : ""

@@ -451,13 +451,35 @@ class JourneyIntelligenceEngine:
                 indexed[name][d["day"]]=by_date.get(str(actual))
         return indexed
 
+    @staticmethod
+    def _route_day_points(days):
+        """Propose a road transfer to each arriving day, preserving visit lists."""
+        previous = None
+        for day in days:
+            points = list(day.get("places", []))
+            origin = None
+            transfer_unknown = False
+            previous_points = previous.get("places", []) if previous else []
+            consecutive = previous is not None and day["day"] == previous["day"] + 1
+            if consecutive and previous_points and points and previous_points[-1]["name"] != points[0]["name"]:
+                other_transport = re.search(
+                    r"(?i)\b(?:chuyến bay|máy bay|bay từ|bay đến|bay đi|tàu hỏa|tàu hoả|tàu cao tốc|phà|flight|train|ferry)\b",
+                    (previous.get("text") or "") + " " + (day.get("text") or ""),
+                )
+                if other_transport:
+                    transfer_unknown = True
+                else:
+                    origin = previous_points[-1]["name"]
+                    points.insert(0, previous_points[-1])
+            yield day, points, origin, transfer_unknown
+            previous = day
+
     def _validate_time_feasibility(self, days, start_date=None):
         flags=[]
-        for d in days:
+        for d, places, _, _ in self._route_day_points(days):
             windows=d.get("time_windows",[])
             window_minutes,_=self._time_window_minutes(windows)
             required=self._activity_minutes(d.get("activities",[]),len(d.get("places",[])))
-            places=d.get("places",[])
             route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in places)
             dist=(sum(haversine_km(places[i],places[i+1]) for i in range(len(places)-1)) if route_ready and len(places)>1 else 0)
             drive=round((dist/45.0)*60) if dist else 0
@@ -483,11 +505,13 @@ class JourneyIntelligenceEngine:
                 flags.append({"code":"EMPTY_DAY","severity":"MEDIUM","message":f"Ngày {day} chưa có điểm đến rõ ràng."})
             if len(d.get("places",[]))>=5:
                 flags.append({"code":"DENSE_DAY","severity":"MEDIUM","message":f"Ngày {day} có {len(d['places'])} điểm; nên kiểm tra thời gian thực tế."})
-        for d in days:
-            if any(p.get("lat") is None or p.get("lon") is None for p in d.get("places", [])):
+        for d, route_points, _, transfer_unknown in self._route_day_points(days):
+            if transfer_unknown:
+                flags.append({"code":"TRANSFER_MODE_UNVERIFIED","severity":"MEDIUM","message":f"Ngày {d['day']} có chặng nối khác phương tiện đường bộ; cần xác nhận thời lượng riêng."})
+            if any(p.get("lat") is None or p.get("lon") is None for p in route_points):
                 flags.append({"code":"PLACE_COORDINATES_REQUIRED","severity":"MEDIUM","message":f"Ngày {d['day']} có điểm đã nhận diện nhưng chưa có tọa độ định tuyến; cần bổ sung định vị trước khi tối ưu quãng đường."})
                 continue
-            dist=sum(haversine_km(d["places"][i],d["places"][i+1]) for i in range(len(d.get("places",[]))-1))
+            dist=sum(haversine_km(route_points[i],route_points[i+1]) for i in range(len(route_points)-1))
             drive=round((dist/45.0)*60) if dist else 0
             if drive>300:
                 flags.append({"code":"LONG_TRANSFER","severity":"HIGH","message":f"Ngày {d['day']} có khoảng {drive//60} giờ {drive%60} phút di chuyển ước tính."})
@@ -793,10 +817,10 @@ class JourneyIntelligenceEngine:
                 risks.append({"place":p["name"],**r})
         route=[]
         journey_minutes=0
-        for d in days:
+        for d, route_points, interday_transfer_from, transfer_unknown in self._route_day_points(days):
             # Record coordinate readiness separately from route/weather so a geocoding
             # failure is visible without inventing coordinates or requesting an invalid route.
-            for p in d.get("places", []):
+            for p in route_points:
                 if p.get("lat") is not None and p.get("lon") is not None:
                     geocode_provider_status.setdefault(p["name"], {
                         "state": "RESOLVED",
@@ -809,12 +833,12 @@ class JourneyIntelligenceEngine:
                         "provider": "geocoding",
                         "error": "Không xác định được tọa độ.",
                     })
-            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in d.get("places", []))
-            dist=(sum(haversine_km(d["places"][i],d["places"][i+1])
-                     for i in range(len(d["places"])-1)) if route_ready else (0 if len(d.get("places",[]))<=1 else None))
+            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
+            dist=(sum(haversine_km(route_points[i],route_points[i+1])
+                     for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
-            if route_ready and len(d.get("places",[]))>1:
-                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in d["places"])
+            if route_ready and len(route_points)>1:
+                coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
                 live=OPEN_API_ADAPTER.route(coords)
                 route_state=str((live.get("freshness") or {}).get("state") or ("LIVE" if live.get("ok") else "ERROR")).upper()
                 route_provider_status[d["day"]]={
@@ -827,13 +851,19 @@ class JourneyIntelligenceEngine:
                     if rr: live_route=rr[0]
             elif route_ready:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
-            drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
-            live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(d.get("places",[])) <= 1 else None)))
+            else:
+                route_provider_status[d["day"]]={"state":"ERROR","provider":"osrm","error":"Thiếu tọa độ cho chặng đường."}
+            drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
+            live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
+            if (transfer_unknown and len(route_points) <= 1) or not route_points or not route_ready:
+                live_distance_km = drive_minutes = None
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
             route.append({"day":d["day"],"text":d["text"],
                           "places":[p["name"] for p in d["places"]],
                           "distance_km":live_distance_km,
+                          "interday_transfer_from":interday_transfer_from,
+                          "interday_transfer_unknown":transfer_unknown,
                           "routing_source":"osrm-live" if live_route else "hdvia-haversine-estimate",
                           "routing_confidence":"LIVE" if live_route else "ESTIMATE",
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
