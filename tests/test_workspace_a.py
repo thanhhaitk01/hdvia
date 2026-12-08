@@ -43,7 +43,16 @@ def test_feedback_and_map_are_explicit_actions():
     assert 'def journey_feedback_api():\n    if not require_csrf()' in app
     assert 'AND user_id=?' in app[app.index("def journey_feedback_api"):app.index('@app.get("/admin/phan-quyen")')]
     assert 'let view={...initial},enabled=false' in js
-    assert 'https://tile.openstreetmap.org/' in js
+    assert 'https://tile.openstreetmap.org/' not in js
+    assert 'https://www.openstreetmap.org/?' not in js
+    assert 'https://maps.opengis.vn/raster/main/' in js
+    assert 'const reviewedBasemap = mapRoot.dataset.basemap === "opengis-reviewed"' in js
+    assert 'if(enabled && reviewedBasemap)' in js
+    assert 'if(reviewedBasemap)' in js
+    assert 'tile.openstreetmap.org' not in app
+    assert 'os.environ.get("HDVIA_REVIEWED_BASEMAP", "") == "opengis-reviewed"' in app
+    assert 'data-basemap=' in (ROOT/"templates/journey.html").read_text()
+    assert 'link.addEventListener("click"' in js
     assert '© OpenStreetMap contributors' in js
     assert 'feedbackJourney===id' in js
 
