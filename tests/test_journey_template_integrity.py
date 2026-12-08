@@ -49,3 +49,25 @@ def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
     # Follow-up suggestions only populate the single composer; they must not
     # submit a separate form and lose the active conversation context.
     assert 'type="submit" class="ai-predicted-question"' not in html
+
+
+def test_compact_composer_and_opt_in_voice():
+    html = (ROOT / "templates/journey.html").read_text(encoding="utf-8")
+    js = (ROOT / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
+    css = (ROOT / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'class="journey-composer-bar"' in html
+    assert 'rows="1"' in html
+    assert 'id="journey-voice"' in html
+    assert 'aria-label="Gửi câu hỏi"' in html
+    assert 'Math.min(Math.max(input.scrollHeight, 44), limit)' in js
+    assert 'const limit = 160' in js
+    assert 'session.lang = "vi-VN"' in js
+    assert 'window.confirm(' in js
+    assert 'window.SpeechRecognition || window.webkitSpeechRecognition' in js
+    assert 'session.interimResults = false' in js
+    assert 'max-height:160px!important' in css
+    assert 'microphone=(self)" if request.path == "/journey" else "microphone=()"' in app
+    voice = js[js.index('session.onresult ='):js.index('session.onerror =')]
+    assert 'input.value =' in voice
+    assert '.submit(' not in voice and '.requestSubmit(' not in voice
