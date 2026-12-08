@@ -10,6 +10,8 @@
   const svg = (tag, attrs) => { const node = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach(k => node.setAttribute(k, String(attrs[k]))); return node; };
   const valid = (x,y) => typeof x==="number" && typeof y==="number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x)<=180 && Math.abs(y)<=90;
   const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
+  // External basemap is fail-closed until its visual/usage review is approved.
+  const reviewedBasemap = mapRoot.dataset.basemap === "opengis-reviewed";
   function renderMap(data) {
     mapRoot.replaceChildren();
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
@@ -28,23 +30,23 @@
     const w=760,h=380,tile=256;
     const initial={cx:(minX+maxX)/2,cy:(minY+maxY)/2,z:Math.max(0,Math.min(15,Math.floor(Math.log2(Math.min((w-100)/(tile*Math.max(maxX-minX,1e-8)),(h-80)/(tile*Math.max(maxY-minY,1e-8)))))))};
     let view={...initial},enabled=false;
-    const note=el("p","Sơ đồ tọa độ và tuyến từ dữ liệu hiện có. Bật bản đồ nền nếu muốn xem địa lý thực tế.");
+    const note=el("p",reviewedBasemap ? "Sơ đồ tuyến theo tọa độ đã nhận diện. Có thể bật bản đồ nền Việt Nam để tham khảo." : "Sơ đồ tuyến theo tọa độ đã nhận diện. Bản đồ nền đang được kiểm duyệt; khoảng cách và thời gian di chuyển vẫn được hỗ trợ.");
     const canvas=svg("svg",{viewBox:"0 0 760 380",role:"img","aria-label":"Bản đồ tuyến theo tọa độ"});
-    const attribution=el("a","© OpenStreetMap contributors");attribution.href="https://www.openstreetmap.org/copyright";attribution.target="_blank";attribution.rel="noopener noreferrer";attribution.hidden=true;
+    const attribution=el("p","© OpenGIS.VN — maps.opengis.vn · © OpenStreetMap contributors (ODbL) · Nền thế giới: Protomaps · Hành chính: thanglequoc (MIT), HuyChuong (CC BY 4.0)");attribution.hidden=true;
     const status=el("p");status.setAttribute("role","status");
     mapRoot.append(note,canvas,attribution,status);
     const draw=()=>{
       canvas.replaceChildren();status.textContent="";
       const scale=tile*2**view.z,left=view.cx*scale-w/2,top=view.cy*scale-h/2;
       const project=(x,y)=>{const [a,b]=mercator(x,y);return [a*scale-left,b*scale-top];};
-      if(enabled){
+      if(enabled && reviewedBasemap){
         const limit=2**view.z;const layer=svg("g",{"aria-hidden":"true"});
         for(let tx=Math.floor(left/tile);tx<=Math.floor((left+w-1)/tile);tx++){
           for(let ty=Math.floor(top/tile);ty<=Math.floor((top+h-1)/tile);ty++){
             if(ty<0||ty>=limit)continue;const x=((tx%limit)+limit)%limit;
             const image=svg("image",{x:tx*tile-left,y:ty*tile-top,width:tile,height:tile});
             image.addEventListener("error",()=>{image.remove();status.textContent="Một phần bản đồ nền chưa tải được; tuyến và tọa độ vẫn được hiển thị.";});
-            image.setAttribute("href","https://tile.openstreetmap.org/"+view.z+"/"+x+"/"+ty+".png");layer.append(image);
+            image.setAttribute("href","https://maps.opengis.vn/raster/main/"+view.z+"/"+x+"/"+ty+".png");layer.append(image);
           }
         }
         canvas.append(layer);
@@ -55,15 +57,17 @@
     };
     const controls=el("div");controls.className="map-controls";
     const btn=(label,fn)=>{const button=el("button",label);button.type="button";button.addEventListener("click",fn);controls.append(button);return button;};
-    const toggle=btn("Bật bản đồ nền OpenStreetMap",()=>{enabled=!enabled;toggle.textContent=enabled?"Tắt bản đồ nền":"Bật bản đồ nền OpenStreetMap";draw();});
-    toggle.setAttribute("aria-label","Bật hoặc tắt bản đồ nền OpenStreetMap");
+    if(reviewedBasemap){
+      const toggle=btn("Bật bản đồ nền Việt Nam",()=>{enabled=!enabled;toggle.textContent=enabled?"Tắt bản đồ nền":"Bật bản đồ nền Việt Nam";draw();});
+      toggle.setAttribute("aria-label","Bật hoặc tắt bản đồ nền Việt Nam");
+    }
     btn("Phóng to",()=>{view.z=Math.min(17,view.z+1);draw();});
     btn("Thu nhỏ",()=>{view.z=Math.max(0,view.z-1);draw();});
     [["←", -1,0],["→",1,0],["↑",0,-1],["↓",0,1]].forEach(([label,dx,dy])=>btn(label,()=>{const step=120/(tile*2**view.z);view.cx=Math.max(0,Math.min(1,view.cx+dx*step));view.cy=Math.max(0,Math.min(1,view.cy+dy*step));draw();}));
     btn("Đặt lại",()=>{view={...initial};draw();});
-    mapRoot.append(controls,el("p",routes.length?"Đường xanh: hình học tuyến OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Bản đồ nền chỉ tải khi được bật; nhà cung cấp bản đồ sẽ nhận yêu cầu ô bản đồ đang xem."));
+    mapRoot.append(controls,el("p",routes.length?"Đường xanh: hình học tuyến OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p",reviewedBasemap ? "Bản đồ nền chỉ tải khi được bật; nhà cung cấp nhận yêu cầu ô bản đồ đang xem. Bản đồ chỉ dùng tham khảo." : "Không tự chuyển sang nguồn bản đồ khác khi chưa được duyệt."));
     const key=el("div");key.className="map-key";
-    points.forEach((p,i)=>{const link=el("a",(i+1)+". "+p.name);link.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(p.lat)+"&mlon="+encodeURIComponent(p.lon)+"#map=14/"+encodeURIComponent(p.lat)+"/"+encodeURIComponent(p.lon);link.target="_blank";link.rel="noopener noreferrer";key.append(link);});
+    points.forEach((p,i)=>{const link=el("button",(i+1)+". "+p.name);link.type="button";link.addEventListener("click",()=>{const [cx,cy]=mercator(p.lon,p.lat);view={cx,cy,z:Math.max(view.z,14)};draw();});key.append(link);});
     mapRoot.append(key);draw();
   }
   function renderAnalysis(data) {
