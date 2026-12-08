@@ -68,6 +68,9 @@ DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
+# Optional Google companion: independently reviewed, default off; no paid API calls.
+app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"
+app.config["HDVIA_GOOGLE_EMBED_KEY"] = os.environ.get("HDVIA_GOOGLE_EMBED_KEY", "").strip() if app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] and os.environ.get("HDVIA_GOOGLE_EMBED_REVIEWED", "") == "1" else ""
 # HDVIA 2.0 intelligence stack is additive and does not alter the approved UI.
 hdvia2_intelligence = build_hdvia2_intelligence(BASE)
 hdvia21_orchestrator = IntelligenceOrchestrator(BASE)
@@ -115,6 +118,8 @@ def _response_hardening(response):
     microphone_policy = "microphone=(self)" if request.path == "/journey" else "microphone=()"
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
+    if request.path == "/journey" and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
+        response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"
     return response
 if os.environ.get("HDVIA_COOKIE_SECURE","0")=="1": app.config["SESSION_COOKIE_SECURE"]=True
 
