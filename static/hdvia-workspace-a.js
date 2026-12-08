@@ -13,12 +13,13 @@
   // HDVIA Maps: local coordinate renderer, no external map tiles or navigation links.
   // Geographic background data remains quarantined until reviewed and licensed for publication.
   const layerStyles = {
+    border:["#f1cf72","none",1.8],
     coastline:["#709daf","none",1.5],river:["#589fca","none",1.2],lake:["#589fca","#153c55",1],
     province:["#9ca9b6","none",1.4],commune:["#68869a","none",.7],
     road:["#c4b384","none",1],rail:["#aa9bc5","none",1],
     terrain:["#7d9d86","none",1],island:["#a0c3ba","#254e48",1.1],place:["#b7d2d9","none",1]
   };
-  const layerLabels={coastline:"Bờ biển",river:"Sông",lake:"Hồ",province:"Tỉnh, thành",commune:"Xã, phường",road:"Đường bộ",rail:"Đường sắt",terrain:"Địa hình",island:"Đảo",place:"Địa danh"};
+  const layerLabels={border:"Biên giới quốc gia (đất liền)",coastline:"Bờ biển",river:"Sông",lake:"Hồ",province:"Tỉnh, thành",commune:"Xã, phường",road:"Đường bộ",rail:"Đường sắt",terrain:"Địa hình",island:"Đảo",place:"Địa danh"};
   // Small cache keyed by approved release and quantized viewport.
   const viewCache=new Map();
   function viewRequest(view,w,h,tile) {
