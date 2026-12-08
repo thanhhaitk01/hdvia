@@ -159,6 +159,26 @@ def main():
                 row["note"]="Diagnostic only; not legal boundary evidence"
             except Exception as exc:row["error"]=str(exc)[:300]
             report["cases"].append(row)
+        # Export only matched reference geometry for internal cartographic QA.
+        # Keep original geometry unchanged and never write to public release paths.
+        from shapely.geometry import mapping
+        from shapely.prepared import prep
+        from collections import Counter
+        export_meta={"status":"REFERENCE_ONLY","public_display":False,"source":report["source"],
+                     "archive_sha256":report["sha256"],"license":"CC BY-IGO",
+                     "attribution":"OCHA HDX / General Statistics Office of Vietnam; names matched to Địa Chỉ Việt (CC BY 4.0)",
+                     "limitations":"Incomplete reference, excludes two external archipelago classifications and two missing mainland communes. Not an official map or approved geographic release."}
+        province_features=[{"type":"Feature","properties":{"layer":"province","code":code,"name":provinces[code],
+                            "reference_code":next(k for k,v in ref_parent_to_code.items() if v==code)},
+                            "geometry":mapping(g)} for code,g in sorted(mapped.items())]
+        province_file=OUT/"hdx-provinces.reference-only.geojson"
+        province_file.write_text(json.dumps({"type":"FeatureCollection","hdvia":export_meta,"features":province_features},
+                                 ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+        del province_features
+        prepared={code:prep(g) for code,g in mapped.items()}
+        export_rows=[]
+        parent_differences=[]
+        export_counts=Counter()
         # Independently inventory the second administrative level. Match names
         # only within a verified parent; never auto-assign external island codes.
         from collections import defaultdict, Counter
@@ -215,6 +235,13 @@ def main():
                         level2["invalid_matched_codes"].append(code)
                         continue
                     level2["valid_matched_geometries"]+=1
+                    export_rows.append({"type":"Feature","properties":{"layer":"commune","code":code,"name":ward["name"],
+                                        "province_code":parent,"reference_code":ref_code},"geometry":f["geometry"]})
+                    export_counts[parent]+=1
+                    if not prepared[parent].covers(g):
+                        ag=transform(AREA,g)
+                        ratio=ag.difference(transform(AREA,mapped[parent])).area/ag.area if ag.area else None
+                        parent_differences.append({"code":code,"province_code":parent,"outside_parent_ratio":ratio})
                     if code in CASES:
                         area=transform(AREA,g)
                         level2["target_cases"].append({**detail,"code":code,"candidate_name":ward["name"],
@@ -224,7 +251,27 @@ def main():
                 level2["duplicate_reference_codes"]=[c for c,n in ref_codes.items() if n>1]
                 level2["missing_index_codes"]=sorted({w["code"] for w in index["communes"]}-set(seen))
                 level2["missing_index_records"]=[w for w in index["communes"] if w["code"] in level2["missing_index_codes"]]
-                del doc2
+                level2["parent_containment"]={"tested":len(export_rows),"not_fully_covered":len(parent_differences),
+                     "outside_over_0_1_percent":sum(1 for r in parent_differences if r["outside_parent_ratio"] is not None and r["outside_parent_ratio"]>0.001),
+                     "outside_over_50_percent":sum(1 for r in parent_differences if r["outside_parent_ratio"] is not None and r["outside_parent_ratio"]>0.5)}
+                (OUT/"parent-containment-details.json").write_text(json.dumps(parent_differences,ensure_ascii=False),encoding="utf-8")
+                if level2["duplicate_matches"] or level2["invalid_matched_codes"] or len(mapped)!=34:
+                    raise ValueError("reference export blocked by nonunique or invalid matches")
+                ward_file=OUT/"hdx-communes.reference-only.geojson"
+                with ward_file.open("w",encoding="utf-8") as out:
+                    out.write('{"type":"FeatureCollection","hdvia":')
+                    json.dump({**export_meta,"missing":level2["missing_index_records"]},out,ensure_ascii=False,separators=(",",":"))
+                    out.write(',"features":[')
+                    for i,f in enumerate(export_rows):
+                        if i:out.write(",")
+                        json.dump(f,out,ensure_ascii=False,separators=(",",":"))
+                    out.write("]}")
+                report["reference_exports"]=[]
+                for file,count in ((province_file,len(mapped)),(ward_file,len(export_rows))):
+                    with file.open("rb") as handle: checksum=hashlib.file_digest(handle,"sha256").hexdigest()
+                    report["reference_exports"].append({"name":file.name,"features":count,"bytes":file.stat().st_size,"sha256":checksum})
+                report["reference_communes_by_province"]=dict(export_counts)
+                del export_rows,doc2
         # Independently examine the two mainland records absent in HDX.
         # No substitutions, clipping, or publication.
         report["missing_mainland_candidates"]=[]
@@ -262,7 +309,7 @@ def main():
                 report["archipelago_reference_geometry_diagnostics"].append({"code":code,"reference_code":ref,"candidate_area_outside_reference_ratio":a.difference(b).area/a.area,
                     "note":"Geometry diagnostic only; no legal or political classification is adopted."})
             except Exception as exc:report["archipelago_reference_geometry_diagnostics"].append({"code":code,"error":str(exc)[:200]})
-        # Preserve reference metadata only; no geometry goes into public paths.
+        # All geometry exports are quarantine artifacts; no public paths.
     except Exception as exc:report["error"]=str(exc)[:400]
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"level2":{k:(len(v) if k=="missing_index_codes" else v) for k,v in report.get("level2",{}).items()}},ensure_ascii=False),flush=True)
