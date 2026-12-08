@@ -364,7 +364,7 @@
   function showSuggestions(items) {
     if (!Array.isArray(items) || !items.length) return;
     const wrap = make("div", "hdvia-chat-followups");
-    wrap.appendChild(make("span", "", "Bạn có thể hỏi tiếp"));
+    wrap.appendChild(make("span", "", "Gợi ý và đề xuất của HDVIA"));
     items.slice(0, 4).forEach(function (value) {
       const button = make("button", "ai-predicted-question", String(value));
       button.type = "button";
