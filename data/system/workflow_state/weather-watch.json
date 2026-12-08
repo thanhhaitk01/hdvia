@@ -1,7 +1,7 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-08T23:23:54Z",
+  "updated_at": "2026-12-08T23:27:36Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
@@ -10,48 +10,48 @@
     "response": {
       "count": 8,
       "ok": true,
-      "server_time": "2026-12-08T23:23:54Z",
+      "server_time": "2026-12-08T23:27:36Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Hồ Xuân Hương",
-          "updated_at": "2026-12-08T23:23:50Z"
+          "updated_at": "2026-12-08T23:27:35Z"
         },
         {
           "days": 7,
           "name": "Bà Nà Hills",
-          "updated_at": "2026-12-08T23:23:51Z"
+          "updated_at": "2026-12-08T23:27:35Z"
         },
         {
           "days": 7,
           "name": "Huế",
-          "updated_at": "2026-12-08T23:23:51Z"
+          "updated_at": "2026-12-08T23:27:36Z"
         },
         {
           "days": 7,
           "name": "Hội An",
-          "updated_at": "2026-12-08T23:23:52Z"
-        },
-        {
-          "days": 7,
-          "name": "Ninh Bình",
-          "updated_at": "2026-12-08T23:23:52Z"
+          "updated_at": "2026-12-08T23:27:36Z"
         },
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-08T23:23:53Z"
+          "updated_at": "2026-12-08T23:27:36Z"
+        },
+        {
+          "days": 7,
+          "name": "Ninh Bình",
+          "updated_at": "2026-12-08T23:27:36Z"
         },
         {
           "days": 7,
           "name": "Hạ Long",
-          "updated_at": "2026-12-08T23:23:53Z"
+          "updated_at": "2026-12-08T23:27:36Z"
         },
         {
           "days": 7,
           "name": "Đà Nẵng",
-          "updated_at": "2026-12-08T23:23:54Z"
+          "updated_at": "2026-12-08T23:27:36Z"
         }
       ]
     }
