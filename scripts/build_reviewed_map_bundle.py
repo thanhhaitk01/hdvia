@@ -12,7 +12,7 @@ from shapely.geometry import shape, mapping
 REQUIRED_REVIEWS = ("license_review", "geographic_review", "vietnam_sovereignty_review", "desktop_mobile_review")
 MAX_INPUT = 128 * 1024 * 1024
 MAX_BUNDLE = 2 * 1024 * 1024
-ALLOWED_LAYERS = {"coastline", "river", "lake", "province", "commune", "road", "rail", "terrain", "island", "place"}
+ALLOWED_LAYERS = {"border", "coastline", "river", "lake", "province", "commune", "road", "rail", "terrain", "island", "place"}
 ALLOWED_PLACE_CATEGORIES = {"natural_attraction","heritage","historical_site","religious_site","museum","cultural_site","traditional_village","scenic_viewpoint","public_landmark","tourism_attraction","administrative_place","transport_infrastructure"}
 ALLOWED_GEOMETRIES = {"Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"}
 
