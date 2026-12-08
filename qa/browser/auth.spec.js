@@ -27,7 +27,7 @@ test.describe('HDVIA authentication smoke', () => {
   });
 
   test('register -> protected profile -> authenticated journey and conversation -> logout', async ({ page }) => {
-    test.setTimeout(180000);
+    test.setTimeout(240000);
     const qa = qaCredentials();
 
     await page.goto(`${BASE_URL}/register`, { waitUntil: 'domcontentloaded' });
@@ -64,6 +64,21 @@ test.describe('HDVIA authentication smoke', () => {
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });
     await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
     await expect(page.locator('body')).toContainText(/hồ sơ|tài khoản|HDVIA/i);
+    await expect(page.locator('.profile-main h2')).toHaveText(qa.name);
+    const adminAttempt = await page.goto(`${BASE_URL}/admin`, {waitUntil:'domcontentloaded'});
+    expect(adminAttempt.status()).toBe(403);
+    await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
+    await page.locator('a.logout-big').click();
+    await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await page.locator('input[name="email"]').fill(qa.email);
+    await page.locator('input[name="password"]').fill(qa.password);
+    await page.locator('button.login-submit').click();
+    await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
+    await expect(page.locator('.profile-main h2')).toHaveText(qa.name);
+    console.log(JSON.stringify({check:'ordinary_user_registration_logout_relogin_admin_denied',passed:true}));
+    await page.setViewportSize({width:390,height:844});
+
 
     // A redirect to login is NOT evidence that the journey workspace works.
     // Reuse this synthetic traveler rather than creating another account.
@@ -88,6 +103,7 @@ test.describe('HDVIA authentication smoke', () => {
       { name: 'itinerary', query: 'Cho anh lịch trình Đà Nẵng - Hội An - Huế 3 Ngày', target: 15000, hard: 25000, route: ['Đà Nẵng', 'Hội An', 'Huế'] },
       { name: 'itinerary_short', query: 'Đà Nẵng - Huế - Hội An 3 ngày', target: 15000, hard: 25000, route: ['Đà Nẵng', 'Huế', 'Hội An'] },
       { name: 'itinerary_short_other', query: 'Hà Nội - Ninh Bình - Hạ Long 3 ngày', target: 15000, hard: 25000, route: ['Hà Nội', 'Ninh Bình', 'Hạ Long'] },
+      { name: 'weather', query: 'Thời tiết Đà Nẵng 7 ngày tới', target: 15000, hard: 25000 },
     ];
     for (const sample of cases) {
       const button = page.locator('#journey-chat-form button[type="submit"]');
