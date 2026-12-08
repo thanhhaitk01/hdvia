@@ -1,0 +1,106 @@
+"""Read a separately approved, checksum-pinned offline tile archive.
+No network, no write access, no candidate fallback.
+"""
+import gzip
+import hashlib
+import json
+import re
+import sqlite3
+from functools import lru_cache
+from pathlib import Path
+
+REVIEW_PATH="data/maps/releases/tiles-review.json"
+ARCHIVE_PATH="data/maps/releases/approved-tiles.sqlite"
+LEVELS=(5,8,11)
+MAX_ARCHIVE=128*1024*1024
+MAX_RAW=512*1024
+MAX_COMPRESSED=128*1024
+MAX_VIEW=512*1024
+REVIEWS=("license_review","geographic_review","vietnam_sovereignty_review","desktop_mobile_review","tile_visual_review")
+
+def _sha(value):
+    return isinstance(value,str) and bool(re.fullmatch(r"[0-9a-f]{64}",value))
+
+def _connect(path):
+    return sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True)
+
+@lru_cache(maxsize=2)
+def open_reviewed_pack(root,expected_sha):
+    if not _sha(expected_sha):
+        return None
+    try:
+        review_path=Path(root)/REVIEW_PATH
+        with review_path.open("rb") as f:
+            raw=f.read(65537)
+        if len(raw)>65536 or hashlib.sha256(raw).hexdigest()!=expected_sha:
+            return None
+        review=json.loads(raw)
+        if review.get("status")!="APPROVED_FOR_PUBLICATION" or not _sha(review.get("archive_sha256")):
+            return None
+        for gate in REVIEWS:
+            entry=review.get("reviews",{}).get(gate,{})
+            if entry.get("status")!="PASS" or not entry.get("evidence") or not entry.get("reviewer"):
+                return None
+        path=(Path(root)/ARCHIVE_PATH).resolve()
+        if not path.is_relative_to(Path(root).resolve()) or not 0<path.stat().st_size<=MAX_ARCHIVE:
+            return None
+        with path.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()!=review["archive_sha256"]:
+                return None
+        with _connect(path) as db:
+            meta={k:json.loads(v) for k,v in db.execute("SELECT key,value FROM metadata")}
+        source=meta.get("source_meta",{})
+        if (meta.get("format")!="HDVIA_GEOJSON_TILE_PACK_V1" or meta.get("levels")!=list(LEVELS)
+                or source.get("status")!="APPROVED_FOR_PUBLICATION" or not source.get("version")
+                or not isinstance(source.get("attribution"),list) or not source["attribution"]
+                or meta.get("source_bundle_sha256")!=review.get("source_bundle_sha256")
+                or not _sha(review.get("source_bundle_sha256"))):
+            return None
+        return path,source
+    except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error):
+        return None
+
+def _decode(row,z,x,y,version):
+    body,checksum,size=row
+    if not isinstance(body,bytes) or len(body)>MAX_COMPRESSED or not 0<size<=MAX_RAW:
+        raise ValueError("invalid tile size")
+    import io
+    with gzip.GzipFile(fileobj=io.BytesIO(body)) as f:
+        raw=f.read(MAX_RAW+1)
+    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=checksum:
+        raise ValueError("invalid tile checksum")
+    doc=json.loads(raw)
+    if (doc.get("type")!="FeatureCollection" or doc.get("tile")!=[z,x,y]
+            or doc.get("hdvia",{}).get("version")!=version
+            or not isinstance(doc.get("features"),list)):
+        raise ValueError("invalid tile metadata")
+    return doc["features"]
+
+@lru_cache(maxsize=32)
+def read_tile_view(root,expected_sha,z,x0,y0,x1,y1):
+    if z not in LEVELS or not all(type(v) is int for v in (z,x0,y0,x1,y1)):
+        raise ValueError("unsupported tile level")
+    n=2**z
+    if not (0<=x0<=x1<n and 0<=y0<=y1<n and x1-x0<=5 and y1-y0<=5):
+        raise ValueError("invalid tile extent")
+    pack=open_reviewed_pack(root,expected_sha)
+    if pack is None:
+        return None
+    path,source=pack
+    features=[]
+    try:
+        with _connect(path) as db:
+            rows=db.execute("SELECT x,y,body,sha256,raw_bytes FROM tiles WHERE z=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? ORDER BY x,y",(z,x0,x1,y0,y1))
+            total=0
+            for x,y,body,sha,size in rows:
+                total+=size
+                if total>MAX_VIEW:
+                    raise OverflowError("tile view exceeds budget")
+                features.extend(_decode((body,sha,size),z,x,y,source["version"]))
+        raw=json.dumps({"type":"FeatureCollection","hdvia":source,"grid":[z,x0,y0,x1,y1],"features":features},
+                       ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+        if len(raw)>MAX_VIEW:
+            raise OverflowError("tile view exceeds budget")
+        return raw
+    except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error,EOFError):
+        return None
