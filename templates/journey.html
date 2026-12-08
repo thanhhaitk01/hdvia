@@ -54,7 +54,7 @@
 
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
-      <div class="ai-followup-title">Bạn có thể hỏi tiếp:</div>
+      <div class="ai-followup-title">Gợi ý và đề xuất của HDVIA</div>
       <div class="ai-predicted-list">
         {% for suggestion in result.get('predicted_questions',[]) %}
         <button type="button" class="ai-predicted-question" data-journey-query="{{suggestion|e}}">{{suggestion}}</button>
@@ -290,5 +290,5 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208a" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-ban1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-ui51" defer></script>
 {% endblock %}
