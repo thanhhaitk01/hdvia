@@ -10,7 +10,28 @@
       "desktop_mobile_review"
     ],
     "paid_api": false,
-    "external_basemap_fallback": false
+    "external_basemap_fallback": false,
+    "product_acceptance_v1": {
+      "status": "USER_CONFIRMED",
+      "confirmed_on": "2026-12-08",
+      "purpose": "Bản đồ tri thức du lịch và hỗ trợ thuyết minh, không phải bản đồ chuyên nghiệp, địa chính hoặc dẫn đường.",
+      "required": [
+        "Nhận diện đúng tên, cấp và quan hệ hành chính theo công bố chính thức; phân biệt địa danh trùng tên.",
+        "Vị trí nhãn đúng khu vực; địa giới khái quát có căn cứ, không cần độ chính xác đo đạc. Nhãn không thay thế tọa độ dẫn đường hoặc ranh giới pháp lý.",
+        "Diện tích và dân số ước tính, làm tròn theo nguồn có căn cứ và ghi thời điểm khi có.",
+        "Khoảng cách theo tuyến thực tế hoặc ước tính có ghi rõ; chọn tuyến ngắn hoặc thuận tiện trong các phương án có dữ liệu, không khẳng định tối ưu toàn cục khi chưa có căn cứ.",
+        "Thời gian di chuyển ước tính theo từng loại đường; dùng 90 km/h cho cao tốc và 60 km/h cho quốc lộ làm tham số lập kế hoạch, không phải khuyến nghị lái xe; đường đô thị, tỉnh lộ, đèo núi điều chỉnh theo đặc điểm tuyến và dữ liệu sẵn có.",
+        "Nhận diện địa phương và điểm du lịch theo hành trình; liên kết tri thức thuyết minh trên xe và tại điểm; ghi rõ khi chưa chắc chắn.",
+        "Hiển thị nhanh trên PC và mobile, giữ giao diện đã thống nhất."
+      ],
+      "not_required": [
+        "Độ chính xác từng mét, từng phút, từng hecta.",
+        "Đường địa giới pháp lý chi tiết cho mọi đơn vị, nếu có thể nhận diện và đặt nhãn đúng khu vực bằng nguồn phù hợp.",
+        "Điều hướng từng ngã rẽ, định vị trực tiếp hoặc thay thế Google Maps.",
+        "Đủ mọi điểm du lịch trước khi phát hành bản đầu."
+      ],
+      "release_interpretation": "Sai số nhỏ phù hợp mục đích thuyết minh không phải lý do tự thân để chặn phát hành. Các cổng quyền sử dụng, tính toàn vẹn, đúng nhận diện địa lý, thể hiện chủ quyền theo nguồn chính thức và nghiệm thu hiển thị vẫn giữ nguyên. Không tự phê duyệt dữ liệu chưa kiểm chứng. Tránh phát sinh API trả phí."
+    }
   },
   "layers": [
     {
