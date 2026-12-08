@@ -1,0 +1,46 @@
+{
+  "status": "BLOCKED_GEOMETRY_AND_RIGHTS_REVIEW",
+  "public_display": false,
+  "source_run": 47980902555,
+  "hdx_archive_sha256": "ef42287d4795e4a7ab13bf0ae214442445bf3ef641b8b5652de6510f95179024",
+  "matched_provinces": 34,
+  "matched_communes": 3317,
+  "valid_matched_communes": 3317,
+  "missing": [
+    {
+      "code": "03176",
+      "name": "Xã Nà Bủng",
+      "province_code": "11",
+      "official_membership": "1661/NQ-UBTVQH15",
+      "official_source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1661-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-dien-bien-nam-2025-11925061622024061.htm",
+      "reference_area_sqkm": 162.52,
+      "reference_area_source": "https://nhandan.vn/dien-bien-thong-qua-nghi-quyet-sap-xep-don-vi-hanh-chinh-cap-xa-post875811.html",
+      "candidate_area_sqkm": 152.01011344491783,
+      "outside_hdx_parent_ratio": 0.9999999999999998,
+      "candidate_sha256": "878a04fd9b7069e8797c1efe873e02b583d4a8d754e51398a15081c9250e2680"
+    },
+    {
+      "code": "15013",
+      "name": "Xã Na Mèo",
+      "province_code": "38",
+      "reference_area_sqkm": 127.44,
+      "reference_area_source": "https://ihs.vass.gov.vn/thong-tin-kien-thuc-chung/di-cu-lao-dong-cua-nguoi-thai-tai-xa-na-meo-tinh-thanh-hoa-576249",
+      "candidate_area_sqkm": 127.12165387643446,
+      "outside_hdx_parent_ratio": 0.9980340450537634,
+      "candidate_sha256": "012f68f908f0d6e965e0f00861e0175529bce2a245dbb8afb7cd2a0b24e1be41"
+    },
+    {
+      "code": "20333",
+      "name": "Đặc khu Hoàng Sa",
+      "province_code": "48",
+      "candidate_area_outside_external_reference_ratio": 0.9986267868667006
+    },
+    {
+      "code": "22736",
+      "name": "Đặc khu Trường Sa",
+      "province_code": "56",
+      "candidate_area_outside_external_reference_ratio": 1
+    }
+  ],
+  "decision": "Reference area is a sanity check, not a boundary proof. Do not merge disputed or incompatible geometries. Obtain licensed official geographic source for missing records and archipelago representation; retain canonical administrative index. No paid API or external basemap fallback."
+}
