@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-08T12:12:05Z",
+  "updated_at": "2026-12-08T22:41:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -42,7 +42,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258351240,
+            "place_id": 258599204,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1904421,
@@ -117,7 +117,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:21:01Z"
+          "assessed_at": "2026-12-08T22:36:05Z"
         },
         {
           "score": 0.888,
@@ -125,7 +125,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:21:01Z"
+          "assessed_at": "2026-12-08T22:36:05Z"
         },
         {
           "score": 0.725,
@@ -133,7 +133,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:21:01Z"
+          "assessed_at": "2026-12-08T22:36:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -144,7 +144,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T02:21:01Z",
+      "acquired_at": "2026-12-08T22:36:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tháp bà ponagar": {
@@ -3183,7 +3183,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258155977,
+            "place_id": 258980492,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1885367,
@@ -3258,7 +3258,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:18:03Z"
+          "assessed_at": "2026-12-08T22:34:03Z"
         },
         {
           "score": 0.888,
@@ -3266,7 +3266,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:18:03Z"
+          "assessed_at": "2026-12-08T22:34:03Z"
         },
         {
           "score": 0.725,
@@ -3274,7 +3274,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:18:03Z"
+          "assessed_at": "2026-12-08T22:34:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -3285,7 +3285,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T02:18:03Z",
+      "acquired_at": "2026-12-08T22:34:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thành phố hồ chí minh": {
@@ -3328,7 +3328,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 259775396,
+            "place_id": 259235626,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1973756,
@@ -3382,7 +3382,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 13,
+        "candidates_considered": 11,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
@@ -3403,7 +3403,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:24:03Z"
+          "assessed_at": "2026-12-08T22:39:03Z"
         },
         {
           "score": 0.888,
@@ -3411,7 +3411,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:24:03Z"
+          "assessed_at": "2026-12-08T22:39:03Z"
         },
         {
           "score": 0.725,
@@ -3419,7 +3419,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T02:24:03Z"
+          "assessed_at": "2026-12-08T22:39:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -3430,7 +3430,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T02:24:03Z",
+      "acquired_at": "2026-12-08T22:39:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tây ninh": {
@@ -3473,7 +3473,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258144427,
+            "place_id": 258280959,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898961,
@@ -3500,7 +3500,7 @@
             ]
           },
           {
-            "place_id": 258146173,
+            "place_id": 258807065,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487072,
@@ -3530,7 +3530,7 @@
             ]
           },
           {
-            "place_id": 219233442,
+            "place_id": 220121467,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 2707990,
@@ -3558,7 +3558,7 @@
             ]
           },
           {
-            "place_id": 219434145,
+            "place_id": 219933341,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 244082386,
@@ -3616,7 +3616,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 4,
+        "candidates_considered": 5,
         "provenance": {
           "source": "openverse",
           "license": "by",
@@ -3637,7 +3637,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T11:33:43Z"
+          "assessed_at": "2026-12-08T22:41:01Z"
         },
         {
           "score": 0.888,
@@ -3645,7 +3645,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T11:33:43Z"
+          "assessed_at": "2026-12-08T22:41:01Z"
         },
         {
           "score": 0.725,
@@ -3653,7 +3653,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T11:33:43Z"
+          "assessed_at": "2026-12-08T22:41:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -3664,7 +3664,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T11:33:43Z",
+      "acquired_at": "2026-12-08T22:41:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đồng tháp": {
@@ -9635,16 +9635,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 39,
-    "next_cursor": 43,
+    "cursor": 43,
+    "next_cursor": 47,
     "targets": [
-      "Quảng Ngãi",
-      "Gia Lai",
-      "Khánh Hòa",
-      "Đắk Lắk"
+      "Lâm Đồng",
+      "Đồng Nai",
+      "Thành phố Hồ Chí Minh",
+      "Tây Ninh"
     ],
     "error_details": [],
-    "partial_profiles": 2
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
