@@ -1682,12 +1682,12 @@ def _queue_knowledge_update(result):
 def _compact_known_itinerary(query):
     """Expand only unambiguous compact requests containing known route anchors."""
     match = re.fullmatch(
-        r"(?:cho\s+(?:anh|tôi|em|mình)\s+|(?:lập|tạo|gợi ý)\s+)?(?:lịch trình|hành trình)\s+(.+?)\s+(\d{1,2})\s*ngày[.!?]?",
+        r"(?:(?:cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+|(?:lập|tạo|gợi ý)\s+)?(?:lịch trình|hành trình|tour)\s+)?(.+?)\s+(\d{1,2})\s*ngày[.!?]?",
         query.strip(), flags=re.I,
     )
     if not match:
         return None
-    names = re.split(r"\s+(?:-|–|—|→|->)\s+|\s*,\s*", match.group(1))
+    names = re.split(r"\s+(?:-|–|—|→|->)\s+|\s*(?:→|->|,|;)\s*", match.group(1))
     count = int(match.group(2))
     if not 2 <= count <= 5 or len(names) != count:
         return None
@@ -1714,8 +1714,12 @@ def _ai_query_analyze(query):
     if not q:
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
-    intents = conversation_engine.detect_intents(q)
-    primary_intent = conversation_engine._primary_intent(q, intents)
+    # Recognize a compact list of known route anchors before generic intent
+    # routing. A bare route plus duration is a valid planning request.
+    compact = _compact_known_itinerary(q)
+    routing_query = ("Lập lịch trình " + q) if compact else q
+    intents = conversation_engine.detect_intents(routing_query)
+    primary_intent = "ITINERARY" if compact else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
@@ -1727,7 +1731,7 @@ def _ai_query_analyze(query):
             cns_entities.append({"entity": p.get("name"), "name": p.get("name"),
                                  "entity_type": p.get("entity_type") or p.get("type"),
                                  "question": q})
-        cns = hdvia21_orchestrator.plan_user_query(q, cns_entities)
+        cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities)
     except Exception as exc:
         cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
                "mandatory": False, "error": type(exc).__name__}
@@ -1791,11 +1795,10 @@ def _ai_query_analyze(query):
 
     if journey_like:
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
-        compact = _compact_known_itinerary(q) if primary_intent == "ITINERARY" and not start_date else None
         result, error = _safe_journey_analyze(title, compact or q, start_date=start_date, quick_plan=bool(compact))
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result, allow_inline_research=not bool(compact))
+                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not bool(compact))
             )
             if compact:
                 result["query"] = q
