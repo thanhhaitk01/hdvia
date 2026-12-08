@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "generated_date": "2026-12-08",
+  "status": "BLOCKED_FOR_FULL_RELEASE",
+  "scope": "Read-only evidence consolidation from main; not a review approval, not a production artifact",
+  "observations": {
+    "batches": [
+      {
+        "batch": 3,
+        "read": true,
+        "observations": 83
+      },
+      {
+        "batch": 4,
+        "read": true,
+        "observations": 10
+      },
+      {
+        "batch": 5,
+        "read": true,
+        "observations": 383
+      },
+      {
+        "batch": 6,
+        "read": true,
+        "observations": 41
+      },
+      {
+        "batch": 7,
+        "read": true,
+        "observations": 13
+      },
+      {
+        "batch": 8,
+        "read": true,
+        "observations": 97
+      },
+      {
+        "batch": 9,
+        "read": true,
+        "observations": 82
+      },
+      {
+        "batch": 10,
+        "read": true,
+        "observations": 259
+      }
+    ],
+    "total": 968,
+    "distinct_normalized_name_strings": 902,
+    "repeated_name_observations": 66,
+    "limitations": "Exact name grouping only; not entity resolution, coordinate validation, source rights review, or canonical POI count."
+  },
+  "boundary": {
+    "source_run": 47974085528,
+    "total": 3355,
+    "valid_geometry": 3343,
+    "invalid_geometry": 12,
+    "name_variants": 25,
+    "missing_codes": 0,
+    "duplicate_codes": 0,
+    "remaining_issues": [
+      {
+        "code": "09676",
+        "name": "Xã Bất Bạt",
+        "reason": "Ring Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "17344",
+        "name": "Xã Nhân Hòa",
+        "reason": "Ring Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "19066",
+        "name": "Phường Bắc Gianh",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "23535",
+        "name": "Xã Ia Đal",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "22846",
+        "name": "Xã Vĩnh Hải",
+        "reason": "Ring Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "24559",
+        "name": "Xã Ea Na",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "22963",
+        "name": "Xã Tuyên Quang",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "27031",
+        "name": "Phường Tân Phú",
+        "reason": "Ring Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "29938",
+        "name": "Xã Tân Thành",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "29944",
+        "name": "Xã An Phước",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "28948",
+        "name": "Xã Nhuận Phú Tân",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      },
+      {
+        "code": "31399",
+        "name": "Xã Tân Bình",
+        "reason": "Self-intersection",
+        "status": "NEEDS_INDEPENDENT_REVIEW"
+      }
+    ]
+  },
+  "physical": {
+    "status": "PENDING_GEOGRAPHIC_AND_SOVEREIGNTY_REVIEW",
+    "candidate_features": 4814,
+    "layer_counts": {
+      "coastline": 178,
+      "island": 174,
+      "river": 92,
+      "lake": 7,
+      "road": 4041,
+      "rail": 300,
+      "terrain": 22
+    },
+    "run_id": 47977526908,
+    "artifact_id": 16130802298
+  },
+  "release": {
+    "approved_bundle": "NOT_FOUND_ON_MAIN",
+    "approved_tiles": "NOT_FOUND_ON_MAIN",
+    "tile_review": "NOT_FOUND_ON_MAIN",
+    "live_deployment": "NOT_CHECKED",
+    "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release."
+  }
+}
