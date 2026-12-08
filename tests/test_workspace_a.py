@@ -168,9 +168,35 @@ def test_local_map_release_is_opt_in_and_does_not_load_candidates():
     js=(ROOT/"static/hdvia-workspace-a.js").read_text(encoding="utf8")
     template=(ROOT/"templates/journey.html").read_text(encoding="utf8")
     assert 'mapRoot.dataset.reviewedRelease==="1"' in js
-    assert 'fetch("/api/v1/maps/reviewed-bundle"' in js
+    assert 'const url="/api/v1/maps/view/"+key+"?v="+version' in js
+    assert 'viewCache.size>24' in js
+    assert 'viewController.abort()' in js
+    assert 'data-release-version=' in template
     assert 'APPROVED_FOR_PUBLICATION' in js
     assert 'drawReviewedLayer' in js
     assert 'data-reviewed-release=' in template
     assert "HDVIA_MAP_RELEASE_SHA256" in template
     assert ".candidate.geojson" not in js
+
+
+def test_reviewed_view_selects_only_visible_layers_and_rejects_bad_grid(tmp_path):
+    import json, hashlib, pytest
+    from map_release import RELEASE_PATH, read_reviewed_view, _project
+    path=tmp_path / RELEASE_PATH
+    path.parent.mkdir(parents=True)
+    def f(layer,x,y):
+        return {"type":"Feature","properties":{"layer":layer},"geometry":{"type":"Point","coordinates":[x,y]}}
+    doc={"type":"FeatureCollection","hdvia":{"status":"APPROVED_FOR_PUBLICATION","version":"fixture","attribution":[{"credit":"fixture","license":"fixture"}]},"features":[f("river",108,16),f("commune",108,16),f("river",0,0)]}
+    raw=json.dumps(doc).encode()
+    path.write_bytes(raw)
+    sha=hashlib.sha256(raw).hexdigest()
+    for zoom,expected in [(5,["river"]),(10,["river","commune"])]:
+        a,b=_project(108,16)
+        n=2**zoom
+        x,y=int(a*n),int(b*n)
+        view=json.loads(read_reviewed_view(str(tmp_path),sha,zoom,x,y,x,y))
+        assert [row["properties"]["layer"] for row in view["features"]]==expected
+        assert view["grid"]==[zoom,x,y,x,y]
+    assert read_reviewed_view(str(tmp_path),"",5,0,0,0,0) is None
+    with pytest.raises(ValueError):
+        read_reviewed_view(str(tmp_path),sha,12,0,0,100,100)
