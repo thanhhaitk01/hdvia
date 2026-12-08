@@ -85,7 +85,9 @@ test.describe('HDVIA authentication smoke', () => {
       { name: 'history', query: 'Lịch sử Cố đô Huế', target: 5000, hard: 15000 },
       { name: 'food', query: 'Ẩm thực Đà Nẵng', target: 5000, hard: 15000 },
       { name: 'guide_script', query: 'Viết bài thuyết minh về Văn Miếu Quốc Tử Giám', target: 10000, hard: 20000 },
-      { name: 'itinerary', query: 'Cho anh lịch trình Đà Nẵng - Hội An - Huế 3 Ngày', target: 15000, hard: 25000 },
+      { name: 'itinerary', query: 'Cho anh lịch trình Đà Nẵng - Hội An - Huế 3 Ngày', target: 15000, hard: 25000, route: ['Đà Nẵng', 'Hội An', 'Huế'] },
+      { name: 'itinerary_short', query: 'Đà Nẵng - Huế - Hội An 3 ngày', target: 15000, hard: 25000, route: ['Đà Nẵng', 'Huế', 'Hội An'] },
+      { name: 'itinerary_short_other', query: 'Hà Nội - Ninh Bình - Hạ Long 3 ngày', target: 15000, hard: 25000, route: ['Hà Nội', 'Ninh Bình', 'Hạ Long'] },
     ];
     for (const sample of cases) {
       const button = page.locator('#journey-chat-form button[type="submit"]');
@@ -107,9 +109,14 @@ test.describe('HDVIA authentication smoke', () => {
       expect(body.result, sample.name).toBeTruthy();
       expect(body.result?.central_nervous_system?.stage, sample.name).not.toBe('CNS_DEGRADED');
       expect(body.result?.journey_intelligence_24?.status, sample.name).not.toBe('DEGRADED');
-      if (sample.name === 'itinerary') {
+      if (sample.route) {
+        expect(body.result.intent, sample.name).toBe('ITINERARY');
         expect(Array.isArray(body.result.days), sample.name).toBe(true);
-        expect(body.result.days.length, sample.name).toBeGreaterThanOrEqual(3);
+        expect(body.result.days.length, sample.name).toBe(sample.route.length);
+        for (let i = 0; i < sample.route.length; i++) {
+          const names = (body.result.days[i].places || []).map(p => typeof p === 'string' ? p : p.name);
+          expect(names, sample.name + ' day ' + (i + 1)).toContain(sample.route[i]);
+        }
       }
       await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
         String(body.answer).trim(), { timeout: 5000 }
