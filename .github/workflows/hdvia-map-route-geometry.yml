@@ -7,6 +7,8 @@ on:
       - 'scripts/map_route_crossing.py'
       - 'scripts/build_reviewed_map_bundle.py'
       - 'scripts/build_reviewed_map_tiles.py'
+      - 'scripts/test_progressive_map_tiles.cjs'
+      - 'static/hdvia-workspace-a.js'
       - '.github/workflows/hdvia-map-route-geometry.yml'
 permissions:
   contents: read
@@ -23,3 +25,8 @@ jobs:
       - run: python scripts/map_route_crossing.py
       - run: python scripts/build_reviewed_map_bundle.py --self-test
       - run: python scripts/build_reviewed_map_tiles.py --self-test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check static/hdvia-workspace-a.js
+      - run: node scripts/test_progressive_map_tiles.cjs
