@@ -241,14 +241,14 @@ body .journey-page #journey-chat-form .journey-composer-label{
  margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important
 }
 body .journey-page #journey-chat-form .journey-composer-bar{
- display:flex!important;align-items:flex-end!important;gap:6px!important;min-width:0!important;
- padding:6px!important;border:1px solid #537c91!important;border-radius:28px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;min-width:0!important;
+ padding:10px 12px 8px!important;border:1px solid #537c91!important;border-radius:26px!important;
  background:#0b2334!important;box-shadow:none!important
 }
 body .journey-page #journey-chat-form .journey-composer-bar:focus-within{border-color:#8be9ff!important}
 body .journey-page #journey-chat-form .journey-composer-bar #query{
- flex:1 1 0!important;min-width:0!important;width:0!important;min-height:44px!important;
- max-height:160px!important;line-height:24px!important;padding:10px 9px!important;
+ flex:0 0 auto!important;min-width:0!important;width:100%!important;min-height:48px!important;
+ max-height:160px!important;line-height:24px!important;padding:10px 6px!important;
  margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
  outline:none!important;resize:none!important;font-size:16px!important;box-sizing:border-box!important
 }
@@ -267,7 +267,7 @@ body .journey-page #journey-chat-form .journey-composer-bar .journey-chat-submit
 body .journey-page #journey-chat-form .journey-voice-status{color:#b8d1df!important;font-size:13px!important;margin:6px 8px 0!important;line-height:1.5!important}
 body .journey-page #journey-chat-form .journey-voice-status[hidden]{display:none!important}
 @media(max-width:800px){
- body .journey-page #journey-chat-form .journey-composer-bar{gap:3px!important;padding:4px!important}
+ body .journey-page #journey-chat-form .journey-composer-bar{gap:3px!important;padding:8px!important}
  body .journey-page #journey-chat-form .journey-composer-bar #query{padding-inline:8px!important}
 }
 
@@ -327,3 +327,19 @@ body .journey-page #journey-chat-form .journey-document-tools [hidden]{display:n
 
 body .journey-page #journey-chat-form .journey-keyboard-hint{font-size:11px!important;color:#b8d1df!important;margin:4px 8px 0!important;line-height:1.4!important}
 @media(pointer:coarse){body .journey-page #journey-chat-form .journey-keyboard-hint{display:none!important}}
+
+/* Two-row conversational composer: full width text above the tool rail. */
+body .journey-page #journey-chat-form .journey-composer-tools{
+ display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;width:100%!important
+}
+body .journey-page #journey-chat-form .journey-composer-spacer{flex:1 1 auto!important;min-width:0!important}
+body .journey-page #journey-chat-form .journey-composer-bar #query::placeholder{color:#b8d1df!important;opacity:1!important}
+body .journey-page #journey-chat-form .journey-composer-icon:focus-visible{outline:2px solid #8be9ff!important;outline-offset:2px!important}
+body .journey-page #journey-chat-form .journey-composer-bar:focus-within{box-shadow:0 0 0 1px #537c91!important}
+body .journey-page #journey-chat-form .journey-attachment-picker{overflow:visible!important}
+body .journey-page #journey-chat-form .journey-composer-bar{overflow:visible!important}
+@media(max-width:800px){
+ body .journey-page #journey-chat-form .journey-composer-bar{border-radius:24px!important}
+ body .journey-page #journey-chat-form .journey-composer-tools{gap:4px!important}
+ body .journey-page #journey-chat-form .journey-attachment-options{width:180px!important;max-width:calc(100vw - 48px)!important}
+}

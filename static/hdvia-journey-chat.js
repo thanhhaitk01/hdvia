@@ -31,6 +31,8 @@
   function updateSend() {
     if (!submit || !input) return;
     submit.disabled = busy || !input.value.trim();
+    const plus = document.getElementById("journey-attachment-plus");
+    if (plus) plus.disabled = busy;
     submit.setAttribute("aria-busy", String(busy));
     submit.setAttribute("aria-label", busy ? "HDVIA đang xử lý" : "Gửi câu hỏi");
     submit.title = busy ? "HDVIA đang xử lý" : "Gửi câu hỏi";
