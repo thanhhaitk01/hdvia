@@ -430,6 +430,24 @@
     (result.weather_impact || []).forEach(d => weather.append(make("p", "", "Ngày " + d.day + ": " + (d.action || "Chưa có đánh giá") + ((d.forecast_dates || []).length ? " (" + d.forecast_dates.join(", ") + ")" : ""))));
     const topics = group("Thuyết minh trên tuyến và tại điểm");
     (ops.days || []).forEach(d => topics.append(make("p", "", "Ngày " + d.day + ": " + (d.route_topics || []).join("; ") + ". Điểm cần chuẩn bị: " + (d.site_topics || []).join(", "))));
+    (ops.days || []).forEach(d => {
+      const b = d.guide_briefing;
+      if (!b) return;
+      const day = make("details", "");
+      day.append(make("summary", "", "Ngày " + d.day + " · Tư liệu thuyết minh"));
+      day.append(make("p", "", b.note));
+      (b.sites || []).forEach(s => {
+        day.append(make("strong", "", s.name));
+        if (!(s.topics || []).length) day.append(make("p", "", "Chưa đủ tư liệu đúng điểm; cần bổ sung."));
+        (s.topics || []).forEach(t => day.append(make("p", "", t.topic + ": " + t.text)));
+      });
+      day.append(make("p", "", b.corridor_note));
+      (b.routes || []).forEach(r => {
+        day.append(make("p", "", (r.mode || "Chặng") + " · " + (r.origin || "?") + " → " + (r.destination || "?")));
+        (r.endpoint_topics || []).forEach(s => day.append(make("p", "", s.name + ": " + s.topics.map(t => t.text).join(" "))));
+      });
+      topics.append(day);
+    });
     const services = group("Thông tin dịch vụ và tác nghiệp");
     services.append(make("p", "", "Cần xác nhận giờ hoạt động, vé, đặt chỗ và đầu mối liên hệ. Giờ ghi trong chương trình chưa phải thông tin vận hành đã kiểm chứng."));
     const backup = group("Phương án dự phòng");

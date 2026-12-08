@@ -1528,6 +1528,8 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
                     card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
                 except Exception:
                     card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
+        from tour_briefing import attach_tour_briefing
+        attach_tour_briefing(result, BY_NAME)
         _register_weather_watch(result)
         return result, None
     except Exception as exc:
