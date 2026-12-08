@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-08",
+  "status": "SOURCE_REVIEW_NOT_RELEASE_APPROVAL",
+  "public_display": false,
+  "verified_sources": [
+    {
+      "id": "official-national",
+      "url": "https://vnsdi.mae.gov.vn/infomation",
+      "role": "Official national geographic, administrative, toponym and transport reference",
+      "rights": "Request explicit permitted reuse and distribution; viewing is not permission"
+    },
+    {
+      "id": "official-publisher",
+      "url": "https://sapnhap.bando.com.vn/",
+      "role": "Post-2025 administrative lookup",
+      "evidence": "https://baochinhphu.vn/tra-cuu-dia-gioi-sau-sap-nhap-qua-ban-do-dien-tu-102250708175104468.htm",
+      "rights": "Public lookup, not a confirmed reusable vector license"
+    },
+    {
+      "id": "dien-bien",
+      "url": "https://bandoso.dienbien.gov.vn/",
+      "role": "Provincial official map; 45 units including Nà Bủng",
+      "rights": "No vector redistribution license verified"
+    },
+    {
+      "id": "thanh-hoa",
+      "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1686-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-thanh-hoa-nam-2025-119250616210727025.htm",
+      "role": "Confirms Na Mèo remains an administrative commune; does not supply polygon",
+      "rights": "Legal identity reference"
+    },
+    {
+      "id": "opengis",
+      "url": "https://maps.opengis.vn/download/",
+      "role": "Self-hostable vector PMTiles/MBTiles z0-13; transport and geographic names",
+      "rights": "ODbL/CC BY/MIT components; upstream administrative geometry rights unresolved; terms prohibit using service to build replacement product without agreement",
+      "decision": "Review only; no acquisition or reuse before clarification"
+    },
+    {
+      "id": "overture",
+      "url": "https://docs.overturemaps.org/guides/divisions/",
+      "release": "2026-11-18.0",
+      "role": "Additional geographic reference; OSM-derived administrative divisions",
+      "rights": "ODbL; verify hierarchy, vintage and geopolitical representation independently",
+      "decision": "Reference only"
+    },
+    {
+      "id": "dlpl",
+      "url": "https://api.dulieuphapluat.vn/tai-lieu/bo-du-lieu/ward-boundaries",
+      "role": "Lists 3321 ward geometries",
+      "rights": "Geometry field Pro+; no purchase or subscription authorized",
+      "decision": "Excluded from zero-cost acquisition"
+    },
+    {
+      "id": "geoBoundaries",
+      "url": "https://www.geoboundaries.org/countryDownloads",
+      "role": "Alternative historical administrative reference",
+      "rights": "Per-dataset attribution and license; current 2025 commune completeness not established",
+      "decision": "Do not assume independent or contemporary geometry"
+    }
+  ],
+  "official_request": {
+    "contact": "dosmvn@mae.gov.vn",
+    "contact_source": "https://dosmvn.mae.gov.vn/trung-tam-thong-tin-du-lieu-do-dac-va-ban-do-1717.htm",
+    "procedure": "https://dosmvn.mae.gov.vn/thu-tuc-hanh-chinh-linh-vuc-do-dac-ban-do-gom-nhung-gi-2100.htm",
+    "request": [
+      "Current non-restricted vector geography for 34 provinces and commune-level units, or only the four unresolved cases",
+      "Effective date, coordinate system, source and version",
+      "Explicit rights for offline storage, simplification, web display and redistribution, with required attribution",
+      "Official map representation for Hoàng Sa and Trường Sa; no inferred boundary or maritime delimitation",
+      "Whether a no-cost public-use option is available; no fee or account commitment without authorization"
+    ],
+    "sent": false
+  },
+  "decision": "No automatic approval or political reclassification. Continue physical/tourism layers separately; administrative geometry remains gated."
+}
