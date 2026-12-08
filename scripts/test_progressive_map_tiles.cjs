@@ -24,10 +24,38 @@ const context=vm.createContext({mapRoot:{dataset:{releaseVersion:version,tileRel
         features:[{key}]})};
     }finally{inflight--;}
   }});
-vm.runInContext(source.slice(start,end)+"\n globalThis.qa={visibleTileKeys,loadReviewedTiles,clear:()=>viewCache.clear()};",context);
+vm.runInContext(source.slice(start,end)+"\n globalThis.qa={visibleTileKeys,loadReviewedTiles,selectMapLabels,clear:()=>viewCache.clear()};",context);
 const qa=context.qa;
 const plain=x=>JSON.parse(JSON.stringify(x));
+function testLabels(){
+ const fixtures=[
+   {name:"Tỉnh thử A",kind:"province",code:"test-a",x:40,y:50},
+   {name:"Tỉnh thử A",kind:"province",code:"test-a",x:300,y:50},
+   {name:"Quần đảo thử",kind:"archipelago",code:"test-b",x:250,y:120},
+   {name:"Xã thử",kind:"commune",code:"test-c",x:40,y:170},
+   {name:"Điểm tham quan thử",kind:"place",x:40,y:50},
+   {name:"Điểm thử khác",kind:"place",x:300,y:220},
+   {name:"Ngoài khung",kind:"province",x:759,y:350},
+   {name:"",kind:"province",x:70,y:100},
+   {name:"Lỗi tọa độ",kind:"province",x:NaN,y:100}
+ ];
+ const overview=plain(qa.selectMapLabels(fixtures,760,380,5));
+ assert.equal(overview.length,2);
+ assert.deepEqual(new Set(overview.map(x=>x.kind)),new Set(["province","archipelago"]));
+ const detailed=plain(qa.selectMapLabels(fixtures,760,380,11));
+ assert.equal(detailed.length,4);
+ assert.equal(detailed.filter(x=>x.name==="Tỉnh thử A").length,1);
+ assert(detailed.some(x=>x.kind==="commune"));
+ assert(detailed.some(x=>x.name==="Điểm thử khác"));
+ assert(!detailed.some(x=>x.name==="Điểm tham quan thử"));
+ assert.deepEqual(plain(qa.selectMapLabels(fixtures,760,380,11)),detailed);
+ assert.equal(qa.selectMapLabels(fixtures,760,380,4).length,0);
+ const crowded=Array.from({length:100},(_,i)=>({name:"P"+i,kind:"province",code:String(i),x:20+(i%10)*65,y:20+Math.floor(i/10)*30}));
+ assert(qa.selectMapLabels(crowded,760,380,5).length<=60);
+ console.log("PASS: reviewed label zoom, priority, duplicate suppression, bounds, malformed records, deterministic layout and density cap");
+}
 async function run(){
+ testLabels();
  const key="8/100/100/102/102",cells=plain(qa.visibleTileKeys(key));
  assert.equal(cells.length,9);assert.equal(cells[0],"8/101/101/101/101");
  assert.throws(()=>qa.visibleTileKeys("8/0/0/6/0"));
