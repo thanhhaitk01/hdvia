@@ -68,6 +68,17 @@ DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
+# Only a checksum-pinned, separately reviewed release may be served.
+app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
+
+@app.get("/api/v1/maps/reviewed-bundle")
+def reviewed_map_bundle():
+    from map_release import read_reviewed_bundle
+    blob = read_reviewed_bundle(BASE, app.config["HDVIA_MAP_RELEASE_SHA256"])
+    if blob is None:
+        return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404
+    return app.response_class(blob, mimetype="application/geo+json",
+                              headers={"Cache-Control": "public, max-age=3600"})
 # Optional Google companion: independently reviewed, default off; no paid API calls.
 app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"
 app.config["HDVIA_GOOGLE_EMBED_KEY"] = os.environ.get("HDVIA_GOOGLE_EMBED_KEY", "").strip() if app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] and os.environ.get("HDVIA_GOOGLE_EMBED_REVIEWED", "") == "1" else ""
