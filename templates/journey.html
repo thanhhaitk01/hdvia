@@ -76,7 +76,7 @@
 
     <section id="journey-map" class="workspace-a-panel workspace-a-map" aria-labelledby="journey-map-title">
       <h2 id="journey-map-title">Bản đồ tuyến</h2>
-      <div id="workspace-map-content"><p>Nhập hành trình để hiển thị các điểm có tọa độ và tuyến đường có dữ liệu.</p></div>
+      <div id="workspace-map-content" data-basemap="{{ 'opengis-reviewed' if config.get('HDVIA_REVIEWED_BASEMAP') else 'disabled' }}"><p>Nhập hành trình để hiển thị các điểm có tọa độ và tuyến đường có dữ liệu.</p></div>
     </section>
     <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
       <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
@@ -289,6 +289,6 @@
 </nav>
 {% endblock %}
 {% block scripts %}
-<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208a" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-map-review" defer></script>
 <script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-ui51" defer></script>
 {% endblock %}
