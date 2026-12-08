@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-08",
+  "status": "REFERENCE_ONLY_NOT_FOR_PUBLICATION",
+  "published": false,
+  "source_run": 47981853572,
+  "source_artifact": 16133291851,
+  "source_bytes": 182416699,
+  "features": {
+    "province": 34,
+    "commune": 3317
+  },
+  "source_sha256": {
+    "hdx-provinces.reference-only.geojson": "af0e2f5737b467d87e0a416b71e49fe012120273972ceb6f2b322c376c6c16f6",
+    "hdx-communes.reference-only.geojson": "947989bbd5c76dccc7b9b8f3568ce6ab8e93ace432429fe194c2c8d6d1ad3a73"
+  },
+  "method": "Offline Shapely simplify original outlines independently, STRtree spatial selection, clip outline to tile, round to six decimals, group per feature as MultiLineString, gzip level 6, SQLite QA-only schema. No production release compatibility.",
+  "levels": [
+    {
+      "zoom": 5,
+      "simplify_degrees": 0.02,
+      "tiles": 3,
+      "max_raw_bytes": 262841,
+      "max_gzip_bytes": 75635,
+      "median_gzip_bytes": 7677
+    },
+    {
+      "zoom": 8,
+      "simplify_degrees": 0.0055,
+      "tiles": 39,
+      "max_raw_bytes": 469244,
+      "max_gzip_bytes": 126889,
+      "median_gzip_bytes": 12452
+    },
+    {
+      "zoom": 11,
+      "simplify_degrees": 0.0003,
+      "tiles": 1201,
+      "max_raw_bytes": 188880,
+      "max_gzip_bytes": 51589,
+      "median_gzip_bytes": 3195
+    }
+  ],
+  "limits": {
+    "raw_bytes_per_tile": 524288,
+    "gzip_bytes_per_tile": 131072
+  },
+  "verified_tiles": 1243,
+  "oversize_tiles": 0,
+  "archive_bytes": 6750208,
+  "archive_sha256": "91cbae0a6294b498eee0f0165c5b39572ac9065786f5826b58ede1ac428b5040",
+  "reduction_percent": 96.2996,
+  "viewport_diagnostics": [
+    {
+      "zoom": 5,
+      "grid": 3,
+      "tested": 15,
+      "over_512KiB": 0,
+      "max_raw_bytes": 295094
+    },
+    {
+      "zoom": 5,
+      "grid": 6,
+      "tested": 48,
+      "over_512KiB": 0,
+      "max_raw_bytes": 295094
+    },
+    {
+      "zoom": 8,
+      "grid": 3,
+      "tested": 86,
+      "over_512KiB": 12,
+      "max_raw_bytes": 1299003
+    },
+    {
+      "zoom": 8,
+      "grid": 6,
+      "tested": 167,
+      "over_512KiB": 75,
+      "max_raw_bytes": 1699498
+    },
+    {
+      "zoom": 11,
+      "grid": 3,
+      "tested": 1621,
+      "over_512KiB": 5,
+      "max_raw_bytes": 657696
+    },
+    {
+      "zoom": 11,
+      "grid": 6,
+      "tested": 2212,
+      "over_512KiB": 493,
+      "max_raw_bytes": 1358591
+    }
+  ],
+  "limitations": "Local diagnostic using reference-only administrative outlines, four missing records excluded. Independent simplification can introduce seams or distort tiny features; not topology review. Window sums before assembly, not actual endpoint size or PC/mobile network performance. Additional physical, transport, POI layers not tested. QA archive is not published and must not be substituted for an approved pack.",
+  "next": "Bounded progressive per-tile loading instead of rejecting entire viewport on aggregate budget; preserve release approval and visual checks."
+}
