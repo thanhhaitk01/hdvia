@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/map_route_crossing.py'
+      - 'scripts/build_reviewed_map_bundle.py'
       - '.github/workflows/hdvia-map-route-geometry.yml'
 permissions:
   contents: read
@@ -19,3 +20,4 @@ jobs:
           python-version: '3.12'
       - run: pip install shapely==2.1.2
       - run: python scripts/map_route_crossing.py
+      - run: python scripts/build_reviewed_map_bundle.py --self-test
