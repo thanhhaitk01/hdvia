@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-08",
+  "status": "LEGAL_MEMBERSHIP_CONFIRMED_GEOMETRY_BLOCKED",
+  "public_display": false,
+  "source_artifact": 16129927784,
+  "method": "Original candidate polygons, transformed from EPSG:4326 into equal-area EPSG:6933, ratio of child polygon area outside candidate parent. Not an official area or maritime delimitation.",
+  "records": [
+    {
+      "code": "21607",
+      "name": "Xã Nhơn Châu",
+      "province_code": "52",
+      "province": "Gia Lai",
+      "legal": "1664/NQ-UBTVQH15: unchanged commune",
+      "source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1664-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-gia-lai-nam-2025-119250616194200895.htm",
+      "outside_parent_percent": 100
+    },
+    {
+      "code": "30781",
+      "name": "Xã Tiên Hải",
+      "province_code": "91",
+      "province": "An Giang",
+      "legal": "1654/NQ-UBTVQH15: unchanged commune",
+      "source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1654-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-an-giang-nam-2025-119250616191813652.htm",
+      "outside_parent_percent": 72.7318
+    },
+    {
+      "code": "30811",
+      "name": "Xã Sơn Hải",
+      "province_code": "91",
+      "province": "An Giang",
+      "legal": "1654/NQ-UBTVQH15: unchanged commune",
+      "source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1654-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-an-giang-nam-2025-119250616191813652.htm",
+      "outside_parent_percent": 81.0974
+    },
+    {
+      "code": "20333",
+      "name": "Đặc khu Hoàng Sa",
+      "province_code": "48",
+      "province": "Đà Nẵng",
+      "legal": "1659/NQ-UBTVQH15: established from former Hoàng Sa district",
+      "source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1659-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-thanh-pho-da-nang-nam-2025-119250616202714604.htm",
+      "outside_parent_percent": 0.2068
+    },
+    {
+      "code": "22736",
+      "name": "Đặc khu Trường Sa",
+      "province_code": "56",
+      "province": "Khánh Hòa",
+      "legal": "1667/NQ-UBTVQH15: formed from Trường Sa town, Song Tử Tây and Sinh Tồn",
+      "source": "https://phunu.khanhhoa.gov.vn/article/tin-tuc-su-kien/toan-van-nghi-quyet-so-1667nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-khanh-hoa-nam-2025.html",
+      "outside_parent_percent": 0.1301
+    }
+  ],
+  "official_reference": {
+    "url": "https://dosmvn.mae.gov.vn/tin-tuc--su-kien/ban-do-hanh-chinh-chi-tiet-34-tinh-thanh-moi-cua-viet-nam-2110.htm",
+    "portal": "https://vnsdi.mae.gov.vn/",
+    "finding": "Official 1:1,000,000 reference map announced June 13 2025; public viewing does not establish redistribution rights."
+  },
+  "source_rights": {
+    "url": "https://www.tinhthanhpho.com/api-docs",
+    "claim": "CC BY 4.0 with attribution",
+    "status": "UPSTREAM_GEOMETRY_RIGHTS_UNVERIFIED"
+  },
+  "decisions": [
+    "Preserve names and parent memberships confirmed by legal sources.",
+    "No automatic clipping, relocation, union substitution or public rendering of candidate boundaries.",
+    "Obtain common-resolution geometry and underlying redistribution permission.",
+    "Compare both archipelagos against official Vietnamese reference, without treating candidate polygons as official jurisdiction or resolving international disputes."
+  ]
+}
