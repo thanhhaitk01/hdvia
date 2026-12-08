@@ -1,0 +1,119 @@
+name: HDVIA 1.0 Runtime Pack Visual QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-runtime-visual.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract and decode exact staged runtime pack
+        run: |
+          python - <<'PY'
+          import sqlite3,hashlib,json,gzip,math
+          from pathlib import Path
+          from map_tile_release import _decode
+          p=Path("data/maps/releases/approved-tiles.sqlite")
+          Path("qa/map-candidate").mkdir(parents=True,exist_ok=True)
+          review=json.loads(Path("data/maps/releases/tiles-review.json").read_text())
+          assert review["status"]=="PENDING_TILE_VISUAL_REVIEW" and review["public_display"] is False
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="03c5ff1b4d0eca03a97f3a45a043b9ae9884e0cfc794f2e54a9e5cfd928786dc"
+          def project(x,y,z):
+              n=2**z
+              return (x+180)/360*n,(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*n
+          with sqlite3.connect(str(p.resolve().as_uri())+"?mode=ro",uri=True) as db:
+              meta={k:json.loads(v) for k,v in db.execute("SELECT key,value FROM metadata")}
+              assert meta["format"]=="HDVIA_GEOJSON_TILE_PACK_V1" and meta["status"]=="PENDING_TILE_VISUAL_REVIEW"
+              assert meta["source_bundle_sha256"]==review["source_bundle_sha256"]
+              assert meta["source_meta"]["status"]=="APPROVED_FOR_PUBLICATION"
+              assert len(meta["source_meta"]["attribution"])==9
+              assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+              assert db.execute("SELECT count(*) FROM tiles").fetchone()[0]==6861
+              cases=[]
+              for name,z,lon,lat in [("overview",5,110,16),("central",11,108.2,16.05),("northern",8,105.8,21.0),("southern",8,106.7,10.7)]:
+                  x,y=project(lon,lat,z)
+                  rows=db.execute("SELECT x,y,body,sha256,raw_bytes FROM tiles WHERE z=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",(z,math.floor(x-3),math.floor(x+3),math.floor(y-2),math.floor(y+2)))
+                  features=[]
+                  for tx,ty,body,digest,size in rows:
+                      raw=gzip.decompress(body)
+                      assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+                      d=json.loads(raw)
+                      assert d["tile"]==[z,tx,ty]
+                      features.extend(_decode((body,digest,size),z,tx,ty,meta["source_meta"]["version"]))
+                  assert features
+                  cases.append(dict(name=name,z=z,view_zoom=4.5 if name=="overview" else z,lon=lon,lat=lat,features=features))
+          Path("qa/map-candidate/render-input.json").write_text(json.dumps(cases,ensure_ascii=False),encoding="utf-8")
+          PY
+      - name: Install browser
+        working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render exact runtime pack through HDVIA drawing functions
+        working-directory: qa/browser
+        run: |
+          node - <<'NODE'
+          const fs=require("node:fs"), assert=require("node:assert/strict");
+          const {chromium}=require("@playwright/test");
+          const source=fs.readFileSync("../../static/hdvia-workspace-a.js","utf8");
+          const start=source.indexOf("  const list ="),end=source.indexOf("  function renderMap(");
+          assert(start>=0&&end>start);
+          const drawSource=source.slice(start,end);
+          const cases=JSON.parse(fs.readFileSync("../map-candidate/render-input.json","utf8"));
+          const out="../map-candidate/visual";
+          fs.mkdirSync(out,{recursive:true});
+          const required=["Đặc Khu Hoàng Sa - Tp.Đà Nẵng - Việt Nam","Đặc Khu Trường Sa - Khánh Hòa - Việt Nam"];
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const results=[];
+            try{
+              for(const width of [760,340]){
+                const page=await browser.newPage({viewport:{width:width+24,height:460}});
+                for(const c of cases){
+                  await page.setContent('<html lang="vi"><meta charset="utf-8"><body style="margin:12px;background:#082638;color:white;font:14px Arial"><p>HDVIA – kiểm thử nội bộ · dữ liệu tham khảo</p><svg id="map" width="'+width+'" height="380" viewBox="0 0 '+width+' 380"></svg></body></html>');
+                  await page.addScriptTag({content:drawSource+"\nwindow.qaDraw=drawReviewedLayer;"});
+                  const result=await page.evaluate(({c,width,required})=>{
+                    const svg=document.querySelector("#map"),h=380,scale=256*2**c.view_zoom;
+                    const merc=(x,y)=>[(x+180)/360,(1-Math.asinh(Math.tan(y*Math.PI/180))/Math.PI)/2];
+                    const center=merc(c.lon,c.lat);
+                    const project=(x,y)=>{const p=merc(x,y);return [(p[0]-center[0])*scale+width/2,(p[1]-center[1])*scale+h/2]};
+                    const active=new Set(c.features.map(f=>f.properties.layer));
+                    window.qaDraw(svg,c.features,active,project,width,h,c.z);
+                    const labels=[...svg.querySelectorAll("text")];
+                    const names=labels.map(t=>t.getAttribute("aria-label")||t.textContent);
+                    const overflow=labels.filter(t=>{const b=t.getBBox();return b.x<-.5||b.y<-.5||b.x+b.width>width+.5||b.y+b.height>h+.5}).map(t=>t.textContent);
+                    return {border_paths:svg.querySelectorAll('path[stroke="#f1cf72"]').length,paths:svg.querySelectorAll("path").length,labels:names.length,overview_names:required.map(n=>names.includes(n)),northern_labels:names.filter(n=>/Lai Châu|Điện Biên|Lào Cai|Cao Bằng|Sơn La|Tuyên Quang|Lạng Sơn/.test(n)),north_in_view:project(105,23.35).every((v,i)=>v>=0&&v<=(i?h:width)),south_in_view:project(104.8,8.55).every((v,i)=>v>=0&&v<=(i?h:width)),overflow,font_sizes:[...new Set(labels.map(t=>getComputedStyle(t).fontSize))]};
+                  },{c,width,required});
+                  results.push({case:c.name,width,...result});
+                  await page.screenshot({path:out+"/"+c.name+"-"+width+".png"});
+                  assert(result.paths>0,"No geographic geometry rendered");
+                  assert.equal(result.overflow.length,0,"Text extends outside map: "+JSON.stringify(result.overflow));
+                  if(c.name==="overview"){assert(result.border_paths>0,"No national land border rendered");assert(result.overview_names.every(Boolean),"Missing official-name archipelago label");assert(result.north_in_view&&result.south_in_view,"Country extent cropped");assert(result.northern_labels.length>0,"No northern administrative labels");}
+                  if(c.name==="central")assert(result.labels>0,"No local administrative text");
+                }
+                await page.close();
+              }
+            }finally{
+              await browser.close();
+              fs.writeFileSync(out+"/report.json",JSON.stringify({status:"REFERENCE_ONLY",public_display:false,results},null,2));
+              console.log(JSON.stringify({runtime_visual_results:results,archive_sha256:"03c5ff1b4d0eca03a97f3a45a043b9ae9884e0cfc794f2e54a9e5cfd928786dc",public_display:false}));
+            }
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-map-runtime-visual-review
+          path: qa/map-candidate/visual/
+          retention-days: 7
+          if-no-files-found: warn
