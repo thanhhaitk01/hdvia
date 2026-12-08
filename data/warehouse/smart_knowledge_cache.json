@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-08T01:52:52Z",
+  "updated_at": "2026-12-08T02:22:03Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -210,7 +210,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 13,
+        "candidates_considered": 9,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
@@ -230,7 +230,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-06T09:50:03Z"
+          "assessed_at": "2026-12-08T02:16:03Z"
         },
         {
           "score": 0.675,
@@ -238,7 +238,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-06T09:50:03Z"
+          "assessed_at": "2026-12-08T02:16:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -249,7 +249,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T09:50:03Z",
+      "acquired_at": "2026-12-08T02:16:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lai châu": {
@@ -9048,26 +9048,27 @@
       "osm": {
         "results": [
           {
-            "place_id": 239214203,
+            "place_id": 238159202,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 1362974362,
             "lat": "20.2834830",
             "lon": "105.8995986",
-            "category": "historic",
-            "type": "city",
+            "category": "tourism",
+            "type": "attraction",
             "place_rank": 30,
             "importance": 0.38936877137464093,
-            "addresstype": "historic",
+            "addresstype": "tourism",
             "name": "Cố đô Hoa Lư",
-            "display_name": "Cố đô Hoa Lư, Tràng An, Phường Tây Hoa Lư, Tỉnh Ninh Bình, 08210, Việt Nam",
+            "display_name": "Cố đô Hoa Lư, Quốc lộ 38B, Trường Yên, Phường Tây Hoa Lư, Tỉnh Ninh Bình, 40000, Việt Nam",
             "address": {
-              "historic": "Cố đô Hoa Lư",
-              "road": "Tràng An",
+              "tourism": "Cố đô Hoa Lư",
+              "road": "Quốc lộ 38B",
+              "quarter": "Trường Yên",
               "suburb": "Phường Tây Hoa Lư",
               "state": "Tỉnh Ninh Bình",
               "ISO3166-2-lvl4": "VN-18",
-              "postcode": "08210",
+              "postcode": "40000",
               "country": "Việt Nam",
               "country_code": "vn"
             },
@@ -9127,7 +9128,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:52:05Z"
+          "assessed_at": "2026-12-08T02:18:06Z"
         },
         {
           "score": 0.888,
@@ -9135,7 +9136,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:52:05Z"
+          "assessed_at": "2026-12-08T02:18:06Z"
         },
         {
           "score": 0.725,
@@ -9143,7 +9144,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:52:05Z"
+          "assessed_at": "2026-12-08T02:18:06Z"
         }
       ],
       "status": "REFERENCE",
@@ -9154,7 +9155,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T09:52:05Z",
+      "acquired_at": "2026-12-08T02:18:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cát bà": {
@@ -9164,18 +9165,9 @@
         "input": "Cát Bà",
         "normalized": "cat ba",
         "canonical_name": "Cát Bà",
-        "confidence": "HIGH",
-        "resolved_by": "provider_search",
-        "wikidata": {
-          "id": "Q993402",
-          "label": "Cát Bà Island",
-          "description": "island in Haiphong, Vietnam",
-          "match": {
-            "type": "label",
-            "language": "en",
-            "text": "Cát Bà Island"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Cát Bà",
@@ -9197,7 +9189,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238549262,
+            "place_id": 238853514,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 12304599423,
@@ -9232,68 +9224,59 @@
       "representative_image": {
         "ok": true,
         "name": "Cát Bà",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Cat_Ba_Vietnam-Feb06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/be/View_of_the_sea_from_Cannon_Fort_Park_on_Cat_Ba_Island%2C_Vietnam%2C_20240130_1601_4441.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
         "score": 100.0,
-        "title": "File:Cat Ba Vietnam-Feb06.jpg",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Cat_Ba_Vietnam-Feb06.jpg",
-        "entity_id": "Q993402",
+        "title": "File:View of the sea from Cannon Fort Park on Cat Ba Island, Vietnam, 20240130 1601 4441.jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:View_of_the_sea_from_Cannon_Fort_Park_on_Cat_Ba_Island,_Vietnam,_20240130_1601_4441.jpg",
+        "entity_id": null,
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.933,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
-            "license_metadata_present"
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_1km"
           ],
-          "title": "File:Cat Ba Vietnam-Feb06.jpg"
+          "title": "File:View of the sea from Cannon Fort Park on Cat Ba Island, Vietnam, 20240130 1601 4441.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 1,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC BY-SA 2.5",
+          "source": "commons_search",
+          "license": "CC BY 4.0",
           "retrieved_at": null
         }
       },
-      "source_count": 3,
+      "source_count": 2,
       "sources": [
-        "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "commons_search"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:54:04Z"
-        },
-        {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:54:04Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T02:20:06Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T09:54:04Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T02:20:06Z"
         }
       ],
       "status": "REFERENCE",
@@ -9304,7 +9287,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T09:54:04Z",
+      "acquired_at": "2026-12-08T02:20:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cao bằng": {
@@ -9347,7 +9330,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 237838950,
+            "place_id": 237727972,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1844412,
@@ -9374,7 +9357,7 @@
             ]
           },
           {
-            "place_id": 428704069,
+            "place_id": 428913238,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369486922,
@@ -9453,7 +9436,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:20:01Z"
+          "assessed_at": "2026-12-08T02:22:03Z"
         },
         {
           "score": 0.888,
@@ -9461,7 +9444,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:20:01Z"
+          "assessed_at": "2026-12-08T02:22:03Z"
         },
         {
           "score": 0.92,
@@ -9469,7 +9452,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:20:01Z"
+          "assessed_at": "2026-12-08T02:22:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -9480,7 +9463,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:20:01Z",
+      "acquired_at": "2026-12-08T02:22:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tuyên quang": {
@@ -9807,16 +9790,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 15,
-    "next_cursor": 19,
+    "cursor": 19,
+    "next_cursor": 23,
     "targets": [
-      "Bản Giốc",
-      "Pác Bó",
-      "Đồng Văn",
-      "Chợ nổi Cái Răng"
+      "Tháp Bà Ponagar",
+      "Cố đô Hoa Lư",
+      "Cát Bà",
+      "Cao Bằng"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 2
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
