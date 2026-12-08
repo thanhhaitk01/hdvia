@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "policy": {
     "default": "DENY_PUBLIC_DISPLAY",
     "approved_data_requires": [
@@ -34,7 +34,8 @@
       "status": "SOURCE_REVIEW",
       "source": "https://maps.opengis.vn/download/",
       "license": "Mixed; ODbL, CC BY 4.0, MIT; verify per layer and redistribution obligations",
-      "limitations": "No live tile calls or bulk tile scraping. Review PMTiles file, attribution, coverage, storage cost and display before publication."
+      "limitations": "No live tile calls or bulk tile scraping. Review PMTiles file, attribution, coverage, storage cost and display before publication.",
+      "source_review": "OpenGIS self-host download supports z0–13; provider requires attribution, retains disclaimers, and restricts building replacement products without agreement. Confirm reuse conditions before acquisition; no bulk tile crawling."
     },
     {
       "id": "admin-boundaries",
@@ -42,7 +43,12 @@
       "source": "https://dosm.vnsdi.gov.vn/",
       "license": "UNVERIFIED_GEOMETRY_RIGHTS",
       "limitations": "Repository documentation reports 3355 polygon files derived from Bando.com.vn and explicitly defers to original provider terms. Repository MIT software license does not establish permission to redistribute polygons. Do not ingest or publish until source rights and geography verified.",
-      "candidate_source": "https://github.com/thanglequoc/vietnamese-provinces-database/tree/master/dataset-generation-scripts/resources/gis/geojson_11Mar2026"
+      "candidate_source": "https://github.com/thanglequoc/vietnamese-provinces-database/tree/master/dataset-generation-scripts/resources/gis/geojson_11Mar2026",
+      "alternative_source": {
+        "url": "https://data.humdata.org/dataset/cod-ab-vnm",
+        "description": "OCHA HDX, source GSO; 34 provincial boundaries as of July 2025, reviewed September 2025. Verify actual dataset license and geographic coverage including islands before ingest.",
+        "status": "LICENSE_AND_GEOMETRY_REVIEW"
+      }
     },
     {
       "id": "roads",
@@ -90,6 +96,18 @@
         "communes": 3321
       },
       "limitations": "Identifiers and parent relations only; no geometry. Review official legal changes before public use."
+    },
+    {
+      "id": "admin-points-v1",
+      "status": "PENDING_POSITION_VERIFICATION",
+      "path": "data/maps/admin-points-v1.candidate.geojson",
+      "source": "https://github.com/open-admin-data/vietnam-administrative-divisions",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "coverage": {
+        "candidate_points": 3220
+      },
+      "limitations": "Administrative code and name matches do not verify position. Special zones, duplicated commune coordinates and mismatches held back. No public display or geographic boundary inference."
     }
   ]
 }
