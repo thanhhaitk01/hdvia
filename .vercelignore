@@ -14,3 +14,6 @@ env
 .env
 # Archived Phase 2 candidate evidence: not part of the deployed application.
 data/staging/phase2-legacy/
+
+# Include only the reviewed read-only map tile archive. Other databases stay excluded.
+!data/maps/releases/approved-tiles.sqlite
