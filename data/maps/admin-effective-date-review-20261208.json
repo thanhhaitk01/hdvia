@@ -1,0 +1,67 @@
+{
+  "status": "PENDING_FUTURE_GEOMETRY_UPDATE",
+  "checked_on": "2026-12-08",
+  "current_index_snapshot": "2026-09-20",
+  "verified_current_names": [
+    {
+      "code": "75",
+      "name": "Thành phố Đồng Nai",
+      "effective": "2026-04-30",
+      "legal": "30/2026/QH16",
+      "source": "https://xaydungchinhsach.chinhphu.vn/nghi-quyet-so-30-2026-qh16-thanh-lap-thanh-pho-dong-nai-119260430102336551.htm"
+    },
+    {
+      "code": "22",
+      "name": "Thành phố Quảng Ninh",
+      "effective": "2026-09-01",
+      "legal": "36/2026/QH16",
+      "source": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-36-2026-qh16-thanh-lap-thanh-pho-quang-ninh-tu-1-9-2026-119260903082603583.htm"
+    }
+  ],
+  "future_changes": [
+    {
+      "effective": "2027-01-01",
+      "legal": [
+        "62/2026/QH16",
+        "478/NQ-UBTVQH16"
+      ],
+      "source": "https://xaydungchinhsach.chinhphu.vn/dieu-chinh-dia-gioi-don-vi-hanh-chinh-cap-tinh-cap-xa-119261126224954866.htm",
+      "province_codes": [
+        "01",
+        "25"
+      ],
+      "affected_commune_codes": [
+        "04897",
+        "04924",
+        "04894",
+        "09700",
+        "04930"
+      ],
+      "changes": [
+        {
+          "from": "04897",
+          "to": "09700",
+          "area_sqkm": 13.38
+        },
+        {
+          "from": "04897",
+          "to": "04930",
+          "area_sqkm": 8.33
+        },
+        {
+          "from": "04924",
+          "to": "04930",
+          "area_sqkm": 7.42
+        },
+        {
+          "from": "04894",
+          "to": "04930",
+          "area_sqkm": 10.93
+        }
+      ],
+      "geometry_status": "OFFICIAL_REVISED_GEOMETRY_REQUIRED",
+      "decision": "No premature changes. Require updated authoritative geometry for affected administrative units and reviewed effective-dated map release. Area figures do not identify polygons."
+    }
+  ],
+  "limitations": "This review is not an exhaustive survey of every 2026 administrative change."
+}
