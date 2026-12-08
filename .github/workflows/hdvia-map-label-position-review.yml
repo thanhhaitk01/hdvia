@@ -1,0 +1,133 @@
+name: HDVIA Map Label Position Review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-label-position-review.yml'
+      - 'data/maps/admin-points-v1.candidate.geojson'
+      - 'data/maps/admin-index-v1.candidate.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-map-label-position-review
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-independent-geometry-report
+          run-id: 47981853572
+          github-token: ${{ github.token }}
+          path: qa/reference-geometry
+      - name: Check every candidate position without publishing
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          from shapely.geometry import shape
+          ref=Path("qa/reference-geometry")
+          out=Path("qa/label-position-review")
+          out.mkdir(parents=True,exist_ok=True)
+          expected={
+              1:("hdx-provinces.reference-only.geojson",34,"af0e2f5737b467d87e0a416b71e49fe012120273972ceb6f2b322c376c6c16f6"),
+              2:("hdx-communes.reference-only.geojson",3317,"947989bbd5c76dccc7b9b8f3568ce6ab8e93ace432429fe194c2c8d6d1ad3a73"),
+          }
+          refs={}
+          for level,(name,count,sha) in expected.items():
+              p=ref/name
+              if p.stat().st_size>200*1024*1024:
+                  raise ValueError("Reference size exceeds budget")
+              with p.open("rb") as f:
+                  if hashlib.file_digest(f,"sha256").hexdigest()!=sha:
+                      raise ValueError("Reference checksum mismatch")
+              d=json.loads(p.read_text(encoding="utf-8"))
+              if d.get("type")!="FeatureCollection" or d.get("hdvia",{}).get("public_display") is not False:
+                  raise ValueError("Unexpected reference metadata")
+              if len(d["features"])!=count:
+                  raise ValueError("Unexpected reference count")
+              for f in d["features"]:
+                  props=f["properties"]
+                  code=props["code"]
+                  key=(level,code)
+                  if key in refs:
+                      raise ValueError("Duplicate reference code")
+                  g=shape(f["geometry"])
+                  if g.is_empty or not g.is_valid or g.geom_type not in ("Polygon","MultiPolygon"):
+                      raise ValueError("Invalid reference polygon")
+                  refs[key]=(props,g)
+              del d
+          path=Path("data/maps/admin-points-v1.candidate.geojson")
+          raw=path.read_bytes()
+          data=json.loads(raw)
+          if data.get("hdvia",{}).get("status")!="PENDING_POSITION_VERIFICATION":
+              raise ValueError("Unexpected candidate status")
+          checked=Counter()
+          levels={1:Counter(),2:Counter()}
+          seen=set()
+          accepted=[]
+          held=[]
+          for f in data["features"]:
+              props=f["properties"]
+              level=props.get("level")
+              key=(level,props.get("code"))
+              if level not in levels or key in seen:
+                  raise ValueError("Unexpected or duplicate candidate code")
+              seen.add(key)
+              result="MISSING_REFERENCE"
+              if key in refs:
+                  r,g=refs[key]
+                  if props.get("name")!=r.get("name") or (level==2 and props.get("province_code")!=r.get("province_code")):
+                      result="IDENTITY_MISMATCH"
+                  else:
+                      pt=shape(f["geometry"])
+                      if pt.geom_type!="Point" or pt.is_empty or not pt.is_valid:
+                          result="INVALID_POINT"
+                      elif not g.contains(pt):
+                          result="BOUNDARY_POINT" if g.covers(pt) else "OUTSIDE_MATCHED_REFERENCE"
+                      else:
+                          result="INSIDE_MATCHED_REFERENCE"
+                          if level==2:
+                              parent=refs.get((1,props["province_code"]))
+                              if not parent or not parent[1].contains(pt):
+                                  result="OUTSIDE_PARENT_REFERENCE"
+              checked[result]+=1
+              levels[level][result]+=1
+              if result=="INSIDE_MATCHED_REFERENCE":
+                  accepted.append({"type":"Feature","properties":{
+                      "code":props["code"],"name":props["name"],"kind":"province" if level==1 else "commune",
+                      "map_category":"administrative_place","status":"CONTAINMENT_CHECK_ONLY"},
+                      "geometry":f["geometry"]})
+              else:
+                  held.append({"code":props.get("code"),"name":props.get("name"),"level":level,"reason":result})
+          report={"status":"CONTAINMENT_CHECK_ONLY","public_display":False,
+                  "reference_run":47981853572,"reference_artifact":16133291851,
+                  "candidate_sha256":hashlib.sha256(raw).hexdigest(),
+                  "candidate_count":len(data["features"]),"results":dict(checked),
+                  "results_by_level":{str(k):dict(v) for k,v in levels.items()},
+                  "limitations":["Containment does not prove a point is the correct place or administrative center.",
+                                 "Reference polygons are not approved legal boundaries.",
+                                 "Special zones, rights, sovereignty and visual review remain separate gates."]}
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          (out/"held.json").write_text(json.dumps(held,ensure_ascii=False,indent=2),encoding="utf-8")
+          (out/"labels.containment-only.geojson").write_text(json.dumps({
+              "type":"FeatureCollection","hdvia":report,"features":accepted},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-label-position-review-quarantine
+          path: qa/label-position-review/
+          retention-days: 7
+          if-no-files-found: warn
