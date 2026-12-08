@@ -108,6 +108,18 @@ def relevant_suggestions(result, query):
     names = subject_names(result)
     intent = result.get("intent")
     out = []
+    ops = result.get("operations") or {}
+    if ops.get("kind") == "SUPPLIED_TOUR":
+        for d in ops.get("days", []):
+            n = d.get("day")
+            profile = d.get("operational_profile") or {}
+            if profile.get("alternatives"):
+                out.append(f"Nếu ngày {n} có gián đoạn thì phương án dự phòng là gì?")
+            if profile.get("services"):
+                out.append(f"Ngày {n} cần xác nhận dịch vụ gì?")
+            if any(s.get("topics") for s in (d.get("guide_briefing") or {}).get("sites", [])):
+                out.append(f"Chuẩn bị tư liệu thuyết minh ngày {n}")
+        return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
     if result.get("days") and intent in {"ITINERARY", "ROUTE", "PLAN_B", "RISK"}:
         if result.get("weather"):
             out.append("Phân tích thời tiết của lịch trình này")
@@ -138,3 +150,53 @@ def relevant_suggestions(result, query):
             if facet in fields and facet != intent:
                 out.append(f"Tìm hiểu {FACETS[facet]} của {name}")
     return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
+
+
+def operational_followup(query, journey):
+    """Answer bounded day-specific queries from the scoped, saved tour snapshot."""
+    ops = journey.get("operations") or {}
+    if ops.get("kind") != "SUPPLIED_TOUR":
+        return None
+    q = norm(query)
+    refs = DAY.findall(q)
+    # Keep supplied programmes immutable, even if asked to change a point.
+    if refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
+        return {"intent": "ITINERARY", "answer": "Đây là chương trình do lữ hành cung cấp. HDVIA giữ nguyên bản gốc; cần xác nhận nội dung thay đổi và các dịch vụ liên quan với điều hành trước khi lập bản đề xuất riêng."}
+    if len(refs) != 1:
+        return None
+    n = int(refs[0])
+    days = ops.get("days") or []
+    day = next((d for d in days if d.get("day") == n), None)
+    if day is None:
+        return {"intent": "ITINERARY", "answer": f"Không tìm thấy ngày {n} trong chương trình đang mở. Các ngày đã nhận diện: " + ", ".join(str(d.get("day")) for d in days) + "."}
+    profile = day.get("operational_profile") or {}
+    issues = [i for i in ops.get("issues", []) if i.get("day") == n]
+    lead = f"Ngày {n}" + (" (" + day["date"] + ")" if day.get("date") else "") + ": "
+    if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
+        conditional = bool(re.search(r"\b(?:nếu|giả sử|thì)\b", q))
+        weather = next((w for w in journey.get("weather_impact", []) if w.get("day") == n), {})
+        lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
+                 "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]
+        if not conditional:
+            lines.append(weather.get("action") or "Chưa có đánh giá thời tiết đúng ngày.")
+            if weather.get("forecast_dates"):
+                lines.append("Ngày dự báo trong hồ sơ: " + ", ".join(weather["forecast_dates"]))
+        if conditional and re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết)\b", q):
+            lines.append("Xác nhận cảnh báo hiện hành và điều kiện tại điểm; chỉ xem xét hoạt động trong nhà hoặc điều chỉnh lịch sau khi kiểm tra dịch vụ.")
+        for a in profile.get("alternatives", []):
+            lines.append(a["trigger"] + ". B: " + a["plan_b"] + " C: " + a["plan_c"])
+        if not profile.get("alternatives"):
+            lines.append("Thống nhất phương án thay thế với điều hành; chưa xác nhận điểm hoặc dịch vụ thay thế.")
+        return {"intent": "PLAN_B", "answer": lead + "\n".join(lines)}
+    if re.search(r"\b(?:dịch vụ|xác nhận|kiểm tra|cần chuẩn bị|tác nghiệp)\b", q):
+        lines = [s["category"] + ": " + s["task"] for s in profile.get("services", [])]
+        lines += [i["message"] for i in issues]
+        return {"intent": "ITINERARY", "answer": lead + "\n".join(dict.fromkeys(lines or ["Chưa đủ dữ liệu dịch vụ để xác nhận."]))}
+    if re.search(r"\b(?:thuyết minh|tư liệu)\b", q):
+        lines = []
+        for site in (day.get("guide_briefing") or {}).get("sites", []):
+            lines.append(site["name"] + ": " + ("; ".join(t["topic"] + ": " + t["text"] for t in site.get("topics", [])) or "Chưa có tư liệu đúng điểm."))
+        return {"intent": "ITINERARY", "answer": lead + "Tư liệu biên tập từ hồ sơ đã lưu.\n" + "\n".join(lines or ["Chưa có tư liệu đúng điểm."])}
+    if re.search(r"\b(?:lịch trình|chương trình|khung giờ|đi đâu)\b", q):
+        return {"intent": "ITINERARY", "answer": lead + "Theo chương trình gốc:\n" + (day.get("source_text") or "Chưa có nội dung.")}
+    return None

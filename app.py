@@ -1856,6 +1856,19 @@ def _ai_query_analyze(query, *, chat_context=None):
         except Exception:
             remembered_journey = None
 
+    if remembered_journey and not supplied:
+        from chat_context import operational_followup
+        scoped_answer = operational_followup(q, remembered_journey)
+        if scoped_answer:
+            result = _merge_conversation_result(remembered_journey, scoped_answer)
+            result["query"] = q
+            return _attach_cns(result), None
+        if mutation_like and (remembered_journey.get("operations") or {}).get("kind") == "SUPPLIED_TOUR":
+            result = _merge_conversation_result(remembered_journey, {"intent": "ITINERARY",
+                "answer": "Chưa sửa chương trình gốc. Hãy xác nhận phương án thay đổi với điều hành trước khi lập lịch trình đề xuất riêng."})
+            result["query"] = q
+            return _attach_cns(result), None
+
     if primary_intent == "WEATHER" and places:
         # Weather is a multi-destination request when the user names several places.
         # Preserve every resolved place instead of silently collapsing to places[0].
