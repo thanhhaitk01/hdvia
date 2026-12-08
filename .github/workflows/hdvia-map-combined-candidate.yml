@@ -1,0 +1,147 @@
+name: HDVIA 1.0 Combined Map Candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-combined-candidate.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-map-combined-candidate
+  cancel-in-progress: true
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-physical-map-v2-unreviewed
+          run-id: 47988140499
+          github-token: ${{ github.token }}
+          path: qa/physical
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-label-position-review-quarantine
+          run-id: 47991906236
+          github-token: ${{ github.token }}
+          path: qa/labels
+      - name: Build combined QA-only archive
+        run: |
+          python - <<'PY'
+          import json, hashlib, sqlite3, sys, gzip
+          from pathlib import Path
+          from collections import Counter
+          from shapely.geometry import shape, mapping
+          from shapely.strtree import STRtree
+          sys.path.insert(0, "scripts")
+          import build_reviewed_map_tiles as t
+          out=Path("qa/combined-map")
+          out.mkdir(parents=True,exist_ok=True)
+          physical=Path("qa/physical/physical-v2.candidate.geojson").read_bytes()
+          labels=Path("qa/labels/label-anchors.reference-only.geojson").read_bytes()
+          sha=lambda blob: hashlib.sha256(blob).hexdigest()
+          if sha(physical)!="8e9f05949021d6b3b9fc47df4163bda7cda7ce7c195c10eb0bf676ccb8888d16":
+              raise ValueError("Physical source checksum differs")
+          p,a=json.loads(physical),json.loads(labels)
+          if p["hdvia"].get("public_display") is not False or a["hdvia"].get("public_display") is not False:
+              raise ValueError("Candidate-only inputs required")
+          if len(p["features"])!=4814 or len(a["features"])!=3355:
+              raise ValueError("Unexpected input counts")
+          idx=json.loads(Path("data/maps/admin-index-v1.candidate.json").read_text(encoding="utf-8"))
+          canonical={x["code"]:x["name"] for x in idx["provinces"]+idx["communes"]}
+          override={"20333":"Đặc Khu Hoàng Sa - Tp.Đà Nẵng - Việt Nam",
+                    "22736":"Đặc Khu Trường Sa - Khánh Hòa - Việt Nam"}
+          canonical.update(override)
+          if {f["properties"]["code"]:f["properties"]["name"] for f in a["features"]}!=canonical:
+              raise ValueError("Label identity mismatch or incomplete index")
+          if len({f["properties"]["code"] for f in a["features"]})!=3355:
+              raise ValueError("Duplicate label code")
+          records=[]
+          for f in p["features"]+a["features"]:
+              g=shape(f["geometry"])
+              props=f["properties"]
+              layer=props["layer"]
+              if layer not in {"coastline","island","river","lake","road","rail","terrain","place"}:
+                  raise ValueError("Unexpected layer")
+              if g.is_empty or not g.is_valid:
+                  raise ValueError("Invalid geometry")
+              l,b,r,u=g.bounds
+              if not (95<=l<=r<=120 and 5<=b<=u<=26):
+                  raise ValueError("Outside candidate region")
+              family={"Point"} if g.geom_type=="Point" else {"LineString"} if g.geom_type=="LineString" else {"Polygon"} if g.geom_type=="Polygon" else None
+              if family is None: raise ValueError("Unsupported geometry")
+              clean={"layer":layer}
+              if layer=="place":
+                  if family!={"Point"} or props.get("coordinate_scope")!="cartographic_label_anchor_only":
+                      raise ValueError("Only cartographic label anchors permitted")
+                  for key in ("name","code","kind","map_category","coordinate_scope"):
+                      clean[key]=props[key]
+              records.append((g,clean,family))
+          tree=STRtree([r[0] for r in records])
+          path=out/"combined-candidate.sqlite"
+          meta={"format":"HDVIA_COMBINED_CANDIDATE_QA_ONLY","status":"REFERENCE_ONLY",
+                "public_display":False,"version":"1.0-map-candidate",
+                "physical_sha256":sha(physical),"label_sha256":sha(labels),
+                "physical_run":47988140499,"label_run":47991906236,
+                "label_scope":"Cartographic text placement, not navigation or legal boundaries",
+                "attribution":["Natural Earth (public domain)","OCHA HDX / GSO (reference; reuse review pending)","Địa Chỉ Việt / HuyChuong (CC BY 4.0)"]}
+          report={"metadata":meta,"features":len(records),"levels":[],"public_display":False}
+          with sqlite3.connect(path) as db:
+              db.executescript("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);CREATE TABLE tiles(z INTEGER,x INTEGER,y INTEGER,body BLOB,sha256 TEXT,raw_bytes INTEGER,PRIMARY KEY(z,x,y)) WITHOUT ROWID;")
+              db.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v,ensure_ascii=False)) for k,v in meta.items()])
+              for z in t.LEVELS:
+                  x0,y0,x1,y1=t.cell_range(t.REGION,z)
+                  row={"zoom":z,"tiles":0,"compressed_bytes":0,"max_raw_bytes":0,"max_compressed_bytes":0}
+                  codes=set()
+                  for x in range(x0,x1+1):
+                      for y in range(y0,y1+1):
+                          cell=t.tile_bounds(z,x,y)
+                          features=[]
+                          for i in sorted(int(i) for i in tree.query(cell,predicate="intersects")):
+                              g,props,family=records[i]
+                              if z<t.minimum_zoom(props,family): continue
+                              for part in t.parts(g.intersection(cell),family):
+                                  if not part.is_valid: raise ValueError("Invalid clipped geometry")
+                                  clean=dict(props)
+                                  if family=={"Polygon"}: clean["tile_clipped_fill"]=True
+                                  features.append({"type":"Feature","properties":clean,"geometry":mapping(part)})
+                                  if clean["layer"]=="place": codes.add(clean["code"])
+                          if not features: continue
+                          raw,compressed=t.encode_tile({"status":"REFERENCE_ONLY","version":"1.0-map-candidate"},z,x,y,features)
+                          db.execute("INSERT INTO tiles VALUES (?,?,?,?,?,?)",(z,x,y,compressed,sha(raw),len(raw)))
+                          row["tiles"]+=1
+                          row["compressed_bytes"]+=len(compressed)
+                          row["max_raw_bytes"]=max(row["max_raw_bytes"],len(raw))
+                          row["max_compressed_bytes"]=max(row["max_compressed_bytes"],len(compressed))
+                  row["unique_labels"]=len(codes)
+                  if z==5 and not set(override)<=codes: raise ValueError("Missing overview archipelago labels")
+                  if z>=8 and len(codes)!=3355: raise ValueError("Missing detailed labels")
+                  report["levels"].append(row)
+              db.commit()
+              if db.execute("PRAGMA integrity_check").fetchone()[0]!="ok": raise ValueError("SQLite integrity failure")
+              for z,x,y,body,digest,size in db.execute("SELECT * FROM tiles"):
+                  raw=gzip.decompress(body)
+                  if len(raw)!=size or sha(raw)!=digest: raise ValueError("Tile checksum failure")
+                  if json.loads(raw)["tile"]!=[z,x,y]: raise ValueError("Tile key mismatch")
+          report["archive_bytes"]=path.stat().st_size
+          if report["archive_bytes"]>t.MAX_PACK_BYTES: raise ValueError("Archive exceeds budget")
+          with path.open("rb") as f: report["archive_sha256"]=hashlib.file_digest(f,"sha256").hexdigest()
+          report["status"]="TECHNICAL_PASS_REFERENCE_ONLY"
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-combined-map-1-0-reference-only
+          path: qa/combined-map/
+          retention-days: 7
+          if-no-files-found: warn
