@@ -1259,7 +1259,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         result["places"] = deduplicate_places(result.get("places") or [])
         # Destination intelligence is now part of the Journey result contract.
         # Keep it here so HTML, API and future clients receive the same unified payload.
-        result["destination_context"] = _destination_context_for_places(result.get("places") or [])
+        result["destination_context"] = _destination_context_for_places(result.get("places") or [], prefer_curated=True)
         # Deep World Research can resolve a newly typed point even when the local
         # Journey parser had no catalog/geocoder match. Promote those coordinates
         # into the live Journey result so weather and monitoring are still bound.
@@ -1323,7 +1323,6 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
-        _register_weather_watch(result)
         for card in result.get("destination_context") or []:
             p=next((x for x in result.get("places") or [] if str(x.get("name")) == str(card.get("name"))), None)
             if p:
@@ -1332,6 +1331,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
                     card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
                 except Exception:
                     card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
+        _register_weather_watch(result)
         return result, None
     except Exception as exc:
         # Log the full traceback for Vercel Runtime Logs while keeping the public response safe.
@@ -1371,7 +1371,7 @@ def _trusted_representative_media(destination):
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
 
-def _destination_context_for_places(places, *, allow_live_research=True):
+def _destination_context_for_places(places, *, allow_live_research=True, prefer_curated=False):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
@@ -1382,6 +1382,7 @@ def _destination_context_for_places(places, *, allow_live_research=True):
         name=(place.get("name") if isinstance(place, dict) else str(place)).strip()
         if not name: continue
         d=BY_NAME.get(name.lower())
+        exact_curated = bool(d and d.get("overview"))
         if not d:
             d=next((x for x in DESTINATIONS if x["name"].lower() in name.lower() or name.lower() in x["name"].lower()), None)
         if d:
@@ -1398,7 +1399,9 @@ def _destination_context_for_places(places, *, allow_live_research=True):
                   "culture":"","history":"","food":"","best_for":"","image_query":name+" Vietnam","image_url":None,
                   "image_source_url":"","image_license":"","image_artist":"","knowledge_status":"PENDING_RESEARCH"}
         deep_research=os.getenv("HDVIA_JOURNEY_DEEP_RESEARCH", "1").strip().lower() in {"1","true","yes","on"}
-        if deep_research and smart and smart_used < smart_max:
+        # A curated exact match already has a usable profile. Deep discovery is
+        # reserved for unknown points on the interactive journey path.
+        if deep_research and smart and smart_used < smart_max and not (prefer_curated and exact_curated):
             try:
                 live=smart.acquire(name, depth="bounded", question=name)
                 prof=live.get("profile") if live.get("ok") else None

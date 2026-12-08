@@ -96,6 +96,7 @@
   function pumpImageQueue() {
     while (activeImageRequests < MAX_IMAGE_REQUESTS && imageQueue.length) {
       const node = imageQueue.shift();
+      if (!node.isConnected) continue;
       activeImageRequests += 1;
       resolveImage(node).finally(function () {
         activeImageRequests -= 1;
@@ -400,6 +401,8 @@
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
+        // Paint the answer before building the larger itinerary/knowledge DOM.
+        await new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); });
         const structured = renderStructuredResult(data.result);
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");

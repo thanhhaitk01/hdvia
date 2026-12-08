@@ -147,3 +147,53 @@ def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypat
     names={p["name"] for p in r["places"]}
     assert "Điểm Có Tọa Độ" in names
     assert r["days"][0]["routing_confidence"] == "ESTIMATE" or r["route_provider_status"] == {}
+
+
+def test_cache_coalesces_concurrent_success_without_sharing_mutable_data(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    adapter = OpenAPIAdapter()
+    calls = []
+    def provider(*args):
+        calls.append(1)
+        return {"ok": True, "data": {"rows": [1]}}
+    monkeypatch.setattr("api_adapters.open_meteo_weather", provider)
+    adapter.live_weather = True
+    adapter.cache_ttls["weather"] = 300
+    barrier = threading.Barrier(4)
+    def request(_):
+        barrier.wait(timeout=5)
+        return adapter.weather(16.05,108.2,7)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = list(pool.map(request, range(4)))
+    assert len(calls) == 1
+    assert sum(row["cache"] == "hit" for row in rows) == 3
+    rows[0]["data"]["rows"].append(9)
+    assert adapter.weather(16.05,108.2,7)["data"]["rows"] == [1]
+
+
+def test_cache_does_not_reuse_expired_or_failed_data(monkeypatch):
+    import api_adapters as module
+    a = OpenAPIAdapter()
+    now = [100.0]
+    monkeypatch.setattr(module.time, "time", lambda: now[0])
+    assert a._cached("x", lambda: {"ok": True, "data": 1}, ttl=3)["ok"]
+    now[0] = 104.0
+    assert not a._cached("x", lambda: {"ok": False}, ttl=3)["ok"]
+    assert a._cached("x", lambda: {"ok": True, "data": 2}, ttl=3)["data"] == 2
+
+
+def test_reverse_admin_uses_exact_coordinate_cache(monkeypatch):
+    a = OpenAPIAdapter()
+    a.live_osm = True
+    calls = []
+    def lookup(lat, lon):
+        calls.append((lat,lon))
+        return {"ok": True, "data": {"address": {"village": "QA"}}}
+    monkeypatch.setattr("api_adapters.reverse_admin_lookup", lookup)
+    a.reverse_admin(16.001,108.0)
+    assert a.reverse_admin(16.001,108.0)["cache"] == "hit"
+    a.reverse_admin(16.002,108.0)
+    assert len(calls) == 2
+    a.live_osm = False
+    assert a.reverse_admin(16.001,108.0)["disabled"]

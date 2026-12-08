@@ -3,6 +3,7 @@ from __future__ import annotations
 import json, os, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
+from api_adapters import OPEN_API_ADAPTER
 
 VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 
@@ -22,8 +23,10 @@ def reverse_admin(lat: float, lon: float) -> Dict[str, Any]:
     We deliberately retain the raw address fields and a confidence marker because
     Vietnamese administrative naming can vary across providers and reorganizations.
     """
-    q = urllib.parse.urlencode({"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18})
-    data = _http_json("https://nominatim.openstreetmap.org/reverse?" + q)
+    result = OPEN_API_ADAPTER.reverse_admin(lat, lon)
+    data = result.get("data") if result.get("ok") else {}
+    if not isinstance(data, dict):
+        data = {}
     addr = data.get("address") or {}
     commune = (addr.get("village") or addr.get("town") or addr.get("municipality") or
                addr.get("suburb") or addr.get("city_district"))
@@ -66,8 +69,11 @@ def guide_actions(place_name: str, forecast: list, admin: Dict[str, Any], text: 
         actions.append("Có tín hiệu dông mạnh: ưu tiên an toàn, tránh khu vực trống trải/mặt nước và sẵn sàng dừng hoạt động ngoài trời theo cảnh báo địa phương.")
     if hot >= 35:
         actions.append("Nắng nóng: chuẩn bị nước uống, mũ/nón, kem chống nắng và thời gian nghỉ phù hợp.")
-    if not actions:
-        actions.append("Thời tiết 7 ngày chưa cho thấy tín hiệu rủi ro lớn theo ngưỡng HDVIA; vẫn kiểm tra lại trước giờ khởi hành.")
+    has_forecast = any(any(isinstance(x.get(k), (int, float)) and x.get(k) != -1 for k in ("rain", "wind", "tmax", "code")) for x in rows)
+    if not has_forecast:
+        actions.append("Chưa có dữ liệu dự báo đủ tin cậy; không thể kết luận an toàn. Cần kiểm tra cảnh báo chính thức trước khi khởi hành.")
+    elif not actions:
+        actions.append("Dữ liệu dự báo hiện có chưa cho thấy tín hiệu rủi ro lớn theo ngưỡng HDVIA; vẫn kiểm tra lại trước giờ khởi hành.")
     return actions
 
 

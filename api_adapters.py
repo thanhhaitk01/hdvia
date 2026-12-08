@@ -4,7 +4,8 @@ All providers are optional and fail closed. No API key is stored in source.
 Live calls are bounded, cached, and exposed through a single orchestration surface.
 """
 from __future__ import annotations
-import os, time, json, hashlib
+import os, time, json, hashlib, threading, copy
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
@@ -15,6 +16,7 @@ from public_apis import (
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
     wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
+    reverse_admin_lookup,
 )
 
 API_LAYER_VERSION = "1.30.1-hdv-giau-kinh-nghiem"
@@ -65,32 +67,54 @@ class OpenAPIAdapter:
             "route": max(0, int(os.getenv("HDVIA_CACHE_TTL_ROUTE", "900"))),
             "image_truth": max(0, int(os.getenv("HDVIA_CACHE_TTL_IMAGE_TRUTH", "86400"))),
         }
-        self._cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
+        self._cache: Dict[str, tuple[float, Dict[str, Any]]] = OrderedDict()
+        self._cache_lock = threading.RLock()
+        self._cache_slots = [threading.Lock() for _ in range(64)]
+        self._cache_max_entries = 512
 
     def _cached(self, key: str, fn, *, ttl: Optional[int] = None):
-        now = time.time(); hit = self._cache.get(key)
         effective_ttl = self.cache_ttl if ttl is None else ttl
-        # TTL zero means no caching. Never use an expired response as live data.
-        if hit and effective_ttl > 0 and 0 <= now - hit[0] < effective_ttl:
-            out = dict(hit[1]); out["cache"] = "hit"; out["freshness"] = {
-                "state": "CACHE", "fetched_at": hit[0], "age_seconds": round(now-hit[0], 1), "ttl_seconds": effective_ttl
-            }; return out
-        try:
-            out = fn()
-        except Exception as exc:
-            out = {"ok": False, "error": str(exc)[:300]}
-        if out.get("ok"):
-            fetched_at = time.time()
-            if effective_ttl > 0:
-                self._cache[key] = (fetched_at, dict(out))
-            else:
+        # Same-key requests share one provider call per worker. Lock stripes
+        # bound memory; separate keys can proceed concurrently.
+        slot = self._cache_slots[hash(key) % len(self._cache_slots)]
+        with slot:
+            now = time.time()
+            with self._cache_lock:
+                hit = self._cache.get(key)
+                if hit and effective_ttl > 0 and 0 <= now - hit[0] < effective_ttl:
+                    self._cache.move_to_end(key)
+                    out = copy.deepcopy(hit[1])
+                    out["cache"] = "hit"
+                    out["freshness"] = {"state": "CACHE", "fetched_at": hit[0],
+                        "age_seconds": round(now-hit[0], 1), "ttl_seconds": effective_ttl}
+                    return out
                 self._cache.pop(key, None)
-            out = dict(out); out["freshness"] = {"state":"LIVE", "fetched_at":fetched_at, "age_seconds":0, "ttl_seconds":effective_ttl}
-        else:
-            self._cache.pop(key, None)
-            out = dict(out); out["freshness"] = {"state":"ERROR", "fetched_at":None, "age_seconds":None, "ttl_seconds":effective_ttl}
-        out["cache"] = "miss"
-        return out
+            try:
+                out = fn()
+                if not isinstance(out, dict):
+                    out = {"ok": False, "error": "invalid_response"}
+            except Exception as exc:
+                out = {"ok": False, "error": str(exc)[:300]}
+            out = dict(out)
+            if out.get("ok"):
+                fetched_at = time.time()
+                if effective_ttl > 0:
+                    with self._cache_lock:
+                        self._cache[key] = (fetched_at, copy.deepcopy(out))
+                        self._cache.move_to_end(key)
+                        while len(self._cache) > self._cache_max_entries:
+                            self._cache.popitem(last=False)
+                out["freshness"] = {"state":"LIVE", "fetched_at":fetched_at, "age_seconds":0, "ttl_seconds":effective_ttl}
+            else:
+                out["freshness"] = {"state":"ERROR", "fetched_at":None, "age_seconds":None, "ttl_seconds":effective_ttl}
+            out["cache"] = "miss"
+            return out
+
+    def reverse_admin(self, lat: float, lon: float) -> Dict[str, Any]:
+        if not self.live_osm:
+            return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
+        # Exact coordinates; no rounding that could cross commune boundaries.
+        return self._cached(_cache_key("reverse_admin", [lat, lon]), lambda: reverse_admin_lookup(lat, lon), ttl=self.cache_ttls["osm"])
 
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if not self.live_weather:

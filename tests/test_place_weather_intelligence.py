@@ -35,3 +35,10 @@ def test_severe_weather_is_not_reported_as_safe():
     joined=" ".join(actions).lower()
     assert "dông mạnh" in joined
     assert "an toàn" in joined
+
+
+def test_missing_forecast_never_implies_low_risk():
+    for rows in ([], [{"code": -1, "rain": None, "wind": None, "tmax": None}]):
+        actions = " ".join(guide_actions("Hội An", rows, {}, ""))
+        assert "không thể kết luận an toàn" in actions
+        assert "chưa cho thấy tín hiệu rủi ro lớn" not in actions

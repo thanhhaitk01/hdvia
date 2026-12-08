@@ -75,14 +75,15 @@ class PublicProvider:
     attribution: str
     rate_limit_note: str = ""
 
-    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12) -> Dict[str, Any]:
+    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3) -> Dict[str, Any]:
         base = self.base_url.rstrip("/") + "/" + path.lstrip("/")
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PublicAPI/1.25.2.4")})
         started = time.perf_counter()
         error: Exception | None = None
-        for attempt in range(3):
+        max_attempts = max(1, min(3, int(max_attempts)))
+        for attempt in range(max_attempts):
             try:
                 _throttle_public_host(url)
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -100,13 +101,13 @@ class PublicProvider:
                             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
             except urllib.error.HTTPError as exc:
                 error = exc
-                if exc.code in _RETRYABLE_HTTP_CODES and attempt < 2:
+                if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     time.sleep(_retry_delay(exc, attempt))
                     continue
                 break
             except (TimeoutError, urllib.error.URLError) as exc:
                 error = exc
-                if attempt < 2:
+                if attempt + 1 < max_attempts:
                     time.sleep(min(0.5 * (2 ** attempt), 4.0))
                     continue
                 break
@@ -155,6 +156,11 @@ def marine(lat: float, lon: float) -> Dict[str, Any]:
 
 def search_place(q: str, limit: int = 5) -> Dict[str, Any]:
     return PROVIDERS["osm_nominatim"].get("/search", {"q": q, "format": "jsonv2", "limit": min(max(int(limit), 1), 10), "addressdetails": 1})
+
+
+def reverse_admin_lookup(lat: float, lon: float) -> Dict[str, Any]:
+    """Optional administrative context: short timeout, no inline retry."""
+    return PROVIDERS["osm_nominatim"].get("/reverse", {"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18}, timeout=2, max_attempts=1)
 
 
 def route(coords: str, profile: str = "driving") -> Dict[str, Any]:
