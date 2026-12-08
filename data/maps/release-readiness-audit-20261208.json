@@ -132,7 +132,22 @@
         "reason": "Self-intersection",
         "status": "NEEDS_INDEPENDENT_REVIEW"
       }
-    ]
+    ],
+    "latest_review": {
+      "source_path": "data/maps/boundary-review-v3-20261208.json",
+      "run_id": 47974846077,
+      "valid_originals": 3343,
+      "repair_proposals_pending_review": 11,
+      "remaining_without_acceptable_proposal": [
+        {
+          "code": "27031",
+          "name": "Phường Tân Phú",
+          "reason": "boundary_displacement_above_0.0001_degrees"
+        }
+      ],
+      "recorded_name_variants": 25,
+      "publication": false
+    }
   },
   "physical": {
     "status": "PENDING_GEOGRAPHIC_AND_SOVEREIGNTY_REVIEW",
@@ -154,6 +169,38 @@
     "approved_tiles": "NOT_FOUND_ON_MAIN",
     "tile_review": "NOT_FOUND_ON_MAIN",
     "live_deployment": "NOT_CHECKED",
-    "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release."
+    "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release.",
+    "next_gate": "Review the 11 proposals, resolve Tân Phú using independent evidence and four HDX coverage gaps, verify licensing and geographic review; no approval inferred. Prioritize independently approved partial non-political layers if available; preserve full-release gate."
+  },
+  "independent_reference": {
+    "source_path": "data/maps/hdx-final-gap-review-20261208.json",
+    "source_run": 47980902555,
+    "matched_provinces": 34,
+    "matched_communes": 3317,
+    "valid_matched_communes": 3317,
+    "missing": [
+      {
+        "code": "03176",
+        "name": "Xã Nà Bủng",
+        "province_code": "11"
+      },
+      {
+        "code": "15013",
+        "name": "Xã Na Mèo",
+        "province_code": "38"
+      },
+      {
+        "code": "20333",
+        "name": "Đặc khu Hoàng Sa",
+        "province_code": "48"
+      },
+      {
+        "code": "22736",
+        "name": "Đặc khu Trường Sa",
+        "province_code": "56"
+      }
+    ],
+    "decision": "Reference area is a sanity check, not a boundary proof. Do not merge disputed or incompatible geometries. Obtain licensed official geographic source for missing records and archipelago representation; retain canonical administrative index. No paid API or external basemap fallback.",
+    "publication": false
   }
 }
