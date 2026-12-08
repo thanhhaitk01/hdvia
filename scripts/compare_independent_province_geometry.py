@@ -79,7 +79,7 @@ def main():
                     if name.lower().endswith((".geojson",".json")):
                         doc=json.loads(z.read(name))
                         inventory["collections"].append({"name":name,"type":doc.get("type"),"features":len(doc.get("features",[])),"fields":list(doc["features"][0].get("properties",{})) if doc.get("features") else []})
-                        if doc.get("type")=="FeatureCollection" and len(doc.get("features",[]))==34:
+                        if doc.get("type")=="FeatureCollection" and len(doc.get("features",[])) in (34,36):
                             candidates.append((name,doc))
                     elif name.lower().endswith(".shp"):
                         stem=name[:-4]
@@ -95,9 +95,9 @@ def main():
                             continue
                         with shapefile.Reader(shp=io.BytesIO(z.read(required[0])),shx=io.BytesIO(z.read(required[1])),dbf=io.BytesIO(z.read(required[2])),encodingErrors="replace") as reader:
                             inventory["collections"].append({"name":name,"features":len(reader),"fields":[f[0] for f in reader.fields]})
-                            if len(reader)==34:
+                            if len(reader) in (34,36):
                                 candidates.append((name,{"type":"FeatureCollection","features":[sr.__geo_interface__ for sr in reader.iterShapeRecords()]}))
-            if len(candidates)!=1:raise ValueError("cannot identify unique WGS84 34-feature collection")
+            if len(candidates)!=1:raise ValueError("cannot identify unique WGS84 provincial reference collection")
             return candidates[0]
         # Prefer GeoJSON: parse the province member only when filenames identify it.
         urls=list(dict.fromkeys(urls))
@@ -111,19 +111,32 @@ def main():
                 report["sha256"]=hashlib.sha256(raw).hexdigest()
                 break
             except Exception as exc:attempts.append({"url":url,"error":str(exc)[:250]})
-        else:raise ValueError("no accessible validated 34-province archive")
+        else:raise ValueError("no accessible validated provincial reference archive")
         report["collection"]=name
         report["property_fields"]=sorted({k for f in doc["features"] for k in f["properties"]})
         index=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
         provinces={p["code"]:p["name"] for p in index["provinces"]}
         mapped={}
+        report["reference_feature_count"]=len(doc["features"])
+        report["unmatched_reference_features"]=[]
+        report["match_details"]=[]
         for f in doc["features"]:
-            candidates={norm(v) for v in f["properties"].values() if isinstance(v,str)}
+            props=f["properties"]
+            names=[v for k,v in props.items() if k.lower() in ("adm1_name","adm1_name1","adm1_name2","adm1_name3") and isinstance(v,str) and v.strip()]
+            candidates={norm(v) for v in names}
             matches=[c for c,n in provinces.items() if norm(n) in candidates]
+            detail={"reference_code":props.get("adm1_pcode"),"names":names,"matches":matches,"type":props.get("adm1_type")}
             if len(matches)==1 and matches[0] not in mapped:
                 g=shape(f["geometry"])
-                if g.is_valid and not g.is_empty:mapped[matches[0]]=g
+                if g.is_valid and not g.is_empty:
+                    mapped[matches[0]]=g
+                    report["match_details"].append(detail)
+                    continue
+                detail["reason"]="invalid geometry"
+            else:detail["reason"]="unmatched, ambiguous or duplicate; do not assign automatically"
+            report["unmatched_reference_features"].append(detail)
         report["matched_provinces"]=len(mapped)
+        report["publication_block"]="Reference extras and all geographic discrepancies require independent review; no automatic merge."
         report["unmatched_codes"]=sorted(set(provinces)-set(mapped))
         report["source_bounds"]=[min(g.bounds[0] for g in mapped.values()),min(g.bounds[1] for g in mapped.values()),max(g.bounds[2] for g in mapped.values()),max(g.bounds[3] for g in mapped.values())] if mapped else None
         for code,parent in CASES.items():
