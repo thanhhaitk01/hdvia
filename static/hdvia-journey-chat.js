@@ -181,7 +181,7 @@
     const card = make("div", "journey-overview-card");
     const head = make("div", "journey-overview-head");
     const copy = make("div");
-    copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của anh"));
+    copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của bạn"));
     if (result.itinerary) copy.appendChild(make("p", "", result.itinerary));
     const metrics = make("div", "journey-summary-metrics");
     const duration = make("div");
@@ -356,7 +356,7 @@
   }
   function bubble(role, text) {
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
-    item.append(make("strong", "", role === "user" ? "Anh" : "HDVIA"), make("p", "", text || ""));
+    item.append(make("strong", "", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
     log.appendChild(item);
     item.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return item;
@@ -364,7 +364,7 @@
   function showSuggestions(items) {
     if (!Array.isArray(items) || !items.length) return;
     const wrap = make("div", "hdvia-chat-followups");
-    wrap.appendChild(make("span", "", "Anh có thể hỏi tiếp"));
+    wrap.appendChild(make("span", "", "Bạn có thể hỏi tiếp"));
     items.slice(0, 4).forEach(function (value) {
       const button = make("button", "ai-predicted-question", String(value));
       button.type = "button";
@@ -390,7 +390,7 @@
       bubble("user", message);
       input.value = "";
       input.dispatchEvent(new Event("input"));
-      const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của anh…");
+      const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của bạn…");
       const controller = new AbortController();
       const timeout = setTimeout(function () { controller.abort(); }, 35000);
       try {
@@ -426,10 +426,10 @@
       } catch (error) {
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
-          ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Anh có thể kiểm tra và gửi lại nếu cần."
+          ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."
           : error.name === "SessionExpired"
             ? "Phiên đăng nhập đã hết hiệu lực. Câu hỏi vẫn còn trong ô nhập; vui lòng đăng nhập lại trước khi gửi."
-            : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để anh có thể thử lại.";
+            : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để bạn có thể thử lại.";
         if (!input.value) { input.value = message; input.dispatchEvent(new Event("input")); }
       } finally {
         clearTimeout(timeout);
