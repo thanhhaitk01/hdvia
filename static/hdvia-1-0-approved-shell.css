@@ -173,7 +173,7 @@ body.auth-body .auth>.card .register-policy,body.auth-body .login-form-panel .po
 }
 body.auth-body .auth>.card .register-policy a,body.auth-body .login-form-panel .policy-consent a,body.auth-body .login-form-panel .login-options a{color:var(--hdvia-ai)!important}
 body.auth-body .login-form-panel :is(.login-options,.login-divider,.register-divider,.password-toggle){color:var(--hdvia-muted)!important}
-/* The approved chat is a single readable surface, not a stack of bubbles. */
+/* The chat uses a shared readable surface with right-aligned user messages and left-aligned answers. */
 body .journey-page .ai-assistant-shell{
  background:#062638!important;border-color:var(--hdvia-line)!important;
  box-shadow:none!important;padding:clamp(14px,2vw,24px)!important
@@ -181,18 +181,36 @@ body .journey-page .ai-assistant-shell{
 body .journey-page .ai-assistant-header{padding:0 0 12px!important;margin:0 0 12px!important}
 body .journey-page .ai-assistant-header h1{font-size:clamp(21px,2.3vw,30px)!important;line-height:1.25!important;margin:0 0 5px!important}
 body .journey-page .ai-assistant-header p{color:var(--hdvia-muted)!important;font-size:13px!important;margin:0!important}
-body .journey-page #hdvia-chat-log{gap:17px!important;margin-bottom:16px!important}
-body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user,
+body .journey-page #hdvia-chat-log{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:20px!important;margin-bottom:16px!important;min-width:0!important
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user{
+ align-self:flex-end!important;width:fit-content!important;max-width:min(78%,680px)!important;
+ min-width:0!important;box-sizing:border-box!important;text-align:left!important;
+ background:#173f53!important;border:0!important;border-radius:20px 20px 5px 20px!important;
+ box-shadow:none!important;padding:11px 15px!important;margin:0!important
+}
 body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant,
 body .journey-page .ai-live-answer{
+ align-self:flex-start!important;width:100%!important;max-width:min(100%,850px)!important;
+ min-width:0!important;box-sizing:border-box!important;text-align:left!important;
  background:transparent!important;border:0!important;border-radius:0!important;
- box-shadow:none!important;padding:0!important;margin:0!important;
- max-width:100%!important;width:100%!important;align-self:stretch!important
+ box-shadow:none!important;padding:0!important;margin:0!important
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user strong{text-align:right!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message p{
+ white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;margin:0!important
+}
+@media(max-width:800px){
+ body .journey-page #hdvia-chat-log{gap:17px!important}
+ body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user{max-width:87%!important;padding:10px 12px!important}
+ body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant{max-width:100%!important}
 }
 body .journey-page #hdvia-chat-log .hdvia-chat-message strong{font-size:14px!important;line-height:1.4!important;margin:0 0 5px!important}
 body .journey-page #hdvia-chat-log .hdvia-chat-message p{font-size:15px!important;line-height:1.65!important;overflow-wrap:anywhere}
-body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user strong,
-body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user p{color:var(--hdvia-user)!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user strong{color:#c8e6f2!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user p{color:#f5faff!important}
 body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant strong,
 body .journey-page .ai-live-answer .ai-answer-heading :is(h2,.eyebrow){color:var(--hdvia-ai)!important}
 body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant p,

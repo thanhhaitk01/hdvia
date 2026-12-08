@@ -106,3 +106,14 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('flex-direction:row!important', css)
         self.assertIn('submit.hidden = !hasMessage && !busy', js)
         self.assertIn('voice.hidden = hasMessage || busy', js)
+
+    def test_chat_messages_align_by_speaker(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        css = (root / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
+        js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
+        self.assertIn("align-self:flex-end!important;width:fit-content!important", css)
+        self.assertIn("align-self:flex-start!important;width:100%!important", css)
+        self.assertIn("max-width:87%!important", css)
+        self.assertIn("white-space:pre-wrap!important;overflow-wrap:anywhere!important", css)
+        self.assertIn('role === "user" ? "Bạn" : "HDVIA"', js)

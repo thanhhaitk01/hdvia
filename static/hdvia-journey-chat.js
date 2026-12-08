@@ -388,7 +388,8 @@
   }
   function bubble(role, text) {
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
-    item.append(make("strong", "", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
+    item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
+    item.append(make("strong", "hdvia-chat-speaker", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
     log.appendChild(item);
     item.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return item;
