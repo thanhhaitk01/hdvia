@@ -70,6 +70,7 @@ os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True
 app=Flask(__name__)
 # Only a checksum-pinned, separately reviewed release may be served.
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
+app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
 
 @app.get("/api/v1/maps/reviewed-bundle")
 def reviewed_map_bundle():
@@ -82,11 +83,14 @@ def reviewed_map_bundle():
 @app.get("/api/v1/maps/view/<int:z>/<int:x0>/<int:y0>/<int:x1>/<int:y1>")
 def reviewed_map_view(z,x0,y0,x1,y1):
     from map_release import read_reviewed_view
-    sha=app.config["HDVIA_MAP_RELEASE_SHA256"]
+    from map_tile_release import read_tile_view
+    tile_sha=app.config["HDVIA_MAP_TILE_RELEASE_SHA256"]
+    sha=tile_sha or app.config["HDVIA_MAP_RELEASE_SHA256"]
     if not sha or request.args.get("v") != sha:
         return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404
     try:
-        blob=read_reviewed_view(BASE,sha,z,x0,y0,x1,y1)
+        reader=read_tile_view if tile_sha else read_reviewed_view
+        blob=reader(BASE,sha,z,x0,y0,x1,y1)
     except ValueError:
         return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400
     except OverflowError:
