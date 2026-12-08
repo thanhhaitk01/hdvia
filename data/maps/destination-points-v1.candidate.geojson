@@ -6,20 +6,10 @@
     "source": "HDVIA destination_catalog.py",
     "source_git_blob_sha": "bebdef300e0ca7c34110f1075745327b910b2b65",
     "source_records": 22,
-    "coordinate_candidates": 20,
-    "excluded": [
-      {
-        "slug": "ban-gioc",
-        "name": "Bản Giốc",
-        "reason": "missing coordinate"
-      },
-      {
-        "slug": "pac-bo",
-        "name": "Pác Bó",
-        "reason": "missing coordinate"
-      }
-    ],
-    "limitations": "Existing catalog coordinates may describe broad destinations, not entrances or exact attractions. Do not promote to public map before source verification; do not infer highlight coordinates."
+    "coordinate_candidates": 22,
+    "excluded": [],
+    "limitations": "Existing catalog coordinates may describe broad destinations, not entrances or exact attractions. Do not promote to public map before source verification; do not infer highlight coordinates.",
+    "additional_sources_review": "Two approximate reference positions from named sources; official place identity crosschecked, precise entrances not verified. No boundary inference."
   },
   "features": [
     {
@@ -379,6 +369,48 @@
         "coordinates": [
           107.0482,
           20.7278
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "ban-gioc",
+        "name": "Thác Bản Giốc",
+        "kind": "Thác · Thiên nhiên",
+        "coordinate_scope": "approximate_transboundary_waterfall_reference_not_entrance",
+        "status": "PENDING_POSITION_VERIFICATION",
+        "source": "https://www.wikidata.org/wiki/Q983252",
+        "location_reference": "https://caobang.nssc.gov.vn/thac-ban-gioc/",
+        "source_license": "CC0 structured data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.72194444444445,
+          22.85638888888889
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "pac-bo",
+        "name": "Khu di tích Pác Bó",
+        "kind": "Di tích · Lịch sử",
+        "coordinate_scope": "approximate_site_reference_not_entrance",
+        "status": "PENDING_POSITION_VERIFICATION",
+        "source": "https://visitvietnam.online/places/pac-bo-historical-site",
+        "location_reference": "https://dsvh.gov.vn/di-tich-lich-su-pac-bo-2950",
+        "source_license": "Individual coordinate fact only; no descriptive text copied"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.0517,
+          22.9789
         ]
       }
     }
