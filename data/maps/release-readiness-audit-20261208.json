@@ -217,7 +217,7 @@
     "tile_review": "NOT_FOUND_ON_MAIN",
     "live_deployment": "NOT_CHECKED",
     "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release.",
-    "next_gate": "Verify new label-only bundle and renderer tests, review combined physical and label layers and official cartographic representation; rights and independent geographic/sovereignty and PC/mobile review required before release."
+    "next_gate": "Combined physical/label technical preflight passed. Resolve remaining label gaps, review geographic representation and source reuse terms, and test actual renderer on PC/mobile before approving a release."
   },
   "independent_reference": {
     "source_path": "data/maps/hdx-final-gap-review-20261208.json",
@@ -274,5 +274,51 @@
     },
     "public_display": false,
     "limitations": "Cartographic label anchors only; no factual location, routing, boundary, rights, sovereignty or public visual approval. The two missing reference candidates are Nà Bủng and Na Mèo. Special zones remain excluded from automatic anchoring."
+  },
+  "combined_candidate_review": {
+    "status": "TECHNICAL_PREFLIGHT_PASS_NOT_PUBLICATION_APPROVAL",
+    "public_display": false,
+    "physical_artifact": 16135742969,
+    "label_artifact": 16136361487,
+    "input_checksums": {
+      "physical-v2.candidate.geojson": "8e9f05949021d6b3b9fc47df4163bda7cda7ce7c195c10eb0bf676ccb8888d16",
+      "label-anchors.reference-only.geojson": "8f44f382c9f512cfd4fde3d38fdc44afe3002fe488df53fc9bc9e1f32e2af89b"
+    },
+    "features": 8154,
+    "tiles": 6830,
+    "compressed_payload_bytes": 4820881,
+    "levels": [
+      {
+        "zoom": 5,
+        "tiles": 9,
+        "max_raw_bytes": 351212,
+        "max_gzip_bytes": 90515,
+        "over_budget_tiles": 0,
+        "label_instances": 34
+      },
+      {
+        "zoom": 8,
+        "tiles": 220,
+        "max_raw_bytes": 239302,
+        "max_gzip_bytes": 36910,
+        "over_budget_tiles": 0,
+        "label_instances": 3340
+      },
+      {
+        "zoom": 11,
+        "tiles": 6601,
+        "max_raw_bytes": 19424,
+        "max_gzip_bytes": 3807,
+        "over_budget_tiles": 0,
+        "label_instances": 3340
+      }
+    ],
+    "method": "Independent local candidate clipping test using Shapely 2.1.2, levels 5/8/11, raw and gzip tile budgets; preview produced with Matplotlib, not the deployed browser renderer.",
+    "preview_findings": [
+      "Central Vietnam regional preview with 70 visible administrative labels, coastlines and generalized transport lines.",
+      "No administrative outlines or verified archipelago label anchors; not a legal administrative map.",
+      "The generalized 1:10 million road layer cannot serve as detailed navigation."
+    ],
+    "limitations": "Candidate payload estimates exclude SQLite overhead and final release metadata. No approval, device runtime measurements, or release artifacts generated."
   }
 }
