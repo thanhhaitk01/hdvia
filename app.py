@@ -68,8 +68,6 @@ DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
-# Basemap activation requires completed visual and usage review; default off.
-app.config["HDVIA_REVIEWED_BASEMAP"] = os.environ.get("HDVIA_REVIEWED_BASEMAP", "") == "opengis-reviewed"
 # HDVIA 2.0 intelligence stack is additive and does not alter the approved UI.
 hdvia2_intelligence = build_hdvia2_intelligence(BASE)
 hdvia21_orchestrator = IntelligenceOrchestrator(BASE)
@@ -115,8 +113,6 @@ def _response_hardening(response):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
-    if request.path == "/journey" and app.config["HDVIA_REVIEWED_BASEMAP"]:
-        response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace("https://*.cloudimg.io;", "https://*.cloudimg.io https://maps.opengis.vn;")
     return response
 if os.environ.get("HDVIA_COOKIE_SECURE","0")=="1": app.config["SESSION_COOKIE_SECURE"]=True
 
