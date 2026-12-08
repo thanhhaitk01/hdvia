@@ -26,7 +26,9 @@ def local_path(root, name):
         raise ValueError("path outside input directory")
     return resolved
 
-def compile_bundle(manifest, root):
+def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
+    if type(max_bytes) is not int or not 0 < max_bytes <= MAX_INPUT:
+        raise ValueError("invalid compilation budget")
     if manifest.get("status") != "APPROVED_FOR_PUBLICATION":
         raise ValueError("manifest has not been approved")
     for gate in REQUIRED_REVIEWS:
@@ -40,6 +42,7 @@ def compile_bundle(manifest, root):
     if not isinstance(layers, list) or not layers:
         raise ValueError("no approved layers")
     features, attribution, seen = [], [], set()
+    total_input=0
     for layer in layers:
         layer_id = layer["id"]
         if layer_id in seen or layer_id not in ALLOWED_LAYERS:
@@ -48,8 +51,9 @@ def compile_bundle(manifest, root):
         if layer.get("status") != "APPROVED" or not layer.get("license") or not layer.get("attribution"):
             raise ValueError("unapproved layer or missing rights metadata")
         source = local_path(root, layer["file"])
-        if source.stat().st_size > MAX_INPUT:
-            raise ValueError("input exceeds byte budget")
+        total_input += source.stat().st_size
+        if total_input > MAX_INPUT:
+            raise ValueError("aggregate input exceeds byte budget")
         blob = source.read_bytes()
         if digest(blob) != layer.get("sha256"):
             raise ValueError("checksum mismatch")
@@ -75,8 +79,8 @@ def compile_bundle(manifest, root):
         attribution.append({"layer":layer_id,"license":layer["license"],"credit":layer["attribution"],"sha256":layer["sha256"]})
     output = {"type":"FeatureCollection","hdvia":{"version":version,"status":"APPROVED_FOR_PUBLICATION","attribution":attribution},"features":features}
     payload = json.dumps(output, ensure_ascii=False, separators=(",",":"), allow_nan=False).encode("utf-8")
-    if len(payload) > MAX_BUNDLE:
-        raise ValueError("bundle exceeds 2 MiB; use reviewed tiled release, never silently truncate")
+    if len(payload) > max_bytes:
+        raise ValueError("bundle exceeds compilation budget; never silently truncate")
     return payload
 
 def self_test():
