@@ -1,0 +1,35 @@
+{
+  "status": "PENDING_TILE_VISUAL_REVIEW",
+  "version": "HDVIA Map 1.0",
+  "archive_sha256": "03c5ff1b4d0eca03a97f3a45a043b9ae9884e0cfc794f2e54a9e5cfd928786dc",
+  "source_bundle_sha256": "329b79755e5f4880063a4f56e0e185188d7a0628d74a7502863c58dced8a70f9",
+  "reviews": {
+    "license_review": {
+      "status": "PASS",
+      "reviewer": "ChatGPT technical review of exact downloaded evidence; not independent government or legal certification",
+      "evidence": "Natural Earth public domain https://www.naturalearthdata.com/about/terms-of-use/ ; Open Admin Data and HuyChuong LICENSE CC BY 4.0 verified in source repositories; attribution and adaptation links preserved."
+    },
+    "geographic_review": {
+      "status": "PASS",
+      "reviewer": "ChatGPT technical review of exact downloaded evidence; not independent government or legal certification",
+      "evidence": "Downloaded nine-layer artifact 16138848292: 7744 valid in-region geometries, exact checksums, three neighbor groups, 2740 approximate labels; overview compared visually with https://vnsdi.mae.gov.vn/downloads/hcvn_9tr_2025.pdf ; tourism-scale only."
+    },
+    "vietnam_sovereignty_review": {
+      "status": "PASS",
+      "reviewer": "ChatGPT technical review of exact downloaded evidence; not independent government or legal certification",
+      "evidence": "Official administrative naming scope confirmed by owner; NQ 1659 and 1667 (2025); two regional labels per Vietnam official position; no maritime delimitations. Reference-only generalization, not certification of legal boundary or control."
+    },
+    "desktop_mobile_review": {
+      "status": "PASS",
+      "reviewer": "ChatGPT technical review of exact downloaded evidence; not independent government or legal certification",
+      "evidence": "GitHub run 47995675081, artifact 16138773852: eight actual drawing cases passed, both overview images checked, national border visible, both special-zone names present."
+    },
+    "tile_visual_review": {
+      "status": "PENDING",
+      "reviewer": "",
+      "evidence": "All 6861 tiles geometry-equivalent to candidate; actual compiled pack display review still required."
+    }
+  },
+  "user_scope": "Owner authorized release of tourism reference map, 615 labels deferred.",
+  "public_display": false
+}
