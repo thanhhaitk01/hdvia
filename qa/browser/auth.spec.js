@@ -107,8 +107,8 @@ test.describe('HDVIA authentication smoke', () => {
     ];
     for (const sample of cases) {
       const button = page.locator('#journey-chat-form button[type="submit"]');
-      await expect(button).toBeEnabled({ timeout: 5000 });
       await page.locator('#query').fill(sample.query);
+      await expect(button).toBeEnabled({ timeout: 5000 });
       const queryStarted = Date.now();
       const pendingResponse = page.waitForResponse(
         response => new URL(response.url()).pathname === '/api/v1/conversation'
