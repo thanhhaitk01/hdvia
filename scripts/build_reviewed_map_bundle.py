@@ -13,6 +13,7 @@ REQUIRED_REVIEWS = ("license_review", "geographic_review", "vietnam_sovereignty_
 MAX_INPUT = 128 * 1024 * 1024
 MAX_BUNDLE = 2 * 1024 * 1024
 ALLOWED_LAYERS = {"coastline", "river", "lake", "province", "commune", "road", "rail", "terrain", "island", "place"}
+ALLOWED_PLACE_CATEGORIES = {"natural_attraction","heritage","historical_site","religious_site","museum","cultural_site","traditional_village","scenic_viewpoint","public_landmark","tourism_attraction","administrative_place","transport_infrastructure"}
 ALLOWED_GEOMETRIES = {"Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"}
 
 def digest(data):
@@ -72,6 +73,13 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
                 raise ValueError("out-of-range geometry")
             props = f.get("properties") or {}
             clean = {"layer": layer_id}
+            if layer_id == "place":
+                category = props.get("map_category")
+                if not isinstance(category,str) or category not in ALLOWED_PLACE_CATEGORIES:
+                    raise ValueError("place category missing or outside tourism map scope")
+                if props.get("partner_id") or props.get("business_id") or props.get("is_partner") or props.get("is_business"):
+                    raise ValueError("partner/business records belong in directory only")
+                clean["map_category"] = category
             for field in ("code","name","kind"):
                 if isinstance(props.get(field), str):
                     clean[field] = props[field][:200]
@@ -100,6 +108,18 @@ def self_test():
         def test_build(self):
             output=json.loads(compile_bundle(self.manifest,self.root))
             self.assertEqual(output["features"][0]["properties"],{"layer":"river","name":"Fixture"})
+        def test_place_scope(self):
+            self.manifest["layers"][0]["id"]="place"
+            for category,partner,allowed in (("hotel",False,False),("restaurant",False,False),("shopping",False,False),(None,False,False),("heritage",True,False),("heritage",False,True)):
+                data={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Fixture","map_category":category,"is_partner":partner},"geometry":{"type":"Point","coordinates":[108,16]}}]}
+                blob=json.dumps(data).encode()
+                (self.root/"fixture.json").write_bytes(blob)
+                self.manifest["layers"][0]["sha256"]=digest(blob)
+                if allowed:
+                    result=json.loads(compile_bundle(self.manifest,self.root))
+                    self.assertEqual(result["features"][0]["properties"]["map_category"],"heritage")
+                else:
+                    with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
         def test_candidate_denied(self):
             self.manifest["status"]="PENDING_VISUAL_REVIEW"
             with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
