@@ -1186,7 +1186,34 @@ def login():
     return render_template("login.html",next=nxt,providers=providers)
 
 @app.get("/logout")
-def logout(): uid=session.get("uid"); session.clear(); log(uid,"LOGOUT") if uid else None; return redirect(url_for("home"))
+def logout():
+    uid = session.get("uid")
+    session.clear()
+    request.environ.pop("hdvia.request_identity", None)
+    # A failed audit write must not prevent the browser from receiving its
+    # cleared session cookie. Retain the audit attempt, but bound database waits.
+    if uid:
+        c = None
+        try:
+            c = db()
+            if getattr(c, "backend", "sqlite") == "postgres":
+                c.execute("SET LOCAL lock_timeout = '1s'")
+                c.execute("SET LOCAL statement_timeout = '2s'")
+            c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                      (uid, "LOGOUT", None, None, "", request.remote_addr or "", now()))
+            c.commit()
+        except Exception:
+            app.logger.warning("Logout audit write unavailable", exc_info=True)
+        finally:
+            if c is not None:
+                try:
+                    c.close()
+                except Exception:
+                    app.logger.warning("Logout audit connection close failed")
+    response = redirect(url_for("home"))
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 @app.get("/profile")
 @login_required
@@ -3291,6 +3318,9 @@ def _ensure_runtime_ready():
     # do not depend on account tables or production migrations. Private
     # uploads use a separate authenticated route outside the static folder.
     if request.endpoint == "static":
+        return
+    # Logging out must remain possible even when runtime initialization fails.
+    if request.endpoint == "logout":
         return
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize
