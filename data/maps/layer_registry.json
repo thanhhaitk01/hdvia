@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "policy": {
     "default": "DENY_PUBLIC_DISPLAY",
     "approved_data_requires": [
@@ -120,6 +120,35 @@
         "candidate_points": 3220
       },
       "limitations": "Administrative code and name matches do not verify position. Special zones, duplicated commune coordinates and mismatches held back. No public display or geographic boundary inference."
+    },
+    {
+      "id": "physical-v2",
+      "status": "PENDING_GEOGRAPHIC_AND_SOVEREIGNTY_REVIEW",
+      "source": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/",
+      "license": "Public Domain",
+      "license_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "scale": "1:10,000,000",
+      "coverage": [
+        95,
+        5,
+        120,
+        26
+      ],
+      "candidate_features": 4814,
+      "layer_counts": {
+        "coastline": 178,
+        "island": 174,
+        "river": 92,
+        "lake": 7,
+        "road": 4041,
+        "rail": 300,
+        "terrain": 22
+      },
+      "geometry_invalid_or_skipped": 0,
+      "run_id": 47977526908,
+      "artifact_id": 16130802298,
+      "publication": false,
+      "limitations": "Regional physical and transport geometry only; includes neighboring areas; no political boundary claim, not a navigation map, completeness and current road accuracy unverified. Artifact contains internal visual preview."
     }
   ]
 }
