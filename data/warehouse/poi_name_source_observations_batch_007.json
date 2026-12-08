@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "bandodulich_khanh_hoa_batch_007",
+  "purpose": "Name-only observations from 13 entries visible on the public Khanh Hoa province page, accessed 2026-12-08. Candidate intake only, not a canonical POI registry.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true
+  },
+  "source_summary": [
+    {
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "scope": "13 visible place names; includes previously observed names and potential aliases. The list labels individual entries as Chưa xác minh. No count of new canonical POIs is asserted. Source homepage advertises 19,770 points; interactive map does not expose its full list in this retrieval. No bulk dataset access assumed."
+    }
+  ],
+  "observation_count": 13,
+  "unique_names_added": null,
+  "observations": [
+    {
+      "observation_id": "obs007-001",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Chùa Long Sơn (Nha Trang)"
+    },
+    {
+      "observation_id": "obs007-002",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Nhà thờ Chính tòa Kitô Vua (Nhà thờ Núi)"
+    },
+    {
+      "observation_id": "obs007-003",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Bảo tàng Alexandre Yersin"
+    },
+    {
+      "observation_id": "obs007-004",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Tháp Bà Ponagar"
+    },
+    {
+      "observation_id": "obs007-005",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Tháp Hòa Lai"
+    },
+    {
+      "observation_id": "obs007-006",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Tháp Po Rome"
+    },
+    {
+      "observation_id": "obs007-007",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Đầm Nại"
+    },
+    {
+      "observation_id": "obs007-008",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Đầm Thủy Triều"
+    },
+    {
+      "observation_id": "obs007-009",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Thác Yang Bay"
+    },
+    {
+      "observation_id": "obs007-010",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Vịnh Cam Ranh"
+    },
+    {
+      "observation_id": "obs007-011",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Vịnh Nha Trang"
+    },
+    {
+      "observation_id": "obs007-012",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Vườn quốc gia Núi Chúa"
+    },
+    {
+      "observation_id": "obs007-013",
+      "source_id": "bandodulich_khanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/khanh-hoa",
+      "name": "Vườn quốc gia Phước Bình"
+    }
+  ]
+}
