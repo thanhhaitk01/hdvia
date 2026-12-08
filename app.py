@@ -1793,14 +1793,19 @@ def _ai_query_analyze(query):
         # Preserve every resolved place instead of silently collapsing to places[0].
         weather_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
-        result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date)
+        # Forecast requests need weather and risk data first, not synchronous
+        # encyclopedia, image and unrelated external research. Preserve the
+        # same point-level forecast, risk and weather-watch contracts.
+        result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date, quick_plan=True)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, conversation_engine.answer(q, journey=result, allow_inline_research=False)
             )
             result["intent"] = "WEATHER"
             if not result.get("destination_context") and places:
-                result["destination_context"] = _destination_context_for_places(places)
+                result["destination_context"] = _destination_context_for_places(
+                    places, prefer_curated=True, allow_live_research=False, defer_media=True
+                )
         return _attach_cns(result), error
 
     if mutation_like and remembered_journey:
