@@ -50,12 +50,18 @@ def regional_extent(geom):
     return 95 <= x0 <= x1 <= 120 and 5 <= y0 <= y1 <= 26
 
 def propose_repair(geom):
-    # Preserve originals. Never silently extract polygon pieces or change borders.
-    # Planar degree-area comparison is only a diagnostic, not a legal or geodetic check.
+    # Preserve originals; neither repair path establishes a legal boundary.
     if geom.is_empty or geom.area <= 0:
         return None, "empty_or_zero_area"
     try:
         fixed = make_valid(geom)
+        method = "shapely.make_valid(linework)"
+        collapsed = fixed.geom_type not in {"Polygon", "MultiPolygon"}
+        if collapsed:
+            # A separate structure-based proposal may eliminate collapsed
+            # zero-area components. Never silently replace source geometry.
+            fixed = make_valid(geom, method="structure", keep_collapsed=False)
+            method = "shapely.make_valid(structure, keep_collapsed=False)"
         if fixed.geom_type not in {"Polygon", "MultiPolygon"}:
             return None, "non_polygon_repair"
         if not fixed.is_valid or not regional_extent(fixed):
@@ -63,17 +69,23 @@ def propose_repair(geom):
         delta = abs(fixed.area - geom.area) / geom.area
         if delta > 0.005:
             return None, "area_change_above_0.5_percent"
-        return fixed, {"area_change_ratio": delta, "method": "shapely.make_valid", "manual_review_required": True}
+        displacement = geom.boundary.hausdorff_distance(fixed.boundary)
+        if not 0 <= displacement <= 0.0001:
+            return None, "boundary_displacement_above_0.0001_degrees"
+        return fixed, {"area_change_ratio": delta, "boundary_hausdorff_degrees": displacement,
+                       "method": method, "collapsed_components_possible": collapsed,
+                       "manual_review_required": True}
     except Exception:
         return None, "repair_failed"
 
-def inspect(blob, expected, reference, width):
+def inspect(blob, expected, reference, width, aliases=None):
     data = json.loads(blob)
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
         raise ValueError("expected GeoJSON FeatureCollection")
     features = data["features"]
     keys, bad, codes = Counter(), Counter(), Counter()
-    issues, repairs = [], []
+    issues, repairs, name_variants = [], [], []
+    aliases = aliases or {}
     clean = 0
     for feature in features:
         props = feature.get("properties") or {}
@@ -82,7 +94,11 @@ def inspect(blob, expected, reference, width):
         name = str(props.get("name") or "")
         record = {"code": code, "name": name}
         codes[code] += 1
-        if code not in reference or normalize_name(name) != normalize_name(reference.get(code)):
+        exact = code in reference and normalize_name(name) == normalize_name(reference.get(code))
+        alias = code in reference and (name, reference[code]) in aliases.get(code, set())
+        if alias and not exact:
+            name_variants.append({**record, "reference_name": reference[code], "status": "RECORDED_SPELLING_VARIANT"})
+        if not exact and not alias:
             bad["code_or_name_mismatch"] += 1
             issues.append({**record, "issue": "code_or_name_mismatch", "expected_name": reference.get(code)})
         geo = feature.get("geometry") or {}
@@ -96,7 +112,7 @@ def inspect(blob, expected, reference, width):
                 bad["invalid_or_empty"] += 1
                 fixed, repair_info = propose_repair(geom)
                 issues.append({**record, "issue": "invalid_or_empty", "reason": explain_validity(geom), "proposal": repair_info})
-                if fixed is not None and code in reference and normalize_name(name) == normalize_name(reference[code]):
+                if fixed is not None and (exact or alias):
                     repairs.append({"type": "Feature", "properties": {**record, "status": "PENDING_MANUAL_REVIEW", **repair_info}, "geometry": mapping(fixed)})
                 continue
             if not regional_extent(geom):
@@ -117,7 +133,7 @@ def inspect(blob, expected, reference, width):
         bad["count_mismatch"] += 1
     return ({"feature_count": len(features), "expected_count": expected,
              "property_keys": dict(keys), "issues": dict(bad),
-             "issue_details": issues, "missing_codes": missing, "duplicate_codes": duplicates,
+             "issue_details": issues, "recorded_name_variants": name_variants, "missing_codes": missing, "duplicate_codes": duplicates,
              "unexpected_codes": unexpected, "valid_geometry_count": clean,
              "repair_candidate_count": len(repairs),
              "structurally_valid": not bad}, repairs)
@@ -125,6 +141,10 @@ def inspect(blob, expected, reference, width):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     index = json.loads((ROOT / "data/maps/admin-index-v1.candidate.json").read_text())
+    prior = json.loads((ROOT / "data/maps/boundary-review-20261208.json").read_text())
+    alias_by_file = {}
+    for entry in prior["name_variants"]:
+        alias_by_file.setdefault(entry["file"], {}).setdefault(entry["code"], set()).add((entry["source_name"], entry["reference_name"]))
     provinces = {p["code"]: p["name"] for p in index["provinces"]}
     communes = {p["code"]: {} for p in index["provinces"]}
     for c in index["communes"]:
@@ -143,7 +163,7 @@ def main():
             row.update(bytes=len(blob), sha256=hashlib.sha256(blob).hexdigest())
             # Keep the original and any derived repair proposals separately.
             (OUT / (name + ".candidate")).write_bytes(blob)
-            result, repairs = inspect(blob, expected, reference, width)
+            result, repairs = inspect(blob, expected, reference, width, alias_by_file.get(name))
             row.update(result)
             if repairs:
                 proposal = {"type": "FeatureCollection", "hdvia": {"status": "PENDING_MANUAL_REVIEW", "source_sha256": row["sha256"], "public_display": False}, "features": repairs}
