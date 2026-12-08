@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "policy": {
+    "default": "DENY_PUBLIC_DISPLAY",
+    "approved_data_requires": [
+      "license_review",
+      "checksum",
+      "geographic_review",
+      "vietnam_sovereignty_review",
+      "desktop_mobile_review"
+    ],
+    "paid_api": false,
+    "external_basemap_fallback": false
+  },
+  "layers": [
+    {
+      "id": "physical-v1",
+      "status": "PENDING_VISUAL_REVIEW",
+      "path": "data/maps/physical-v1.candidate.geojson",
+      "source": "https://www.naturalearthdata.com/downloads/50m-physical-vectors/",
+      "license": "Public Domain",
+      "license_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "scale": "1:50,000,000",
+      "coverage": [
+        95,
+        5,
+        120,
+        26
+      ],
+      "limitations": "Generalized coastline and rivers only; not navigation, political boundaries, island completeness or sovereignty evidence."
+    },
+    {
+      "id": "vietnam-basemap",
+      "status": "SOURCE_REVIEW",
+      "source": "https://maps.opengis.vn/download/",
+      "license": "Mixed; ODbL, CC BY 4.0, MIT; verify per layer and redistribution obligations",
+      "limitations": "No live tile calls or bulk tile scraping. Review PMTiles file, attribution, coverage, storage cost and display before publication."
+    },
+    {
+      "id": "admin-boundaries",
+      "status": "SOURCE_REVIEW",
+      "source": "https://dosm.vnsdi.gov.vn/",
+      "license": "UNVERIFIED",
+      "limitations": "Obtain documented rights for commercial reuse and verified current polygons before spatial joins."
+    },
+    {
+      "id": "roads",
+      "status": "SOURCE_REVIEW",
+      "source": "https://download.geofabrik.de/asia/vietnam/",
+      "license": "ODbL",
+      "limitations": "Use licensed road geometry only; exclude political tags from unreviewed display."
+    },
+    {
+      "id": "elevation",
+      "status": "SOURCE_REVIEW",
+      "source": "https://dataspace.copernicus.eu/",
+      "license": "Review product-specific terms"
+    },
+    {
+      "id": "hydrology",
+      "status": "SOURCE_REVIEW",
+      "source": "https://www.hydrosheds.org/",
+      "license": "Review dataset-specific terms"
+    },
+    {
+      "id": "journey-points",
+      "status": "EXISTING_RUNTIME",
+      "source": "HDVIA workspace validated coordinates"
+    },
+    {
+      "id": "journey-route",
+      "status": "EXISTING_RUNTIME",
+      "source": "OSRM validated LineString geometry"
+    },
+    {
+      "id": "journey-weather-risk",
+      "status": "EXISTING_RUNTIME",
+      "source": "Existing HDVIA workspace projection"
+    }
+  ]
+}
