@@ -26,6 +26,12 @@ jobs:
           run-id: 47993920590
           github-token: ${{ github.token }}
           path: qa/labels
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-map-land-border-reference-only
+          run-id: 47995164653
+          github-token: ${{ github.token }}
+          path: qa/border
       - name: Stage exact inputs with credits, without automatic approval
         run: |
           python - <<'PY'
@@ -39,12 +45,19 @@ jobs:
           labels=Path("qa/labels/open-labels.reference-only.geojson").read_bytes()
           assert sha(physical)=="8e9f05949021d6b3b9fc47df4163bda7cda7ce7c195c10eb0bf676ccb8888d16"
           assert sha(labels)=="716de2c47991f6e2103e15482ffabb9007299059393afbc9b69d8a93adb7447d"
+          border=Path("qa/border/border.reference-only.geojson").read_bytes()
+          assert sha(border)=="c875112c592e04db36b67c9bf4d9327e0829ac995ef0513cd6b63500d24cb04f"
+          b=json.loads(border)
+          assert len(b["features"])==190 and set(b["hdvia"]["neighbor_segment_counts"])=={"CHN","LAO","KHM"}
           p,a=json.loads(physical),json.loads(labels)
           assert len(p["features"])==4814 and len(a["features"])==2740
           grouped=defaultdict(list)
           for f in p["features"]:
               assert f["properties"]["layer"] in {"coastline","island","river","lake","road","rail","terrain"}
               grouped[f["properties"]["layer"]].append(f)
+          for f in b["features"]:
+              assert f["properties"]["layer"]=="border" and f["properties"]["kind"]=="national_land_boundary" and f["geometry"]["type"]=="LineString"
+              grouped["border"].append(f)
           grouped["place"]=a["features"]
           original=json.loads(Path("data/maps/admin-points-v1.candidate.geojson").read_bytes())
           coords={f["properties"]["code"]:f["geometry"] for f in original["features"]}
@@ -61,15 +74,17 @@ jobs:
               credit={"id":k,"status":"PENDING_REVIEW","file":filename,"sha256":sha(raw),"feature_count":len(features)}
               if k=="place":
                   credit.update(license="CC BY 4.0",attribution="Open Admin Data / jakkrapongt; Địa Chỉ Việt / HuyChuong (https://diachiviet.com/du-lieu-mo/). Two regional text anchors: HDVIA.",source_url="https://github.com/open-admin-data/vietnam-administrative-divisions",license_url="https://creativecommons.org/licenses/by/4.0/",modification_note="HDVIA adapted selected open coordinates into approximate text labels. No legal boundaries or navigation positions. 615 administrative labels not plotted.")
+              elif k=="border":
+                  credit.update(license="Public Domain",attribution="Natural Earth",source_url="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-boundary-lines/",license_url="https://www.naturalearthdata.com/about/terms-of-use/",modification_note="Generalized land boundary lines, filtered to Vietnam and three land neighbors. No maritime claims. Not legal boundary survey data.")
               else:
                   credit.update(license="Public Domain",attribution="Natural Earth",source_url="https://www.naturalearthdata.com/",license_url="https://www.naturalearthdata.com/about/terms-of-use/",modification_note="Generalized and clipped regional physical/transport data; not a road navigation map.")
               layers.append(credit)
           draft={"status":"PENDING_REVIEW","version":"HDVIA Map 1.0","public_display":False,
-                 "source_candidate_run":47994099085,
-                 "candidate_archive_sha256":"8d20278586ed93ab0fd4acdecf2feff29d8533134c2bd426aa62f38749acb9bb",
-                 "scope":"Tourism reference base map; 34 provinces, 2706 commune/special-zone text labels; no claimed legal boundaries",
+                 "source_candidate_run":47995464237,
+                 "candidate_archive_sha256":"82faa58d48fc4bc249f5f7ac50edd395b5807fb9f28aacf4628b9c95d3737e77",
+                 "scope":"Tourism reference base map; 34 provinces, 2706 commune/special-zone text labels; generalized land borders only; no maritime claim or legal boundary survey",
                  "reviews":{k:{"status":"PENDING","evidence":"","reviewer":""} for k in ("license_review","geographic_review","vietnam_sovereignty_review","desktop_mobile_review","tile_visual_review")},
-                 "layers":layers,"unplotted_labels":615,"limitations":["Physical and road geometry generalized at Natural Earth scale.","Administrative labels are not routing destinations.","No HDX-derived geometry in release inputs.","Tourism points remain separate unless approved.","Candidate visual evidence does not activate runtime."]}
+                 "layers":layers,"unplotted_labels":615,"border_segments":190,"limitations":["Physical and road geometry generalized at Natural Earth scale.","Administrative labels are not routing destinations.","No HDX-derived geometry in release inputs.","Tourism points remain separate unless approved.","Candidate visual evidence does not activate runtime."]}
           (out/"manifest.pending.json").write_text(json.dumps(draft,ensure_ascii=False,indent=2),encoding="utf-8")
           print(json.dumps({"layers":len(layers),"features":sum(x["feature_count"] for x in layers),"status":draft["status"],"public_display":False}))
           PY
