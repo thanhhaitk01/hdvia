@@ -164,15 +164,49 @@ jobs:
                   "coordinate_scope":"cartographic_label_anchor_only",
                   "status":"REFERENCE_ONLY","original_point_class":category},
                   "geometry":{"type":"Point","coordinates":[pt.x,pt.y]}})
+          # Four missing labels: approximate region-name placement only.
+          # These points are not legal boundaries, headquarters, or routing targets.
+          # The archipelago labels describe broad geographic regions, not individual islands.
+          approximate_labels=[
+              ("03176","Xã Nà Bủng","11","Xã Nà Bủng","commune",[102.71,21.72],
+               "https://tinhthanhvn.com/province/dien-bien/xa-na-bung"),
+              ("15013","Xã Na Mèo","38","Xã Na Mèo","commune",[104.66,20.30],
+               "https://mapcarta.com/Na_Meo"),
+              ("20333","Đặc khu Hoàng Sa","48","Quần đảo Hoàng Sa (Việt Nam)","archipelago",[112.0,16.5],
+               "https://cttdt.danangportal.gov.vn/vi/w/dac-khu-hoang-sa"),
+              ("22736","Đặc khu Trường Sa","56","Quần đảo Trường Sa (Việt Nam)","archipelago",[114.5,9.5],
+               "https://svhttdl.khanhhoa.gov.vn/vi/di-tichdi-san-cap-quoc-gia/bia-chu-quyen-quan-dao-truong-sa-tai-dao-song-tu-tay-va-dao-nam-yet")
+          ]
+          by_code={x["code"]:x for x in index["communes"]}
+          existing={f["properties"]["code"] for f in anchors}
+          supplemental=[]
+          for code,name,parent,label,kind,xy,source in approximate_labels:
+              item=by_code.get(code,{})
+              if item.get("name")!=name or item.get("province_code")!=parent:
+                  raise ValueError("Supplemental label identity changed: "+code)
+              if code in existing or (2,code) in refs:
+                  raise ValueError("Supplemental label overlaps independently matched reference: "+code)
+              feature={"type":"Feature","properties":{
+                  "code":code,"name":label,"kind":kind,"map_category":"administrative_place",
+                  "layer":"place","coordinate_scope":"cartographic_label_anchor_only",
+                  "status":"REFERENCE_ONLY","original_point_class":"APPROXIMATE_REGION_LABEL",
+                  "source":source,"official_name":name,"province_code":parent},
+                  "geometry":{"type":"Point","coordinates":xy}}
+              anchors.append(feature)
+              supplemental.append({"code":code,"name":name,"display_name":label,
+                                   "source":source,"scope":"approximate regional label only"})
+              existing.add(code)
+              anchor_counts["APPROXIMATE_REGION_LABEL"]+=1
           anchor_report={"status":"REFERENCE_ONLY","public_display":False,
                          "reference_run":47981853572,"reference_artifact":16133291851,
                          "reference_checksums":{str(k):v[2] for k,v in expected.items()},
                          "source_attribution":"OCHA HDX / General Statistics Office of Vietnam; administrative-name matching as recorded in the source export",
                          "reference_license":"CC BY-IGO; confirm dataset-specific reuse conditions before public distribution",
                          "anchor_count":len(anchors),"results":dict(anchor_counts),
-                         "method":"Interior representative point of largest polygon component; parent containment required",
+                         "supplemental_labels":supplemental,
+                         "method":"Interior reference-polygon label anchors plus four separate approximate geographic region labels; no inferred boundaries",
                          "limitations":["Not a verified location, administrative center, entrance, navigation target or legal boundary.",
-                                        "No replacement of candidate coordinates. Unmatched special zones and unavailable reference polygons are not inferred.",
+                                        "No replacement of candidate coordinates. Four supplemental labels are approximate, without verified polygon containment. No unavailable boundaries are inferred. Archipelago names follow Viet Nam's official position; labels do not resolve international disputes.",
                                         "Geographic, rights, sovereignty and device rendering reviews remain required."]}
           (out/"label-anchor-report.json").write_text(json.dumps(anchor_report,ensure_ascii=False,indent=2),encoding="utf-8")
           (out/"label-anchors.reference-only.geojson").write_text(json.dumps({
