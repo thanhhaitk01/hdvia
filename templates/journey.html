@@ -80,7 +80,7 @@
 
     <section id="journey-map" class="workspace-a-panel workspace-a-map" aria-labelledby="journey-map-title">
       <h2 id="journey-map-title">HDVIA Maps – Bản đồ tuyến</h2>
-      <div id="workspace-map-content" data-reviewed-release="{{ '1' if config.get('HDVIA_MAP_RELEASE_SHA256') else '0' }}"><p>Nhập hành trình để hiển thị các điểm có tọa độ và tuyến đường có dữ liệu.</p></div>
+      <div id="workspace-map-content" data-reviewed-release="{{ '1' if config.get('HDVIA_MAP_RELEASE_SHA256') else '0' }}" data-release-version="{{ config.get('HDVIA_MAP_RELEASE_SHA256','')|e }}"><p>Nhập hành trình để hiển thị các điểm có tọa độ và tuyến đường có dữ liệu.</p></div>
       {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}
       <details id="hdvia-google-companion" data-reviewed="1" data-embed-key="{{ config.get('HDVIA_GOOGLE_EMBED_KEY','')|e }}" hidden>
         <summary>Google Maps – Bản đồ tham khảo bên ngoài</summary>
@@ -304,6 +304,6 @@
 {% endblock %}
 {% block scripts %}
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
-<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps2" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps3" defer></script>
 <script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-composer1" defer></script>
 {% endblock %}
