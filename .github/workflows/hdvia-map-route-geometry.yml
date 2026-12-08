@@ -1,0 +1,21 @@
+name: HDVIA Map Route Geometry QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/map_route_crossing.py'
+      - '.github/workflows/hdvia-map-route-geometry.yml'
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2
+      - run: python scripts/map_route_crossing.py
