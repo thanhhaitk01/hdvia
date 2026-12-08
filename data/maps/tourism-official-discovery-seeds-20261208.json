@@ -1,0 +1,249 @@
+{
+  "status": "DISCOVERY_ONLY",
+  "public_display": false,
+  "checked_on": "2026-12-08",
+  "source": "Vietnam National Authority of Tourism public listings, first displayed page of each category",
+  "limitations": "Individual place names are discovery leads. No source descriptions, addresses, contacts or bulk database export. Administrative assignments and coordinates require independent verification.",
+  "records": [
+    {
+      "name": "Thung lũng hoa hồng Điện Biên Phủ",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Nghĩa trang Liệt sĩ Trận Him Lam",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hồ Noong U",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hang động Thẳm Khến",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hang động Khó Chua La",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Quần thể hang động Huổi Cang, Huổi Đáp",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hang động Tìa Chớ",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hang động Hắt Chuông",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Hang động Chua Ta",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Bản du lịch cộng đồng Nà Sự",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu du lịch sinh thái Đào Viên Sơn",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Bản du lịch cộng đồng Tù Lu - Tìa Ló",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Bản văn hóa du lịch Phiêng Lơi",
+      "province_code_candidate": "11",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Bảo tàng văn hóa Sa Huỳnh",
+      "province_code_candidate": "48",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Nhà cổ Phùng Hưng",
+      "province_code_candidate": "48",
+      "source_category": "Điểm đến",
+      "source": "https://csdl.vietnamtourism.gov.vn/dest/",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu du lịch sinh thái Phượng Hoàng",
+      "province_code_candidate": "19",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu Du lịch Cô Tô",
+      "province_code_candidate": "22",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Biển Hải Hòa",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Động Từ Thức",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu Bảo tồn thiên nhiên Pù Luông",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Di tích lịch sử Lam Kinh",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Vườn quốc gia Bến En",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Biển Sầm Sơn",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Di tích lịch sử văn hóa Hàm Rồng",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Biển Hải Tiến",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu Bảo tồn thiên nhiên Xuân Liên",
+      "province_code_candidate": "38",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu du lịch Hồ Yên Trung",
+      "province_code_candidate": "22",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu Du lịch Quan Lạn Minh Châu",
+      "province_code_candidate": "22",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu du lịch Cái Chiên",
+      "province_code_candidate": "22",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    },
+    {
+      "name": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái",
+      "province_code_candidate": "22",
+      "source_category": "Khu du lịch",
+      "source": "https://csdl.vietnamtourism.gov.vn/index.php/area",
+      "status": "DISCOVERY_ONLY",
+      "coordinates": null
+    }
+  ]
+}
