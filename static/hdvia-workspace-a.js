@@ -10,65 +10,72 @@
   const svg = (tag, attrs) => { const node = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach(k => node.setAttribute(k, String(attrs[k]))); return node; };
   const valid = (x,y) => typeof x==="number" && typeof y==="number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x)<=180 && Math.abs(y)<=90;
   const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
-  // External basemap is fail-closed until its visual/usage review is approved.
-  const reviewedBasemap = mapRoot.dataset.basemap === "opengis-reviewed";
+  // HDVIA Maps: local coordinate renderer, no external map tiles or navigation links.
+  // Geographic background data remains quarantined until reviewed and licensed for publication.
   function renderMap(data) {
     mapRoot.replaceChildren();
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
     const routes = list(data.days).flatMap(d => {
       const g = object(d.route_geometry), coords = list(g.coordinates);
-      return d.route_geometry_status==="LIVE_OSRM_GEOJSON" && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [coords] : [];
+      return d.route_geometry_status==="LIVE_OSRM_GEOJSON" && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
     });
     if (!points.length && !routes.length) {
       mapRoot.append(el("p","Chưa có tọa độ hoặc hình học tuyến đã nhận diện. Không hiển thị vị trí suy đoán."));
       return;
     }
     const mercator=(x,y)=>{const lat=Math.max(-85.05112878,Math.min(85.05112878,y))*Math.PI/180;return [(x+180)/360,(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2];};
-    const all = points.map(p=>mercator(p.lon,p.lat)).concat(routes.flatMap(r=>r.map(p=>mercator(p[0],p[1]))));
+    const all = points.map(p=>mercator(p.lon,p.lat)).concat(routes.flatMap(r=>r.coords.map(p=>mercator(p[0],p[1]))));
     let minX=1,maxX=0,minY=1,maxY=0;
     all.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);});
     const w=760,h=380,tile=256;
     const initial={cx:(minX+maxX)/2,cy:(minY+maxY)/2,z:Math.max(0,Math.min(15,Math.floor(Math.log2(Math.min((w-100)/(tile*Math.max(maxX-minX,1e-8)),(h-80)/(tile*Math.max(maxY-minY,1e-8)))))))};
-    let view={...initial},enabled=false;
-    const note=el("p",reviewedBasemap ? "Sơ đồ tuyến theo tọa độ đã nhận diện. Có thể bật bản đồ nền Việt Nam để tham khảo." : "Sơ đồ tuyến theo tọa độ đã nhận diện. Bản đồ nền đang được kiểm duyệt; khoảng cách và thời gian di chuyển vẫn được hỗ trợ.");
-    const canvas=svg("svg",{viewBox:"0 0 760 380",role:"img","aria-label":"Bản đồ tuyến theo tọa độ"});
-    const attribution=el("p","© OpenGIS.VN — maps.opengis.vn · © OpenStreetMap contributors (ODbL) · Nền thế giới: Protomaps · Hành chính: thanglequoc (MIT), HuyChuong (CC BY 4.0)");attribution.hidden=true;
+    let view={...initial},showRoutes=true,showPoints=true,showRisk=false,selectedDay="";
+    const weather=object(data.weather), risks=object(data.risk_map);
+    const note=el("p","Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền địa lý chưa được duyệt; sơ đồ không thể hiện địa giới hay phạm vi chủ quyền.");
+    const canvas=svg("svg",{viewBox:"0 0 760 380",role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
     const status=el("p");status.setAttribute("role","status");
-    mapRoot.append(note,canvas,attribution,status);
+    mapRoot.append(note,canvas,status);
     const draw=()=>{
-      canvas.replaceChildren();status.textContent="";
+      canvas.replaceChildren();
       const scale=tile*2**view.z,left=view.cx*scale-w/2,top=view.cy*scale-h/2;
       const project=(x,y)=>{const [a,b]=mercator(x,y);return [a*scale-left,b*scale-top];};
-      if(enabled && reviewedBasemap){
-        const limit=2**view.z;const layer=svg("g",{"aria-hidden":"true"});
-        for(let tx=Math.floor(left/tile);tx<=Math.floor((left+w-1)/tile);tx++){
-          for(let ty=Math.floor(top/tile);ty<=Math.floor((top+h-1)/tile);ty++){
-            if(ty<0||ty>=limit)continue;const x=((tx%limit)+limit)%limit;
-            const image=svg("image",{x:tx*tile-left,y:ty*tile-top,width:tile,height:tile});
-            image.addEventListener("error",()=>{image.remove();status.textContent="Một phần bản đồ nền chưa tải được; tuyến và tọa độ vẫn được hiển thị.";});
-            image.setAttribute("href","https://maps.opengis.vn/raster/main/"+view.z+"/"+x+"/"+ty+".png");layer.append(image);
-          }
-        }
-        canvas.append(layer);
-      }
-      routes.forEach(r=>canvas.append(svg("polyline",{points:r.map(p=>project(p[0],p[1]).join(",")).join(" "),fill:"none",stroke:enabled?"#075fc4":"#51dded","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round"})));
-      points.forEach((p,i)=>{const [x,y]=project(p.lon,p.lat);const dot=svg("circle",{cx:x,cy:y,r:10,fill:"#f4c45c",stroke:"#082b40","stroke-width":2});const label=svg("title");label.textContent=p.name;dot.append(label);canvas.append(dot);const n=svg("text",{x,y:y+4,"text-anchor":"middle",fill:"#082b40","font-size":10,"font-weight":"bold"});n.textContent=String(i+1);canvas.append(n);});
-      attribution.hidden=!enabled;
+      for(let x=0;x<=w;x+=76)canvas.append(svg("line",{x1:x,x2:x,y1:0,y2:h,stroke:"#214659","stroke-width":1}));
+      for(let y=0;y<=h;y+=76)canvas.append(svg("line",{x1:0,x2:w,y1:y,y2:y,stroke:"#214659","stroke-width":1}));
+      if(showRoutes)routes.filter(r=>!selectedDay||String(r.day)===selectedDay).forEach(r=>canvas.append(svg("polyline",{points:r.coords.map(p=>project(p[0],p[1]).join(",")).join(" "),fill:"none",stroke:"#51dded","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round"})));
+      if(showPoints)points.forEach((p,i)=>{
+        const [x,y]=project(p.lon,p.lat);const risk=String(object(risks[p.name]).level||"").toUpperCase();
+        const fill=showRisk?({LOW:"#86efac",MEDIUM:"#ffd166",HIGH:"#fca5a5",CRITICAL:"#f87171"}[risk]||"#b8d1df"):"#f4c45c";
+        const dot=svg("circle",{cx:x,cy:y,r:10,fill,stroke:"#082b40","stroke-width":2});
+        const label=svg("title");label.textContent=p.name;dot.append(label);canvas.append(dot);
+        const n=svg("text",{x,y:y+4,"text-anchor":"middle",fill:"#082b40","font-size":10,"font-weight":"bold"});n.textContent=String(i+1);canvas.append(n);
+      });
+      const latitude=Math.atan(Math.sinh(Math.PI*(1-2*view.cy)))*180/Math.PI;
+      const longitude=view.cx*360-180;
+      status.textContent="Tâm sơ đồ: "+latitude.toFixed(4)+"°, "+longitude.toFixed(4)+"° · Mức thu phóng "+view.z;
     };
     const controls=el("div");controls.className="map-controls";
     const btn=(label,fn)=>{const button=el("button",label);button.type="button";button.addEventListener("click",fn);controls.append(button);return button;};
-    if(reviewedBasemap){
-      const toggle=btn("Bật bản đồ nền Việt Nam",()=>{enabled=!enabled;toggle.textContent=enabled?"Tắt bản đồ nền":"Bật bản đồ nền Việt Nam";draw();});
-      toggle.setAttribute("aria-label","Bật hoặc tắt bản đồ nền Việt Nam");
-    }
+    const toggle=(label,value,change)=>{const button=btn(label,()=>{value=!value;button.setAttribute("aria-pressed",String(value));change(value);draw();});button.setAttribute("aria-pressed",String(value));};
+    toggle("Tuyến đường",true,v=>showRoutes=v);
+    toggle("Điểm đến",true,v=>showPoints=v);
+    toggle("Màu cảnh báo",false,v=>showRisk=v);
     btn("Phóng to",()=>{view.z=Math.min(17,view.z+1);draw();});
     btn("Thu nhỏ",()=>{view.z=Math.max(0,view.z-1);draw();});
     [["←", -1,0],["→",1,0],["↑",0,-1],["↓",0,1]].forEach(([label,dx,dy])=>btn(label,()=>{const step=120/(tile*2**view.z);view.cx=Math.max(0,Math.min(1,view.cx+dx*step));view.cy=Math.max(0,Math.min(1,view.cy+dy*step));draw();}));
     btn("Đặt lại",()=>{view={...initial};draw();});
-    mapRoot.append(controls,el("p",routes.length?"Đường xanh: hình học tuyến OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p",reviewedBasemap ? "Bản đồ nền chỉ tải khi được bật; nhà cung cấp nhận yêu cầu ô bản đồ đang xem. Bản đồ chỉ dùng tham khảo." : "Không tự chuyển sang nguồn bản đồ khác khi chưa được duyệt."));
+    if(routes.length>1){const days=el("select");days.setAttribute("aria-label","Chọn tuyến theo ngày");const option=el("option","Tất cả ngày");option.value="";days.append(option);[...new Set(routes.map(r=>String(r.day)))].forEach(day=>{const o=el("option","Ngày "+day);o.value=day;days.append(o);});days.addEventListener("change",()=>{selectedDay=days.value;draw();});controls.append(days);}
+    mapRoot.append(controls,el("p",routes.length?"Đường cyan: tuyến đường từ OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
     const key=el("div");key.className="map-key";
-    points.forEach((p,i)=>{const link=el("button",(i+1)+". "+p.name);link.type="button";link.addEventListener("click",()=>{const [cx,cy]=mercator(p.lon,p.lat);view={cx,cy,z:Math.max(view.z,14)};draw();});key.append(link);});
-    mapRoot.append(key);draw();
+    const detail=el("p");detail.setAttribute("role","status");
+    points.forEach((p,i)=>{
+      const link=el("button",(i+1)+". "+p.name);link.type="button";
+      link.addEventListener("click",()=>{
+        const [cx,cy]=mercator(p.lon,p.lat);view={cx,cy,z:Math.max(view.z,14)};draw();
+        const forecasts=list(weather[p.name]);const current=forecasts[0]||{};const risk=object(risks[p.name]);
+        detail.textContent=p.name+" · "+p.lat.toFixed(5)+"°, "+p.lon.toFixed(5)+" · Cảnh báo: "+riskLabel(risk.level)+(forecasts.length?" · Dự báo "+text(current.date)+": "+text(current.tmax)+"/"+text(current.tmin)+" °C, mưa "+(current.rain==null?"chưa có":text(current.rain)+"%"):" · Chưa có dự báo.");
+      });key.append(link);
+    });
+    mapRoot.append(key,detail);draw();
   }
   function renderAnalysis(data) {
     const section=(id,heading)=>{const node=document.getElementById(id);node.replaceChildren(el("h3",heading));return node;};
