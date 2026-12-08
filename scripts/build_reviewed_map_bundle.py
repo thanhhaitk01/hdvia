@@ -93,7 +93,25 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
                 if isinstance(props.get(field), str):
                     clean[field] = props[field][:200]
             features.append({"type":"Feature","properties":clean,"geometry":mapping(geom)})
-        attribution.append({"layer":layer_id,"license":layer["license"],"credit":layer["attribution"],"sha256":layer["sha256"]})
+        credit={"layer":layer_id,"license":layer["license"],"credit":layer["attribution"],"sha256":layer["sha256"]}
+        # Preserve reviewed source links and adaptation disclosures in every
+        # release format; never accept executable or ambiguous URL schemes.
+        from urllib.parse import urlsplit
+        for key in ("source_url","license_url"):
+            if key in layer:
+                value=layer[key]
+                if not isinstance(value,str) or any(c.isspace() for c in value):
+                    raise ValueError("invalid attribution URL")
+                parsed=urlsplit(value)
+                if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password:
+                    raise ValueError("attribution URL must be a public HTTPS link")
+                credit[key]=value
+        if "modification_note" in layer:
+            note=layer["modification_note"]
+            if not isinstance(note,str) or not note.strip() or len(note)>1000:
+                raise ValueError("invalid adaptation disclosure")
+            credit["modification_note"]=note
+        attribution.append(credit)
     output = {"type":"FeatureCollection","hdvia":{"version":version,"status":"APPROVED_FOR_PUBLICATION","attribution":attribution},"features":features}
     payload = json.dumps(output, ensure_ascii=False, separators=(",",":"), allow_nan=False).encode("utf-8")
     if len(payload) > max_bytes:
@@ -148,6 +166,15 @@ def self_test():
             write("heritage")
             with self.assertRaises(ValueError):
                 compile_bundle(self.manifest,self.root)
+        def test_attribution_links_and_adaptation(self):
+            layer=self.manifest["layers"][0]
+            layer.update(source_url="https://example.org/source",license_url="https://creativecommons.org/licenses/by/3.0/igo/",modification_note="Adapted for cartographic display")
+            credit=json.loads(compile_bundle(self.manifest,self.root))["hdvia"]["attribution"][0]
+            for key in ("source_url","license_url","modification_note"):
+                self.assertEqual(credit[key],layer[key])
+            for bad in ("javascript:alert(1)","http://example.org","https://user:password@example.org","https://example.org/ bad"):
+                layer["source_url"]=bad
+                with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
         def test_candidate_denied(self):
             self.manifest["status"]="PENDING_VISUAL_REVIEW"
             with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
