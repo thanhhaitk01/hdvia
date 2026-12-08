@@ -89,16 +89,20 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('event.isComposing || composingText || event.keyCode === 229', js)
         self.assertIn('busy || event.repeat || !input.value.trim()', js)
 
-    def test_two_row_composer_layout_contract(self):
+
+    def test_reference_pill_composer_contract(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
         html = (root / "templates/journey.html").read_text(encoding="utf-8")
         css = (root / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
+        js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
         start = html.index('class="journey-composer-bar"')
         end = html.index('id="journey-keyboard-hint"', start)
         composer = html[start:end]
-        self.assertLess(composer.index('id="query"'), composer.index('class="journey-composer-tools"'))
-        self.assertLess(composer.index('id="journey-attachment-plus"'), composer.index('class="journey-composer-spacer"'))
-        self.assertLess(composer.index('class="journey-composer-spacer"'), composer.index('id="journey-voice"'))
-        self.assertIn('flex-direction:column!important', css)
-        self.assertIn('.journey-composer-tools', css)
+        self.assertLess(composer.index('id="journey-attachment-plus"'), composer.index('id="query"'))
+        self.assertLess(composer.index('id="query"'), composer.index('id="journey-voice"'))
+        self.assertIn('placeholder="Gửi tin nhắn"', composer)
+        self.assertNotIn('journey-composer-tools', composer)
+        self.assertIn('flex-direction:row!important', css)
+        self.assertIn('submit.hidden = !hasMessage && !busy', js)
+        self.assertIn('voice.hidden = hasMessage || busy', js)

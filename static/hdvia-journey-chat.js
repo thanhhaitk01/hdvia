@@ -30,7 +30,10 @@
   }
   function updateSend() {
     if (!submit || !input) return;
-    submit.disabled = busy || !input.value.trim();
+    const hasMessage = Boolean(input.value.trim());
+    submit.disabled = busy || !hasMessage;
+    submit.hidden = !hasMessage && !busy;
+    if (voice) voice.hidden = hasMessage || busy;
     const plus = document.getElementById("journey-attachment-plus");
     if (plus) plus.disabled = busy;
     submit.setAttribute("aria-busy", String(busy));
@@ -663,7 +666,7 @@
   }
   if (voice && input && form) {
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    voice.hidden = false;
+    updateSend();
     voice.addEventListener("click", function () {
       if (!Speech) {
         voiceMessage("Trình duyệt này chưa hỗ trợ nhận giọng nói trực tiếp. Bạn có thể dùng micro trên bàn phím điện thoại.");
