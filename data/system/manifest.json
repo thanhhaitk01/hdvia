@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-08T03:34:08Z",
+  "updated_at": "2026-12-08T04:24:21Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -29,7 +29,7 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 52214,
+      "bytes": 47478,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
@@ -107,9 +107,29 @@
       "bytes": 10129,
       "record_count": 0
     },
+    "data/maps/admin-effective-date-review-20261208.json": {
+      "exists": true,
+      "bytes": 1984,
+      "record_count": 0
+    },
     "data/maps/admin-index-v1.candidate.json": {
       "exists": true,
       "bytes": 263873,
+      "record_count": 0
+    },
+    "data/maps/alternative-source-review-20261208.json": {
+      "exists": true,
+      "bytes": 3744,
+      "record_count": 0
+    },
+    "data/maps/boundary-official-crosscheck-20261208.json": {
+      "exists": true,
+      "bytes": 3363,
+      "record_count": 5
+    },
+    "data/maps/boundary-parent-consistency-20261208.json": {
+      "exists": true,
+      "bytes": 1877,
       "record_count": 0
     },
     "data/maps/boundary-review-20261208.json": {
@@ -122,10 +142,45 @@
       "bytes": 6106,
       "record_count": 0
     },
+    "data/maps/content-scope.json": {
+      "exists": true,
+      "bytes": 1691,
+      "record_count": 0
+    },
+    "data/maps/hdx-commune-name-variants-20261208.json": {
+      "exists": true,
+      "bytes": 6082,
+      "record_count": 0
+    },
+    "data/maps/hdx-final-gap-review-20261208.json": {
+      "exists": true,
+      "bytes": 2120,
+      "record_count": 0
+    },
+    "data/maps/hdx-independent-review-20261208.json": {
+      "exists": true,
+      "bytes": 1601,
+      "record_count": 0
+    },
     "data/maps/layer_registry.json": {
       "exists": true,
-      "bytes": 5232,
+      "bytes": 6230,
       "record_count": 0
+    },
+    "data/maps/reference-tile-benchmark-20261208.json": {
+      "exists": true,
+      "bytes": 2946,
+      "record_count": 0
+    },
+    "data/maps/tourism-map-source-review-20261208.json": {
+      "exists": true,
+      "bytes": 1963,
+      "record_count": 0
+    },
+    "data/maps/tourism-official-discovery-seeds-20261208.json": {
+      "exists": true,
+      "bytes": 8473,
+      "record_count": 30
     },
     "data/poi_name_catalog_candidates.json": {
       "exists": true,
@@ -720,6 +775,21 @@
     "data/warehouse/poi_name_source_observations_batch_006.json": {
       "exists": true,
       "bytes": 11509,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_007.json": {
+      "exists": true,
+      "bytes": 3937,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_008.json": {
+      "exists": true,
+      "bytes": 22176,
+      "record_count": 0
+    },
+    "data/warehouse/poi_name_source_observations_batch_009.json": {
+      "exists": true,
+      "bytes": 18273,
       "record_count": 0
     },
     "data/warehouse/research_completion_ledger.jsonl": {
