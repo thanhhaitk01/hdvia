@@ -231,7 +231,25 @@
                 layerControls.append(button);
               });controlsReady=true;
             }
-            credits.textContent=result.hdvia.attribution.map(a=>String(a.credit||"")+" · "+String(a.license||"")).join(" | ");
+            credits.replaceChildren();
+            const link=(url,label)=>{
+              try{
+                const parsed=new URL(url);
+                if(parsed.protocol!=="https:"||parsed.username||parsed.password)return null;
+                const a=el("a",label);a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";return a;
+              }catch{return null;}
+            };
+            const seenCredits=new Set();
+            result.hdvia.attribution.forEach(a=>{
+              const key=JSON.stringify([a.credit,a.license,a.source_url,a.license_url,a.modification_note]);
+              if(seenCredits.has(key))return;
+              seenCredits.add(key);
+              if(credits.childNodes.length)credits.append(document.createTextNode(" | "));
+              credits.append(link(a.source_url,String(a.credit||""))||document.createTextNode(String(a.credit||"")));
+              credits.append(document.createTextNode(" · "));
+              credits.append(link(a.license_url,String(a.license||""))||document.createTextNode(String(a.license||"")));
+              if(a.modification_note)credits.append(document.createTextNode(" · "+String(a.modification_note)));
+            });
             note.textContent="Bản đồ nền HDVIA tự lưu trữ; dùng tham khảo, không thay thế chỉ dẫn giao thông chính thức.";
             baseStatus.textContent=result.total
               ? (complete?(result.failed?"Chỉ tải được ":"Đã tải "):"Đang tải ")+result.loaded+"/"+result.total+" ô bản đồ"+(complete&&result.failed?" · Một số ô chưa tải được; chọn Tải lại vùng bản đồ.":"")
