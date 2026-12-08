@@ -1,0 +1,386 @@
+{
+  "type": "FeatureCollection",
+  "hdvia": {
+    "status": "PENDING_POSITION_VERIFICATION",
+    "public_display": false,
+    "source": "HDVIA destination_catalog.py",
+    "source_git_blob_sha": "bebdef300e0ca7c34110f1075745327b910b2b65",
+    "source_records": 22,
+    "coordinate_candidates": 20,
+    "excluded": [
+      {
+        "slug": "ban-gioc",
+        "name": "Bản Giốc",
+        "reason": "missing coordinate"
+      },
+      {
+        "slug": "pac-bo",
+        "name": "Pác Bó",
+        "reason": "missing coordinate"
+      }
+    ],
+    "limitations": "Existing catalog coordinates may describe broad destinations, not entrances or exact attractions. Do not promote to public map before source verification; do not infer highlight coordinates."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "ha-noi",
+        "name": "Hà Nội",
+        "kind": "Đô thị · Văn hóa · Lịch sử",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.8542,
+          21.0285
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "ha-long",
+        "name": "Hạ Long",
+        "kind": "Biển · Di sản thiên nhiên",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.1839,
+          20.9101
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "ninh-binh",
+        "name": "Ninh Bình",
+        "kind": "Thiên nhiên · Văn hóa · Tâm linh",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.9745,
+          20.2506
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "sapa",
+        "name": "Sa Pa",
+        "kind": "Núi · Cộng đồng · Khí hậu",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.8438,
+          22.3364
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "phong-nha",
+        "name": "Phong Nha – Kẻ Bàng",
+        "kind": "Thiên nhiên · Hang động",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.2823,
+          17.5916
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "quang-binh",
+        "name": "Quảng Bình",
+        "kind": "Biển · Hang động · Di sản",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.622,
+          17.4676
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "hue",
+        "name": "Huế",
+        "kind": "Di sản · Cung đình · Ẩm thực",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.5909,
+          16.4637
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "da-nang",
+        "name": "Đà Nẵng",
+        "kind": "Biển · Đô thị · Trải nghiệm",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.2022,
+          16.0544
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "hoi-an",
+        "name": "Hội An",
+        "kind": "Phố cổ · Di sản · Văn hóa",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.338,
+          15.8801
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "nha-trang",
+        "name": "Nha Trang",
+        "kind": "Biển · Nghỉ dưỡng",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          109.1967,
+          12.2388
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "da-lat",
+        "name": "Đà Lạt",
+        "kind": "Cao nguyên · Nghỉ dưỡng · Nông nghiệp",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.4583,
+          11.9404
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "ho-chi-minh-city",
+        "name": "TP. Hồ Chí Minh",
+        "kind": "Đô thị · Lịch sử · Ẩm thực",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.6297,
+          10.8231
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "can-tho",
+        "name": "Cần Thơ",
+        "kind": "Sông nước · Ẩm thực · Cộng đồng",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.7469,
+          10.0452
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "phu-quoc",
+        "name": "Phú Quốc",
+        "kind": "Đảo · Biển · Nghỉ dưỡng",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.984,
+          10.2899
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "my-son",
+        "name": "Mỹ Sơn",
+        "kind": "Di sản · Chăm Pa · Lịch sử",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.1194,
+          15.7647
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "dong-van",
+        "name": "Đồng Văn",
+        "kind": "Cao nguyên đá · Cộng đồng · Văn hóa",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3617,
+          23.2786
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "cai-rang",
+        "name": "Chợ nổi Cái Răng",
+        "kind": "Chợ nổi · Sông nước · Văn hóa",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.7529,
+          10.0147
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "nha-trang-ponagar",
+        "name": "Tháp Bà Ponagar",
+        "kind": "Di tích · Chăm Pa · Văn hóa",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          109.1957,
+          12.2659
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "hoa-lu",
+        "name": "Cố đô Hoa Lư",
+        "kind": "Di tích · Lịch sử",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.9122,
+          20.2861
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "cat-ba",
+        "name": "Cát Bà",
+        "kind": "Đảo · Biển · Thiên nhiên",
+        "coordinate_scope": "catalog_destination_approximate",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.0482,
+          20.7278
+        ]
+      }
+    }
+  ]
+}
