@@ -79,6 +79,23 @@ def reviewed_map_bundle():
         return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404
     return app.response_class(blob, mimetype="application/geo+json",
                               headers={"Cache-Control": "public, max-age=3600"})
+@app.get("/api/v1/maps/view/<int:z>/<int:x0>/<int:y0>/<int:x1>/<int:y1>")
+def reviewed_map_view(z,x0,y0,x1,y1):
+    from map_release import read_reviewed_view
+    sha=app.config["HDVIA_MAP_RELEASE_SHA256"]
+    if not sha or request.args.get("v") != sha:
+        return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404
+    try:
+        blob=read_reviewed_view(BASE,sha,z,x0,y0,x1,y1)
+    except ValueError:
+        return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400
+    except OverflowError:
+        return jsonify({"error":"Vùng bản đồ quá lớn; hãy phóng to"}),413
+    if blob is None:
+        return jsonify({"error":"Bản đồ nền chưa được duyệt"}),404
+    return app.response_class(blob,mimetype="application/geo+json",
+                              headers={"Cache-Control":"public, max-age=3600"})
+
 # Optional Google companion: independently reviewed, default off; no paid API calls.
 app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"
 app.config["HDVIA_GOOGLE_EMBED_KEY"] = os.environ.get("HDVIA_GOOGLE_EMBED_KEY", "").strip() if app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] and os.environ.get("HDVIA_GOOGLE_EMBED_REVIEWED", "") == "1" else ""
@@ -3338,7 +3355,7 @@ def _ensure_runtime_ready():
     # Flask static files are public, immutable-by-convention resources; they
     # do not depend on account tables or production migrations. Private
     # uploads use a separate authenticated route outside the static folder.
-    if request.endpoint == "static":
+    if request.endpoint in {"static", "reviewed_map_view", "reviewed_map_bundle"}:
         return
     # Logging out must remain possible even when runtime initialization fails.
     if request.endpoint == "logout":
