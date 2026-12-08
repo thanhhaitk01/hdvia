@@ -162,7 +162,54 @@
       "terrain": 22
     },
     "run_id": 47977526908,
-    "artifact_id": 16130802298
+    "artifact_id": 16130802298,
+    "candidate_archive_review": {
+      "status": "TECHNICAL_PASS_NOT_PUBLICATION_APPROVAL",
+      "run_id": 47988140499,
+      "artifact_id": 16135742969,
+      "archive_bytes": 6860800,
+      "archive_sha256": "99a6e845afcdf167dfec32be5f6a9b640d75f1443d8e5a99086db19fc3336e05",
+      "source_geojson_sha256": "8e9f05949021d6b3b9fc47df4163bda7cda7ce7c195c10eb0bf676ccb8888d16",
+      "format": "HDVIA_CANDIDATE_TILE_QA_ONLY",
+      "tiles": 6604,
+      "clipped_feature_instances": 23664,
+      "independent_checks": {
+        "sqlite_integrity": "ok",
+        "checksum_and_size": "PASS_ALL_TILES",
+        "geometry_validity_and_tile_containment": "PASS_ALL_FEATURE_INSTANCES",
+        "tile_metadata_and_zoom_rules": "PASS",
+        "estimated_single_cell_response_budget": "PASS",
+        "observed_issues": 0
+      },
+      "levels": [
+        {
+          "zoom": 5,
+          "tiles": 9,
+          "max_estimated_response_bytes": 346152
+        },
+        {
+          "zoom": 8,
+          "tiles": 220,
+          "max_estimated_response_bytes": 98643
+        },
+        {
+          "zoom": 11,
+          "tiles": 6375,
+          "max_estimated_response_bytes": 12931
+        }
+      ],
+      "license_source": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "license_finding": "Publisher declares Natural Earth vector and raster data public domain; physical data review only, not administrative geometry rights or legal clearance.",
+      "preview_review": {
+        "status": "VIEWED_NOT_APPROVED",
+        "findings": [
+          "Regional physical overview rendered successfully",
+          "Preview lacks administrative boundaries and archipelago labels; not a Vietnamese administrative map",
+          "No PC/mobile runtime rendering or production latency measured"
+        ]
+      },
+      "public_display": false
+    }
   },
   "release": {
     "approved_bundle": "NOT_FOUND_ON_MAIN",
@@ -170,7 +217,7 @@
     "tile_review": "NOT_FOUND_ON_MAIN",
     "live_deployment": "NOT_CHECKED",
     "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release.",
-    "next_gate": "Review the 11 proposals, resolve Tân Phú using independent evidence and four HDX coverage gaps, verify licensing and geographic review; no approval inferred. Prioritize independently approved partial non-political layers if available; preserve full-release gate."
+    "next_gate": "Physical archive technical QA passed; geographic and sovereignty review and desktop/mobile rendering remain pending. Preserve the existing release gate, keep candidate archive out of production. Resolve independent boundary gaps separately."
   },
   "independent_reference": {
     "source_path": "data/maps/hdx-final-gap-review-20261208.json",
