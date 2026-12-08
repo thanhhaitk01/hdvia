@@ -123,16 +123,26 @@ jobs:
           (out/"labels.containment-only.geojson").write_text(json.dumps({
               "type":"FeatureCollection","hdvia":report,"features":accepted},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
           print(json.dumps(report,ensure_ascii=False),flush=True)
-          # Construct separate cartographic label anchors, NOT factual place
-          # coordinates or administrative headquarters. Never overwrite the
-          # original points. Exclude special zones from this automated step.
+          # Construct reference-only cartographic labels, not actual locations.
+          # The 11 independently matched special zones are now eligible for
+          # internal label QA only, after exact identity/parent crosscheck.
+          # Hoang Sa and Truong Sa remain held for official representation.
           anchors=[]
           anchor_counts=Counter()
+          index=json.loads(Path("data/maps/admin-index-v1.candidate.json").read_text(encoding="utf-8"))
+          special={x["code"]:x for x in index["communes"] if x["kind"]=="Đặc khu"}
+          allowed_special={"06994","07192","11914","11948","19742","21548","23272","26732","31078","31105","31108"}
+          if set(special)!=allowed_special|{"20333","22736"}:
+              raise ValueError("Special-zone index changed; independent review required")
           accepted_codes={(f["properties"]["kind"],f["properties"]["code"]) for f in accepted}
           for (level,code),(props,g) in sorted(refs.items()):
-              if str(props["name"]).casefold().startswith("đặc khu "):
-                  anchor_counts["HELD_SPECIAL_ZONE"]+=1
-                  continue
+              if level==2 and (code in special or str(props["name"]).casefold().startswith("đặc khu ")):
+                  item=special.get(code,{})
+                  if (code not in allowed_special or item.get("name")!=props.get("name")
+                          or item.get("province_code")!=props.get("province_code")):
+                      anchor_counts["HELD_SPECIAL_ZONE"]+=1
+                      continue
+                  anchor_counts["SPECIAL_ZONE_IDENTITY_MATCH"]+=1
               kind="province" if level==1 else "commune"
               # Use the largest component for readable labels; all parts
               # remain unchanged in the reference geometry.
@@ -162,7 +172,7 @@ jobs:
                          "anchor_count":len(anchors),"results":dict(anchor_counts),
                          "method":"Interior representative point of largest polygon component; parent containment required",
                          "limitations":["Not a verified location, administrative center, entrance, navigation target or legal boundary.",
-                                        "No replacement of candidate coordinates. Special zones and unavailable reference polygons are not inferred.",
+                                        "No replacement of candidate coordinates. Unmatched special zones and unavailable reference polygons are not inferred.",
                                         "Geographic, rights, sovereignty and device rendering reviews remain required."]}
           (out/"label-anchor-report.json").write_text(json.dumps(anchor_report,ensure_ascii=False,indent=2),encoding="utf-8")
           (out/"label-anchors.reference-only.geojson").write_text(json.dumps({
