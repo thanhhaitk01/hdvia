@@ -2,6 +2,8 @@
 import math, re, json, unicodedata, urllib.parse, urllib.request, os
 from api_adapters import OPEN_API_ADAPTER
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from provider_budget import submit_with_budget, bounded_timeout
+from public_apis import _throttle_public_host
 from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
@@ -276,8 +278,13 @@ class JourneyIntelligenceEngine:
             req=urllib.request.Request(
                 "https://nominatim.openstreetmap.org/search?"+q,
                 headers={"User-Agent":"HDVIA/1.8.1-beta-commercial Journey Intelligence"})
-            with urllib.request.urlopen(req,timeout=6) as r:
-                data=json.loads(r.read().decode("utf-8"))
+            bounded_timeout(6)
+            _throttle_public_host(req.full_url)
+            with urllib.request.urlopen(req,timeout=bounded_timeout(6)) as r:
+                raw=r.read(2_000_001)
+                if len(raw)>2_000_000:
+                    return None
+                data=json.loads(raw.decode("utf-8"))
             if data:
                 return {"name":name,"lat":float(data[0]["lat"]),
                         "lon":float(data[0]["lon"]),"source":"nominatim"}
@@ -775,7 +782,7 @@ class JourneyIntelligenceEngine:
                 return p["name"], self._fallback_weather(), "ERROR"
         if places:
             with ThreadPoolExecutor(max_workers=min(4, len(places))) as pool:
-                futures=[pool.submit(fetch_weather,p) for p in places]
+                futures=[submit_with_budget(pool,fetch_weather,p) for p in places]
                 for fut in as_completed(futures):
                     name,w,state=fut.result(); weather[name]=self._normalize_weather(w); weather_provider_status[name]=state
         for p in places:

@@ -8,6 +8,7 @@ It never invents a missing fact and never treats a search hit as verified.
 from __future__ import annotations
 import os, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from provider_budget import submit_with_budget
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -226,11 +227,11 @@ class SmartKnowledgeAcquirer:
         with ThreadPoolExecutor(max_workers=min(8, max(1,len(selected)))) as pool:
             futures={}
             for domain in selected:
-                futures[pool.submit(self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
-                futures[pool.submit(self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
-                futures[pool.submit(self._wikidata_topic,name,domain)]=("wikidata",domain)
+                futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
+                futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
+                futures[submit_with_budget(pool,self._wikidata_topic,name,domain)]=("wikidata",domain)
                 if os.getenv("GOOGLE_CSE_API_KEY") and os.getenv("GOOGLE_CSE_CX"):
-                    futures[pool.submit(self._web_topic,name,domain)]=("web",domain)
+                    futures[submit_with_budget(pool,self._web_topic,name,domain)]=("web",domain)
             for future in as_completed(futures):
                 kind,domain=futures[future]
                 try: rows=future.result()

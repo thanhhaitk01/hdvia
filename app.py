@@ -2,6 +2,7 @@ import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, tracebac
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from functools import wraps
+from provider_budget import interactive_provider_budget
 from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify, has_request_context
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -1767,6 +1768,7 @@ def _compact_known_itinerary(query):
     return "\n".join(f"Ngày {index + 1}: {name}" for index, name in enumerate(resolved))
 
 
+@interactive_provider_budget
 @reuse_place_resolution
 def _ai_query_analyze(query):
     """Unified Hành Trình AI adapter with conversation understanding.

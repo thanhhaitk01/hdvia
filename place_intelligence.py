@@ -1,5 +1,6 @@
 """HDVIA Place Intelligence: point -> local commune -> live weather -> guide actions."""
 from __future__ import annotations
+from provider_budget import bounded_timeout
 import json, os, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -11,8 +12,11 @@ VERSION = "1.30.1-hdv-giau-kinh-nghiem"
 def _http_json(url: str, timeout: int = 8) -> Dict[str, Any]:
     req = urllib.request.Request(url, headers={"User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PlaceIntelligence/1.25.8")})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode(r.headers.get_content_charset() or "utf-8", errors="replace"))
+        with urllib.request.urlopen(req, timeout=bounded_timeout(timeout)) as r:
+            raw = r.read(2_000_001)
+            if len(raw)>2_000_000:
+                return {}
+            return json.loads(raw.decode(r.headers.get_content_charset() or "utf-8", errors="replace"))
     except Exception:
         return {}
 

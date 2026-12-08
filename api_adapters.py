@@ -7,6 +7,7 @@ from __future__ import annotations
 import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from provider_budget import remaining
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
@@ -77,7 +78,12 @@ class OpenAPIAdapter:
         # Same-key requests share one provider call per worker. Lock stripes
         # bound memory; separate keys can proceed concurrently.
         slot = self._cache_slots[hash(key) % len(self._cache_slots)]
-        with slot:
+        left = remaining()
+        acquired = slot.acquire() if left is None else slot.acquire(timeout=left)
+        if not acquired:
+            return {"ok": False, "error": "external_data_budget_exhausted", "cache": "miss",
+                    "freshness": {"state": "ERROR", "fetched_at": None, "age_seconds": None, "ttl_seconds": effective_ttl}}
+        try:
             now = time.time()
             with self._cache_lock:
                 hit = self._cache.get(key)
@@ -109,6 +115,8 @@ class OpenAPIAdapter:
                 out["freshness"] = {"state":"ERROR", "fetched_at":None, "age_seconds":None, "ttl_seconds":effective_ttl}
             out["cache"] = "miss"
             return out
+        finally:
+            slot.release()
 
     def reverse_admin(self, lat: float, lon: float) -> Dict[str, Any]:
         if not self.live_osm:

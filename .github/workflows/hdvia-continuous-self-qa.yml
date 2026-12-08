@@ -3,7 +3,7 @@ name: HDVIA Continuous Self-QA
 on:
   push:
     branches: [main]
-    paths: ['conversation_engine.py', 'self_qa_loop.py', 'question_brain.py', '.github/workflows/hdvia-continuous-self-qa.yml']
+    paths: ['conversation_engine.py', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
   workflow_dispatch:
     inputs:
       limit:
@@ -53,6 +53,7 @@ jobs:
           print("SELF_QA_REPORT", report)
           PY
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
+        id: integrity
         if: always()
         run: python self_qa_engine.py
       - name: Lưu báo cáo
@@ -65,6 +66,7 @@ jobs:
             data/system/self_qa_report.json
           if-no-files-found: warn
       - name: Đánh giá ngưỡng chất lượng
+        id: threshold
         if: always()
         env:
           SELF_QA_MIN_PASS_RATE: "0.70"
@@ -91,3 +93,24 @@ jobs:
                   f"Self-QA quality gate failed: pass_rate={rate:.2%}, required={minimum:.2%}"
               )
           PY
+
+      - name: Kiểm thử nền tảng điều phối 27–28
+        id: evolution_tests
+        if: always()
+        run: python -m unittest discover -s tests -p test_hdvia_evolution_control.py
+      - name: Tạo kế hoạch tự tiến hóa và phục hồi có giới hạn
+        if: always()
+        env:
+          QA_OUTCOME: ${{ steps.selfqa.outcome || 'unknown' }}
+          INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
+          THRESHOLD_OUTCOME: ${{ steps.threshold.outcome || 'unknown' }}
+          REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
+        run: python hdvia_evolution_control.py --sha "$GITHUB_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
+      - name: Lưu kế hoạch 27–28
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-evolution-control
+          path: qa-results/evolution-control.json
+          if-no-files-found: error
+          retention-days: 14

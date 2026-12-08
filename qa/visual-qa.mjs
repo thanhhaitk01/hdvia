@@ -110,6 +110,36 @@ for (const [deviceName, viewport] of Object.entries(devices)) {
         });
       }
 
+      // Test the actual child text, not just its parent anchor color.
+      if (route === '/login' || route === '/register') {
+        const authContrast = await page.evaluate((route) => {
+          const tests = route === '/login' ? [
+            ['.social-google > b', '.social-google'],
+            ['.social-facebook > b', '.social-facebook']
+          ] : [
+            ['#register-google > span:not(.provider-logo-wrap)', '#register-google'],
+            ['#register-facebook > span:not(.provider-logo-wrap)', '#register-facebook'],
+            ['.register-policy > span', '.auth > .card']
+          ];
+          const lum = (color) => {
+            const m = color.match(/^rgba?\(([^)]+)\)$/);
+            if (!m) return null;
+            const channels = m[1].split(',').map(Number);
+            if (channels.length > 3 && channels[3] < .95) return null;
+            return channels.slice(0,3).map(x => x/255).map(x => x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+          };
+          return tests.flatMap(([label,bg]) => {
+            const el=document.querySelector(label), surface=document.querySelector(bg);
+            if (!el || !surface || !el.textContent.trim() || !el.getClientRects().length) return [{label,reason:'missing-visible-label'}];
+            const fg=getComputedStyle(el).color, back=getComputedStyle(surface).backgroundColor;
+            const a=lum(fg), b=lum(back);
+            const ratio=a===null||b===null?null:(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            return ratio===null||ratio<4.5?[{label,fg,back,ratio}]:[];
+          });
+        }, route);
+        for (const issue of authContrast) failures.push({device:deviceName,route,type:'auth-label-contrast',...issue});
+      }
+
       const lowContrast = await page.evaluate(() => {
         const luminance = c => {
           const m = c.match(/rgba?\(([^)]+)\)/);

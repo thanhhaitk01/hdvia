@@ -44,5 +44,57 @@ class PublicProviderResilienceTest(unittest.TestCase):
         sleep.assert_not_called()
 
 
+class ProviderBudgetRegressionTest(unittest.TestCase):
+    def test_exhausted_scope_does_not_call_network(self):
+        from provider_budget import provider_budget
+        provider = PublicProvider("test", "https://api.example.test", "test")
+        with provider_budget(0), patch("public_apis.urllib.request.urlopen") as opened:
+            result = provider.get("/x")
+        self.assertFalse(result["ok"])
+        opened.assert_not_called()
+
+    def test_retry_delay_cannot_exceed_remaining_budget(self):
+        from provider_budget import provider_budget
+        provider = PublicProvider("test", "https://api.example.test", "test")
+        error = HTTPError("https://api.example.test/x", 429, "rate limited", {"Retry-After": "8"}, io.BytesIO(b""))
+        with provider_budget(2), patch("public_apis.urllib.request.urlopen", side_effect=error) as opened, patch("public_apis.time.sleep") as sleep:
+            result = provider.get("/x")
+        self.assertFalse(result["ok"])
+        self.assertEqual(opened.call_count, 1)
+        self.assertLessEqual(opened.call_args.kwargs["timeout"], 2)
+        sleep.assert_not_called()
+
+    def test_direct_overpass_call_respects_exhausted_budget(self):
+        from provider_budget import provider_budget
+        from public_apis import overpass_query
+        with provider_budget(0), patch("public_apis.urllib.request.urlopen") as opened:
+            result = overpass_query("[out:json];out;")
+        self.assertFalse(result["ok"])
+        opened.assert_not_called()
+
+    def test_direct_overpass_call_uses_remaining_budget(self):
+        from provider_budget import provider_budget
+        from public_apis import overpass_query
+        response = type("Response", (), {
+            "status": 200, "read": lambda self, n: b'{"elements":[]}',
+            "__enter__": lambda self: self,
+            "__exit__": lambda self, *args: False,
+        })()
+        with provider_budget(2), patch("public_apis._throttle_public_host"), patch("public_apis.urllib.request.urlopen", return_value=response) as opened:
+            result = overpass_query("[out:json];out;")
+        self.assertTrue(result["ok"])
+        self.assertLessEqual(opened.call_args.kwargs["timeout"], 2)
+
+    def test_scope_reset_and_thread_deadline(self):
+        from provider_budget import provider_budget, remaining, submit_with_budget
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with provider_budget(20):
+                self.assertGreater(submit_with_budget(pool, remaining).result(), 0)
+                self.assertLessEqual(submit_with_budget(pool, remaining).result(), 20)
+            self.assertIsNone(pool.submit(remaining).result())
+        self.assertIsNone(remaining())
+
+
 if __name__ == "__main__":
     unittest.main()

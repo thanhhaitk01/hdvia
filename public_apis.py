@@ -17,6 +17,7 @@ import time
 from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Dict, Mapping, Optional
+from provider_budget import bounded_timeout, can_wait, budget_lock
 
 
 class PublicAPIError(Exception):
@@ -47,10 +48,12 @@ def _throttle_public_host(url: str) -> None:
         return
     with _HOST_LOCKS_GUARD:
         lock = _HOST_LOCKS.setdefault(host, threading.Lock())
-    with lock:
+    with budget_lock(lock):
         now = time.monotonic()
         wait = interval - (now - _HOST_LAST_REQUEST.get(host, 0.0))
         if wait > 0:
+            if not can_wait(wait):
+                raise TimeoutError('External data throttle budget exhausted')
             time.sleep(wait)
         _HOST_LAST_REQUEST[host] = time.monotonic()
 
@@ -85,8 +88,9 @@ class PublicProvider:
         max_attempts = max(1, min(3, int(max_attempts)))
         for attempt in range(max_attempts):
             try:
+                bounded_timeout(timeout)
                 _throttle_public_host(url)
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                with urllib.request.urlopen(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
                     if len(raw) > 2_000_000:
                         raise PublicAPIError("Public API response vượt 2 MB")
@@ -102,13 +106,19 @@ class PublicProvider:
             except urllib.error.HTTPError as exc:
                 error = exc
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
-                    time.sleep(_retry_delay(exc, attempt))
+                    delay = _retry_delay(exc, attempt)
+                    if not can_wait(delay):
+                        break
+                    time.sleep(delay)
                     continue
                 break
             except (TimeoutError, urllib.error.URLError) as exc:
                 error = exc
                 if attempt + 1 < max_attempts:
-                    time.sleep(min(0.5 * (2 ** attempt), 4.0))
+                    delay = min(0.5 * (2 ** attempt), 4.0)
+                    if not can_wait(delay):
+                        break
+                    time.sleep(delay)
                     continue
                 break
             except Exception as exc:
@@ -271,7 +281,9 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
     encoded = urllib.parse.urlencode({"data": body}).encode("utf-8")
     req = urllib.request.Request(url, data=encoded, headers={"Accept":"application/json", "Content-Type":"application/x-www-form-urlencoded", "User-Agent": os.getenv("HDVIA_API_USER_AGENT", "HDVIA-PublicAPI/1.25.2.4")}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        bounded_timeout(12)
+        _throttle_public_host(url)
+        with urllib.request.urlopen(req, timeout=bounded_timeout(12)) as resp:
             raw = resp.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise PublicAPIError("Public API response vượt 2 MB")

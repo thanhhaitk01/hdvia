@@ -270,3 +270,16 @@ body .journey-page #journey-chat-form .journey-voice-status[hidden]{display:none
  body .journey-page #journey-chat-form .journey-composer-bar{gap:3px!important;padding:4px!important}
  body .journey-page #journey-chat-form .journey-composer-bar #query{padding-inline:8px!important}
 }
+
+/* Provider labels must retain their own contrast on light/dark brand buttons. */
+body.auth-body .login-form-panel .social-login a.social-google > b,
+body.auth-body .auth > .card #register-google > span:not(.provider-logo-wrap){
+ color:#1f1f1f!important;
+}
+body.auth-body .login-form-panel .social-login a.social-facebook > b,
+body.auth-body .auth > .card #register-facebook > span:not(.provider-logo-wrap){
+ color:#fff!important;
+}
+body.auth-body .auth > .card .register-policy > span{
+ color:#e8f5fa!important;
+}

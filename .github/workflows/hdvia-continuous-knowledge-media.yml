@@ -51,6 +51,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -73,6 +75,19 @@ jobs:
             exit 0
           fi
           echo "ACTIVE_SCHEDULED_RUN: no newer scheduled run is queued; continuing."
+
+      - name: Align queued learning run with current data-only main
+        id: learning_base
+        run: |
+          test "$GITHUB_REF_NAME" = main
+          git fetch origin main
+          if ! git diff --quiet HEAD origin/main -- . ':(exclude)data/**'; then
+            echo "::error::Source changed since this run was queued; refuse stale workflow and retry on a fresh run."
+            exit 1
+          fi
+          git checkout --detach origin/main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Learning base: $(git rev-parse HEAD)"
 
       - name: Validate Python syntax before autonomous learning
         run: |
@@ -153,6 +168,7 @@ jobs:
         run: python autonomous_learning_loop.py
 
       - name: Run HDVIA 2.0 self-QA on learned records
+        id: learning_integrity
         env:
           HDVIA_REQUIRE_LEARNED_STORE: "1"
         run: python self_qa_engine.py
@@ -165,6 +181,7 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: |
+          export LEARNING_BASE_SHA=$(git rev-parse HEAD)
           python - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -174,7 +191,8 @@ jobs:
               'status': os.environ.get('JOB_STATUS', 'unknown'),
               'last_run_at': datetime.now(timezone.utc).isoformat(),
               'run_id': os.environ.get('GITHUB_RUN_ID'),
-              'sha': os.environ.get('GITHUB_SHA'),
+              'sha': os.environ.get('LEARNING_BASE_SHA'),
+              'event_sha': os.environ.get('GITHUB_SHA'),
           }
           os.makedirs(os.path.dirname(p), exist_ok=True)
           with open(p, 'w', encoding='utf-8') as f:
@@ -183,24 +201,90 @@ jobs:
           PY
 
       - name: Commit additive knowledge/media state
-        if: always()
+        if: success()
         run: |
           git config user.name 'HDVIA Continuous Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          [ -d data/acquisition ] && git add -A data/acquisition || true
-          [ -d data/warehouse ] && git add -A data/warehouse || true
-          [ -f data/system/manifest.json ] && git add data/system/manifest.json || true
-          [ -f data/system/self_qa_report.json ] && git add data/system/self_qa_report.json || true
-          [ -f data/system/workflow_state/continuous-learning.json ] && git add data/system/workflow_state/continuous-learning.json || true
+          if [ -d data/acquisition ]; then git add -A data/acquisition; fi
+          if [ -d data/warehouse ]; then git add -A data/warehouse; fi
+          if [ -f data/system/manifest.json ]; then git add data/system/manifest.json; fi
+          if [ -f data/system/self_qa_report.json ]; then git add data/system/self_qa_report.json; fi
+          if [ -f data/system/workflow_state/continuous-learning.json ]; then git add data/system/workflow_state/continuous-learning.json; fi
           if [ -d data/lineage ]; then git add -A data/lineage; fi
           if git diff --cached --quiet; then
             echo 'No knowledge/media changes.'
           else
+            # Preserve only non-content diagnostics in artifacts: repository is public.
+            test "$GITHUB_REF_NAME" = main
+            mkdir -p qa-recovery
+            git diff --cached --binary --full-index > qa-recovery/learning.patch
+            {
+              echo "base=$(git rev-parse HEAD)"
+              echo "patch_sha256=$(sha256sum qa-recovery/learning.patch | cut -d' ' -f1)"
+              echo "changed_files=$(git diff --cached --name-only | wc -l)"
+              echo "recovery=rerun_on_current_main_or_review_conflict"
+            } > qa-recovery/learning-report.txt
+            base_sha=$(git rev-parse HEAD)
             git commit -m 'chore(hdvia): continuous knowledge and media sync'
-            # Rebase generated data onto current main if an approved PR or
-            # another workflow committed while this learning cycle ran.
-            # Never force-push; true conflicts must remain visible.
-            git fetch origin "$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              # A textually clean rebase is not evidence that the merged dataset
+              # was reviewed. Only an independent weather heartbeat may advance.
+              if ! git merge-base --is-ancestor "$base_sha" origin/main || ! git diff --quiet "$base_sha" origin/main -- . ':(exclude)data/system/workflow_state/weather-watch.json'; then
+                echo 'status=stale_review_base' >> qa-recovery/learning-report.txt
+                echo "::error::Main changed beyond independent heartbeat; regenerate and QA on fresh main."
+                exit 1
+              fi
+              if ! git rebase origin/main; then
+                git rebase --abort
+                echo 'status=conflict' >> qa-recovery/learning-report.txt
+                echo "::error::Learning sync conflict; no force push; rerun on current main."
+                exit 1
+              fi
+              # Rebuild the manifest after any permitted heartbeat-only rebase.
+              python scripts/refresh_data_manifest.py
+              git add data/system/manifest.json
+              if ! git diff --cached --quiet; then git commit --amend --no-edit; fi
+              if git push origin HEAD:main; then
+                rm -f qa-recovery/learning.patch qa-recovery/learning-report.txt
+                exit 0
+              fi
+              if [ "$attempt" -lt 3 ]; then sleep "$attempt"; fi
+            done
+            echo 'status=push_retry_exhausted' >> qa-recovery/learning-report.txt
+            echo "::error::Learning sync failed after three attempts; no force push."
+            exit 1
           fi
+
+      - name: Preserve non-content recovery diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-learning-recovery-report
+          path: qa-recovery/learning-report.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Preserve raw recovery patch only in a private repository
+        if: failure() && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-learning-private-recovery-patch
+          path: qa-recovery/learning.patch
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Report learning outcome to evolution and recovery control
+        if: always() && steps.learning_base.outcome == 'success'
+        env:
+          LEARNING_SHA: ${{ steps.learning_base.outputs.sha }}
+          LEARNING_STATUS: ${{ job.status }}
+          INTEGRITY_OUTCOME: ${{ steps.learning_integrity.outcome || 'unknown' }}
+        run: python hdvia_evolution_control.py --sha "$LEARNING_SHA" --learning "$LEARNING_STATUS" --integrity "$INTEGRITY_OUTCOME" --output qa-recovery/learning-control.json
+      - name: Upload non-content learning control report
+        if: always() && steps.learning_base.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-learning-control
+          path: qa-recovery/learning-control.json
+          if-no-files-found: error
+          retention-days: 14

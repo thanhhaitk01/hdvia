@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from provider_budget import submit_with_budget
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, Optional
 
@@ -155,7 +156,7 @@ class JourneyDataFusion:
         }
         results: Dict[str, Dict[str, Any]]={}
         with ThreadPoolExecutor(max_workers=min(6, len(calls))) as pool:
-            futures={pool.submit(self._provider, key, fn):key for key,fn in calls.items()}
+            futures={submit_with_budget(pool,self._provider, key, fn):key for key,fn in calls.items()}
             for future in as_completed(futures):
                 key=futures[future]
                 try:
@@ -203,7 +204,7 @@ class JourneyDataFusion:
         weather=result.get("weather") if isinstance(result.get("weather"),dict) else {}
         destinations={}
         with ThreadPoolExecutor(max_workers=min(4,len(places))) as pool:
-            futures={pool.submit(self._place,p,weather.get(p.get("name"),[])):p for p in places}
+            futures={submit_with_budget(pool,self._place,p,weather.get(p.get("name"),[])):p for p in places}
             for future in as_completed(futures):
                 p=futures[future]
                 name=p.get("name")
