@@ -125,7 +125,10 @@
         const points=g.type==="Point"?[g.coordinates]:list(g.coordinates);
         points.filter(p=>Array.isArray(p)&&valid(p[0],p[1])).forEach(p=>{
           const xy=project(p[0],p[1]);if(!clip(xy))return;
-          group.append(svg("circle",{cx:xy[0],cy:xy[1],r:2.5,fill:stroke}));
+          // A cartographic label anchor must never appear as a destination pin.
+          if(f.properties.coordinate_scope!=="cartographic_label_anchor_only"){
+            group.append(svg("circle",{cx:xy[0],cy:xy[1],r:2.5,fill:stroke}));
+          }
           // Only names and positions in an already reviewed release are eligible.
           // Do not infer an administrative label or anchor from a polygon.
           if(typeof f.properties.name==="string"){
