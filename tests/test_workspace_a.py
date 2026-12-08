@@ -90,3 +90,36 @@ def test_candidate_admin_index_has_unique_codes_and_valid_hierarchy():
     counts=Counter(c["province_code"] for c in communes)
     assert counts=={p["code"]:p["commune_count"] for p in provinces}
     assert not (ROOT/"static/maps/admin-index-v1.candidate.json").exists()
+
+
+def test_coordinate_candidates_remain_private_and_exclude_uncertain_points():
+    import json
+    from collections import Counter
+    doc=json.loads((ROOT/"data/maps/admin-points-v1.candidate.geojson").read_text())
+    index=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
+    features=doc["features"]
+    assert doc["hdvia"]["status"]=="PENDING_POSITION_VERIFICATION"
+    assert len(features)==3220
+    provinces={r["code"]:r for r in index["provinces"]}
+    communes={r["code"]:r for r in index["communes"]}
+    seen=set()
+    commune_coords=[]
+    for f in features:
+        row=f["properties"]
+        code=row["code"]
+        assert f["geometry"]["type"]=="Point"
+        x,y=f["geometry"]["coordinates"]
+        assert 95<=x<=120 and 5<=y<=26
+        assert (row["level"],code) not in seen
+        seen.add((row["level"],code))
+        assert row["status"]=="PENDING_POSITION_VERIFICATION"
+        if row["level"]==2:
+            assert communes[code]["name"]==row["name"]
+            assert communes[code]["province_code"]==row["province_code"]
+            assert communes[code]["kind"]!="Đặc khu"
+            commune_coords.append((x,y))
+        else:
+            assert provinces[code]["name"]==row["name"]
+    assert all(n==1 for n in Counter(commune_coords).values())
+    assert not (ROOT/"static/maps/admin-points-v1.candidate.geojson").exists()
+    assert "admin-points-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
