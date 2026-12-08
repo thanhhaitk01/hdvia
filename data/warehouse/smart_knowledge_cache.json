@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-08T00:12:24Z",
+  "updated_at": "2026-12-08T00:46:02Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -6701,7 +6701,7 @@
         "name": "Đà Nẵng",
         "image_url": "https://api.openverse.org/v1/images/594e53db-8e05-48be-b953-de830250693e/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/40143737@N02/3924642459",
@@ -6722,7 +6722,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
+        "candidates_considered": 8,
         "provenance": {
           "source": "openverse",
           "license": "by-nc-sa",
@@ -6741,25 +6741,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:49:01Z"
+          "assessed_at": "2026-12-08T00:39:19Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:49:01Z"
+          "assessed_at": "2026-12-08T00:39:19Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:49:01Z"
+          "assessed_at": "2026-12-08T00:39:19Z"
         }
       ],
       "status": "REFERENCE",
@@ -6770,7 +6770,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:49:01Z",
+      "acquired_at": "2026-12-08T00:39:19Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hội an": {
@@ -6813,7 +6813,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258403550,
+            "place_id": 255118579,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7062047,
@@ -6842,7 +6842,7 @@
             ]
           },
           {
-            "place_id": 258577595,
+            "place_id": 258352564,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 110506070,
@@ -6870,7 +6870,7 @@
             ]
           },
           {
-            "place_id": 259306570,
+            "place_id": 258714447,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 6539106498,
@@ -6900,7 +6900,7 @@
             ]
           },
           {
-            "place_id": 258477002,
+            "place_id": 258585729,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19337535,
@@ -6935,7 +6935,7 @@
         "name": "Hội An",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/H%E1%BB%99i_An%2C_Ancient_Town%2C_2020-01_CN-06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100,
+        "score": 100.0,
         "title": "File:Hội An, Ancient Town, 2020-01 CN-06.jpg",
         "source": "commons_search",
         "source_url": "https://commons.wikimedia.org/wiki/File:Hội_An,_Ancient_Town,_2020-01_CN-06.jpg",
@@ -6976,25 +6976,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:51:03Z"
+          "assessed_at": "2026-12-08T00:41:06Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:51:03Z"
+          "assessed_at": "2026-12-08T00:41:06Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:51:03Z"
+          "assessed_at": "2026-12-08T00:41:06Z"
         }
       ],
       "status": "REFERENCE",
@@ -7005,7 +7005,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:51:03Z",
+      "acquired_at": "2026-12-08T00:41:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "nha trang": {
@@ -7039,7 +7039,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258659654,
+            "place_id": 256589894,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7081538,
@@ -7067,7 +7067,7 @@
             ]
           },
           {
-            "place_id": 347426922,
+            "place_id": 345445948,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19761182,
@@ -7100,7 +7100,7 @@
             ]
           },
           {
-            "place_id": 255462970,
+            "place_id": 256595731,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 849300601,
@@ -7132,7 +7132,7 @@
             ]
           },
           {
-            "place_id": 255239629,
+            "place_id": 256583818,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 16203649,
@@ -7161,7 +7161,7 @@
             ]
           },
           {
-            "place_id": 421351619,
+            "place_id": 421192845,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13955251794,
@@ -7194,41 +7194,40 @@
       "representative_image": {
         "ok": true,
         "name": "Nha Trang",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/84/Ave_Maria_Square%2C_Nha_Trang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/63a69401-a4c5-4e45-b2c5-3b3ee7f9d321/thumb/",
         "confidence": "HIGH",
-        "score": 100,
-        "title": "File:Ave Maria Square, Nha Trang.jpg",
-        "source": "commons_search",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Ave_Maria_Square,_Nha_Trang.jpg",
+        "score": 89.0,
+        "title": "Chụp cùng ba me trên Nhà thờ Núi Nha Trang dịp Noel năm 1980",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/6297316780",
         "entity_id": null,
         "evidence": {
-          "distance_km": 0.656,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_commons_search",
-            "license_metadata_present",
-            "geo_le_1km"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:Ave Maria Square, Nha Trang.jpg"
+          "title": "Chụp cùng ba me trên Nhà thờ Núi Nha Trang dịp Noel năm 1980"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 5,
         "provenance": {
-          "source": "commons_search",
-          "license": "CC BY 4.0",
+          "source": "openverse",
+          "license": "by-nc",
           "retrieved_at": null
         }
       },
       "source_count": 2,
       "sources": [
         "OpenStreetMap",
-        "commons_search"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -7236,17 +7235,17 @@
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-06T03:53:06Z"
+          "assessed_at": "2026-12-08T00:43:52Z"
         },
         {
           "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-06T03:53:06Z"
+          "assessed_at": "2026-12-08T00:43:52Z"
         }
       ],
       "status": "REFERENCE",
@@ -7257,7 +7256,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:53:06Z",
+      "acquired_at": "2026-12-08T00:43:52Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đà lạt": {
@@ -7364,7 +7363,7 @@
         "name": "Đà Lạt",
         "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Cathedral_of_Da_Lat_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 100,
+        "score": 100.0,
         "title": "File:Cathedral of Da Lat 05.jpg",
         "source": "wikidata_p18",
         "source_url": "https://commons.wikimedia.org/wiki/File:Cathedral_of_Da_Lat_05.jpg",
@@ -7405,25 +7404,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T04:17:01Z"
+          "assessed_at": "2026-12-08T00:46:02Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T04:17:01Z"
+          "assessed_at": "2026-12-08T00:46:02Z"
         },
         {
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T04:17:01Z"
+          "assessed_at": "2026-12-08T00:46:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -7434,7 +7433,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T04:17:01Z",
+      "acquired_at": "2026-12-08T00:46:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tp. hồ chí minh": {
@@ -9908,16 +9907,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 3,
-    "next_cursor": 7,
+    "cursor": 7,
+    "next_cursor": 11,
     "targets": [
-      "Sa Pa",
-      "Phong Nha – Kẻ Bàng",
-      "Quảng Bình",
-      "Huế"
+      "Đà Nẵng",
+      "Hội An",
+      "Nha Trang",
+      "Đà Lạt"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
