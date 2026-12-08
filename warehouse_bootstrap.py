@@ -55,6 +55,7 @@ def insert_missing_warehouse_records(
         if not stable:
             natural_idless.update(natural)
 
+    pending = []
     inserted = 0
     for payload in records if isinstance(records, list) else []:
         if not isinstance(payload, dict):
@@ -67,20 +68,24 @@ def insert_missing_warehouse_records(
             continue
 
         timestamp = now()
-        connection.execute(
-            "INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-            (
-                kind,
-                json.dumps(payload, ensure_ascii=False),
-                payload.get("status", default_status) or default_status,
-                admin_id,
-                timestamp,
-                payload.get("updated_at", timestamp),
-            ),
-        )
+        pending.append((
+            kind,
+            json.dumps(payload, ensure_ascii=False),
+            payload.get("status", default_status) or default_status,
+            admin_id,
+            timestamp,
+            payload.get("updated_at", timestamp),
+        ))
         existing_stable.update(stable)
         natural_all.update(natural)
         if not stable:
             natural_idless.update(natural)
         inserted += 1
+        if len(pending) >= 100:
+            connection.executemany(
+                'INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)', pending)
+            pending = []
+    if pending:
+        connection.executemany(
+            'INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)', pending)
     return inserted

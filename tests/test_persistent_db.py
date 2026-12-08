@@ -127,3 +127,27 @@ def test_production_ignores_preview_url(monkeypatch):
     monkeypatch.setenv("NEON_DATABASE_URL", "postgresql://prod.example/hdvia")
     monkeypatch.setenv("HDVIA_PREVIEW_DATABASE_URL", "postgresql://qa.example/hdvia")
     assert database_url() == "postgresql://prod.example/hdvia"
+
+
+def test_bulk_write_translates_sql_without_returning_generated_ids():
+    from unittest.mock import Mock
+    connection = PersistentConnection.__new__(PersistentConnection)
+    connection.backend = "postgres"
+    connection.raw = Mock()
+    cursor = connection.raw.cursor.return_value
+    cursor.rowcount = 2
+    values = [(1, "a"), (2, "b")]
+    assert connection.executemany("INSERT OR IGNORE INTO warehouse_records(id,kind) VALUES(?,?)", values) == 2
+    cursor.executemany.assert_called_once_with("INSERT INTO warehouse_records(id,kind) VALUES(%s,%s) ON CONFLICT DO NOTHING", values)
+    cursor.close.assert_called_once()
+
+
+def test_init_db_closes_connection_when_bootstrap_fails():
+    import app as hd
+    from unittest.mock import Mock, patch
+    import pytest
+    conn = Mock()
+    with patch.object(hd, "db", return_value=conn), patch.object(hd, "_init_db_on_connection", side_effect=RuntimeError("bootstrap failed")):
+        with pytest.raises(RuntimeError, match="bootstrap failed"):
+            hd.init_db()
+    conn.close.assert_called_once()

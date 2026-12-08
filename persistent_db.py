@@ -86,6 +86,15 @@ class PersistentConnection:
             r=cur.fetchone()
             w._lastrowid = r[0] if r else None
         return w
+    def executemany(self, sql, params):
+        # For bulk writes that do not need generated IDs. Psycopg uses its
+        # batched execution path; keep placeholder/conflict translation.
+        cur = self.raw.cursor()
+        try:
+            cur.executemany(self._sql(sql), params)
+            return cur.rowcount
+        finally:
+            cur.close()
     def executescript(self, script):
         if self.backend=='sqlite':
             self.raw.executescript(script); return

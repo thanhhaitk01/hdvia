@@ -173,7 +173,16 @@ def location_context():
     return jsonify({"ok":True,"destination":d["name"],"slug":d["slug"],"region":d["region"],"distance_km":round(km,1)})
 
 def init_db():
-    c=db(); c.executescript("""
+    c = db()
+    try:
+        _init_db_on_connection(c)
+    finally:
+        # Closing an unfinished transaction releases its advisory locks.
+        c.close()
+
+
+def _init_db_on_connection(c):
+    c.executescript("""
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'USER',trust_level TEXT NOT NULL DEFAULT 'L1',status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,session_version INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE IF NOT EXISTS account_tombstones(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,original_name TEXT NOT NULL,original_phone TEXT NOT NULL DEFAULT '',original_email TEXT NOT NULL,original_role TEXT NOT NULL,original_status TEXT NOT NULL,original_profile_json TEXT NOT NULL DEFAULT '{}',social_identities_json TEXT NOT NULL DEFAULT '[]',deletion_type TEXT NOT NULL,permanent_ban INTEGER NOT NULL DEFAULT 0,deleted_at TEXT NOT NULL,deleted_by INTEGER);
     CREATE TABLE IF NOT EXISTS account_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,action TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL);
@@ -326,6 +335,7 @@ def init_db():
                 if _current_id:
                     _existing_payloads[_current_id] = (_row["id"], _current)
             _existing = set(_existing_payloads)
+            _pending = []
             for _payload in auto_core.get(_kind, []) if isinstance(auto_core.get(_kind, []), list) else []:
                 _rid = str(_payload.get(_id_field) or "")
                 if not _rid:
@@ -345,32 +355,39 @@ def init_db():
                             )
                             _existing_payloads[_rid] = (_db_id, _reconciled)
                     continue
-                c.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", (_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
+                _pending.append((_kind, json.dumps(_payload, ensure_ascii=False), _payload.get("status", "ACTIVE"), admin_id, now(), now()))
                 _existing.add(_rid)
                 _existing_payloads[_rid] = (-1, _payload)
+                if len(_pending) >= 100:
+                    c.executemany("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", _pending)
+                    _pending = []
+            if _pending:
+                c.executemany("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", _pending)
 
     # Additive identity/permission defaults. Existing users and content are preserved.
     default_roles = {
         "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
         "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
     }
-    for row in c.execute("SELECT id,role FROM users").fetchall():
+    missing_profiles = []
+    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
         uid, role = row["id"], row["role"]
         at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
-        c.execute("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", (uid, at, vs))
+        missing_profiles.append((uid, at, vs))
+    if missing_profiles:
+        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
     matrix = {
         "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
         "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
         "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
         "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
     }
-    for role, items in matrix.items():
-        for perm, view, rate, publish, approve in items:
-            c.execute("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)", (role,perm,view,rate,publish,approve))
+    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
+                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
 
     # Backward-compatible migration for databases created by earlier 1.90.x releases.
     c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
-    c.commit(); c.close()
+    c.commit()
 
 def notify(user_id, category, title, message, link="/profile"):
     """Create a durable in-app notification for a user."""

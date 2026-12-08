@@ -259,3 +259,21 @@ class WarehouseSeedHealthRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WarehouseBatchPerformanceTests(unittest.TestCase):
+    def test_batch_is_bounded_and_duplicate_safe(self):
+        from unittest.mock import Mock
+        raw = sqlite3.connect(":memory:")
+        raw.execute("CREATE TABLE warehouse_records(kind TEXT,payload_json TEXT,status TEXT,created_by INTEGER,created_at TEXT,updated_at TEXT)")
+        conn = Mock(wraps=raw)
+        rows = [{"knowledge_id": f"kn:{i}"} for i in range(251)]
+        rows += [rows[0], rows[-1]]
+        kw = dict(kind="knowledge", id_field="knowledge_id", records=rows, admin_id=1, now=lambda: "2026-12-08")
+        self.assertEqual(insert_missing_warehouse_records(conn, **kw), 251)
+        self.assertEqual([len(call.args[1]) for call in conn.executemany.call_args_list], [100, 100, 51])
+        conn.executemany.reset_mock()
+        self.assertEqual(insert_missing_warehouse_records(conn, **kw), 0)
+        conn.executemany.assert_not_called()
+        self.assertEqual(raw.execute("SELECT count(*) FROM warehouse_records").fetchone()[0], 251)
+        raw.close()
