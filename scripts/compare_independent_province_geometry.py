@@ -10,7 +10,8 @@ from pyproj import Transformer
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"qa/map-independent-review"
 HDX="https://data.humdata.org/dataset/3cb544a9-9d04-4f54-94e2-93230efd8ceb/resource/048a6012-a8c2-4fa9-be87-cb6c01e9afbf/download/vnm_admin_boundaries.geojson.zip"
-MAX=64*1024*1024
+MAX=256*1024*1024
+MAX_MEMBER=256*1024*1024
 AREA=Transformer.from_crs("EPSG:4326","EPSG:6933",always_xy=True).transform
 CASES={"21607":"52","30781":"91","30811":"91","20333":"48","22736":"56"}
 def fetch(url):
@@ -25,10 +26,13 @@ def fetch(url):
             check(newurl)
             return super().redirect_request(req,fp,code,msg,headers,newurl)
     check(url)
+    limit=MAX if origin.hostname=="data.humdata.org" and "/download/" in origin.path else 64*1024*1024
     with build_opener(ReviewedRedirect()).open(Request(url,headers={"User-Agent":"HDVIA geographic review/1.0"}),timeout=45) as r:
         check(r.geturl())
-        raw=r.read(MAX+1)
-    if len(raw)>MAX:raise ValueError("download limit")
+        size=r.headers.get("Content-Length")
+        if size and int(size)>limit:raise ValueError("declared download size exceeds budget: "+size)
+        raw=r.read(limit+1)
+    if len(raw)>limit:raise ValueError("download limit: "+str(limit))
     return raw
 def norm(s):
     import unicodedata
@@ -64,8 +68,10 @@ def main():
             import shapefile
             candidates=[]
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                for name in z.namelist():
-                    if z.getinfo(name).file_size>128*1024*1024:continue
+                all_names=z.namelist()
+                province_names=[n for n in all_names if n.lower().endswith((".geojson",".json",".shp")) and any(k in n.lower() for k in ("adm1","adm_1","admin1","admin_1","province"))]
+                for name in (province_names or all_names):
+                    if z.getinfo(name).file_size>MAX_MEMBER:continue
                     if name.lower().endswith((".geojson",".json")):
                         doc=json.loads(z.read(name))
                         if doc.get("type")=="FeatureCollection" and len(doc.get("features",[]))==34:
@@ -74,7 +80,7 @@ def main():
                         stem=name[:-4]
                         required=[stem+ext for ext in (".shp",".shx",".dbf",".prj")]
                         if not all(n in z.namelist() for n in required):continue
-                        if sum(z.getinfo(n).file_size for n in required)>128*1024*1024:continue
+                        if sum(z.getinfo(n).file_size for n in required)>MAX_MEMBER:continue
                         from pyproj import CRS
                         crs=CRS.from_wkt(z.read(required[3]).decode("utf-8"))
                         if not crs.equals(CRS.from_epsg(4326),ignore_axis_order=True):continue
@@ -83,7 +89,10 @@ def main():
                                 candidates.append((name,{"type":"FeatureCollection","features":[sr.__geo_interface__ for sr in reader.iterShapeRecords()]}))
             if len(candidates)!=1:raise ValueError("cannot identify unique WGS84 34-feature collection")
             return candidates[0]
-        for url in list(dict.fromkeys(urls))[:6]:
+        # Prefer GeoJSON: parse the province member only when filenames identify it.
+        urls=list(dict.fromkeys(urls))
+        urls.sort(key=lambda u:0 if "geojson" in u.lower() else 1)
+        for url in urls[:4]:
             try:
                 raw=fetch(url)
                 name,doc=collection(raw)
