@@ -192,7 +192,7 @@
     let background=null,baseEnabled=false,loadedKey="",requestedKey="",viewTimer=null,viewController=null,requestSerial=0;const activeLayers=new Set();
     let scheduleView=()=>{};
     const weather=object(data.weather), risks=object(data.risk_map);
-    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền chưa sẵn sàng.");
+    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền địa lý chưa được duyệt hoặc chưa sẵn sàng.");
     const canvas=svg("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
     const status=el("p");status.setAttribute("role","status");
     canvas.setAttribute("tabindex","0");
