@@ -217,7 +217,7 @@
     "tile_review": "NOT_FOUND_ON_MAIN",
     "live_deployment": "NOT_CHECKED",
     "decision": "Retain current release gates. Review license, geography, sovereignty and desktop/mobile independently; compile reviewed layers only. Do not require complete POI coverage for an independently approved first release.",
-    "next_gate": "Physical archive technical QA passed; geographic and sovereignty review and desktop/mobile rendering remain pending. Preserve the existing release gate, keep candidate archive out of production. Resolve independent boundary gaps separately."
+    "next_gate": "Verify new label-only bundle and renderer tests, review combined physical and label layers and official cartographic representation; rights and independent geographic/sovereignty and PC/mobile review required before release."
   },
   "independent_reference": {
     "source_path": "data/maps/hdx-final-gap-review-20261208.json",
@@ -249,5 +249,30 @@
     ],
     "decision": "Reference area is a sanity check, not a boundary proof. Do not merge disputed or incompatible geometries. Obtain licensed official geographic source for missing records and archipelago representation; retain canonical administrative index. No paid API or external basemap fallback.",
     "publication": false
+  },
+  "administrative_label_review": {
+    "status": "REFERENCE_ONLY",
+    "run_id": 47989526267,
+    "artifact_id": 16136361487,
+    "anchor_sha256": "8f44f382c9f512cfd4fde3d38fdc44afe3002fe488df53fc9bc9e1f32e2af89b",
+    "candidate_count": 3220,
+    "inside_reference": 2738,
+    "outside_reference": 480,
+    "missing_reference": 2,
+    "anchor_count": 3340,
+    "province_anchors": 34,
+    "commune_anchors": 3306,
+    "with_contained_original_point": 2738,
+    "without_contained_original_point": 602,
+    "held_special_zone": 11,
+    "missing_reference_units": 4,
+    "independent_check": {
+      "unique_codes": 3340,
+      "unique_coordinates": 3340,
+      "finite_coordinates": "PASS",
+      "label_only_scope": "PASS"
+    },
+    "public_display": false,
+    "limitations": "Cartographic label anchors only; no factual location, routing, boundary, rights, sovereignty or public visual approval. The two missing reference candidates are Nà Bủng and Na Mèo. Special zones remain excluded from automatic anchoring."
   }
 }
