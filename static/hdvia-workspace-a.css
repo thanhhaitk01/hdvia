@@ -48,3 +48,19 @@ body.journey-workspace-body .workspace-a-map a[hidden]{display:none!important}
 body.journey-workspace-body #workspace-feedback-form select,body.journey-workspace-body #workspace-feedback-form textarea{width:100%;max-width:100%}
 body.journey-workspace-body .workspace-a-main .journey-place-intel{grid-template-columns:minmax(0,1fr)!important}
 body.journey-workspace-body .workspace-a-main .journey-day-intel{min-width:0!important}
+
+/* Map navigation stays outside the canvas so geographic labels are never obscured. */
+body.journey-workspace-body .workspace-a-map .map-primary-toolbar{align-items:center;gap:6px;margin:8px 0}
+body.journey-workspace-body .workspace-a-map .map-primary-toolbar button{min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
+body.journey-workspace-body .workspace-a-map .map-primary-toolbar .map-compact{width:44px;padding:4px;font-size:22px;font-weight:700}
+body.journey-workspace-body .workspace-a-map .map-option-panel{border:1px solid #43849c;border-radius:10px;background:#103449;padding:10px;margin:8px 0;max-height:320px;overflow:auto}
+body.journey-workspace-body .workspace-a-map .map-option-panel[hidden]{display:none!important}
+body.journey-workspace-body .workspace-a-map .map-option-panel h3{font-size:14px;color:#8eeafa;margin:12px 0 6px}
+body.journey-workspace-body .workspace-a-map .map-option-panel .map-controls{gap:6px;margin:6px 0 10px}
+body.journey-workspace-body .workspace-a-map .map-option-panel button{font-size:12px;min-height:44px;padding:6px 9px}
+body.journey-workspace-body .workspace-a-map button[aria-pressed="true"],body.journey-workspace-body .workspace-a-map button[aria-expanded="true"]{border-color:#8eeafa;background:#235f71}
+body.journey-workspace-body .workspace-a-map .map-pan-controls{justify-content:center;gap:4px;margin:6px 0}
+body.journey-workspace-body .workspace-a-map .map-pan-controls button{width:44px;min-height:44px;padding:3px;font-size:18px}
+body.journey-workspace-body .workspace-a-map svg:focus-visible,body.journey-workspace-body .workspace-a-map button:focus-visible{outline:2px solid #8eeafa;outline-offset:2px}
+@media(pointer:fine){body.journey-workspace-body .workspace-a-map svg{cursor:grab}body.journey-workspace-body .workspace-a-map svg:active{cursor:grabbing}}
+@media(max-width:480px){body.journey-workspace-body .workspace-a-map .map-primary-toolbar{gap:4px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar button{font-size:12px;padding:6px 8px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar .map-compact{font-size:21px;padding:3px}body.journey-workspace-body .workspace-a-map .map-option-panel{max-height:260px}}
