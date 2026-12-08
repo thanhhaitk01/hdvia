@@ -792,7 +792,7 @@ class JourneyIntelligenceEngine:
         if supplied:
             start_date=self._parse_start_date(start_date or resolve_departure(raw))
             start_date=start_date.isoformat() if start_date else None
-        operations=review_schedule(raw, days, str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None)
+        operations=review_schedule(raw, days, str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None, route_provider=OPEN_API_ADAPTER.route)
         if supplied:
             for d in days:
                 d['supplied_schedule']=True

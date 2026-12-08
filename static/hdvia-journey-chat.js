@@ -412,8 +412,19 @@
       schedule.append(d);
     });
     const route = group("Bản đồ và di chuyển");
-    route.append(make("p", "", "Xem các điểm đã nhận diện ở Bản đồ tuyến. Chưa xác nhận từng chặng và phương tiện; không dùng tổng đường bộ giả định."));
-    (ops.days || []).forEach(d => route.append(make("p", "", "Ngày " + d.day + ": " + ((d.places || []).join(" · ") || "Chưa nhận diện điểm"))));
+    route.append(make("p", "", "Khung giờ theo chương trình gốc; số km và phút đường bộ là ước tính định tuyến, không phải giao thông trực tiếp. Chặng khác phương tiện cần xác nhận riêng."));
+    (ops.days || []).forEach(d => {
+      const section = make("details", "");
+      section.append(make("summary", "", "Ngày " + d.day + " · " + (d.transfer_segments || []).length + " chặng nhận diện"));
+      (d.transfer_segments || []).forEach(leg => {
+        const time = leg.start ? leg.start + (leg.end ? "–" + leg.end : "") : (leg.part || "Chưa có giờ");
+        const endpoints = leg.origin && leg.destination ? leg.origin + " → " + leg.destination : "Cần xác nhận điểm đầu/cuối";
+        const estimates = leg.distance_km != null && leg.duration_minutes != null ? leg.distance_km + " km · " + leg.duration_minutes + " phút (ước tính)" : "Chưa có khoảng cách/thời lượng xác nhận";
+        section.append(make("p", "", [time,leg.mode_label,endpoints,estimates,leg.choice ? "Dịch vụ/lựa chọn chưa chốt" : "",leg.source_text].filter(Boolean).join("\n")));
+      });
+      if (!(d.transfer_segments || []).length) section.append(make("p", "", "Chưa tách được chặng di chuyển rõ ràng; đối chiếu chương trình gốc."));
+      route.append(section);
+    });
     const weather = group("Thời tiết và cảnh báo theo ngày");
     if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
     (result.weather_impact || []).forEach(d => weather.append(make("p", "", "Ngày " + d.day + ": " + (d.action || "Chưa có đánh giá") + ((d.forecast_dates || []).length ? " (" + d.forecast_dates.join(", ") + ")" : ""))));

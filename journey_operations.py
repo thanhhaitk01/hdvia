@@ -1,6 +1,7 @@
 """Operational schedule review: source facts are distinct from suggestions."""
 from datetime import date, datetime, timedelta, timezone
 import re
+import math
 
 DAY = re.compile(r"(?im)^\s*(?:ngày|day)\s*(\d{1,2})\s*[:\-–]?\s*")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
@@ -86,11 +87,113 @@ def events(text):
     return rows
 
 
-def review_schedule(raw, days, start_date=None):
+
+# Strict source-based transfer extraction; no guessed endpoint or automatic city
+# substitution for an airport, port, hotel or station.
+TRANSFER = re.compile(r"\b(?:xe|ô tô|cano|ca nô|tàu|phà|cáp treo|xuồng|ghe|thuyền|đò|máy bay|chuyến bay|bay|di chuyển|khởi hành|đưa đoàn|đón đoàn|tiễn đoàn)\b", re.I)
+MODE_LABELS = {"AIR":"Máy bay","SEA":"Tàu biển/cano","CABLE":"Cáp treo",
+               "RAIL":"Đường sắt","INLAND_WATER":"Đường thủy nội địa","ROAD":"Đường bộ"}
+
+
+def _exact_pair(clause, places):
+    names = sorted({p["name"] for p in places if isinstance(p.get("name"), str) and p["name"]},
+                   key=lambda s:(-len(s),s))
+    # Require two full recognized names connected directly by an explicit
+    # directional separator. Do not accept a third place or an alternative.
+    if len(names) < 2 or CHOICE.search(clause):
+        return None
+    # A bounded alternation avoids scanning every pair or matching arbitrary prose.
+    alternation="|".join(re.escape(n) for n in names[:80])
+    pattern = r"(?<!\w)(" + alternation + r")\s*(?:→|->|–|—|(?<!\w)đến\b|\s-\s)\s*(" + alternation + r")(?!\w)"
+    matches=list(re.finditer(pattern,clause,re.I))
+    if len(matches)!=1:
+        return None
+    m=matches[0]
+    # A city embedded in a more specific facility is not a confirmed endpoint.
+    # Also reject chains such as A – B – C, or a direction with a third place.
+    before=clause[:m.start()].rstrip()
+    after=clause[m.end():].lstrip()
+    if re.search(r"\b(?:sân bay|cảng|bến|ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
+        return None
+    if re.match(r"^(?:→|->|–|—|-\s|đến\b)",after,re.I):
+        return None
+    if re.search(r"(?:→|->|–|—|-\s*)$",before):
+        return None
+    lookup={p["name"].casefold():p for p in places if isinstance(p.get("name"),str)}
+    a,b=lookup.get(m[1].casefold()),lookup.get(m[2].casefold())
+    if not a or not b or a["name"]==b["name"]:
+        return None
+    return a,b
+
+
+def _coord(p):
+    a,b=p.get("lat"),p.get("lon")
+    if not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in (a,b)):
+        return None
+    if not (-90<=a<=90 and -180<=b<=180):
+        return None
+    return f"{b},{a}"
+
+
+def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
+    """Extract source-backed legs, with bounded road routing when endpoints are explicit."""
+    budget=budget if budget is not None else [4]
+    cache=cache if cache is not None else {}
+    segments=[]
+    for ev in rows:
+        clauses=[c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+|;\s*",ev["text"]) if c.strip()]
+        for clause in clauses:
+            mm=modes(clause)
+            if not TRANSFER.search(clause) or not mm:
+                continue
+            # The stated time belongs to the complete event, not individual legs.
+            # Preserve it as a window, never as a measured travel duration.
+            row={"source_text":clause,"start":ev["start"],"end":ev["end"],"part":ev["part"],
+                 "modes":mm,"mode_label":" / ".join(MODE_LABELS[k] for k in mm),
+                 "choice":bool(ev["choice"] or ev["extra"]),"origin":None,"destination":None,
+                 "distance_km":None,"duration_minutes":None,"status":"ENDPOINTS_REQUIRED"}
+            pair=_exact_pair(clause,places)
+            if pair:
+                a,b=pair
+                row.update(origin=a["name"],destination=b["name"],status="MODE_OR_SERVICE_CONFIRM")
+                if mm==["ROAD"] and not row["choice"]:
+                    ac,bc=_coord(a),_coord(b)
+                    if ac and bc:
+                        key=ac+";"+bc
+                        row["status"]="ROAD_DATA_UNAVAILABLE"
+                        if key not in cache and route_provider and budget[0]>0:
+                            budget[0]-=1
+                            try:
+                                payload=route_provider(key)
+                                routes=(payload.get("data") or {}).get("routes") or []
+                                rr=routes[0] if payload.get("ok") and routes else {}
+                                meters,seconds=rr.get("distance"),rr.get("duration")
+                                state=str((payload.get("freshness") or {}).get("state") or "UNKNOWN").upper()
+                                if all(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0 for v in (meters,seconds)):
+                                    cache[key]={"distance_km":round(meters/1000,1),
+                                                "duration_minutes":max(1,round(seconds/60)),
+                                                "status":"ROAD_ESTIMATE_AVAILABLE",
+                                                "provider_state":state}
+                                else:
+                                    cache[key]={}
+                            except Exception:
+                                cache[key]={}
+                        row.update(cache.get(key,{}))
+                    else:
+                        row["status"]="COORDINATES_REQUIRED"
+            if row["choice"] or len(mm)>1:
+                row["status"]="CHOICE_OR_MODE_REQUIRED"
+            segments.append(row)
+    return segments
+
+
+def review_schedule(raw, days, start_date=None, route_provider=None):
     if not supplied_tour(raw):
         return {}
     parsed=[]
     issues=[]
+    route_budget=[4]
+    route_cache={}
     def issue(day, code, message, severity="MEDIUM"):
         issues.append({"day":day,"code":code,"message":message,"severity":severity})
     for d in days:
@@ -135,7 +238,13 @@ def review_schedule(raw, days, start_date=None):
             issue(n,"RETURN_CONFIRM","Xác nhận điểm tiễn đoàn và giờ chuyến bay nếu tiễn sân bay; chưa được suy ra giờ bay từ giờ xe khởi hành.")
         if not rows:
             issue(n,"SCHEDULE_DETAIL","Chưa tách được khung giờ; cần đối chiếu chương trình gốc.")
-        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"events":rows,"modes":mm,
+        legs=transfer_segments(rows,d.get("places",[]),route_provider,route_budget,route_cache)
+        for leg in legs:
+            if (leg.get("duration_minutes") is not None and leg.get("start") and leg.get("end")):
+                a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
+                if b>a and leg["duration_minutes"]>b-a:
+                    issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
+        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"events":rows,"modes":mm,"transfer_segments":legs,
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],

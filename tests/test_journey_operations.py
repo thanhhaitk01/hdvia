@@ -186,3 +186,46 @@ class OperationalRouteMatrix(unittest.TestCase):
     def test_knowledge_questions_not_itineraries(self):
         for raw in ["Lịch sử Hà Nội", "Địa lý Tây Nguyên", "Hội An có gì?", "Lập tour Huế – Đà Nẵng 3 ngày 2 đêm"]:
             self.assertFalse(supplied_tour(raw))
+
+
+class TransferSegmentTests(unittest.TestCase):
+    def test_modes_and_explicit_road_endpoints(self):
+        from journey_operations import events, transfer_segments
+        places=[{"name":"Huế","lat":16.46,"lon":107.59},{"name":"Đà Nẵng","lat":16.05,"lon":108.2},
+                {"name":"Hội An","lat":15.88,"lon":108.33}]
+        calls=[]
+        def route(coords):
+            calls.append(coords)
+            return {"ok":True,"freshness":{"state":"LIVE"},"data":{"routes":[{"distance":97000,"duration":7200}]}}
+        rows=events("08:00 – 11:00: Xe từ Huế đến Đà Nẵng.\n13:00 – 14:00: Xe hoặc tàu biển Đà Nẵng – Hội An.\n15:00: Cano đi đảo.\n16:00: Xe đón đoàn tại sân bay Đà Nẵng – Hội An.")
+        legs=transfer_segments(rows,places,route)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(legs[0]["origin"],"Huế")
+        self.assertEqual(legs[0]["destination"],"Đà Nẵng")
+        self.assertEqual(legs[0]["distance_km"],97)
+        self.assertEqual(legs[0]["duration_minutes"],120)
+        self.assertEqual(legs[1]["status"],"CHOICE_OR_MODE_REQUIRED")
+        self.assertIsNone(legs[2]["duration_minutes"])
+        self.assertIsNone(legs[3]["origin"])
+
+    def test_provider_budget_and_no_fabricated_distance(self):
+        from journey_operations import events, transfer_segments
+        places=[{"name":name,"lat":10+i,"lon":105+i} for i,name in enumerate(["Aaa","Bbb","Ccc","Ddd","Eee","Fff"])]
+        calls=[]
+        def route(coords):
+            calls.append(coords)
+            return {"ok":False}
+        rows=events("\n".join(f"08:00: Xe {a['name']} – {b['name']}." for a,b in zip(places,places[1:])))
+        legs=transfer_segments(rows,places,route)
+        self.assertEqual(len(calls),4)
+        self.assertTrue(all(x["distance_km"] is None for x in legs))
+
+    def test_no_road_routing_for_rail_sea_air(self):
+        from journey_operations import events, transfer_segments
+        places=[{"name":"Huế","lat":16.46,"lon":107.59},{"name":"Đà Nẵng","lat":16.05,"lon":108.2}]
+        rows=events("08:00: Tàu hỏa Huế – Đà Nẵng.\n09:00: Tàu biển Huế – Đà Nẵng.\n10:00: Chuyến bay Huế – Đà Nẵng.")
+        calls=[]
+        legs=transfer_segments(rows,places,lambda x:calls.append(x))
+        self.assertEqual(len(legs),3)
+        self.assertFalse(calls)
+        self.assertTrue(all(x["distance_km"] is None for x in legs))
