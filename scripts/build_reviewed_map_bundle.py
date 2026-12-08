@@ -80,6 +80,15 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
                 if props.get("partner_id") or props.get("business_id") or props.get("is_partner") or props.get("is_business"):
                     raise ValueError("partner/business records belong in directory only")
                 clean["map_category"] = category
+                # Derived label anchors are not factual destination positions.
+                # Preserve this distinction through all approved pack formats.
+                if props.get("coordinate_scope") == "cartographic_label_anchor_only":
+                    if (category != "administrative_place" or geom.geom_type != "Point"
+                            or props.get("kind") not in ("province", "commune", "archipelago")
+                            or not isinstance(props.get("code"), str) or not props["code"].strip()
+                            or not isinstance(props.get("name"), str) or not props["name"].strip()):
+                        raise ValueError("invalid cartographic label anchor")
+                    clean["coordinate_scope"] = "cartographic_label_anchor_only"
             for field in ("code","name","kind"):
                 if isinstance(props.get(field), str):
                     clean[field] = props[field][:200]
@@ -120,6 +129,25 @@ def self_test():
                     self.assertEqual(result["features"][0]["properties"]["map_category"],"heritage")
                 else:
                     with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
+        def test_cartographic_label_scope(self):
+            self.manifest["layers"][0]["id"]="place"
+            props={"name":"Fixture province","code":"TEST","kind":"province",
+                   "map_category":"administrative_place",
+                   "coordinate_scope":"cartographic_label_anchor_only"}
+            def write(category):
+                props["map_category"]=category
+                data={"type":"FeatureCollection","features":[{"type":"Feature",
+                      "properties":props,"geometry":{"type":"Point","coordinates":[108,16]}}]}
+                blob=json.dumps(data).encode()
+                (self.root/"fixture.json").write_bytes(blob)
+                self.manifest["layers"][0]["sha256"]=digest(blob)
+            write("administrative_place")
+            result=json.loads(compile_bundle(self.manifest,self.root))
+            self.assertEqual(result["features"][0]["properties"]["coordinate_scope"],
+                             "cartographic_label_anchor_only")
+            write("heritage")
+            with self.assertRaises(ValueError):
+                compile_bundle(self.manifest,self.root)
         def test_candidate_denied(self):
             self.manifest["status"]="PENDING_VISUAL_REVIEW"
             with self.assertRaises(ValueError): compile_bundle(self.manifest,self.root)
