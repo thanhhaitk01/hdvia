@@ -78,8 +78,27 @@
     if(!meta)throw Error("Chưa tải được ô bản đồ nào");
     return {hdvia:meta,features:[...results.values()].flat(),loaded:results.size,total:keys.length,failed:failures.length};
   }
+  function selectMapLabels(candidates,w,h,zoom) {
+  const accepted=[], boxes=[], seen=new Set();
+  const sorted=candidates.filter(c=>c&&typeof c.name==="string"&&c.name.trim()&&Number.isFinite(c.x)&&Number.isFinite(c.y))
+    .map(c=>({...c,name:c.name.trim().slice(0,120),priority:c.kind==="province"?0:c.kind==="archipelago"?0:c.kind==="commune"?1:2}))
+    .filter(c=>zoom>=(c.kind==="province"||c.kind==="archipelago"?5:c.kind==="commune"?10:9))
+    .sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name,"vi")||a.x-b.x||a.y-b.y);
+  for(const c of sorted){
+    const key=c.kind+"|"+(c.code||c.name+"|"+Math.round(c.x)+"|"+Math.round(c.y));
+    if(seen.has(key))continue;
+    const width=Math.min(730,Math.max(20,Array.from(c.name).length*7.6)),x=c.x+5,y=c.y-5;
+    const bounds={l:x-2,r:x+width+3,t:y-12,b:y+4};
+    if(bounds.l<0||bounds.t<0||bounds.r>w||bounds.b>h)continue;
+    if(boxes.some(b=>bounds.l<b.r&&bounds.r>b.l&&bounds.t<b.b&&bounds.b>b.t))continue;
+    accepted.push({name:c.name,x,y,kind:c.kind});boxes.push(bounds);seen.add(key);
+    if(accepted.length>=60)break;
+  }
+  return accepted;
+}
   function drawReviewedLayer(canvas,features,active,project,w,h,zoom) {
     const group=svg("g",{"aria-hidden":"true"});
+    const labels=[];
     const clip=([x,y])=>x>=-30&&x<=w+30&&y>=-30&&y<=h+30;
     function pathFor(lines,close) {
       const validLines=lines.filter(line=>Array.isArray(line)&&line.length>=(close?4:2)&&line.every(p=>Array.isArray(p)&&valid(p[0],p[1])));
@@ -107,11 +126,20 @@
         points.filter(p=>Array.isArray(p)&&valid(p[0],p[1])).forEach(p=>{
           const xy=project(p[0],p[1]);if(!clip(xy))return;
           group.append(svg("circle",{cx:xy[0],cy:xy[1],r:2.5,fill:stroke}));
-          if(zoom>=9&&typeof f.properties.name==="string"){
-            const label=svg("text",{x:xy[0]+4,y:xy[1]-4,fill:"#d5e9f0","font-size":10});label.textContent=f.properties.name;group.append(label);
+          // Only names and positions in an already reviewed release are eligible.
+          // Do not infer an administrative label or anchor from a polygon.
+          if(typeof f.properties.name==="string"){
+            const kind=f.properties.kind==="archipelago"?"archipelago":
+              f.properties.kind==="province"?"province":f.properties.kind==="commune"?"commune":layer;
+            labels.push({name:f.properties.name,code:f.properties.code,kind,x:xy[0],y:xy[1]});
           }
         });
       }
+    }
+    for(const item of selectMapLabels(labels,w,h,zoom)){
+      const label=svg("text",{x:item.x,y:item.y,fill:"#e4f4fa","font-size":10,
+        stroke:"#082638","stroke-width":2.5,"paint-order":"stroke","stroke-linejoin":"round"});
+      label.textContent=item.name;group.append(label);
     }
     canvas.append(group);
   }
