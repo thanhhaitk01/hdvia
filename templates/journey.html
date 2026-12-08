@@ -67,9 +67,13 @@
     <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
     <form id="journey-chat-form" method="post" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
-      <label for="query">Bạn muốn HDVIA hỗ trợ điều gì?</label>
-      <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của bạn. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
-      <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
+      <label for="query" class="journey-composer-label">Nhập câu hỏi du lịch</label>
+      <div class="journey-composer-bar">
+        <textarea id="query" name="query" maxlength="50000" rows="1" autocomplete="off" placeholder="Nhập câu hỏi về du lịch…" enterkeyhint="enter">{{query or request.form.get('query','')}}</textarea>
+        <button id="journey-voice" class="journey-composer-icon journey-voice" type="button" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
+        <button class="btn primary journey-chat-submit journey-composer-icon" type="submit" aria-label="Gửi câu hỏi" title="Gửi câu hỏi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      <p id="journey-voice-status" class="journey-voice-status" role="status" aria-live="polite" hidden></p>
     </form>
 
   </section>
@@ -290,5 +294,5 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps1" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-ui51" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-composer1" defer></script>
 {% endblock %}
