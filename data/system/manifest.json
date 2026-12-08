@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-08T11:47:11Z",
+  "updated_at": "2026-12-08T12:14:12Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 20497,
+      "bytes": 20300,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -34,12 +34,12 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 341829,
+      "bytes": 339937,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 165755,
+      "bytes": 169898,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -469,17 +469,17 @@
     },
     "data/system/workflow_state/continuous-learning.json": {
       "exists": true,
-      "bytes": 196,
+      "bytes": 255,
       "record_count": 0
     },
     "data/system/workflow_state/self-update.json": {
       "exists": true,
-      "bytes": 306,
+      "bytes": 313,
       "record_count": 0
     },
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
-      "bytes": 2867,
+      "bytes": 2780,
       "record_count": 0
     },
     "data/tourism_question_bank_100k.lock.json": {
@@ -694,7 +694,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 4005735,
+      "bytes": 4094560,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -809,18 +809,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 250446,
-      "record_count": 439
+      "bytes": 260868,
+      "record_count": 457
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 458757,
-      "record_count": 507
+      "bytes": 474694,
+      "record_count": 526
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 186546,
-      "record_count": 441
+      "bytes": 194487,
+      "record_count": 459
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -844,7 +844,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 304722,
+      "bytes": 302950,
       "record_count": 55
     },
     "data/warehouse/validated_knowledge.jsonl": {
