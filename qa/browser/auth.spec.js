@@ -85,7 +85,7 @@ test.describe('HDVIA authentication smoke', () => {
       { name: 'history', query: 'Lịch sử Cố đô Huế', target: 5000, hard: 15000 },
       { name: 'food', query: 'Ẩm thực Đà Nẵng', target: 5000, hard: 15000 },
       { name: 'guide_script', query: 'Viết bài thuyết minh về Văn Miếu Quốc Tử Giám', target: 10000, hard: 20000 },
-      { name: 'itinerary', query: 'Lập hành trình 3 ngày: Ngày 1 Huế; Ngày 2 Đà Nẵng; Ngày 3 Hội An', target: 15000, hard: 25000 },
+      { name: 'itinerary', query: 'Cho anh lịch trình Đà Nẵng - Hội An - Huế 3 Ngày', target: 15000, hard: 25000 },
     ];
     for (const sample of cases) {
       const button = page.locator('#journey-chat-form button[type="submit"]');
