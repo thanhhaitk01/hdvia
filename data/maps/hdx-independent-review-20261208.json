@@ -1,0 +1,56 @@
+{
+  "status": "REFERENCE_COMPARISON_ONLY",
+  "public_display": false,
+  "run_id": 47980002662,
+  "source": "https://data.humdata.org/dataset/cod-ab-vnm",
+  "license": "CC BY-IGO",
+  "archive_sha256": "ef42287d4795e4a7ab13bf0ae214442445bf3ef641b8b5652de6510f95179024",
+  "reference_province_features": 36,
+  "matched_provinces": 33,
+  "unmatched": [
+    {
+      "reference_code": "VNM.032",
+      "name": "TP. Hồ Chí Minh",
+      "reason": "name prefix variation; exact alias normalization added in subsequent commit"
+    },
+    {
+      "reference_code": "XPI",
+      "name": "Paracel Islands",
+      "reason": "external classification not adopted"
+    },
+    {
+      "reference_code": "XSI",
+      "name": "Spratly Islands",
+      "reason": "external classification not adopted"
+    }
+  ],
+  "cases": [
+    {
+      "code": "21607",
+      "name": "Nhơn Châu",
+      "outside_parent_ratio": 0.00063318418747036
+    },
+    {
+      "code": "30781",
+      "name": "Tiên Hải",
+      "outside_parent_ratio": 0.1640010512537228
+    },
+    {
+      "code": "30811",
+      "name": "Sơn Hải",
+      "outside_parent_ratio": 0.0939863775003523
+    },
+    {
+      "code": "20333",
+      "name": "Hoàng Sa",
+      "outside_parent_ratio": 1.0000000000000002
+    },
+    {
+      "code": "22736",
+      "name": "Trường Sa",
+      "outside_parent_ratio": 1
+    }
+  ],
+  "decision": "Reference geometry only; no adoption of external administrative or sovereignty classification. Vietnamese official reference and rights review remain required.",
+  "next_commit": "28fc0073166a8185bdfa808d132f26475da230be"
+}
