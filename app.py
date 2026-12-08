@@ -172,16 +172,70 @@ def location_context():
     if not d: return jsonify({"ok":False}),404
     return jsonify({"ok":True,"destination":d["name"],"slug":d["slug"],"region":d["region"],"distance_km":round(km,1)})
 
+def _bootstrap_fingerprint():
+    """Change only when schema/bootstrap code, seed inputs or admin setup changes."""
+    digest = hashlib.sha256()
+    for relative in (
+        "app.py", "db_migrations.py", "persistent_db.py", "warehouse_bootstrap.py",
+        "data_core.py", "warehouse.py", "data_core_link_repair.py",
+        "data/warehouse/seed.json", "data/warehouse/seed_v2.json",
+        "data/warehouse/commune_catalog_2026.json", "data/warehouse/auto_seed.json",
+    ):
+        digest.update(relative.encode("utf-8") + b"\0")
+        path = Path(BASE, relative)
+        if path.is_file():
+            with path.open("rb") as source:
+                for block in iter(lambda: source.read(1024 * 1024), b""):
+                    digest.update(block)
+        digest.update(b"\0")
+    digest.update(os.environ.get("HDVIA_ADMIN_EMAIL", "").strip().lower().encode("utf-8"))
+    digest.update(b"1" if os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD", "").strip() else b"0")
+    return digest.hexdigest()
+
+
+def _postgres_bootstrap_limits(c):
+    # Do not allow a busy migration/seed transaction to hold a web request for minutes.
+    c.execute("SET LOCAL lock_timeout = '5s'")
+    c.execute("SET LOCAL statement_timeout = '30s'")
+
+
+def _bootstrap_completed(c, fingerprint):
+    exists = c.execute("SELECT to_regclass('hdvia_runtime_bootstrap')").fetchone()[0]
+    if not exists:
+        return False
+    row = c.execute(
+        "SELECT fingerprint FROM hdvia_runtime_bootstrap WHERE name=?",
+        ("warehouse",),
+    ).fetchone()
+    return bool(row and row[0] == fingerprint)
+
+
 def init_db():
     c = db()
     try:
-        _init_db_on_connection(c)
+        fingerprint = None
+        if getattr(c, "backend", "sqlite") == "postgres":
+            fingerprint = _bootstrap_fingerprint()
+            _postgres_bootstrap_limits(c)
+            if _bootstrap_completed(c, fingerprint):
+                return
+            # Release the read transaction before acquiring the schema lock.
+            c.commit()
+        _init_db_on_connection(c, fingerprint=fingerprint)
     finally:
         # Closing an unfinished transaction releases its advisory locks.
         c.close()
 
 
-def _init_db_on_connection(c):
+def _init_db_on_connection(c, *, fingerprint=None):
+    postgres = getattr(c, "backend", "sqlite") == "postgres"
+    if postgres:
+        _postgres_bootstrap_limits(c)
+        # Serialize DDL as well as migrations; concurrent cold starts can race
+        # on CREATE TABLE IF NOT EXISTS despite its apparent idempotency.
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
+        if fingerprint and _bootstrap_completed(c, fingerprint):
+            return
     c.executescript("""
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'USER',trust_level TEXT NOT NULL DEFAULT 'L1',status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,session_version INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE IF NOT EXISTS account_tombstones(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,original_name TEXT NOT NULL,original_phone TEXT NOT NULL DEFAULT '',original_email TEXT NOT NULL,original_role TEXT NOT NULL,original_status TEXT NOT NULL,original_profile_json TEXT NOT NULL DEFAULT '{}',social_identities_json TEXT NOT NULL DEFAULT '[]',deletion_type TEXT NOT NULL,permanent_ban INTEGER NOT NULL DEFAULT 0,deleted_at TEXT NOT NULL,deleted_by INTEGER);
@@ -205,14 +259,15 @@ def _init_db_on_connection(c):
     CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
     CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
     """)
-    # Serialize versioned schema migrations before concurrent runtime bootstrap.
-    c.commit()
-    if getattr(c, "backend", "sqlite") == "postgres":
-        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
-    else:
+    # PostgreSQL DDL and migrations already share the transaction lock above.
+    if not postgres:
+        c.commit()
         c.execute("BEGIN IMMEDIATE")
     apply_migrations(c, now=now)
     c.commit()
+    if postgres:
+        _postgres_bootstrap_limits(c)
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")
@@ -235,8 +290,11 @@ def _init_db_on_connection(c):
     # several cold instances at once; a SELECT-then-INSERT without a database lock
     # allowed the same stable IDs to be inserted twice during overlapping starts.
     c.commit()
-    if getattr(c, "backend", "sqlite") == "postgres":
+    if postgres:
+        _postgres_bootstrap_limits(c)
         c.execute("SELECT pg_advisory_xact_lock(1852001, 1)")
+        if fingerprint and _bootstrap_completed(c, fingerprint):
+            return
     else:
         c.execute("BEGIN IMMEDIATE")
 
@@ -387,6 +445,15 @@ def _init_db_on_connection(c):
 
     # Backward-compatible migration for databases created by earlier 1.90.x releases.
     c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
+    # Publish the marker atomically with successful seed/profile writes, never
+    # on partial failure or when the required audit actor was unavailable.
+    if postgres and fingerprint and admin_id:
+        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
+        c.execute(
+            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
+            ("warehouse", fingerprint, now()),
+        )
     c.commit()
 
 def notify(user_id, category, title, message, link="/profile"):
@@ -3204,6 +3271,15 @@ def _ensure_runtime_ready():
                         "backend": "unavailable",
                         "message": "Kho dữ liệu bền vững chưa được cấu hình."
                     }), 503
+                raise
+            except Exception as exc:
+                # A transient PostgreSQL lock/statement timeout is retryable;
+                # never mark a failed initialization as ready or bypass auth.
+                if getattr(exc, "sqlstate", None) in {"55P03", "57014"}:
+                    app.logger.warning("HDVIA runtime initialization busy (%s)", exc.sqlstate)
+                    response = jsonify({"ok": False, "message": "Hệ thống đang đồng bộ dữ liệu. Vui lòng thử lại."})
+                    response.headers["Retry-After"] = "5"
+                    return response, 503
                 raise
             _runtime_initialized = True
 
