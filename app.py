@@ -488,7 +488,14 @@ def current_user(*, fresh=False):
 def login_required(f):
     @wraps(f)
     def w(*a,**kw):
-        if not current_user(): return redirect(url_for("login",next=request.path))
+        if not current_user():
+            if request.endpoint == "conversation_api":
+                return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
+            # Preserve a homepage search only on the same-origin journey route.
+            nxt = request.path
+            if request.endpoint == "journey" and request.method == "GET" and request.args.get("q"):
+                nxt = url_for("journey", q=request.args["q"])
+            return redirect(url_for("login", next=nxt))
         return f(*a,**kw)
     return w
 

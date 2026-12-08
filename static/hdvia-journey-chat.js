@@ -399,6 +399,7 @@
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
           body: JSON.stringify({ message: message })
         });
+        if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
         const answer = pending.querySelector("p");
@@ -426,7 +427,9 @@
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Anh có thể kiểm tra và gửi lại nếu cần."
-          : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để anh có thể thử lại."
+          : error.name === "SessionExpired"
+            ? "Phiên đăng nhập đã hết hiệu lực. Câu hỏi vẫn còn trong ô nhập; vui lòng đăng nhập lại trước khi gửi."
+            : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để anh có thể thử lại.";
         if (!input.value) { input.value = message; input.dispatchEvent(new Event("input")); }
       } finally {
         clearTimeout(timeout);

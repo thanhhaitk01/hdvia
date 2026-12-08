@@ -44,3 +44,21 @@ def test_frontend_timeout_keeps_query_and_unblocks_submit():
     assert 'clearTimeout(timeout)' in js
     assert 'input.value = message' in js
     assert 'form.dataset.initialQuery === "1"' in js
+
+
+def test_unauthenticated_journey_keeps_query_and_conversation_returns_json():
+    import app as hd
+    from unittest.mock import patch
+    from urllib.parse import urlsplit, parse_qs
+    with patch.object(hd, "current_user", return_value=None):
+        with hd.app.test_request_context("/journey?q=Hoi%20An"):
+            response = hd.journey()
+            assert response.status_code == 302
+            next_url = parse_qs(urlsplit(response.location).query)["next"][0]
+            assert urlsplit(next_url).path == "/journey"
+            assert parse_qs(urlsplit(next_url).query)["q"] == ["Hoi An"]
+            assert hd.safe_next(next_url) == next_url
+        with hd.app.test_request_context("/api/v1/conversation", method="POST"):
+            response, status = hd.conversation_api()
+            assert status == 401
+            assert response.get_json()["ok"] is False
