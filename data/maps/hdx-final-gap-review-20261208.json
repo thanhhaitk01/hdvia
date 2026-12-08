@@ -110,5 +110,50 @@
     },
     "geometry_release": "BLOCKED_PENDING_OFFICIAL_GEOMETRY_AND_RIGHTS",
     "public_display": false
+  },
+  "official_cartography_review": {
+    "checked_on": "2026-12-08",
+    "status": "OFFICIAL_CARTOGRAPHIC_REFERENCE_LOCATED_GEOMETRY_NOT_ACQUIRED",
+    "sources": [
+      {
+        "url": "https://vnsdi.mae.gov.vn/downloads/hcvn_9tr_2025.pdf",
+        "publisher": "Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam",
+        "scale": "1:9000000",
+        "year": 2025,
+        "review": "Page visually inspected. Both archipelagos shown with Vietnamese province associations and Viet Nam labels; generalized map for reference, not a legal commune polygon or permission to vectorize."
+      },
+      {
+        "url": "https://tknews.gdla.gov.vn/wp-content/uploads/2026/04/28.-Tp.-Da-Nang_BC-46_26-01KQ-KKDD-2024.pdf",
+        "review": "Report cites official letter 152/ĐĐBĐ-CN-tym of 2025-12-30: national topographic data alone cannot determine legal administrative extent of Hoàng Sa. Text accessed; screenshot unavailable."
+      },
+      {
+        "url": "https://bandoso.dienbien.gov.vn/",
+        "review": "Official provincial map lists Nà Bủng in 45 administrative units effective 2025-07-01. No licensed vector acquired."
+      },
+      {
+        "url": "https://thongtin.diagioi.gov.vn/docs/files/code/REST_API/wfs-js.html",
+        "review": "Official historical WFS API documentation describes GeoJSON/GML. Current endpoint access, vintage and reuse rights unverified."
+      },
+      {
+        "url": "https://vnsdi.mae.gov.vn/bandohanhchinh/",
+        "review": "National administrative map viewer."
+      },
+      {
+        "url": "https://vnsdi.mae.gov.vn/contact",
+        "review": "Published channel for requests for geographic data and reuse terms.",
+        "email": "vnsdi@mae.gov.vn"
+      },
+      {
+        "url": "https://vnsdi.mae.gov.vn/server/rest/services/BDHCVN",
+        "review": "Redirected to login; no access attempted beyond public page."
+      },
+      {
+        "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1686-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-thanh-hoa-nam-2025-119250616210727025.htm",
+        "review": "Na Mèo retained under 2025 resolution. Polygon still unverified."
+      }
+    ],
+    "recommended_display": "Reference-only names of both archipelagos with Viet Nam's official administrative attribution; avoid invented administrative polygons. This is a recommendation, not a runtime implementation.",
+    "next_action": "Request permitted, current vector data for Nà Bủng and Na Mèo, and official cartographic representation guidance for Hoàng Sa and Trường Sa; preserve all release gates. Do not trace PDF or bypass authentication.",
+    "public_display": false
   }
 }
