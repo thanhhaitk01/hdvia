@@ -1,0 +1,114 @@
+{
+  "type": "FeatureCollection",
+  "hdvia": {
+    "status": "PENDING_POSITION_VERIFICATION",
+    "public_display": false,
+    "source": "Wikidata structured data (CC0)",
+    "license": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+    "discovery_reference": "https://bandodulich.vn/",
+    "features": 4,
+    "limitations": "Individual fact crossreferences only; no copied article text, imagery, database export, or source geometry. No confirmed commune membership or precise entrance."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "Q65164322",
+        "wikidata_id": "Q65164322",
+        "name": "Cầu Nguyễn Văn Trỗi",
+        "kind": "Cầu đi bộ",
+        "province_code_candidate": "48",
+        "source": "https://www.wikidata.org/wiki/Q65164322",
+        "source_license": "CC0",
+        "discovery_reference": "https://bandodulich.vn/dia-diem/cau-nguyen-van-troi",
+        "discovery_status": "Chưa xác minh",
+        "coordinate_scope": "approximate_reference_not_verified_entrance",
+        "coordinate_review": "Wikidata P625 has one imported reference",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.22880611111111,
+          16.051056111111112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "Q9396545",
+        "wikidata_id": "Q9396545",
+        "name": "Tháp Po Rome",
+        "kind": "Di tích kiến trúc",
+        "province_code_candidate": "56",
+        "source": "https://www.wikidata.org/wiki/Q9396545",
+        "source_license": "CC0",
+        "discovery_reference": "https://bandodulich.vn/dia-diem/thap-po-rome",
+        "discovery_status": "Chưa xác minh",
+        "coordinate_scope": "approximate_reference_not_verified_entrance",
+        "coordinate_review": "Wikidata P625 unreferenced and minute-resolution; older administrative statement inconsistent",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.9,
+          11.466666666666667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "Q10772242",
+        "wikidata_id": "Q10772242",
+        "name": "Hổ Quyền",
+        "kind": "Di tích lịch sử",
+        "province_code_candidate": "46",
+        "source": "https://www.wikidata.org/wiki/Q10772242",
+        "source_license": "CC0",
+        "discovery_reference": "https://bandodulich.vn/dia-diem/ho-quyen",
+        "discovery_status": "Chưa xác minh",
+        "coordinate_scope": "approximate_reference_not_verified_entrance",
+        "coordinate_review": "Wikidata P625 unreferenced",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.5545728,
+          16.448532450000002
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "place",
+        "code": "Q98137184",
+        "wikidata_id": "Q98137184",
+        "name": "Bảo tàng Quang Trung",
+        "kind": "Bảo tàng",
+        "province_code_candidate": "52",
+        "source": "https://www.wikidata.org/wiki/Q98137184",
+        "source_license": "CC0",
+        "discovery_reference": "https://bandodulich.vn/dia-diem/bao-tang-quang-trung-va-dien-tho-tay-son",
+        "discovery_status": "Chưa xác minh",
+        "coordinate_scope": "approximate_reference_not_verified_entrance",
+        "coordinate_review": "Wikidata P625 unreferenced; museum point not entire temple complex",
+        "status": "PENDING_POSITION_VERIFICATION"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.92083333333333,
+          13.920583333333333
+        ]
+      }
+    }
+  ]
+}
