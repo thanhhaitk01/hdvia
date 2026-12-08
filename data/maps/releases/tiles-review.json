@@ -1,5 +1,5 @@
 {
-  "status": "PENDING_TILE_VISUAL_REVIEW",
+  "status": "APPROVED_FOR_PUBLICATION",
   "version": "HDVIA Map 1.0",
   "archive_sha256": "03c5ff1b4d0eca03a97f3a45a043b9ae9884e0cfc794f2e54a9e5cfd928786dc",
   "source_bundle_sha256": "329b79755e5f4880063a4f56e0e185188d7a0628d74a7502863c58dced8a70f9",
@@ -25,11 +25,12 @@
       "evidence": "GitHub run 47995675081, artifact 16138773852: eight actual drawing cases passed, both overview images checked, national border visible, both special-zone names present."
     },
     "tile_visual_review": {
-      "status": "PENDING",
-      "reviewer": "",
-      "evidence": "All 6861 tiles geometry-equivalent to candidate; actual compiled pack display review still required."
+      "status": "PASS",
+      "reviewer": "ChatGPT technical review; exact committed runtime archive",
+      "evidence": "GitHub Actions run 47997261033 job 147243553659 artifact 16140131273; archive SHA-256 verified against committed review. Eight actual Chromium renderer cases (760/340 px; overview, central, northern, southern) passed; downloaded and visually inspected all eight screenshots on 2026-12-08. Overview renders national land borders and both official-name archipelago labels without overflow; 6861 tiles geometry-equivalent to reviewed candidate. Reference tourism map only, not legal survey or navigation data."
     }
   },
   "user_scope": "Owner authorized release of tourism reference map, 615 labels deferred.",
-  "public_display": false
+  "public_display": true,
+  "activation_note": "Approved scope only. Production activation additionally requires HDVIA_MAP_TILE_RELEASE_SHA256 matching these exact review bytes. 615 unplotted labels deferred by owner."
 }
