@@ -111,7 +111,9 @@ def _response_hardening(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
+    # Dictation is user-initiated and available only on the Journey page.
+    microphone_policy = "microphone=(self)" if request.path == "/journey" else "microphone=()"
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
     return response
 if os.environ.get("HDVIA_COOKIE_SECURE","0")=="1": app.config["SESSION_COOKIE_SECURE"]=True
