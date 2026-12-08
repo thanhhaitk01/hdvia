@@ -31,17 +31,58 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     report={"status":"REVIEW_ONLY","public_display":False,"source":HDX,"license_reference":"https://dt.gov.vn/about","license_note":"CC BY-IGO reported by national culture data portal; primary HDX terms still to be verified","cases":[]}
     try:
-        raw=fetch(HDX)
-        report["sha256"]=hashlib.sha256(raw).hexdigest()
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            names=[n for n in z.namelist() if n.lower().endswith((".geojson",".json")) and z.getinfo(n).file_size<=128*1024*1024]
-            collections=[]
-            for name in names:
-                doc=json.loads(z.read(name))
-                if doc.get("type")=="FeatureCollection" and len(doc.get("features",[]))==34:
-                    collections.append((name,doc))
-            if len(collections)!=1:raise ValueError("cannot identify unique 34-feature provincial collection")
-            name,doc=collections[0]
+        attempts=[]
+        urls=[]
+        # Resolve current resource URLs from the publisher's catalog first.
+        for endpoint in ("https://data.humdata.org/api/3/action/package_show?id=cod-ab-vnm",
+                         "https://data.humdata.org/api/3/action/package_show?id=3cb544a9-9d04-4f54-94e2-93230efd8ceb"):
+            try:
+                meta=json.loads(fetch(endpoint))
+                dataset=meta["result"]
+                if dataset.get("name")!="cod-ab-vnm":raise ValueError("wrong dataset")
+                report["catalog_license"]={k:dataset.get(k) for k in ("license_id","license_title","license_url")}
+                for res in dataset.get("resources",[]):
+                    u=res.get("url","")
+                    fmt=str(res.get("format","")).lower()
+                    label=str(res.get("name","")).lower()
+                    if urlparse(u).scheme=="https" and urlparse(u).hostname=="data.humdata.org" and ("geojson" in fmt+" "+label or "shp" in fmt+" "+label or "shapefile" in fmt+" "+label):
+                        urls.append(u)
+                if urls:break
+            except Exception as exc:attempts.append({"url":endpoint,"error":str(exc)[:250]})
+        urls.extend([HDX,"https://data.humdata.org/dataset/3cb544a9-9d04-4f54-94e2-93230efd8ceb/resource/cb274bdf-f332-48bd-bfcc-d6fe3a5e4334/download/vnm_admin_boundaries.shp.zip"])
+        report["attempts"]=attempts
+        def collection(raw):
+            import shapefile
+            candidates=[]
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                for name in z.namelist():
+                    if z.getinfo(name).file_size>128*1024*1024:continue
+                    if name.lower().endswith((".geojson",".json")):
+                        doc=json.loads(z.read(name))
+                        if doc.get("type")=="FeatureCollection" and len(doc.get("features",[]))==34:
+                            candidates.append((name,doc))
+                    elif name.lower().endswith(".shp"):
+                        stem=name[:-4]
+                        required=[stem+ext for ext in (".shp",".shx",".dbf",".prj")]
+                        if not all(n in z.namelist() for n in required):continue
+                        if sum(z.getinfo(n).file_size for n in required)>128*1024*1024:continue
+                        from pyproj import CRS
+                        crs=CRS.from_wkt(z.read(required[3]).decode("utf-8"))
+                        if not crs.equals(CRS.from_epsg(4326),ignore_axis_order=True):continue
+                        with shapefile.Reader(shp=io.BytesIO(z.read(required[0])),shx=io.BytesIO(z.read(required[1])),dbf=io.BytesIO(z.read(required[2])),encodingErrors="replace") as reader:
+                            if len(reader)==34:
+                                candidates.append((name,{"type":"FeatureCollection","features":[sr.__geo_interface__ for sr in reader.iterShapeRecords()]}))
+            if len(candidates)!=1:raise ValueError("cannot identify unique WGS84 34-feature collection")
+            return candidates[0]
+        for url in list(dict.fromkeys(urls))[:6]:
+            try:
+                raw=fetch(url)
+                name,doc=collection(raw)
+                report["source"]=url
+                report["sha256"]=hashlib.sha256(raw).hexdigest()
+                break
+            except Exception as exc:attempts.append({"url":url,"error":str(exc)[:250]})
+        else:raise ValueError("no accessible validated 34-province archive")
         report["collection"]=name
         report["property_fields"]=sorted({k for f in doc["features"] for k in f["properties"]})
         index=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
