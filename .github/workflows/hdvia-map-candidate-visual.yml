@@ -20,7 +20,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: hdvia-combined-map-1-0-open-reference-only
-          run-id: 47994099085
+          run-id: 47995464237
           github-token: ${{ github.token }}
           path: qa/map-candidate
       - name: Extract bounded reference-only render inputs
@@ -29,7 +29,7 @@ jobs:
           import sqlite3,hashlib,json,gzip,math
           from pathlib import Path
           p=Path("qa/map-candidate/combined-candidate.sqlite")
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=="8d20278586ed93ab0fd4acdecf2feff29d8533134c2bd426aa62f38749acb9bb"
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="82faa58d48fc4bc249f5f7ac50edd395b5807fb9f28aacf4628b9c95d3737e77"
           def project(x,y,z):
               n=2**z
               return (x+180)/360*n,(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*n
@@ -89,13 +89,13 @@ jobs:
                     const labels=[...svg.querySelectorAll("text")];
                     const names=labels.map(t=>t.getAttribute("aria-label")||t.textContent);
                     const overflow=labels.filter(t=>{const b=t.getBBox();return b.x<-.5||b.y<-.5||b.x+b.width>width+.5||b.y+b.height>h+.5}).map(t=>t.textContent);
-                    return {paths:svg.querySelectorAll("path").length,labels:names.length,overview_names:required.map(n=>names.includes(n)),northern_labels:names.filter(n=>/Lai Châu|Điện Biên|Lào Cai|Cao Bằng|Sơn La|Tuyên Quang|Lạng Sơn/.test(n)),north_in_view:project(105,23.35).every((v,i)=>v>=0&&v<=(i?h:width)),south_in_view:project(104.8,8.55).every((v,i)=>v>=0&&v<=(i?h:width)),overflow,font_sizes:[...new Set(labels.map(t=>getComputedStyle(t).fontSize))]};
+                    return {border_paths:svg.querySelectorAll('path[stroke="#f1cf72"]').length,paths:svg.querySelectorAll("path").length,labels:names.length,overview_names:required.map(n=>names.includes(n)),northern_labels:names.filter(n=>/Lai Châu|Điện Biên|Lào Cai|Cao Bằng|Sơn La|Tuyên Quang|Lạng Sơn/.test(n)),north_in_view:project(105,23.35).every((v,i)=>v>=0&&v<=(i?h:width)),south_in_view:project(104.8,8.55).every((v,i)=>v>=0&&v<=(i?h:width)),overflow,font_sizes:[...new Set(labels.map(t=>getComputedStyle(t).fontSize))]};
                   },{c,width,required});
                   results.push({case:c.name,width,...result});
                   await page.screenshot({path:out+"/"+c.name+"-"+width+".png"});
                   assert(result.paths>0,"No geographic geometry rendered");
                   assert.equal(result.overflow.length,0,"Text extends outside map: "+JSON.stringify(result.overflow));
-                  if(c.name==="overview"){assert(result.overview_names.every(Boolean),"Missing official-name archipelago label");assert(result.north_in_view&&result.south_in_view,"Country extent cropped");assert(result.northern_labels.length>0,"No northern administrative labels");}
+                  if(c.name==="overview"){assert(result.border_paths>0,"No national land border rendered");assert(result.overview_names.every(Boolean),"Missing official-name archipelago label");assert(result.north_in_view&&result.south_in_view,"Country extent cropped");assert(result.northern_labels.length>0,"No northern administrative labels");}
                   if(c.name==="central")assert(result.labels>0,"No local administrative text");
                 }
                 await page.close();
