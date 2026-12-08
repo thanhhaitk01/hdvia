@@ -16,16 +16,19 @@
 <meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 
+{# Approved artwork preload #}
+<link rel="preload" as="image" href="{{url_for('static',filename='optimized/hdvia-home-desktop-approved-v1.webp')}}" media="(min-width: 801px)" fetchpriority="high">
+<link rel="preload" as="image" href="{{url_for('static',filename='optimized/hdvia-home-mobile-approved-v1.webp')}}" media="(max-width: 800px)" fetchpriority="high">
 {# Consolidated CSS: legacy files are already embedded in the two bundles below. #}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
 {% if request.path == '/journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261206b">{% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=20261208a">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=20261208-artwork1">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <div class="app-shell">
 <header class="topbar hdvia-reference-header">
-  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='assets/hdvia-logo.png')}}" alt="HDVIA"></a>
+  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='optimized/hdvia-logo-header-v1.webp')}}" alt="HDVIA" decoding="async" fetchpriority="high"></a>
   <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
     <a class="{% if request.path == '/' %}active{% endif %}" href="/"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><span>Trang chủ</span></a>
     
