@@ -409,9 +409,21 @@ def establish_session(u):
     session["user_snapshot"] = _user_snapshot(u)
     session.modified = True
 
-def current_user():
+def current_user(*, fresh=False):
     uid=session.get("uid")
     if not uid:return None
+    # Reuse a DB-validated identity only within this exact request and only
+    # for ordinary page reads or the conversation route. Never trust a cookie
+    # snapshot or a process-wide identity cache. Mutation/admin routes keep
+    # their existing fresh database checks.
+    cache_allowed = (request.method in ("GET", "HEAD") and request.endpoint in {"home", "journey", "public_information", "public_destination", "public_province", "destinations", "profile"}) or request.endpoint == "conversation_api"
+    cache_key = (uid, session.get("session_version", 1))
+    cache_slot = "hdvia.request_identity"
+    if cache_allowed and not fresh:
+        cached = request.environ.get(cache_slot)
+        if cached and cached[0] == cache_key:
+            return cached[1]
+    request.environ.pop(cache_slot, None)
     # Vercel may route consecutive requests to different serverless instances.
     # Re-open the persistent connection on every retry instead of treating a
     # transient PostgreSQL connection failure as an unauthenticated session.
@@ -425,7 +437,11 @@ def current_user():
             expected_version=int(session.get("session_version", 1))
             actual_version=int(u["session_version"] if "session_version" in u.keys() else 1) if u else 0
             if u and u["status"] == "ACTIVE" and actual_version == expected_version:
-                session["user_snapshot"] = _user_snapshot(u)
+                snapshot = _user_snapshot(u)
+                if session.get("user_snapshot") != snapshot:
+                    session["user_snapshot"] = snapshot
+                if cache_allowed:
+                    request.environ[cache_slot] = (cache_key, u)
                 return u
             print(
                 f"HDVIA auth identity mismatch uid={uid} "
@@ -1795,7 +1811,10 @@ def conversation_api():
         if error and not result:
             return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Anh vui lòng thử lại."}), 503
         result = result or {}
-        user = current_user()
+        # Revalidate after potentially long AI processing before any write.
+        user = current_user(fresh=True)
+        if not user:
+            return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
         journey_id = None
         # Persist itinerary-like outputs using the existing journey history store.
         if result.get("days") or result.get("places"):
@@ -3105,6 +3124,11 @@ _runtime_initialized = False
 @app.before_request
 def _ensure_runtime_ready():
     global _runtime_initialized
+    # Flask static files are public, immutable-by-convention resources; they
+    # do not depend on account tables or production migrations. Private
+    # uploads use a separate authenticated route outside the static folder.
+    if request.endpoint == "static":
+        return
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize
     # an ephemeral database or fail before the diagnostic route can respond.

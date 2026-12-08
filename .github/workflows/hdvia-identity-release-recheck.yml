@@ -32,7 +32,7 @@ jobs:
           done
           python -m pip install -r requirements.txt pytest
           mkdir -p identity-evidence
-          python -m pytest -q tests/test_auth_registration_flow_2_4_1.py tests/test_account_policy.py tests/test_admin_full_access.py tests/test_adaptive_learning_persistence.py tests/test_auto_verification_policy.py tests/test_identity_authorization_hardening_2_4_1.py tests/test_account_deletion_tombstone_privacy.py 2>&1 | tee identity-evidence/test.log
+          python -m pytest -q tests/test_auth_registration_flow_2_4_1.py tests/test_account_policy.py tests/test_admin_full_access.py tests/test_adaptive_learning_persistence.py tests/test_auto_verification_policy.py tests/test_identity_authorization_hardening_2_4_1.py tests/test_identity_authorization_db_integration.py tests/test_account_deletion_tombstone_privacy.py 2>&1 | tee identity-evidence/test.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

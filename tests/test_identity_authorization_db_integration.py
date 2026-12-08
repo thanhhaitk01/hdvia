@@ -80,5 +80,37 @@ class EffectiveRoleDatabaseIntegrationTests(unittest.TestCase):
         self.assertEqual(self.role(99, "SUPER_ADMIN"), "SUPER_ADMIN")
 
 
+class RequestIdentityPerformanceTests(unittest.TestCase):
+    def test_identity_reuse_is_request_local_and_revocation_is_rechecked(self):
+        from flask import session
+        from unittest.mock import Mock
+        row = {"id": 42, "name": "QA", "role": "USER", "status": "ACTIVE", "session_version": 1}
+        connection = Mock()
+        connection.execute.return_value.fetchone.return_value = row
+        db = Mock(return_value=connection)
+        with patch.object(hdvia_app, "db", db):
+            with hdvia_app.app.test_request_context("/"):
+                session["uid"] = 42
+                session["session_version"] = 1
+                self.assertEqual(hdvia_app.current_user()["id"], 42)
+                self.assertEqual(hdvia_app.current_user()["id"], 42)
+                self.assertEqual(db.call_count, 1)
+                connection.execute.return_value.fetchone.return_value = {**row, "session_version": 2}
+                self.assertIsNone(hdvia_app.current_user(fresh=True))
+                self.assertNotIn("uid", session)
+                self.assertEqual(db.call_count, 2)
+            with hdvia_app.app.test_request_context("/"):
+                session["uid"] = 42
+                session["session_version"] = 1
+                self.assertIsNone(hdvia_app.current_user())
+                self.assertEqual(db.call_count, 3)
+
+    def test_static_request_does_not_initialize_database(self):
+        with hdvia_app.app.test_request_context("/static/icons.js"):
+            with patch.object(hdvia_app, "_runtime_initialized", False), patch.object(hdvia_app, "init_db") as init:
+                self.assertIsNone(hdvia_app._ensure_runtime_ready())
+                init.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
