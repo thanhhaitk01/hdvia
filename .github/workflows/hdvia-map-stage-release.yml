@@ -1,0 +1,109 @@
+name: HDVIA Map 1.0 Stage Runtime Pack
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-stage-release.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hdvia-map-stage-release
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-map-1-0-release-inputs-pending
+          run-id: 47995653535
+          github-token: ${{ github.token }}
+          path: qa/release-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-combined-map-1-0-open-reference-only
+          run-id: 47995464237
+          github-token: ${{ github.token }}
+          path: qa/compared-candidate
+      - name: Compile real runtime format and compare every tile
+        run: |
+          python - <<'PY'
+          import json,hashlib,sys,sqlite3,gzip
+          from collections import Counter
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from build_reviewed_map_tiles import write_pack
+          root=Path("qa/release-input")
+          m=json.loads((root/"manifest.pending.json").read_text())
+          expected={"border":"68695392a956329d39553ebd424d9547dbfc436a8e4fe202463da987d516795e","coastline":"b62d2ae7b64b9db1ed7c0d7f72819ba8876aa69c1bebbcc35c9fcb048134587d","island":"aa5626e451166988e6ef4a9e72e88dce11c97af9f3a8dce4f0e4209df99aa8ff","lake":"5b7a038057f1525c4d87004c059d2bca58418129acd394fc769b781fa10ae21b","place":"01b63b2c409c9522388deed0553af8d509a281502e2519b3c12fd1fd1bf87de5","rail":"345a4b20671ec414ce94da9b6857f6e270efa2d44721dfbaaaa860fb7fbe1813","river":"456b36c993112dbdf7af0a43ff1bb0b2c2bed01b84ff28be261ad29569af9107","road":"76fce86df336b136228a4f28769b6945f52188496a7a58a562af529106a319a5","terrain":"408566f923b34565648c363b96a3c0a97f716462082e464c33d6af16e055c106"}
+          assert {x["id"]:x["sha256"] for x in m["layers"]}==expected
+          assert sum(x["feature_count"] for x in m["layers"])==7744
+          for layer in m["layers"]:
+              assert hashlib.sha256((root/layer["file"]).read_bytes()).hexdigest()==expected[layer["id"]]
+              layer["status"]="APPROVED"
+          # Scoped technical compilation review, not government approval.
+          # Evidence independently inspected from downloaded artifacts on 2026-12-08.
+          m["status"]="APPROVED_FOR_PUBLICATION"
+          evidence={
+              "license_review":"Natural Earth public domain https://www.naturalearthdata.com/about/terms-of-use/ ; Open Admin Data and HuyChuong LICENSE CC BY 4.0 verified in source repositories; attribution and adaptation links preserved.",
+              "geographic_review":"Downloaded nine-layer artifact 16138848292: 7744 valid in-region geometries, exact checksums, three neighbor groups, 2740 approximate labels; overview compared visually with https://vnsdi.mae.gov.vn/downloads/hcvn_9tr_2025.pdf ; tourism-scale only.",
+              "vietnam_sovereignty_review":"Official administrative naming scope confirmed by owner; NQ 1659 and 1667 (2025); two regional labels per Vietnam official position; no maritime delimitations. Reference-only generalization, not certification of legal boundary or control.",
+              "desktop_mobile_review":"GitHub run 47995675081, artifact 16138773852: eight actual drawing cases passed, both overview images checked, national border visible, both special-zone names present."
+          }
+          m["reviews"]={k:{"status":"PASS","reviewer":"ChatGPT technical review of exact downloaded evidence; not independent government or legal certification","evidence":v} for k,v in evidence.items()}
+          out=Path("data/maps/releases")
+          out.mkdir(parents=True,exist_ok=True)
+          pack=out/"approved-tiles.sqlite"
+          if pack.exists(): raise ValueError("Existing release; refusing overwrite")
+          result=write_pack(m,root,pack)
+          candidate=Path("qa/compared-candidate/combined-candidate.sqlite")
+          assert hashlib.sha256(candidate.read_bytes()).hexdigest()=="82faa58d48fc4bc249f5f7ac50edd395b5807fb9f28aacf4628b9c95d3737e77"
+          from shapely.geometry import shape
+          def feature_key(f):
+              # Order-insensitive comparison; compiler may preserve additional
+              # approved physical names. Compare actual rendered geometry and labels.
+              p=f["properties"]
+              return (p["layer"],p.get("name") if p["layer"] in {"place","border"} else None,p.get("code") if p["layer"]=="place" else None,p.get("kind") if p["layer"] in {"place","border"} else None,p.get("coordinate_scope"),bool(p.get("tile_clipped_fill")),shape(f["geometry"]).normalize().wkb)
+          count=0
+          with sqlite3.connect(pack) as dst,sqlite3.connect(candidate) as src:
+              assert dst.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+              assert dst.execute("SELECT count(*) FROM tiles").fetchone()[0]==src.execute("SELECT count(*) FROM tiles").fetchone()[0]==6861
+              for z,x,y,body,digest,size in dst.execute("SELECT * FROM tiles"):
+                  raw=gzip.decompress(body)
+                  assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+                  old=src.execute("SELECT body FROM tiles WHERE z=? AND x=? AND y=?",(z,x,y)).fetchone()
+                  assert old is not None
+                  assert Counter(map(feature_key,json.loads(raw)["features"]))==Counter(map(feature_key,json.loads(gzip.decompress(old[0]))["features"])),(z,x,y)
+                  count+=1
+              meta={k:json.loads(v) for k,v in dst.execute("SELECT key,value FROM metadata")}
+          assert count==6861
+          # Runtime remains fail-closed until actual compiled pack visual review
+          # and release authorization are recorded. No env change in this job.
+          review={"status":"PENDING_TILE_VISUAL_REVIEW","version":m["version"],"archive_sha256":result["archive_sha256"],"source_bundle_sha256":meta["source_bundle_sha256"],"reviews":{**m["reviews"],"tile_visual_review":{"status":"PENDING","reviewer":"","evidence":"All 6861 tiles geometry-equivalent to candidate; actual compiled pack display review still required."}},"user_scope":"Owner authorized release of tourism reference map, 615 labels deferred.","public_display":False}
+          (out/"tiles-review.json").write_text(json.dumps(review,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps({"status":"RUNTIME_PACK_STAGED","tiles_compared":count,"archive":result,"public_display":False}))
+          PY
+      - name: Commit exact staged pack to main
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = main
+          git config user.name "HDVIA release automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/maps/releases/approved-tiles.sqlite data/maps/releases/tiles-review.json
+          git commit -m "build(maps): stage verified runtime tile pack on main (activation remains disabled)"
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-map-runtime-pack-staged
+          path: data/maps/releases/
+          retention-days: 14
+          if-no-files-found: warn
