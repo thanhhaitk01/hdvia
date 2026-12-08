@@ -2432,7 +2432,39 @@
       "content": "Quảng Trị là một phường thuộc tỉnh Quảng Trị, Việt Nam. Tên phường được kế thừa từ thị xã Quảng Trị trước đây.\nTrước ngày 1 tháng 7 năm 2025, phường Quảng Trị vốn là thị xã Quảng Trị với 5 đơn vị hành chính trực thuộc, gồm các Phường 1, 2, 3, An Đôn và xã Hải Lệ. Trong đợt sắp xếp và chỉnh sửa bộ máy hành chính vào năm 2025, cả 5 đơn vị hành chính trực thuộc thị xã Quảng Trị bị giải thể và thị xã Quảng Trị chuyển thành phường Quảng Trị.",
       "confidence": "UNASSESSED",
       "content_digest": "60453befc588c9d027733794b19b62f8eb43324b264db1f7e1afd6d0a335afa1"
+    },
+    {
+      "candidate_id": "acq:b91bf50333626477b252",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Gi%E1%BA%A3i_b%C3%B3ng_%C4%91%C3%A1_V%C3%B4_%C4%91%E1%BB%8Bch_Qu%E1%BB%91c_gia_2026%E2%80%9327",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-08T10:55:22Z",
+      "target": "Bắc Ninh",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Giải bóng đá Vô địch Quốc gia 2026–27",
+      "content": "Giải bóng đá Vô địch Quốc gia 2026–27, tên gọi chính thức là Giải bóng đá Vô địch Quốc gia LPBank 2026–27 (tiếng Anh: LPBank V.League 1 – 2026/27) vì lý do tài trợ, là mùa giải chuyên nghiệp thứ 27 và là mùa giải thứ 44 của V.League 1, giải đấu cao nhất của bóng đá Việt Nam. Đây là năm thứ ba Ngân hàng Thương mại cổ phần Lộc Phát Việt Nam đóng vai trò nhà tài trợ chính của giải đấu. Mùa giải khởi tranh vào ngày 4 tháng 9 năm 2026 và kết thúc vào ngày 22 tháng 5 năm 2027.\nCông an Hà Nội là đương kim vô địch sau khi giành chức vô địch quốc nội lần thứ 3 ở mùa giải trước.",
+      "confidence": "UNASSESSED",
+      "content_digest": "b91bf50333626477b25250d4fcc33e40d5b94b149da62bcc33032e2623ee2f93"
+    },
+    {
+      "candidate_id": "acq:3157f2702da12c92973f",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_Th%C3%A1p",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-08T10:55:50Z",
+      "target": "Đồng Tháp",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Đồng Tháp",
+      "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
+      "confidence": "UNASSESSED",
+      "content_digest": "3157f2702da12c92973fd330886101fa6984c3ae65bcea084e89aaf7b29ff11d"
     }
   ],
-  "updated_at": "2026-12-08T03:15:47Z"
+  "updated_at": "2026-12-08T10:56:09Z"
 }
