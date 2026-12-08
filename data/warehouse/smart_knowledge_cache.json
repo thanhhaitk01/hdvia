@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-07T15:46:04Z",
+  "updated_at": "2026-12-08T00:12:24Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -5983,7 +5983,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 241042461,
+            "place_id": 240115719,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7097141,
@@ -6012,7 +6012,7 @@
             ]
           },
           {
-            "place_id": 240892651,
+            "place_id": 238852552,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19428217,
@@ -6045,34 +6045,34 @@
       "representative_image": {
         "ok": true,
         "name": "Sa Pa",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Road_and_paddy_fields_in_Sa_Pa%2C_Vietnam%2C_20240126_1202_3586.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Nh%C3%A0_th%E1%BB%9D_%C4%91%C3%A1_Sa_Pa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92,
-        "title": "File:Road and paddy fields in Sa Pa, Vietnam, 20240126 1202 3586.jpg",
-        "source": "commons_search",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Road_and_paddy_fields_in_Sa_Pa,_Vietnam,_20240126_1202_3586.jpg",
+        "score": 100.0,
+        "title": "File:Nhà thờ đá Sa Pa.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Nhà_thờ_đá_Sa_Pa.jpg",
         "entity_id": "Q1000140",
         "evidence": {
-          "distance_km": 1.723,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_commons_search",
-            "license_metadata_present",
-            "geo_le_3km"
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present"
           ],
-          "title": "File:Road and paddy fields in Sa Pa, Vietnam, 20240126 1202 3586.jpg"
+          "title": "File:Nhà thờ đá Sa Pa.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "commons_search",
-          "license": "CC BY 4.0",
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
@@ -6080,7 +6080,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "commons_search"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -6088,25 +6088,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:15:01Z"
+          "assessed_at": "2026-12-08T00:02:04Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:15:01Z"
+          "assessed_at": "2026-12-08T00:02:04Z"
         },
         {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:15:01Z"
+          "assessed_at": "2026-12-08T00:02:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -6117,7 +6117,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:15:01Z",
+      "acquired_at": "2026-12-08T00:02:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "phong nha – kẻ bàng": {
@@ -6157,7 +6157,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238789133,
+            "place_id": 239543654,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7039289,
@@ -6191,7 +6191,7 @@
         "name": "Phong Nha – Kẻ Bàng",
         "image_url": "https://api.openverse.org/v1/images/11525abf-14eb-4ea7-b17b-ca41bb4ad21c/thumb/",
         "confidence": "HIGH",
-        "score": 89,
+        "score": 89.0,
         "title": "Đồng Hới & Phong Nha-Kẻ Bàng National Park, Vietnam",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/96107271@N08/14551605857",
@@ -6212,7 +6212,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 1,
         "provenance": {
           "source": "openverse",
           "license": "by-nc-sa",
@@ -6231,25 +6231,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:17:02Z"
+          "assessed_at": "2026-12-08T00:05:46Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:17:02Z"
+          "assessed_at": "2026-12-08T00:05:46Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:17:02Z"
+          "assessed_at": "2026-12-08T00:05:46Z"
         }
       ],
       "status": "REFERENCE",
@@ -6260,7 +6260,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:17:02Z",
+      "acquired_at": "2026-12-08T00:05:46Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng bình": {
@@ -6416,70 +6416,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Quảng Bình",
-        "image_url": "https://api.openverse.org/v1/images/142382a7-bb8e-4179-93c4-8b10ec351f2d/thumb/",
-        "confidence": "HIGH",
-        "score": 89,
-        "title": "Chợ Ba Đồn, Quảng Bình",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=92997818",
-        "entity_id": "Q10837967",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Chợ Ba Đồn, Quảng Bình"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:19:55Z"
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T00:09:23Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
-          "source_score": 0.75,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:19:55Z"
-        },
-        {
-          "score": 0.725,
+          "score": 0.838,
           "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:19:55Z"
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T00:09:23Z"
         }
       ],
       "status": "REFERENCE",
@@ -6490,7 +6449,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:19:55Z",
+      "acquired_at": "2026-12-08T00:09:23Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "huế": {
@@ -6533,21 +6492,21 @@
       "osm": {
         "results": [
           {
-            "place_id": 239754022,
+            "place_id": 238766651,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1891483,
-            "lat": "16.4639321",
-            "lon": "107.5863388",
+            "lat": "16.5530473",
+            "lon": "107.6900375",
             "category": "boundary",
             "type": "administrative",
             "place_rank": 8,
             "importance": 0.5883467013143979,
-            "addresstype": "city",
+            "addresstype": "state",
             "name": "Thành phố Huế",
             "display_name": "Thành phố Huế, Việt Nam",
             "address": {
-              "city": "Thành phố Huế",
+              "state": "Thành phố Huế",
               "ISO3166-2-lvl4": "VN-26",
               "country": "Việt Nam",
               "country_code": "vn"
@@ -6558,39 +6517,70 @@
               "107.0343436",
               "108.4805829"
             ]
+          },
+          {
+            "place_id": 238577948,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 369487099,
+            "lat": "16.4639321",
+            "lon": "107.5863388",
+            "category": "place",
+            "type": "city",
+            "place_rank": 16,
+            "importance": 0.5883467013143979,
+            "addresstype": "city",
+            "name": "Huế",
+            "display_name": "Huế, Thành phố Huế, 54000, Việt Nam",
+            "address": {
+              "city": "Huế",
+              "state": "Thành phố Huế",
+              "ISO3166-2-lvl4": "VN-26",
+              "postcode": "54000",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "16.3039321",
+              "16.6239321",
+              "107.4263388",
+              "107.7463388"
+            ]
           }
         ]
       },
       "representative_image": {
         "ok": true,
         "name": "Huế",
-        "image_url": "https://api.openverse.org/v1/images/4d6c1619-e619-4dc9-9b2a-460362e2c46d/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Hu%E1%BA%BF_2024_-_Vincom_Plaza_-_img_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 99,
-        "title": "Huế",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/70209763@N00/2333928010",
+        "score": 100.0,
+        "title": "File:Huế 2024 - Vincom Plaza - img 01.jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Huế_2024_-_Vincom_Plaza_-_img_01.jpg",
         "entity_id": "Q36167",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.217,
           "reasons": [
-            "exact_alias_title",
+            "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_250m"
           ],
-          "title": "Huế"
+          "title": "File:Huế 2024 - Vincom Plaza - img 01.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "commons_geosearch",
+          "license": "CC BY 4.0",
           "retrieved_at": null
         }
       },
@@ -6598,7 +6588,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -6606,25 +6596,25 @@
           "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:46:55Z"
+          "assessed_at": "2026-12-08T00:12:24Z"
         },
         {
           "score": 0.888,
           "status": "HIGH",
           "source_score": 0.75,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:46:55Z"
+          "assessed_at": "2026-12-08T00:12:24Z"
         },
         {
           "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
-          "freshness_score": 1,
+          "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T03:46:55Z"
+          "assessed_at": "2026-12-08T00:12:24Z"
         }
       ],
       "status": "REFERENCE",
@@ -6635,7 +6625,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T03:46:55Z",
+      "acquired_at": "2026-12-08T00:12:24Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đà nẵng": {
@@ -9918,13 +9908,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 54,
-    "next_cursor": 3,
+    "cursor": 3,
+    "next_cursor": 7,
     "targets": [
-      "Bà Nà Hills",
-      "Hà Nội",
-      "Hạ Long",
-      "Ninh Bình"
+      "Sa Pa",
+      "Phong Nha – Kẻ Bàng",
+      "Quảng Bình",
+      "Huế"
     ],
     "error_details": [],
     "partial_profiles": 3

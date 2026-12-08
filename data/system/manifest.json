@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-07T15:48:24Z",
+  "updated_at": "2026-12-08T00:14:11Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 20164,
+      "bytes": 20021,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -34,12 +34,12 @@
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 348480,
+      "bytes": 348310,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 128501,
+      "bytes": 132640,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -51,6 +51,36 @@
       "exists": true,
       "bytes": 154,
       "record_count": 0
+    },
+    "data/admin_reorg_crosswalk_2025/part_01.json": {
+      "exists": true,
+      "bytes": 552356,
+      "record_count": 499
+    },
+    "data/admin_reorg_crosswalk_2025/part_02.json": {
+      "exists": true,
+      "bytes": 675686,
+      "record_count": 582
+    },
+    "data/admin_reorg_crosswalk_2025/part_03.json": {
+      "exists": true,
+      "bytes": 469042,
+      "record_count": 425
+    },
+    "data/admin_reorg_crosswalk_2025/part_04.json": {
+      "exists": true,
+      "bytes": 698581,
+      "record_count": 671
+    },
+    "data/admin_reorg_crosswalk_2025/part_05.json": {
+      "exists": true,
+      "bytes": 507357,
+      "record_count": 475
+    },
+    "data/admin_reorg_crosswalk_2025/part_06.json": {
+      "exists": true,
+      "bytes": 595621,
+      "record_count": 539
     },
     "data/destination_media.json": {
       "exists": true,
@@ -106,6 +136,241 @@
       "exists": true,
       "bytes": 1015058,
       "record_count": 510
+    },
+    "data/staging/phase2-legacy/beta3_ai_bulk_admin_reference_2025.json": {
+      "exists": true,
+      "bytes": 51313,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/beta3_ai_source_review_batch_001.json": {
+      "exists": true,
+      "bytes": 8768,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_bulk_23_topic_matrix.json": {
+      "exists": true,
+      "bytes": 358113,
+      "record_count": 782
+    },
+    "data/staging/phase2-legacy/phase2_bulk_register_cross_reference_v1.json": {
+      "exists": true,
+      "bytes": 52457,
+      "record_count": 91
+    },
+    "data/staging/phase2-legacy/phase2_bulk_review_queue_v1.json": {
+      "exists": true,
+      "bytes": 32941,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_comparison_integrity_pilot_v1.json": {
+      "exists": true,
+      "bytes": 781,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v10.json": {
+      "exists": true,
+      "bytes": 271569,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v11.json": {
+      "exists": true,
+      "bytes": 280233,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v2.json": {
+      "exists": true,
+      "bytes": 269933,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v3.json": {
+      "exists": true,
+      "bytes": 261936,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v4.json": {
+      "exists": true,
+      "bytes": 357640,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v5.json": {
+      "exists": true,
+      "bytes": 331757,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v6.json": {
+      "exists": true,
+      "bytes": 335121,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v7.json": {
+      "exists": true,
+      "bytes": 305907,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v8.json": {
+      "exists": true,
+      "bytes": 270872,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_coverage_v9.json": {
+      "exists": true,
+      "bytes": 317764,
+      "record_count": 1360
+    },
+    "data/staging/phase2-legacy/phase2_deep_facet_source_candidates_v1.json": {
+      "exists": true,
+      "bytes": 3728,
+      "record_count": 6
+    },
+    "data/staging/phase2-legacy/phase2_deep_learning_bridge_v1.json": {
+      "exists": true,
+      "bytes": 2088,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_direct_relationship_pilot_v1.json": {
+      "exists": true,
+      "bytes": 687,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_economic_indicator_candidates_v1.json": {
+      "exists": true,
+      "bytes": 46127,
+      "record_count": 68
+    },
+    "data/staging/phase2-legacy/phase2_economic_indicator_candidates_v2.json": {
+      "exists": true,
+      "bytes": 133884,
+      "record_count": 204
+    },
+    "data/staging/phase2-legacy/phase2_explanation_pilot_v1.json": {
+      "exists": true,
+      "bytes": 790,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_heritage_candidates.json": {
+      "exists": true,
+      "bytes": 290375,
+      "record_count": 486
+    },
+    "data/staging/phase2-legacy/phase2_heritage_normalized_index_v1.json": {
+      "exists": true,
+      "bytes": 270656,
+      "record_count": 486
+    },
+    "data/staging/phase2-legacy/phase2_history_monument_link_review_v1.json": {
+      "exists": true,
+      "bytes": 13434,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_history_recognition_bridge_v1.json": {
+      "exists": true,
+      "bytes": 9799,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v1.json": {
+      "exists": true,
+      "bytes": 43788,
+      "record_count": 56
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v10.json": {
+      "exists": true,
+      "bytes": 20016,
+      "record_count": 10
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v11.json": {
+      "exists": true,
+      "bytes": 34656,
+      "record_count": 18
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v2.json": {
+      "exists": true,
+      "bytes": 75652,
+      "record_count": 124
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v3.json": {
+      "exists": true,
+      "bytes": 26431,
+      "record_count": 32
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v4.json": {
+      "exists": true,
+      "bytes": 31772,
+      "record_count": 12
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v5.json": {
+      "exists": true,
+      "bytes": 20934,
+      "record_count": 11
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v6.json": {
+      "exists": true,
+      "bytes": 29147,
+      "record_count": 16
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v7.json": {
+      "exists": true,
+      "bytes": 21226,
+      "record_count": 12
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v8.json": {
+      "exists": true,
+      "bytes": 27549,
+      "record_count": 15
+    },
+    "data/staging/phase2-legacy/phase2_multi_source_candidate_batch_v9.json": {
+      "exists": true,
+      "bytes": 25053,
+      "record_count": 11
+    },
+    "data/staging/phase2-legacy/phase2_national_history_extension_v1.json": {
+      "exists": true,
+      "bytes": 43840,
+      "record_count": 44
+    },
+    "data/staging/phase2-legacy/phase2_national_monument_candidates_v1.json": {
+      "exists": true,
+      "bytes": 71053,
+      "record_count": 118
+    },
+    "data/staging/phase2-legacy/phase2_national_monument_gap_2019_2024_v1.json": {
+      "exists": true,
+      "bytes": 23999,
+      "record_count": 35
+    },
+    "data/staging/phase2-legacy/phase2_population_candidates_34_v1.json": {
+      "exists": true,
+      "bytes": 14517,
+      "record_count": 34
+    },
+    "data/staging/phase2-legacy/phase2_remaining_source_registry_v1.json": {
+      "exists": true,
+      "bytes": 40506,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_source_bundles.json": {
+      "exists": true,
+      "bytes": 4014,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_source_first_queue_v1.json": {
+      "exists": true,
+      "bytes": 145057,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_statistical_facet_reference_v1.json": {
+      "exists": true,
+      "bytes": 203048,
+      "record_count": 272
+    },
+    "data/staging/phase2-legacy/phase2_temporal_scope_v1.json": {
+      "exists": true,
+      "bytes": 679,
+      "record_count": 0
+    },
+    "data/staging/phase2-legacy/phase2_unesco_designation_candidates_v1.json": {
+      "exists": true,
+      "bytes": 19046,
+      "record_count": 25
     },
     "data/system/self_qa_report.json": {
       "exists": true,
@@ -344,7 +609,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 3137901,
+      "bytes": 3240060,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -439,18 +704,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 157341,
-      "record_count": 277
+      "bytes": 167551,
+      "record_count": 295
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 277430,
-      "record_count": 303
+      "bytes": 305083,
+      "record_count": 334
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 115800,
-      "record_count": 279
+      "bytes": 123554,
+      "record_count": 297
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -474,7 +739,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 310915,
+      "bytes": 310770,
       "record_count": 55
     },
     "data/warehouse/validated_knowledge.jsonl": {
