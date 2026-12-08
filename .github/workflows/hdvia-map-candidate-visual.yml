@@ -19,8 +19,8 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: hdvia-combined-map-1-0-reference-only
-          run-id: 47992335418
+          name: hdvia-combined-map-1-0-open-reference-only
+          run-id: 47994099085
           github-token: ${{ github.token }}
           path: qa/map-candidate
       - name: Extract bounded reference-only render inputs
@@ -29,7 +29,7 @@ jobs:
           import sqlite3,hashlib,json,gzip,math
           from pathlib import Path
           p=Path("qa/map-candidate/combined-candidate.sqlite")
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=="27f7ad727b9453c8204d28ad2611bb9eabeef06bd2c3ab55bad7a94c46437c8c"
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="8d20278586ed93ab0fd4acdecf2feff29d8533134c2bd426aa62f38749acb9bb"
           def project(x,y,z):
               n=2**z
               return (x+180)/360*n,(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*n
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-map-candidate-visual-reference-only
+          name: hdvia-map-open-candidate-visual-reference-only
           path: qa/map-candidate/visual/
           retention-days: 7
           if-no-files-found: warn
