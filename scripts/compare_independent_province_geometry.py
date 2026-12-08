@@ -170,6 +170,12 @@ def main():
                 "ambiguous_count":0,"duplicate_matches":[],"unmatched_examples":[],
                 "invalid_matched_codes":[],"special_reference_records":[],"target_cases":[]}
         report["level2"]=level2
+        aliases_doc=json.loads((ROOT/"data/maps/hdx-commune-name-variants-20261208.json").read_text())
+        if aliases_doc["source_archive_sha256"]!=report["sha256"]:
+            raise ValueError("reference archive changed; re-review exact aliases")
+        aliases={a["reference_code"]:a for a in aliases_doc["aliases"]}
+        index_by_code={w["code"]:w for w in index["communes"]}
+        level2["recorded_variants_applied"]=[]
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             member="vnm_admin2.geojson"
             if member not in z.namelist() or z.getinfo(member).file_size>MAX_MEMBER:
@@ -191,6 +197,12 @@ def main():
                     if props.get("adm1_pcode") in ("XPI","XSI") or ref_code in ("XPI","XSI"):
                         level2["special_reference_records"].append(detail)
                     candidates={w["code"]:w for nm in names for w in by_parent_name.get((parent,norm(nm)),[])}
+                    alias=aliases.get(ref_code)
+                    if not candidates and alias and alias["parent_reference_code"]==props.get("adm1_pcode") and alias["source_name"] in names and alias["province_code"]==parent:
+                        ward=index_by_code.get(alias["code"])
+                        if ward and ward["province_code"]==parent and ward["name"]==alias["canonical_name"]:
+                            candidates={ward["code"]:ward}
+                            level2["recorded_variants_applied"].append(ward["code"])
                     if len(candidates)!=1:
                         level2["unmatched_count"]+=1
                         if len(candidates)>1:level2["ambiguous_count"]+=1
@@ -211,6 +223,7 @@ def main():
                 level2["duplicate_matches"]=[c for c,n in seen.items() if n>1]
                 level2["duplicate_reference_codes"]=[c for c,n in ref_codes.items() if n>1]
                 level2["missing_index_codes"]=sorted({w["code"] for w in index["communes"]}-set(seen))
+                level2["missing_index_records"]=[w for w in index["communes"] if w["code"] in level2["missing_index_codes"]]
                 del doc2
         # External reference islands are kept separate; compare only the
         # geometry, not the external classification or sovereignty.
