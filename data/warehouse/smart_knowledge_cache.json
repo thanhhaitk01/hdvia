@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-08T02:22:03Z",
+  "updated_at": "2026-12-08T02:54:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -292,7 +292,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 240038863,
+            "place_id": 240328021,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903322,
@@ -319,7 +319,7 @@
             ]
           },
           {
-            "place_id": 240096919,
+            "place_id": 240429958,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487061,
@@ -348,7 +348,7 @@
             ]
           },
           {
-            "place_id": 221234602,
+            "place_id": 221750673,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 5654336,
@@ -426,7 +426,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:28:00Z"
+          "assessed_at": "2026-12-08T02:52:01Z"
         },
         {
           "score": 0.888,
@@ -434,7 +434,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:28:00Z"
+          "assessed_at": "2026-12-08T02:52:01Z"
         },
         {
           "score": 0.725,
@@ -442,7 +442,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:28:00Z"
+          "assessed_at": "2026-12-08T02:52:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -453,7 +453,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:28:00Z",
+      "acquired_at": "2026-12-08T02:52:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "sơn la": {
@@ -496,7 +496,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 236556104,
+            "place_id": 237954654,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903291,
@@ -523,7 +523,7 @@
             ]
           },
           {
-            "place_id": 426284577,
+            "place_id": 426070232,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487088,
@@ -535,7 +535,7 @@
             "importance": 0.42336934103650703,
             "addresstype": "city",
             "name": "Sơn La",
-            "display_name": "Sơn La, Phường Tô Hiệu, Tỉnh Sơn La, Việt Nam",
+            "display_name": "Sơn La, Tỉnh Sơn La, Việt Nam",
             "address": {
               "city": "Sơn La",
               "state": "Tỉnh Sơn La",
@@ -555,33 +555,35 @@
       "representative_image": {
         "ok": true,
         "name": "Sơn La",
-        "image_url": "https://api.openverse.org/v1/images/2172e1be-f96e-4da2-83ee-fac25e4be804/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/S%C6%A1n_La_Province.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Child Under Umbrella on Bike, Sơn La Vietnam",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/96142515@N00/31574044504",
+        "score": 100.0,
+        "title": "File:Sơn La Province.JPG",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Sơn_La_Province.JPG",
         "entity_id": "Q33379",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 11.766,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_far"
           ],
-          "title": "Child Under Umbrella on Bike, Sơn La Vietnam"
+          "title": "File:Sơn La Province.JPG"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by-nc-nd",
+          "source": "wikidata_p18",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
@@ -589,7 +591,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -599,7 +601,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:38:38Z"
+          "assessed_at": "2026-12-08T02:54:00Z"
         },
         {
           "score": 0.888,
@@ -607,15 +609,15 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:38:38Z"
+          "assessed_at": "2026-12-08T02:54:00Z"
         },
         {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:38:38Z"
+          "assessed_at": "2026-12-08T02:54:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -626,7 +628,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:38:38Z",
+      "acquired_at": "2026-12-08T02:54:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lào cai": {
@@ -9610,7 +9612,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:23:01Z"
+          "assessed_at": "2026-12-08T02:47:01Z"
         },
         {
           "score": 0.888,
@@ -9618,7 +9620,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:23:01Z"
+          "assessed_at": "2026-12-08T02:47:01Z"
         },
         {
           "score": 0.725,
@@ -9626,7 +9628,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:23:01Z"
+          "assessed_at": "2026-12-08T02:47:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -9637,7 +9639,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:23:01Z",
+      "acquired_at": "2026-12-08T02:47:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "điện biên": {
@@ -9711,33 +9713,35 @@
       "representative_image": {
         "ok": true,
         "name": "Điện Biên",
-        "image_url": "https://api.openverse.org/v1/images/0d479c6b-98f0-4e3d-a344-fa8d56331e73/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Patients_receive_methadone_treatment_in_Dien_Bien_%288231970528%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "French M24 Chaffee Vietnam. M24 chaffee của Pháp đang được triển khai trong trận Điện Biên Phủ.",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/97930879@N02/12363928223",
+        "score": 100.0,
+        "title": "File:Patients receive methadone treatment in Dien Bien (8231970528).jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Patients_receive_methadone_treatment_in_Dien_Bien_(8231970528).jpg",
         "entity_id": "Q10840222",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.72,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_1km"
           ],
-          "title": "French M24 Chaffee Vietnam. M24 chaffee của Pháp đang được triển khai trong trận Điện Biên Phủ."
+          "title": "File:Patients receive methadone treatment in Dien Bien (8231970528).jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
+        "candidates_considered": 9,
         "provenance": {
-          "source": "openverse",
-          "license": "by",
+          "source": "commons_geosearch",
+          "license": "Public domain",
           "retrieved_at": null
         }
       },
@@ -9745,7 +9749,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -9755,7 +9759,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:25:01Z"
+          "assessed_at": "2026-12-08T02:49:41Z"
         },
         {
           "score": 0.888,
@@ -9763,7 +9767,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:25:01Z"
+          "assessed_at": "2026-12-08T02:49:41Z"
         },
         {
           "score": 0.725,
@@ -9771,7 +9775,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:25:01Z"
+          "assessed_at": "2026-12-08T02:49:41Z"
         }
       ],
       "status": "REFERENCE",
@@ -9782,7 +9786,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:25:01Z",
+      "acquired_at": "2026-12-08T02:49:41Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
@@ -9790,16 +9794,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 19,
-    "next_cursor": 23,
+    "cursor": 23,
+    "next_cursor": 27,
     "targets": [
-      "Tháp Bà Ponagar",
-      "Cố đô Hoa Lư",
-      "Cát Bà",
-      "Cao Bằng"
+      "Tuyên Quang",
+      "Điện Biên",
+      "Lai Châu",
+      "Sơn La"
     ],
     "error_details": [],
-    "partial_profiles": 2
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
