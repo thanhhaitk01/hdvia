@@ -172,9 +172,9 @@ jobs:
                "https://tinhthanhvn.com/province/dien-bien/xa-na-bung"),
               ("15013","Xã Na Mèo","38","Xã Na Mèo","commune",[104.66,20.30],
                "https://mapcarta.com/Na_Meo"),
-              ("20333","Đặc khu Hoàng Sa","48","Quần đảo Hoàng Sa (Việt Nam)","archipelago",[112.0,16.5],
+              ("20333","Đặc khu Hoàng Sa","48","Đặc Khu Hoàng Sa - Tp.Đà Nẵng - Việt Nam","archipelago",[112.0,16.5],
                "https://cttdt.danangportal.gov.vn/vi/w/dac-khu-hoang-sa"),
-              ("22736","Đặc khu Trường Sa","56","Quần đảo Trường Sa (Việt Nam)","archipelago",[114.5,9.5],
+              ("22736","Đặc khu Trường Sa","56","Đặc Khu Trường Sa - Khánh Hòa - Việt Nam","archipelago",[114.5,9.5],
                "https://svhttdl.khanhhoa.gov.vn/vi/di-tichdi-san-cap-quoc-gia/bia-chu-quyen-quan-dao-truong-sa-tai-dao-song-tu-tay-va-dao-nam-yet")
           ]
           by_code={x["code"]:x for x in index["communes"]}
