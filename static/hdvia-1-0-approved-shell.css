@@ -47,7 +47,11 @@ body.home-body .hdvia-master-home .hdvia-path-icon{position:static!important;tra
 body.home-body .hdvia-master-home .hdvia-path-icon svg{width:42px!important;height:42px!important}
 body.home-body .hdvia-master-home .hdvia-path-title{position:static!important;transform:none!important;inset:auto!important;padding:0!important;margin:0!important;font-size:clamp(15px,1.4vw,19px)!important;line-height:1.35!important;color:#fff!important;text-align:center}
 @media(max-width:800px){
-  body .app-shell > .hdvia-reference-header{min-height:64px!important;gap:6px!important;padding:6px 10px!important}
+  body .app-shell > .hdvia-reference-header{min-height:64px!important;gap:6px!important;padding:6px 10px!important;grid-template-columns:minmax(0,86px) auto minmax(0,1fr) 26px!important}
+  body .app-shell > .hdvia-reference-header .mobile-home,
+  body .app-shell > .hdvia-reference-header .top-login{position:static!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;max-width:100%!important;overflow:hidden!important}
+  body .app-shell > .hdvia-reference-header .top-login{width:100%!important}
+  body .app-shell > .hdvia-reference-header .top-login span:last-child{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
   body .hdvia-reference-header .hdvia-reference-brand img{width:86px!important;height:44px!important}
   body .hdvia-reference-header .mobile-home,body .hdvia-reference-header .top-login{font-size:11px!important;padding:7px 6px!important}
   body .hdvia-reference-header .top-login .nav-ico{display:none!important}
