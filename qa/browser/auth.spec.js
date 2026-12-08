@@ -27,7 +27,7 @@ test.describe('HDVIA authentication smoke', () => {
   });
 
   test('register -> protected profile -> authenticated journey and conversation -> logout', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     const qa = qaCredentials();
 
     await page.goto(`${BASE_URL}/register`, { waitUntil: 'domcontentloaded' });
@@ -78,32 +78,47 @@ test.describe('HDVIA authentication smoke', () => {
     const journeyMs = Date.now() - started;
     console.log(JSON.stringify({ check: 'authenticated_journey', duration_ms: journeyMs, target_ms: 3000, target_met: journeyMs <= 3000 }));
 
-    // One ordinary knowledge query; no paid provider-specific operation or load test.
-    await page.locator('#query').fill('Giới thiệu Hội An');
-    const queryStarted = Date.now();
-    const pendingResponse = page.waitForResponse(
-      response => new URL(response.url()).pathname === '/api/v1/conversation'
-        && response.request().method() === 'POST',
-      { timeout: 20000 }
-    );
-    await page.locator('#journey-chat-form button[type="submit"]').click();
-    const conversationResponse = await pendingResponse;
-    expect(conversationResponse.status()).toBe(200);
-    const body = await conversationResponse.json();
-    expect(body.ok).toBe(true);
-    expect(body.error || '').toBe('');
-    expect(String(body.answer || '').trim().length).toBeGreaterThan(0);
-    expect(body.result).toBeTruthy();
-    expect(body.result?.central_nervous_system?.stage).not.toBe('CNS_DEGRADED');
-    expect(body.result?.journey_intelligence_24?.status).not.toBe('DEGRADED');
-    await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
-      String(body.answer).trim(), { timeout: 5000 }
-    );
-    const queryMs = Date.now() - queryStarted;
-    console.log(JSON.stringify({ check: 'authenticated_conversation', duration_ms: queryMs, target_ms: 5000, target_met: queryMs <= 5000 }));
-    // Separate hard timeout from the tighter target; log actual latency for review.
-    expect(journeyMs).toBeLessThanOrEqual(10000);
-    expect(queryMs).toBeLessThanOrEqual(15000);
+    // Bounded end-to-end smoke, same synthetic user. Record each category
+    // independently; a successful ordinary answer cannot mask a slow route.
+    const cases = [
+      { name: 'destination', query: 'Giới thiệu Hội An', target: 5000, hard: 15000 },
+      { name: 'history', query: 'Lịch sử Cố đô Huế', target: 5000, hard: 15000 },
+      { name: 'food', query: 'Ẩm thực Đà Nẵng', target: 5000, hard: 15000 },
+      { name: 'guide_script', query: 'Viết bài thuyết minh về Văn Miếu Quốc Tử Giám', target: 10000, hard: 20000 },
+      { name: 'itinerary', query: 'Lập hành trình 3 ngày: Ngày 1 Huế; Ngày 2 Đà Nẵng; Ngày 3 Hội An', target: 15000, hard: 25000 },
+    ];
+    for (const sample of cases) {
+      const button = page.locator('#journey-chat-form button[type="submit"]');
+      await expect(button).toBeEnabled({ timeout: 5000 });
+      await page.locator('#query').fill(sample.query);
+      const queryStarted = Date.now();
+      const pendingResponse = page.waitForResponse(
+        response => new URL(response.url()).pathname === '/api/v1/conversation'
+          && response.request().method() === 'POST',
+        { timeout: sample.hard }
+      );
+      await button.click();
+      const conversationResponse = await pendingResponse;
+      expect(conversationResponse.status(), sample.name).toBe(200);
+      const body = await conversationResponse.json();
+      expect(body.ok, sample.name).toBe(true);
+      expect(body.error || '', sample.name).toBe('');
+      expect(String(body.answer || '').trim().length, sample.name).toBeGreaterThan(0);
+      expect(body.result, sample.name).toBeTruthy();
+      expect(body.result?.central_nervous_system?.stage, sample.name).not.toBe('CNS_DEGRADED');
+      expect(body.result?.journey_intelligence_24?.status, sample.name).not.toBe('DEGRADED');
+      if (sample.name === 'itinerary') {
+        expect(Array.isArray(body.result.days), sample.name).toBe(true);
+        expect(body.result.days.length, sample.name).toBeGreaterThanOrEqual(3);
+      }
+      await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
+        String(body.answer).trim(), { timeout: 5000 }
+      );
+      const queryMs = Date.now() - queryStarted;
+      console.log(JSON.stringify({ check: 'authenticated_conversation', category: sample.name, duration_ms: queryMs, target_ms: sample.target, target_met: queryMs <= sample.target }));
+      expect.soft(queryMs, sample.name).toBeLessThanOrEqual(sample.target);
+    }
+    expect(journeyMs).toBeLessThanOrEqual(3000);
 
     await page.goto(`${BASE_URL}/logout`, { waitUntil: 'domcontentloaded' });
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });
