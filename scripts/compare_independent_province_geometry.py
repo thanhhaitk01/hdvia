@@ -37,7 +37,7 @@ def fetch(url):
 def norm(s):
     import unicodedata
     s=unicodedata.normalize("NFC",str(s or "")).casefold().strip()
-    for p in ("tỉnh ","thành phố "):
+    for p in ("tỉnh ","thành phố ","tp. ","tp ","xã ","phường ","đặc khu "):
         if s.startswith(p):s=s[len(p):]
     return s
 def main():
@@ -120,6 +120,8 @@ def main():
         report["reference_feature_count"]=len(doc["features"])
         report["unmatched_reference_features"]=[]
         report["match_details"]=[]
+        ref_parent_to_code={}
+        unmatched_islands={}
         for f in doc["features"]:
             props=f["properties"]
             names=[v for k,v in props.items() if k.lower() in ("adm1_name","adm1_name1","adm1_name2","adm1_name3") and isinstance(v,str) and v.strip()]
@@ -130,11 +132,14 @@ def main():
                 g=shape(f["geometry"])
                 if g.is_valid and not g.is_empty:
                     mapped[matches[0]]=g
+                    ref_parent_to_code[props.get("adm1_pcode")]=matches[0]
                     report["match_details"].append(detail)
                     continue
                 detail["reason"]="invalid geometry"
             else:detail["reason"]="unmatched, ambiguous or duplicate; do not assign automatically"
             report["unmatched_reference_features"].append(detail)
+            if props.get("adm1_pcode") in ("XPI","XSI"):
+                unmatched_islands[props["adm1_pcode"]]=shape(f["geometry"])
         report["matched_provinces"]=len(mapped)
         report["publication_block"]="Reference extras and all geographic discrepancies require independent review; no automatic merge."
         report["unmatched_codes"]=sorted(set(provinces)-set(mapped))
@@ -154,9 +159,76 @@ def main():
                 row["note"]="Diagnostic only; not legal boundary evidence"
             except Exception as exc:row["error"]=str(exc)[:300]
             report["cases"].append(row)
+        # Independently inventory the second administrative level. Match names
+        # only within a verified parent; never auto-assign external island codes.
+        from collections import defaultdict, Counter
+        by_parent_name=defaultdict(list)
+        for ward in index["communes"]:
+            by_parent_name[(ward["province_code"],norm(ward["name"]))].append(ward)
+        level2={"status":"REFERENCE_ONLY","source_member":"vnm_admin2.geojson",
+                "matches":0,"valid_matched_geometries":0,"unmatched_count":0,
+                "ambiguous_count":0,"duplicate_matches":[],"unmatched_examples":[],
+                "invalid_matched_codes":[],"special_reference_records":[],"target_cases":[]}
+        report["level2"]=level2
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            member="vnm_admin2.geojson"
+            if member not in z.namelist() or z.getinfo(member).file_size>MAX_MEMBER:
+                level2["error"]="missing or oversize level-2 GeoJSON"
+            else:
+                doc2=json.loads(z.read(member))
+                if doc2.get("type")!="FeatureCollection":raise ValueError("invalid level-2 collection")
+                level2["reference_feature_count"]=len(doc2["features"])
+                level2["property_fields"]=sorted({k for f in doc2["features"] for k in f["properties"]})
+                seen=Counter()
+                ref_codes=Counter()
+                for f in doc2["features"]:
+                    props=f["properties"]
+                    parent=ref_parent_to_code.get(props.get("adm1_pcode"))
+                    names=[v for k,v in props.items() if k.lower() in ("adm2_name","adm2_name1","adm2_name2","adm2_name3") and isinstance(v,str) and v.strip()]
+                    ref_code=props.get("adm2_pcode")
+                    if ref_code:ref_codes[ref_code]+=1
+                    detail={"reference_code":ref_code,"parent_reference_code":props.get("adm1_pcode"),"names":names}
+                    if props.get("adm1_pcode") in ("XPI","XSI") or ref_code in ("XPI","XSI"):
+                        level2["special_reference_records"].append(detail)
+                    candidates={w["code"]:w for nm in names for w in by_parent_name.get((parent,norm(nm)),[])}
+                    if len(candidates)!=1:
+                        level2["unmatched_count"]+=1
+                        if len(candidates)>1:level2["ambiguous_count"]+=1
+                        if len(level2["unmatched_examples"])<100:level2["unmatched_examples"].append(detail)
+                        continue
+                    code,ward=next(iter(candidates.items()))
+                    seen[code]+=1
+                    g=shape(f["geometry"])
+                    if g.is_empty or not g.is_valid or g.geom_type not in ("Polygon","MultiPolygon"):
+                        level2["invalid_matched_codes"].append(code)
+                        continue
+                    level2["valid_matched_geometries"]+=1
+                    if code in CASES:
+                        area=transform(AREA,g)
+                        level2["target_cases"].append({**detail,"code":code,"candidate_name":ward["name"],
+                           "outside_reference_parent_ratio":area.difference(transform(AREA,mapped[parent])).area/area.area if area.area else None})
+                level2["matches"]=len(seen)
+                level2["duplicate_matches"]=[c for c,n in seen.items() if n>1]
+                level2["duplicate_reference_codes"]=[c for c,n in ref_codes.items() if n>1]
+                level2["missing_index_codes"]=sorted({w["code"] for w in index["communes"]}-set(seen))
+                del doc2
+        # External reference islands are kept separate; compare only the
+        # geometry, not the external classification or sovereignty.
+        report["archipelago_reference_geometry_diagnostics"]=[]
+        for code,ref in (("20333","XPI"),("22736","XSI")):
+            if ref not in unmatched_islands:continue
+            try:
+                parent=CASES[code]
+                wards=json.loads(fetch("https://tinhthanhpho.com/data/wards-"+parent+".geojson"))
+                f=next(f for f in wards["features"] if str(f["properties"].get("code")).zfill(5)==code)
+                a=transform(AREA,shape(f["geometry"]))
+                b=transform(AREA,unmatched_islands[ref])
+                report["archipelago_reference_geometry_diagnostics"].append({"code":code,"reference_code":ref,"candidate_area_outside_reference_ratio":a.difference(b).area/a.area,
+                    "note":"Geometry diagnostic only; no legal or political classification is adopted."})
+            except Exception as exc:report["archipelago_reference_geometry_diagnostics"].append({"code":code,"error":str(exc)[:200]})
         # Preserve reference metadata only; no geometry goes into public paths.
     except Exception as exc:report["error"]=str(exc)[:400]
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps(report,ensure_ascii=False),flush=True)
+    print(json.dumps({**report,"level2":{k:(len(v) if k=="missing_index_codes" else v) for k,v in report.get("level2",{}).items()}},ensure_ascii=False),flush=True)
     if report.get("error") or report.get("matched_provinces")!=34 or any(r.get("error") for r in report["cases"]):raise SystemExit(1)
 if __name__=="__main__":main()
