@@ -123,6 +123,52 @@ jobs:
           (out/"labels.containment-only.geojson").write_text(json.dumps({
               "type":"FeatureCollection","hdvia":report,"features":accepted},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
           print(json.dumps(report,ensure_ascii=False),flush=True)
+          # Construct separate cartographic label anchors, NOT factual place
+          # coordinates or administrative headquarters. Never overwrite the
+          # original points. Exclude special zones from this automated step.
+          anchors=[]
+          anchor_counts=Counter()
+          accepted_codes={(f["properties"]["kind"],f["properties"]["code"]) for f in accepted}
+          for (level,code),(props,g) in sorted(refs.items()):
+              if str(props["name"]).casefold().startswith("đặc khu "):
+                  anchor_counts["HELD_SPECIAL_ZONE"]+=1
+                  continue
+              kind="province" if level==1 else "commune"
+              # Use the largest component for readable labels; all parts
+              # remain unchanged in the reference geometry.
+              part=max(g.geoms,key=lambda p:p.area) if g.geom_type=="MultiPolygon" else g
+              pt=part.representative_point()
+              if pt.is_empty or not pt.is_valid or not g.contains(pt):
+                  anchor_counts["HELD_ANCHOR_INVALID"]+=1
+                  continue
+              if level==2:
+                  parent=refs.get((1,props.get("province_code")))
+                  if not parent or not parent[1].contains(pt):
+                      anchor_counts["HELD_PARENT_CONFLICT"]+=1
+                      continue
+              category="HAS_CONTAINED_POINT" if (kind,code) in accepted_codes else "NO_CONTAINED_POINT"
+              anchor_counts[category]+=1
+              anchors.append({"type":"Feature","properties":{
+                  "code":code,"name":props["name"],"kind":kind,
+                  "map_category":"administrative_place","layer":"place",
+                  "coordinate_scope":"cartographic_label_anchor_only",
+                  "status":"REFERENCE_ONLY","original_point_class":category},
+                  "geometry":{"type":"Point","coordinates":[pt.x,pt.y]}})
+          anchor_report={"status":"REFERENCE_ONLY","public_display":False,
+                         "reference_run":47981853572,"reference_artifact":16133291851,
+                         "reference_checksums":{str(k):v[2] for k,v in expected.items()},
+                         "source_attribution":"OCHA HDX / General Statistics Office of Vietnam; administrative-name matching as recorded in the source export",
+                         "reference_license":"CC BY-IGO; confirm dataset-specific reuse conditions before public distribution",
+                         "anchor_count":len(anchors),"results":dict(anchor_counts),
+                         "method":"Interior representative point of largest polygon component; parent containment required",
+                         "limitations":["Not a verified location, administrative center, entrance, navigation target or legal boundary.",
+                                        "No replacement of candidate coordinates. Special zones and unavailable reference polygons are not inferred.",
+                                        "Geographic, rights, sovereignty and device rendering reviews remain required."]}
+          (out/"label-anchor-report.json").write_text(json.dumps(anchor_report,ensure_ascii=False,indent=2),encoding="utf-8")
+          (out/"label-anchors.reference-only.geojson").write_text(json.dumps({
+              "type":"FeatureCollection","hdvia":anchor_report,"features":anchors},
+              ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+          print(json.dumps({"label_anchor_review":anchor_report},ensure_ascii=False),flush=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
