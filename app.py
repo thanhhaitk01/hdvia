@@ -19,7 +19,7 @@ from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from knowledge_access import community_posts
-from conversation_engine import ConversationIntelligenceEngine
+from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
 from db_migrations import apply_migrations
@@ -1766,6 +1766,7 @@ def _compact_known_itinerary(query):
     return "\n".join(f"Ngày {index + 1}: {name}" for index, name in enumerate(resolved))
 
 
+@reuse_place_resolution
 def _ai_query_analyze(query):
     """Unified Hành Trình AI adapter with conversation understanding.
 

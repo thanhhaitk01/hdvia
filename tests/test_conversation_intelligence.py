@@ -232,3 +232,63 @@ def test_interactive_stable_path_preserves_operational_boundary(monkeypatch):
         assert not calls
         hd._ai_query_analyze("Lập hành trình 3 ngày Huế – Đà Nẵng – Hội An, kiểm tra thời tiết")
         assert calls == ["journey"]
+
+
+
+def test_place_resolution_scope_isolated_and_reuses_empty_results(monkeypatch):
+    import pytest
+    from conversation_engine import reuse_place_resolution
+    e = ConversationIntelligenceEngine()
+    other = ConversationIntelligenceEngine()
+    calls = []
+    def resolve(query):
+        calls.append(query)
+        return [{'name': query}] if query else []
+    monkeypatch.setattr(e, '_resolve_places_uncached', resolve)
+    monkeypatch.setattr(other, '_resolve_places_uncached', resolve)
+    @reuse_place_resolution
+    def nested():
+        return e.resolve_places('Huế')
+    @reuse_place_resolution
+    def request_scope():
+        first = e.resolve_places('Huế')
+        first[0]['name'] = 'changed'
+        assert nested() == [{'name': 'Huế'}]
+        assert e.resolve_places('') == e.resolve_places('') == []
+        assert e.resolve_places('Hội An') == [{'name': 'Hội An'}]
+        assert other.resolve_places('Huế') == [{'name': 'Huế'}]
+    request_scope()
+    assert calls == ['Huế', '', 'Hội An', 'Huế']
+    request_scope()
+    assert calls == ['Huế', '', 'Hội An', 'Huế'] * 2
+    @reuse_place_resolution
+    def failing_scope():
+        e.resolve_places('Huế')
+        raise RuntimeError('test cleanup')
+    with pytest.raises(RuntimeError):
+        failing_scope()
+    assert e.resolve_places('Huế') == [{'name': 'Huế'}]
+    assert len(calls) == 10
+
+
+def test_interactive_answer_reuses_identical_place_resolution(monkeypatch):
+    import app as hd
+    engine = hd.conversation_engine
+    original = engine._resolve_places_uncached
+    calls = []
+    def resolve(query):
+        calls.append(query)
+        return original(query)
+    monkeypatch.setenv('HDVIA_AUTO_ENTITY_RESOLVE', '0')
+    monkeypatch.setenv('HDVIA_BETA3_COGNITION_PREVIEW', '0')
+    monkeypatch.setattr(engine, '_resolve_places_uncached', resolve)
+    monkeypatch.setattr(hd, '_destination_context_for_places', lambda *args, **kwargs: [])
+    monkeypatch.setattr(hd, '_queue_knowledge_update', lambda *args, **kwargs: None)
+    query = 'Lịch sử Huế'
+    with hd.app.test_request_context('/'):
+        result, error = hd._ai_query_analyze(query)
+        assert not error and result['intent'] == 'HISTORY' and result['answer']
+        assert calls.count(query) == 1
+        result, error = hd._ai_query_analyze(query)
+        assert not error and result['intent'] == 'HISTORY'
+        assert calls.count(query) == 2

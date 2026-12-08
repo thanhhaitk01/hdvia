@@ -8,6 +8,9 @@ from __future__ import annotations
 import os, re, unicodedata, math
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Tuple
+from contextvars import ContextVar
+from copy import deepcopy
+from functools import wraps
 
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims
 from knowledge_self_healing import KnowledgeSelfHealingEngine
@@ -18,6 +21,23 @@ from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
+
+# Cache only within one synchronous analysis, never across user requests.
+_place_resolution_cache = ContextVar('hdvia_place_resolution_cache', default=None)
+
+
+def reuse_place_resolution(func):
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        if _place_resolution_cache.get() is not None:
+            return func(*args, **kwargs)
+        token = _place_resolution_cache.set({})
+        try:
+            return func(*args, **kwargs)
+        finally:
+            _place_resolution_cache.reset(token)
+    return wrapped
+
 
 INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather", "rủi ro mưa", "mưa bão", "nắng nóng"),
@@ -474,6 +494,19 @@ class ConversationIntelligenceEngine:
         return intents[0] if intents else "GENERAL_QA"
 
     def resolve_places(self, query: str) -> List[Dict[str, Any]]:
+        cache = _place_resolution_cache.get()
+        if cache is None:
+            return self._resolve_places_uncached(query)
+        # Exact query text matters for external entity resolution. Distinct
+        # rewritten queries and engine instances retain their own resolution.
+        key = (self, query)
+        if key not in cache:
+            result = self._resolve_places_uncached(query)
+            cache[key] = deepcopy(result)
+            return result
+        return deepcopy(cache[key])
+
+    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
         q = _norm(query)
         found=[]; seen=set()
         # Longest-match registry covers all 34 current province records, tourism hubs
@@ -663,6 +696,7 @@ class ConversationIntelligenceEngine:
             return unknown("HDVIA đã nhận diện đối tượng nhưng chưa đủ thông tin đã kiểm chứng để trả lời.")
         return None
 
+    @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
