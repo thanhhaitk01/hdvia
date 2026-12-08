@@ -225,6 +225,29 @@ def main():
                 level2["missing_index_codes"]=sorted({w["code"] for w in index["communes"]}-set(seen))
                 level2["missing_index_records"]=[w for w in index["communes"] if w["code"] in level2["missing_index_codes"]]
                 del doc2
+        # Independently examine the two mainland records absent in HDX.
+        # No substitutions, clipping, or publication.
+        report["missing_mainland_candidates"]=[]
+        for code,parent in (("03176","11"),("15013","38")):
+            row={"code":code,"province_code":parent}
+            try:
+                ward=index_by_code[code]
+                row["name"]=ward["name"]
+                raw_wards=fetch("https://tinhthanhpho.com/data/wards-"+parent+".geojson")
+                row["source_sha256"]=hashlib.sha256(raw_wards).hexdigest()
+                doc_wards=json.loads(raw_wards)
+                fs=[f for f in doc_wards["features"] if str(f["properties"].get("code")).zfill(5)==code]
+                if len(fs)!=1:raise ValueError("candidate not unique")
+                g=shape(fs[0]["geometry"])
+                row["valid"]=g.is_valid and not g.is_empty and g.geom_type in ("Polygon","MultiPolygon")
+                if not row["valid"]:raise ValueError("candidate invalid")
+                area=transform(AREA,g)
+                if area.area<=0:raise ValueError("zero area")
+                row["outside_reference_parent_ratio"]=area.difference(transform(AREA,mapped[parent])).area/area.area
+                row["candidate_area_sqkm_diagnostic"]=area.area/1e6
+                row["status"]="REVIEW_ONLY"
+            except Exception as exc:row["error"]=str(exc)[:250]
+            report["missing_mainland_candidates"].append(row)
         # External reference islands are kept separate; compare only the
         # geometry, not the external classification or sovereignty.
         report["archipelago_reference_geometry_diagnostics"]=[]
