@@ -42,5 +42,73 @@
       "candidate_area_outside_external_reference_ratio": 1
     }
   ],
-  "decision": "Reference area is a sanity check, not a boundary proof. Do not merge disputed or incompatible geometries. Obtain licensed official geographic source for missing records and archipelago representation; retain canonical administrative index. No paid API or external basemap fallback."
+  "decision": "Reference area is a sanity check, not a boundary proof. Do not merge disputed or incompatible geometries. Obtain licensed official geographic source for missing records and archipelago representation; retain canonical administrative index. No paid API or external basemap fallback.",
+  "legal_identity_review": {
+    "checked_on": "2026-12-08",
+    "status": "FOUR_NAMES_AND_PARENT_JURISDICTIONS_CONFIRMED",
+    "code_basis": "Existing HDVIA administrative reference; Nà Bủng code also independently confirmed by NSO",
+    "nso_source": "https://danhmuchanhchinh.nso.gov.vn/Doi_Chieu_Moi.aspx",
+    "official_2026_corroboration": "https://xaydungchinhsach.chinhphu.vn/thong-tu-15-2026-tt-bnv-chi-tiet-cac-dia-ban-ap-dung-phuc-cap-khu-vuc-119260703101115904.htm",
+    "records": [
+      {
+        "code": "03176",
+        "name": "Xã Nà Bủng",
+        "province": "Điện Biên",
+        "resolution": "1661/NQ-UBTVQH15",
+        "date": "2025-06-16",
+        "basis": "Hợp nhất toàn bộ xã Vàng Đán và xã Nà Bủng cũ",
+        "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1661-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-dien-bien-nam-2025-11925061622024061.htm",
+        "additional_source": "https://bandoso.dienbien.gov.vn/",
+        "geometry_status": "UNVERIFIED"
+      },
+      {
+        "code": "15013",
+        "name": "Xã Na Mèo",
+        "province": "Thanh Hóa",
+        "resolution": "1686/NQ-UBTVQH15",
+        "date": "2025-06-16",
+        "basis": "Không thực hiện sắp xếp năm 2025",
+        "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1686-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-thanh-hoa-nam-2025-119250616210727025.htm",
+        "additional_source": "https://phongchongthientai.mard.gov.vn/Pages/cong-bo-tinh-huong-khan-cap-ve-sat-lo-o-xa-bien-gioi-tinh-thanh-hoa.aspx",
+        "geometry_status": "UNVERIFIED"
+      },
+      {
+        "code": "20333",
+        "name": "Đặc khu Hoàng Sa",
+        "province": "Đà Nẵng",
+        "resolution": "1659/NQ-UBTVQH15",
+        "date": "2025-06-16",
+        "basis": "Thành lập từ huyện Hoàng Sa",
+        "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1659-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-thanh-pho-da-nang-nam-2025-119250616202714604.htm",
+        "geometry_status": "UNVERIFIED"
+      },
+      {
+        "code": "22736",
+        "name": "Đặc khu Trường Sa",
+        "province": "Khánh Hòa",
+        "resolution": "1667/NQ-UBTVQH15",
+        "date": "2025-06-16",
+        "basis": "Thành lập đặc khu Trường Sa theo nghị quyết",
+        "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1667-nq-ubtvqh15-sap-xep-cac-dvhc-cap-xa-cua-tinh-khanh-hoa-nam-2025-119250616200424907.htm",
+        "geometry_status": "UNVERIFIED"
+      }
+    ],
+    "sovereignty_policy": {
+      "position": "Theo lập trường chính thức của Việt Nam, Việt Nam có chủ quyền đối với hai quần đảo Hoàng Sa và Trường Sa.",
+      "source": "https://mofa.gov.vn/tin-chi-tiet/chi-tiet/viet-nam-co-day-du-bang-chung-khang-dinh-chu-quyen-cua-minh-doi-voi-hai-quan-dao-hoang-sa-va-truong-sa-10.html",
+      "display_names": [
+        "Quần đảo Hoàng Sa (Việt Nam)",
+        "Quần đảo Trường Sa (Việt Nam)"
+      ],
+      "note": "Lập trường chủ quyền không thay thế dữ liệu hình học địa giới hoặc xác minh tình trạng kiểm soát thực tế."
+    },
+    "google_maps": {
+      "status": "INTERACTIVE_MAP_NOT_INSPECTED",
+      "reason": "Public web responses require JavaScript; cannot confirm actual current map rendering.",
+      "policy": "Reference viewing only; do not copy tiles, trace geometry or use Google as legal authority.",
+      "terms": "https://www.google.com/help/terms_maps/"
+    },
+    "geometry_release": "BLOCKED_PENDING_OFFICIAL_GEOMETRY_AND_RIGHTS",
+    "public_display": false
+  }
 }
