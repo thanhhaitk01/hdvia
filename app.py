@@ -613,7 +613,7 @@ def login_required(f):
     @wraps(f)
     def w(*a,**kw):
         if not current_user():
-            if request.endpoint == "conversation_api":
+            if request.endpoint in {"conversation_api", "journey_document_api"}:
                 return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
             # Preserve a homepage search only on the same-origin journey route.
             nxt = request.path
@@ -1779,7 +1779,8 @@ def _ai_query_analyze(query, *, chat_context=None):
     risk, route or itinerary context is needed. Curated knowledge is used for
     destination/history/culture/food/script questions.
     """
-    q = " ".join((query or "").strip().split())
+    original_query = (query or "").strip()
+    q = " ".join(original_query.split())
     if not q:
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
@@ -1887,7 +1888,7 @@ def _ai_query_analyze(query, *, chat_context=None):
 
     if journey_like and not (not places and has_unqualified_person(q)) and not (chat_context is not None and remembered_journey):
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
-        result, error = _safe_journey_analyze(title, compact or q, start_date=start_date, quick_plan=bool(compact))
+        result, error = _safe_journey_analyze(title, compact or original_query, start_date=start_date, quick_plan=bool(compact))
         if result is not None:
             result = _merge_conversation_result(
                 result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not bool(compact))
@@ -2032,6 +2033,24 @@ def journey():
 
 
 
+@app.post("/api/v1/journey/document")
+@login_required
+@permission_required("journey.analyze")
+def journey_document_api():
+    """Private text extraction; never store the uploaded binary or execute document content."""
+    if not require_csrf():
+        return jsonify({"ok": False, "error": "Phiên bảo mật đã hết hạn."}), 400
+    from journey_document import DocumentError, MAX_BYTES, extract_document_bounded
+    upload = request.files.get("document")
+    if not upload or len(request.files) != 1:
+        return jsonify({"ok": False, "error": "Chọn một tài liệu để đọc."}), 400
+    try:
+        text = extract_document_bounded(upload.filename, upload.stream.read(MAX_BYTES + 1))
+    except DocumentError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 422
+    return jsonify({"ok": True, "text": text})
+
+
 @app.post("/api/v1/conversation")
 @login_required
 @permission_required("journey.analyze")
@@ -2046,7 +2065,7 @@ def conversation_api():
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "Yêu cầu không hợp lệ."}), 400
-    message = " ".join(str(body.get("message") or "").split())[:50000]
+    message = str(body.get("message") or "").strip()[:50000]
     if not message:
         return jsonify({"ok": False, "error": "Bạn hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
     try:

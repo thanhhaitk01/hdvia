@@ -408,6 +408,55 @@
 
   if (form && input && log) {
     const token = form.querySelector('input[name="csrf_token"]')?.value || "";
+    const documentButton = document.getElementById("journey-document-button");
+    const documentFile = document.getElementById("journey-document-file");
+    const documentStatus = document.getElementById("journey-document-status");
+    if (documentButton && documentFile && documentStatus) {
+      documentButton.addEventListener("click", () => { if (!busy) documentFile.click(); });
+      documentFile.addEventListener("change", async () => {
+        const file = documentFile.files && documentFile.files[0];
+        documentFile.value = "";
+        if (!file || busy) return;
+        if (file.size > 4 * 1024 * 1024) {
+          documentStatus.textContent = "Tệp vượt 4 MB. Hãy chia nhỏ tài liệu.";
+          return;
+        }
+        const original = input.value;
+        busy = true;
+        documentButton.disabled = true;
+        updateSend();
+        documentStatus.textContent = "Đang đọc văn bản trong tài liệu…";
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        try {
+          const body = new FormData();
+          body.append("document", file);
+          const response = await fetch("/api/v1/journey/document", {
+            method: "POST", credentials: "same-origin", signal: controller.signal,
+            headers: {Accept: "application/json", "X-CSRF-Token": token}, body
+          });
+          if (response.status === 401) throw new Error("Phiên đăng nhập hết hạn.");
+          const data = await response.json();
+          if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tệp.");
+          const prefix = input.value.trim() || "Phân tích lịch trình dưới đây:";
+          const combined = prefix + "\n\n" + data.text;
+          if (combined.length > 20000) throw new Error("Nội dung quá dài; hãy chia nhỏ trước khi gửi.");
+          contextToken = ""; // A new document starts a new tour context.
+          input.value = combined;
+          input.dispatchEvent(new Event("input"));
+          documentStatus.textContent = "Đã đọc văn bản. Hãy kiểm tra ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.";
+          input.focus();
+        } catch (err) {
+          documentStatus.textContent = err.name === "AbortError" ? "Đọc tệp quá thời gian chờ." : (err.message || "Không đọc được tài liệu.");
+          if (!input.value) input.value = original;
+        } finally {
+          clearTimeout(timeout);
+          busy = false;
+          documentButton.disabled = false;
+          updateSend();
+        }
+      });
+    }
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (busy) return;
