@@ -7,7 +7,8 @@
     "license": "https://www.wikidata.org/wiki/Wikidata:Licensing",
     "discovery_reference": "https://bandodulich.vn/",
     "features": 4,
-    "limitations": "Individual fact crossreferences only; no copied article text, imagery, database export, or source geometry. No confirmed commune membership or precise entrance."
+    "limitations": "Individual fact crossreferences only; no copied article text, imagery, database export, or source geometry. No confirmed commune membership or precise entrance.",
+    "scope_review": "Category screened only; location, rights, historical administrative names and geographic release gates remain pending. Cultural floating market is classified as cultural heritage rather than a retail business listing."
   },
   "features": [
     {
@@ -25,7 +26,8 @@
         "discovery_status": "Chưa xác minh",
         "coordinate_scope": "approximate_reference_not_verified_entrance",
         "coordinate_review": "Wikidata P625 has one imported reference",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "public_landmark"
       },
       "geometry": {
         "type": "Point",
@@ -50,7 +52,8 @@
         "discovery_status": "Chưa xác minh",
         "coordinate_scope": "approximate_reference_not_verified_entrance",
         "coordinate_review": "Wikidata P625 unreferenced and minute-resolution; older administrative statement inconsistent",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "heritage"
       },
       "geometry": {
         "type": "Point",
@@ -75,7 +78,8 @@
         "discovery_status": "Chưa xác minh",
         "coordinate_scope": "approximate_reference_not_verified_entrance",
         "coordinate_review": "Wikidata P625 unreferenced",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "historical_site"
       },
       "geometry": {
         "type": "Point",
@@ -100,7 +104,8 @@
         "discovery_status": "Chưa xác minh",
         "coordinate_scope": "approximate_reference_not_verified_entrance",
         "coordinate_review": "Wikidata P625 unreferenced; museum point not entire temple complex",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "museum"
       },
       "geometry": {
         "type": "Point",
