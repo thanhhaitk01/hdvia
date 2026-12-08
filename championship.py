@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import threading
 import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -292,30 +293,35 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
     """Attach routes, the timed navigation entry and the server-side exam lock."""
     bp = Blueprint("championship", __name__)
     schema_state = {"ready": False}
+    schema_lock = threading.Lock()
 
-    @app.before_request
-    def _championship_schema():
+    def ensure_championship_schema():
         if not schema_state["ready"]:
-            init_schema(db)
-            schema_state["ready"] = True
+            with schema_lock:
+                if not schema_state["ready"]:
+                    init_schema(db)
+                    schema_state["ready"] = True
+
+    @bp.before_request
+    def _championship_schema():
+        # Do not run championship DDL on unrelated pages or static files.
+        ensure_championship_schema()
 
     @app.before_request
     def _lock_hdvia_during_exam():
+        # Outside the competition window there is no attempt lock to enforce.
+        if not event_open():
+            return None
+        path = request.path
+        if (path.startswith("/championship") or path.startswith("/api/championship")
+                or path.startswith("/static/") or path == "/logout"):
+            return None
         user = current_user()
         if not user:
             return None
-        if not event_open():
-            return None
+        ensure_championship_schema()
         active = _active_attempt(db, user["id"])
         if not active:
-            return None
-        path = request.path
-        if (
-            path.startswith("/championship")
-            or path.startswith("/api/championship")
-            or path.startswith("/static/")
-            or path == "/logout"
-        ):
             return None
         if path.startswith("/api/"):
             return jsonify({

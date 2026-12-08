@@ -74,6 +74,35 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_unrelated_public_request_needs_no_championship_schema_or_identity(self):
+        from unittest.mock import patch
+        # A fresh Flask fixture with no schema setup yet.
+        app = Flask(__name__)
+        app.secret_key = "qa-only"
+        app.add_url_rule("/", endpoint="home", view_func=lambda: "home")
+        app.add_url_rule("/login", endpoint="login", view_func=lambda: "login")
+        with patch.object(module, "init_schema") as schema, patch.object(module, "event_open", return_value=False):
+            from unittest.mock import Mock
+            identity = Mock(return_value=None)
+            register_championship(app, self.db, identity, lambda: "csrf", lambda: True)
+            self.assertEqual(app.test_client().get("/").status_code, 200)
+            schema.assert_not_called()
+            identity.assert_not_called()
+
+    def test_exam_lock_still_checks_active_attempt_during_window(self):
+        from unittest.mock import patch
+        app = Flask(__name__)
+        app.secret_key = "qa-only"
+        app.add_url_rule("/api/example", endpoint="example", view_func=lambda: "ok")
+        app.add_url_rule("/login", endpoint="login", view_func=lambda: "login")
+        with patch.object(module, "init_schema") as schema, patch.object(module, "event_open", return_value=True), patch.object(module, "_active_attempt", return_value={"id":"qa-attempt"}) as attempt:
+            register_championship(app, self.db, lambda: {"id":42, "role":"USER"}, lambda:"csrf", lambda:True)
+            response = app.test_client().get("/api/example")
+            self.assertEqual(response.status_code, 423)
+            self.assertEqual(response.get_json()["code"], "CHAMPIONSHIP_LOCK")
+            schema.assert_called_once()
+            attempt.assert_called_once()
+
     def test_public_landing_is_available_without_login_outside_exam_window(self):
         old_now = module.local_now
         module.local_now = lambda: datetime(2026, 12, 5, 9, 0, tzinfo=VN)
