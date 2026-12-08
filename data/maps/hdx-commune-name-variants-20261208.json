@@ -1,0 +1,209 @@
+{
+  "status": "REVIEWED_NAME_VARIANTS_ONLY",
+  "public_display": false,
+  "source_run": 47980511015,
+  "source_archive_sha256": "ef42287d4795e4a7ab13bf0ae214442445bf3ef641b8b5652de6510f95179024",
+  "notes": "Exact source-code, source-name and parent-code pairs with uniquely matching normalized index name. Preserve canonical name and original source; no geometry approval. Never apply to external archipelago references.",
+  "aliases": [
+    {
+      "reference_code": "VNM.001.035",
+      "parent_reference_code": "VNM.001",
+      "source_name": "Đàm Thuỷ",
+      "code": "01501",
+      "canonical_name": "Xã Đàm Thủy",
+      "province_code": "04"
+    },
+    {
+      "reference_code": "VNM.013.003",
+      "parent_reference_code": "VNM.013",
+      "source_name": "Hiệp Hoà",
+      "code": "07840",
+      "canonical_name": "Phường Hiệp Hòa",
+      "province_code": "24"
+    },
+    {
+      "reference_code": "VNM.013.068",
+      "parent_reference_code": "VNM.013",
+      "source_name": "Phúc Hòa",
+      "code": "07330",
+      "canonical_name": "Xã Phúc Hoà",
+      "province_code": "24"
+    },
+    {
+      "reference_code": "VNM.014.040",
+      "parent_reference_code": "VNM.014",
+      "source_name": "Hòa Thành",
+      "code": "32041",
+      "canonical_name": "Phường Hoà Thành",
+      "province_code": "96"
+    },
+    {
+      "reference_code": "VNM.014.051",
+      "parent_reference_code": "VNM.014",
+      "source_name": "Hòa Bình",
+      "code": "31891",
+      "canonical_name": "Xã Hoà Bình",
+      "province_code": "96"
+    },
+    {
+      "reference_code": "VNM.017.012",
+      "parent_reference_code": "VNM.017",
+      "source_name": "Cư M’gar",
+      "code": "24280",
+      "canonical_name": "Xã Cư M'gar",
+      "province_code": "66"
+    },
+    {
+      "reference_code": "VNM.017.035",
+      "parent_reference_code": "VNM.017",
+      "source_name": "Ea H’leo",
+      "code": "24184",
+      "canonical_name": "Xã Ea H'Leo",
+      "province_code": "66"
+    },
+    {
+      "reference_code": "VNM.017.041",
+      "parent_reference_code": "VNM.017",
+      "source_name": "Cư M’ta",
+      "code": "24436",
+      "canonical_name": "Xã Cư M'ta",
+      "province_code": "66"
+    },
+    {
+      "reference_code": "VNM.017.080",
+      "parent_reference_code": "VNM.017",
+      "source_name": "Ea M’Droh",
+      "code": "24286",
+      "canonical_name": "Xã Ea M'Droh",
+      "province_code": "66"
+    },
+    {
+      "reference_code": "VNM.017.081",
+      "parent_reference_code": "VNM.017",
+      "source_name": "M’Drắk",
+      "code": "24412",
+      "canonical_name": "Xã M'Drắk",
+      "province_code": "66"
+    },
+    {
+      "reference_code": "VNM.021.013",
+      "parent_reference_code": "VNM.021",
+      "source_name": "Thuỷ Nguyên",
+      "code": "11560",
+      "canonical_name": "Phường Thủy Nguyên",
+      "province_code": "31"
+    },
+    {
+      "reference_code": "VNM.021.077",
+      "parent_reference_code": "VNM.021",
+      "source_name": "Hoà Bình",
+      "code": "11533",
+      "canonical_name": "Phường Hòa Bình",
+      "province_code": "31"
+    },
+    {
+      "reference_code": "VNM.024.065",
+      "parent_reference_code": "VNM.024",
+      "source_name": "D’Ran",
+      "code": "24934",
+      "canonical_name": "Xã D'Ran",
+      "province_code": "68"
+    },
+    {
+      "reference_code": "VNM.024.075",
+      "parent_reference_code": "VNM.024",
+      "source_name": "B’Lao",
+      "code": "24829",
+      "canonical_name": "Phường B'Lao",
+      "province_code": "68"
+    },
+    {
+      "reference_code": "VNM.026.018",
+      "parent_reference_code": "VNM.026",
+      "source_name": "Giao Thuỷ",
+      "code": "14167",
+      "canonical_name": "Xã Giao Thủy",
+      "province_code": "37"
+    },
+    {
+      "reference_code": "VNM.026.046",
+      "parent_reference_code": "VNM.026",
+      "source_name": "Nguyễn Uý",
+      "code": "13396",
+      "canonical_name": "Phường Nguyễn Úy",
+      "province_code": "37"
+    },
+    {
+      "reference_code": "VNM.026.052",
+      "parent_reference_code": "VNM.026",
+      "source_name": "Giao Hoà",
+      "code": "14182",
+      "canonical_name": "Xã Giao Hòa",
+      "province_code": "37"
+    },
+    {
+      "reference_code": "VNM.033.006",
+      "parent_reference_code": "VNM.033",
+      "source_name": "Thanh Thuỷ",
+      "code": "00928",
+      "canonical_name": "Xã Thanh Thủy",
+      "province_code": "08"
+    },
+    {
+      "reference_code": "VNM.033.024",
+      "parent_reference_code": "VNM.033",
+      "source_name": "Chiêm Hoá",
+      "code": "02287",
+      "canonical_name": "Xã Chiêm Hóa",
+      "province_code": "08"
+    },
+    {
+      "reference_code": "VNM.033.049",
+      "parent_reference_code": "VNM.033",
+      "source_name": "Thuận Hoà",
+      "code": "00922",
+      "canonical_name": "Xã Thuận Hòa",
+      "province_code": "08"
+    },
+    {
+      "reference_code": "VNM.034.004",
+      "parent_reference_code": "VNM.034",
+      "source_name": "Hùng Hòa",
+      "code": "29362",
+      "canonical_name": "Xã Hùng Hoà",
+      "province_code": "86"
+    },
+    {
+      "reference_code": "VNM.034.063",
+      "parent_reference_code": "VNM.034",
+      "source_name": "Hòa Thuận",
+      "code": "29398",
+      "canonical_name": "Phường Hoà Thuận",
+      "province_code": "86"
+    },
+    {
+      "reference_code": "VNM.034.066",
+      "parent_reference_code": "VNM.034",
+      "source_name": "Tân Hòa",
+      "code": "29371",
+      "canonical_name": "Xã Tân Hoà",
+      "province_code": "86"
+    },
+    {
+      "reference_code": "VNM.034.098",
+      "parent_reference_code": "VNM.034",
+      "source_name": "Nguyệt Hóa",
+      "code": "29254",
+      "canonical_name": "Phường Nguyệt Hoá",
+      "province_code": "86"
+    },
+    {
+      "reference_code": "VNM.034.111",
+      "parent_reference_code": "VNM.034",
+      "source_name": "Trường Long Hòa",
+      "code": "29516",
+      "canonical_name": "Phường Trường Long Hoà",
+      "province_code": "86"
+    }
+  ]
+}
