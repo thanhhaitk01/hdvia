@@ -1113,7 +1113,7 @@ def oauth_callback(provider):
             known=c.execute("SELECT u.id FROM users u LEFT JOIN social_accounts s ON s.user_id=u.id WHERE (s.provider=? AND s.provider_user_id=?) OR (u.email=? AND u.status='ACTIVE') LIMIT 1",(provider,str(profile.get("id") or ""),email)).fetchone() if email else c.execute("SELECT u.id FROM users u JOIN social_accounts s ON s.user_id=u.id WHERE s.provider=? AND s.provider_user_id=? LIMIT 1",(provider,str(profile.get("id") or ""))).fetchone()
             c.close()
             if not known:
-                flash("Tài khoản chưa tồn tại. Nếu anh muốn tạo tài khoản mới, hãy chọn Đăng ký.")
+                flash("Tài khoản chưa tồn tại. Nếu bạn muốn tạo tài khoản mới, hãy chọn Đăng ký.")
                 return redirect(url_for("login", next=session.pop("oauth_next", "")))
         # Quick OAuth registration always creates/uses a normal USER identity.
         # HDV/Partner privileges are never granted from the provider button itself;
@@ -1179,7 +1179,7 @@ def login():
             log(u["id"],"LOGIN")
             return redirect(safe_next(nxt))
         elif u and u["status"] == "DELETED":
-            record_auth_attempt(email,ip,False); flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, anh có thể đăng ký lại bằng email này.")
+            record_auth_attempt(email,ip,False); flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, bạn có thể đăng ký lại bằng email này.")
         else:
             record_auth_attempt(email,ip,False); flash("Email hoặc mật khẩu không đúng.")
     providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)]
@@ -1469,7 +1469,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
             traceback.print_exc()
         except Exception:
             pass
-        return None, "Hiện chưa thể phân tích hành trình. Anh vui lòng thử lại sau."
+        return None, "Hiện chưa thể phân tích hành trình. Bạn vui lòng thử lại sau."
 
 
 def _trusted_representative_media(destination):
@@ -1919,13 +1919,13 @@ def journey():
                         pass
                 except Exception as exc:
                     # Analysis is still useful even when the ephemeral Vercel SQLite store is unavailable.
-                    error = "Phân tích thành công nhưng chưa lưu được lịch sử. Anh có thể tiếp tục xem kết quả."
+                    error = "Phân tích thành công nhưng chưa lưu được lịch sử. Bạn có thể tiếp tục xem kết quả."
             if error:
                 flash("Không thể hoàn tất phân tích hành trình. Sếp kiểm tra lại dữ liệu và thử lại.")
         except Exception as exc:
             traceback.print_exc()
             result=None
-            error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
+            error="Không thể hoàn tất phân tích hành trình. Bạn vui lòng thử lại sau."
     try:
         return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id),query=query,initial_query=bool(request.method == "GET" and query))
     except Exception:
@@ -1951,7 +1951,7 @@ def conversation_api():
     body = request.get_json(silent=True) or {}
     message = " ".join(str(body.get("message") or "").split())[:50000]
     if not message:
-        return jsonify({"ok": False, "error": "Anh hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
+        return jsonify({"ok": False, "error": "Bạn hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
     try:
         started = time.perf_counter()
         result, error = _ai_query_analyze(message)
@@ -1959,7 +1959,7 @@ def conversation_api():
         if timing is not None:
             timing['ai_ms'] = (time.perf_counter() - started) * 1000
         if error and not result:
-            return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Anh vui lòng thử lại."}), 503
+            return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Bạn vui lòng thử lại."}), 503
         result = result or {}
         # Revalidate after potentially long AI processing before any write.
         user = current_user(fresh=True)
@@ -1988,7 +1988,7 @@ def conversation_api():
         return jsonify({
             "ok": True,
             "message": message,
-            "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Anh có thể xem phần kết quả chi tiết bên dưới.",
+            "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
             "predicted_questions": result.get("predicted_questions") or [],
             "result": result,
             "workspace": workspace_view(result,journey_id),
@@ -1996,7 +1996,7 @@ def conversation_api():
         })
     except Exception:
         app.logger.exception("Realtime conversation request failed")
-        return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của anh vẫn còn trong ô nhập để gửi lại."}), 500
+        return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của bạn vẫn còn trong ô nhập để gửi lại."}), 500
 
 @app.post("/api/v1/journey/analyze")
 @login_required
