@@ -21,7 +21,6 @@
   <section id="journey-assistant" class="ai-assistant-shell">
     <div class="ai-assistant-header">
       <div>
-        <div class="eyebrow cyan">✦ TRỢ LÝ DU LỊCH TÍCH HỢP</div>
         <h1>Hành Trình AI</h1>
         <p>Một nơi để lập lịch trình, tìm hiểu điểm đến, theo dõi thời tiết và chuẩn bị phương án dự phòng.</p>
       </div>
@@ -70,14 +69,6 @@
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query">Anh cần HDVIA hỗ trợ điều gì cho hành trình?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của anh. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
-      <p class="journey-unified-hint">Một khung trao đổi duy nhất · HDVIA tự nhận diện và kết hợp các nghiệp vụ cần thiết.</p>
-      <div class="journey-chat-suggestions" aria-label="Gợi ý câu hỏi">
-        <span class="journey-chat-suggestions-title">Gợi ý bắt đầu</span>
-        <button type="button" class="journey-suggestion-chip" data-journey-query="Lập lịch trình Đà Nẵng – Hội An – Huế trong 3 ngày, tối ưu thời gian di chuyển.">🗺 Lập lịch trình</button>
-        <button type="button" class="journey-suggestion-chip" data-journey-query="Giới thiệu điểm đến Bà Nà Hills và soạn bài thuyết minh hấp dẫn cho hướng dẫn viên.">📍 Tìm hiểu điểm đến</button>
-        <button type="button" class="journey-suggestion-chip" data-journey-query="Kiểm tra thời tiết 7 ngày tới tại Đà Nẵng, Hội An và Huế, nêu các cảnh báo cần lưu ý.">☁ Kiểm tra thời tiết</button>
-        <button type="button" class="journey-suggestion-chip" data-journey-query="Nếu ngày tham quan Huế có mưa lớn, hãy đề xuất phương án dự phòng phù hợp.">🛡 Phương án dự phòng</button>
-      </div>
       <button class="btn primary full journey-chat-submit" type="submit">✦ &nbsp; Gửi cho Hành Trình AI</button>
     </form>
 
