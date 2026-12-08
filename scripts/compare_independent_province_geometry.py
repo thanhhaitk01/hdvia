@@ -1,7 +1,7 @@
 """Compare independent provincial geometry to candidate island communes. Research only."""
 import io,json,hashlib,zipfile
 from pathlib import Path
-from urllib.request import Request,urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.parse import urlparse
 from shapely.geometry import shape
 from shapely.ops import transform
@@ -14,10 +14,19 @@ MAX=64*1024*1024
 AREA=Transformer.from_crs("EPSG:4326","EPSG:6933",always_xy=True).transform
 CASES={"21607":"52","30781":"91","30811":"91","20333":"48","22736":"56"}
 def fetch(url):
-    with urlopen(Request(url,headers={"User-Agent":"HDVIA geographic review/1.0"}),timeout=45) as r:
-        host=urlparse(r.geturl()).hostname or ""
-        if not (host=="data.humdata.org" or host=="tinhthanhpho.com" or host=="www.tinhthanhpho.com"):
-            raise ValueError("unreviewed redirect host: "+host)
+    origin=urlparse(url)
+    allowed={"data.humdata.org","s3.us-east-1.amazonaws.com"} if origin.hostname=="data.humdata.org" else {"tinhthanhpho.com","www.tinhthanhpho.com"}
+    def check(target):
+        u=urlparse(target)
+        if u.scheme!="https" or u.hostname not in allowed or u.username or u.password or u.port not in (None,443):
+            raise ValueError("unreviewed download host: "+str(u.hostname))
+    class ReviewedRedirect(HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            check(newurl)
+            return super().redirect_request(req,fp,code,msg,headers,newurl)
+    check(url)
+    with build_opener(ReviewedRedirect()).open(Request(url,headers={"User-Agent":"HDVIA geographic review/1.0"}),timeout=45) as r:
+        check(r.geturl())
         raw=r.read(MAX+1)
     if len(raw)>MAX:raise ValueError("download limit")
     return raw
@@ -29,7 +38,7 @@ def norm(s):
     return s
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
-    report={"status":"REVIEW_ONLY","public_display":False,"source":HDX,"license_reference":"https://dt.gov.vn/about","license_note":"CC BY-IGO reported by national culture data portal; primary HDX terms still to be verified","cases":[]}
+    report={"status":"REVIEW_ONLY","public_display":False,"source":HDX,"license_reference":"https://dt.gov.vn/about","license_note":"CC BY-IGO identified by the HDX catalog; review attribution and dataset-specific notices before publication","cases":[]}
     try:
         attempts=[]
         urls=[]
