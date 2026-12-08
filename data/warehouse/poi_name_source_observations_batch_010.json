@@ -1,0 +1,1730 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "HDVIA_POI_NAME_SOURCE_OBSERVATIONS",
+  "batch_id": "bandodulich_remaining_provinces_batch_010",
+  "purpose": "Name-only observations from remaining nonempty province pages linked in public directory accessed 2026-12-08. Candidate evidence only; no coordinates, maps, descriptions, or production publication.",
+  "extraction_policy": {
+    "store_source_place_name_only": true,
+    "store_page_descriptions": false,
+    "store_addresses": false,
+    "store_coordinates": false,
+    "store_images": false,
+    "store_prices_reviews_or_page_text": false,
+    "auto_publish": false,
+    "duplicate_observations_preserved": true
+  },
+  "source_summary": [
+    {
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "scope": "10 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "scope": "6 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "scope": "22 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "scope": "36 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "scope": "7 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_cao_bang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/cao-bang",
+      "scope": "3 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "scope": "5 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_lai_chau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lai-chau",
+      "scope": "1 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "scope": "6 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_thai_nguyen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thai-nguyen",
+      "scope": "3 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_lang_son_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lang-son",
+      "scope": "2 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "scope": "10 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "scope": "6 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_hung_yen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hung-yen",
+      "scope": "2 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "scope": "11 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_nghe_an_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/nghe-an",
+      "scope": "3 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_ha_tinh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ha-tinh",
+      "scope": "1 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "scope": "11 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "scope": "7 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "scope": "5 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "scope": "7 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_vinh_long_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/vinh-long",
+      "scope": "2 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "scope": "22 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_ca_mau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ca-mau",
+      "scope": "3 names retained; individual entries labeled Chưa xác minh."
+    },
+    {
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "scope": "68 names retained; individual entries labeled Chưa xác minh."
+    }
+  ],
+  "observation_count": 259,
+  "unique_names_added": null,
+  "comparison": {
+    "scope": "batches 003–009, normalized exact names only; not entity-level or canonical registry",
+    "all_prior_batches_read": true,
+    "exact_name_matches": 29,
+    "unmatched_exact_names": 230,
+    "canonical_new_count": null
+  },
+  "directory_coverage": {
+    "source_url": "https://bandodulich.vn/du-lich",
+    "advertised_total": 453,
+    "source_provinces_in_batch": 25,
+    "prior_province_source_observations": 192,
+    "prior_province_source_count": 7,
+    "empty_or_updating": [
+      "Điện Biên",
+      "Sơn La"
+    ],
+    "omitted_this_batch": [
+      "Cung trekking Tà Năng – Phan Dũng (route, not point)"
+    ],
+    "omitted_prior_batch": [
+      "railway corridor attraction in Hanoi"
+    ],
+    "warnings": [
+      "Source list counts do not imply verified unique POIs.",
+      "Check province membership independently, including cross-province or wrongly assigned features.",
+      "Do not republish a third-party map or data without rights review."
+    ]
+  },
+  "observations": [
+    {
+      "observation_id": "obs010-001",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Đền Cửa Ông"
+    },
+    {
+      "observation_id": "obs010-002",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Nhà thờ Hòn Gai"
+    },
+    {
+      "observation_id": "obs010-003",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Thiền viện Trúc Lâm Yên Tử (chùa Lân)"
+    },
+    {
+      "observation_id": "obs010-004",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Bảo tàng Quảng Ninh"
+    },
+    {
+      "observation_id": "obs010-005",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Hang Sửng Sốt"
+    },
+    {
+      "observation_id": "obs010-006",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Hồ Yên Lập"
+    },
+    {
+      "observation_id": "obs010-007",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Mũi Ngọc"
+    },
+    {
+      "observation_id": "obs010-008",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Mũi Sa Vĩ"
+    },
+    {
+      "observation_id": "obs010-009",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Vịnh Hạ Long"
+    },
+    {
+      "observation_id": "obs010-010",
+      "source_id": "bandodulich_quang_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/quang-ninh",
+      "name": "Vườn quốc gia Bái Tử Long"
+    },
+    {
+      "observation_id": "obs010-011",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Chùa Côn Sơn"
+    },
+    {
+      "observation_id": "obs010-012",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Chùa Thanh Mai"
+    },
+    {
+      "observation_id": "obs010-013",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Đền Đoan (đền cổ ven sông Ninh Giang)"
+    },
+    {
+      "observation_id": "obs010-014",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Thành Hải Dương (Thành Đông)"
+    },
+    {
+      "observation_id": "obs010-015",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Văn miếu Mao Điền"
+    },
+    {
+      "observation_id": "obs010-016",
+      "source_id": "bandodulich_hai_phong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hai-phong",
+      "name": "Vườn quốc gia Cát Bà"
+    },
+    {
+      "observation_id": "obs010-017",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Chùa Bái Đính"
+    },
+    {
+      "observation_id": "obs010-018",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Chùa Nhất Trụ"
+    },
+    {
+      "observation_id": "obs010-019",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Chùa Phổ Minh (chùa Tháp)"
+    },
+    {
+      "observation_id": "obs010-020",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Đan viện Châu Sơn (nhà thờ Gạch)"
+    },
+    {
+      "observation_id": "obs010-021",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Đền vua Lê Đại Hành"
+    },
+    {
+      "observation_id": "obs010-022",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Động – chùa Địch Lộng"
+    },
+    {
+      "observation_id": "obs010-023",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Nhà thờ Chính tòa Bùi Chu"
+    },
+    {
+      "observation_id": "obs010-024",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Nhà thờ chính tòa Phát Diệm"
+    },
+    {
+      "observation_id": "obs010-025",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Vương cung thánh đường Phú Nhai"
+    },
+    {
+      "observation_id": "obs010-026",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Vương cung thánh đường Sở Kiện"
+    },
+    {
+      "observation_id": "obs010-027",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Cố đô Hoa Lư"
+    },
+    {
+      "observation_id": "obs010-028",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Đền vua Đinh Tiên Hoàng"
+    },
+    {
+      "observation_id": "obs010-029",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Động Am Tiên"
+    },
+    {
+      "observation_id": "obs010-030",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Động Thiên Tôn"
+    },
+    {
+      "observation_id": "obs010-031",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Hồ Đồng Chương"
+    },
+    {
+      "observation_id": "obs010-032",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Hồ Yên Thắng"
+    },
+    {
+      "observation_id": "obs010-033",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Khu bảo tồn thiên nhiên đất ngập nước Vân Long"
+    },
+    {
+      "observation_id": "obs010-034",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Khu dự trữ sinh quyển châu thổ sông Hồng (Vườn quốc gia Xuân Thủy)"
+    },
+    {
+      "observation_id": "obs010-035",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Núi Đọi và chùa Long Đọi Sơn"
+    },
+    {
+      "observation_id": "obs010-036",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Tam Cốc – Bích Động"
+    },
+    {
+      "observation_id": "obs010-037",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Vườn quốc gia Cúc Phương"
+    },
+    {
+      "observation_id": "obs010-038",
+      "source_id": "bandodulich_ninh_binh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ninh-binh",
+      "name": "Vườn quốc gia Xuân Thủy"
+    },
+    {
+      "observation_id": "obs010-039",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Chùa Linh Sơn (Đà Lạt)"
+    },
+    {
+      "observation_id": "obs010-040",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Đan viện Thánh Mẫu Châu Sơn Đơn Dương"
+    },
+    {
+      "observation_id": "obs010-041",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Nhà thờ Cam Ly (nhà thờ Sơn Cước)"
+    },
+    {
+      "observation_id": "obs010-042",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Nhà thờ chính tòa Đà Lạt"
+    },
+    {
+      "observation_id": "obs010-043",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Nhà thờ Chính tòa Phan Thiết"
+    },
+    {
+      "observation_id": "obs010-044",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Nhà thờ Domaine de Marie"
+    },
+    {
+      "observation_id": "obs010-045",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thánh thất Đa Phước (Thánh thất Đà Lạt)"
+    },
+    {
+      "observation_id": "obs010-046",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thiền viện Trúc Lâm Đà Lạt"
+    },
+    {
+      "observation_id": "obs010-047",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thiền viện Vạn Hạnh (Đà Lạt)"
+    },
+    {
+      "observation_id": "obs010-048",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thiên Vương Cổ Sát (chùa Tàu)"
+    },
+    {
+      "observation_id": "obs010-049",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Bảo tàng Lâm Đồng"
+    },
+    {
+      "observation_id": "obs010-050",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thánh địa Cát Tiên"
+    },
+    {
+      "observation_id": "obs010-051",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Tháp Po Dam"
+    },
+    {
+      "observation_id": "obs010-052",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Tháp Po Sah Inư"
+    },
+    {
+      "observation_id": "obs010-053",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Bàu Trắng"
+    },
+    {
+      "observation_id": "obs010-054",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Đồi Cù"
+    },
+    {
+      "observation_id": "obs010-055",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Hồ Đankia – Suối Vàng"
+    },
+    {
+      "observation_id": "obs010-056",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Hồ Than Thở"
+    },
+    {
+      "observation_id": "obs010-057",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Hồ Tuyền Lâm"
+    },
+    {
+      "observation_id": "obs010-058",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Hồ Xuân Hương"
+    },
+    {
+      "observation_id": "obs010-059",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Mũi Kê Gà và hải đăng Kê Gà"
+    },
+    {
+      "observation_id": "obs010-060",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Núi Langbiang"
+    },
+    {
+      "observation_id": "obs010-061",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Núi Tà Cú"
+    },
+    {
+      "observation_id": "obs010-062",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Bobla"
+    },
+    {
+      "observation_id": "obs010-063",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Đambri"
+    },
+    {
+      "observation_id": "obs010-064",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Datanla"
+    },
+    {
+      "observation_id": "obs010-065",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Gougah"
+    },
+    {
+      "observation_id": "obs010-066",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Pongour"
+    },
+    {
+      "observation_id": "obs010-067",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Prenn"
+    },
+    {
+      "observation_id": "obs010-068",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Thác Voi"
+    },
+    {
+      "observation_id": "obs010-069",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Vườn quốc gia Bidoup – Núi Bà"
+    },
+    {
+      "observation_id": "obs010-070",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Chợ Đà Lạt"
+    },
+    {
+      "observation_id": "obs010-071",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Biệt thự Hằng Nga (Ngôi nhà quái dị)"
+    },
+    {
+      "observation_id": "obs010-072",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Ga Đà Lạt"
+    },
+    {
+      "observation_id": "obs010-073",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Khu du lịch Thung Lũng Tình Yêu"
+    },
+    {
+      "observation_id": "obs010-074",
+      "source_id": "bandodulich_lam_dong_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lam-dong",
+      "name": "Tháp nước Phan Thiết"
+    },
+    {
+      "observation_id": "obs010-075",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Chùa Dơi (Mahatup)"
+    },
+    {
+      "observation_id": "obs010-076",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Đền thờ Vua Hùng (Cần Thơ)"
+    },
+    {
+      "observation_id": "obs010-077",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Đình Bình Thủy (Long Tuyền cổ miếu)"
+    },
+    {
+      "observation_id": "obs010-078",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Nhà thờ Chính tòa Cần Thơ"
+    },
+    {
+      "observation_id": "obs010-079",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Bảo tàng Cần Thơ"
+    },
+    {
+      "observation_id": "obs010-080",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Khám Lớn Cần Thơ"
+    },
+    {
+      "observation_id": "obs010-081",
+      "source_id": "bandodulich_can_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/can-tho",
+      "name": "Chợ nổi Cái Răng"
+    },
+    {
+      "observation_id": "obs010-082",
+      "source_id": "bandodulich_cao_bang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/cao-bang",
+      "name": "Động Ngườm Ngao"
+    },
+    {
+      "observation_id": "obs010-083",
+      "source_id": "bandodulich_cao_bang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/cao-bang",
+      "name": "Núi Thủng (núi Mắt Thần)"
+    },
+    {
+      "observation_id": "obs010-084",
+      "source_id": "bandodulich_cao_bang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/cao-bang",
+      "name": "Vườn quốc gia Phia Oắc – Phia Đén"
+    },
+    {
+      "observation_id": "obs010-085",
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "name": "Cột cờ Lũng Cú"
+    },
+    {
+      "observation_id": "obs010-086",
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "name": "Thành cổ Tuyên Quang (thành nhà Mạc)"
+    },
+    {
+      "observation_id": "obs010-087",
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "name": "Cao nguyên đá Đồng Văn"
+    },
+    {
+      "observation_id": "obs010-088",
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "name": "Hang Lùng Khúy"
+    },
+    {
+      "observation_id": "obs010-089",
+      "source_id": "bandodulich_tuyen_quang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tuyen-quang",
+      "name": "Vườn quốc gia Du Già – Cao nguyên đá Đồng Văn"
+    },
+    {
+      "observation_id": "obs010-090",
+      "source_id": "bandodulich_lai_chau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lai-chau",
+      "name": "Đỉnh Fansipan"
+    },
+    {
+      "observation_id": "obs010-091",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Đền Bảo Hà"
+    },
+    {
+      "observation_id": "obs010-092",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Đền Cấm"
+    },
+    {
+      "observation_id": "obs010-093",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Hồ Thác Bà"
+    },
+    {
+      "observation_id": "obs010-094",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Núi Hàm Rồng (Sa Pa)"
+    },
+    {
+      "observation_id": "obs010-095",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Vườn quốc gia Hoàng Liên"
+    },
+    {
+      "observation_id": "obs010-096",
+      "source_id": "bandodulich_lao_cai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lao-cai",
+      "name": "Bản Cát Cát"
+    },
+    {
+      "observation_id": "obs010-097",
+      "source_id": "bandodulich_thai_nguyen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thai-nguyen",
+      "name": "Hồ Ba Bể"
+    },
+    {
+      "observation_id": "obs010-098",
+      "source_id": "bandodulich_thai_nguyen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thai-nguyen",
+      "name": "Hồ Núi Cốc"
+    },
+    {
+      "observation_id": "obs010-099",
+      "source_id": "bandodulich_thai_nguyen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thai-nguyen",
+      "name": "Vườn quốc gia Ba Bể"
+    },
+    {
+      "observation_id": "obs010-100",
+      "source_id": "bandodulich_lang_son_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lang-son",
+      "name": "Chùa – động Tam Thanh"
+    },
+    {
+      "observation_id": "obs010-101",
+      "source_id": "bandodulich_lang_son_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/lang-son",
+      "name": "Khu du lịch Mẫu Sơn"
+    },
+    {
+      "observation_id": "obs010-102",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Bút Tháp"
+    },
+    {
+      "observation_id": "obs010-103",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Dạm"
+    },
+    {
+      "observation_id": "obs010-104",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Dâu"
+    },
+    {
+      "observation_id": "obs010-105",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Đồng Yên Tử"
+    },
+    {
+      "observation_id": "obs010-106",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Hàm Long"
+    },
+    {
+      "observation_id": "obs010-107",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Phật Tích"
+    },
+    {
+      "observation_id": "obs010-108",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Chùa Vĩnh Nghiêm (Đức La)"
+    },
+    {
+      "observation_id": "obs010-109",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Đền Bà Chúa Kho"
+    },
+    {
+      "observation_id": "obs010-110",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Đền Đô"
+    },
+    {
+      "observation_id": "obs010-111",
+      "source_id": "bandodulich_bac_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/bac-ninh",
+      "name": "Nhà thờ Chính tòa Bắc Ninh"
+    },
+    {
+      "observation_id": "obs010-112",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Đền Hùng"
+    },
+    {
+      "observation_id": "obs010-113",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Hồ Đại Lải"
+    },
+    {
+      "observation_id": "obs010-114",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Hồ Hòa Bình"
+    },
+    {
+      "observation_id": "obs010-115",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Núi Viên Nam"
+    },
+    {
+      "observation_id": "obs010-116",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Vườn quốc gia Tam Đảo"
+    },
+    {
+      "observation_id": "obs010-117",
+      "source_id": "bandodulich_phu_tho_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/phu-tho",
+      "name": "Vườn quốc gia Xuân Sơn"
+    },
+    {
+      "observation_id": "obs010-118",
+      "source_id": "bandodulich_hung_yen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hung-yen",
+      "name": "Nhà thờ Chính tòa Thái Bình"
+    },
+    {
+      "observation_id": "obs010-119",
+      "source_id": "bandodulich_hung_yen_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/hung-yen",
+      "name": "Văn miếu Xích Đằng"
+    },
+    {
+      "observation_id": "obs010-120",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Đền Bà Triệu"
+    },
+    {
+      "observation_id": "obs010-121",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Nhà thờ Chính tòa Thanh Hóa"
+    },
+    {
+      "observation_id": "obs010-122",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Bia Vĩnh Lăng"
+    },
+    {
+      "observation_id": "obs010-123",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Khu di tích lịch sử Lam Kinh"
+    },
+    {
+      "observation_id": "obs010-124",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Thành Nhà Hồ"
+    },
+    {
+      "observation_id": "obs010-125",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Bãi biển Hải Hòa"
+    },
+    {
+      "observation_id": "obs010-126",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Bãi biển Sầm Sơn"
+    },
+    {
+      "observation_id": "obs010-127",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Khu bảo tồn thiên nhiên Pù Luông"
+    },
+    {
+      "observation_id": "obs010-128",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Núi Nưa"
+    },
+    {
+      "observation_id": "obs010-129",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Núi Trường Lệ (Sầm Sơn)"
+    },
+    {
+      "observation_id": "obs010-130",
+      "source_id": "bandodulich_thanh_hoa_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/thanh-hoa",
+      "name": "Vườn quốc gia Bến En"
+    },
+    {
+      "observation_id": "obs010-131",
+      "source_id": "bandodulich_nghe_an_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/nghe-an",
+      "name": "Thành cổ Vinh"
+    },
+    {
+      "observation_id": "obs010-132",
+      "source_id": "bandodulich_nghe_an_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/nghe-an",
+      "name": "Hồ Cầu Cau (đảo chè Thanh Chương)"
+    },
+    {
+      "observation_id": "obs010-133",
+      "source_id": "bandodulich_nghe_an_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/nghe-an",
+      "name": "Vườn quốc gia Pù Mát"
+    },
+    {
+      "observation_id": "obs010-134",
+      "source_id": "bandodulich_ha_tinh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ha-tinh",
+      "name": "Chùa Hương Tích (Hà Tĩnh)"
+    },
+    {
+      "observation_id": "obs010-135",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Nhà thờ Chính tòa Ban Mê Thuột"
+    },
+    {
+      "observation_id": "obs010-136",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Nhà thờ Mằng Lăng"
+    },
+    {
+      "observation_id": "obs010-137",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Tháp Nhạn"
+    },
+    {
+      "observation_id": "obs010-138",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Tháp Yang Prong"
+    },
+    {
+      "observation_id": "obs010-139",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Đầm Ô Loan"
+    },
+    {
+      "observation_id": "obs010-140",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Gành Đá Đĩa"
+    },
+    {
+      "observation_id": "obs010-141",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Hồ Lắk"
+    },
+    {
+      "observation_id": "obs010-142",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Mũi Điện (mũi Đại Lãnh)"
+    },
+    {
+      "observation_id": "obs010-143",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Vịnh Xuân Đài"
+    },
+    {
+      "observation_id": "obs010-144",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Vườn quốc gia Chư Yang Sin"
+    },
+    {
+      "observation_id": "obs010-145",
+      "source_id": "bandodulich_dak_lak_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dak-lak",
+      "name": "Vườn quốc gia Yok Đôn"
+    },
+    {
+      "observation_id": "obs010-146",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Bảo tàng Đồng Nai"
+    },
+    {
+      "observation_id": "obs010-147",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Thành cổ Biên Hòa"
+    },
+    {
+      "observation_id": "obs010-148",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Văn miếu Trấn Biên"
+    },
+    {
+      "observation_id": "obs010-149",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Hồ Trị An"
+    },
+    {
+      "observation_id": "obs010-150",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Núi Bà Rá"
+    },
+    {
+      "observation_id": "obs010-151",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Núi Chứa Chan"
+    },
+    {
+      "observation_id": "obs010-152",
+      "source_id": "bandodulich_dong_nai_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-nai",
+      "name": "Vườn quốc gia Cát Tiên"
+    },
+    {
+      "observation_id": "obs010-153",
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "name": "Tòa Thánh Tây Ninh"
+    },
+    {
+      "observation_id": "obs010-154",
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "name": "Đồn Rạch Cát"
+    },
+    {
+      "observation_id": "obs010-155",
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "name": "Hồ Dầu Tiếng"
+    },
+    {
+      "observation_id": "obs010-156",
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "name": "Núi Bà Đen"
+    },
+    {
+      "observation_id": "obs010-157",
+      "source_id": "bandodulich_tay_ninh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/tay-ninh",
+      "name": "Khu du lịch Núi Bà Đen"
+    },
+    {
+      "observation_id": "obs010-158",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Chùa Hội Phước (Lai Vung)"
+    },
+    {
+      "observation_id": "obs010-159",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Chùa Vĩnh Tràng"
+    },
+    {
+      "observation_id": "obs010-160",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Nhà thờ Chính tòa Mỹ Tho"
+    },
+    {
+      "observation_id": "obs010-161",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Khu di tích Gò Tháp"
+    },
+    {
+      "observation_id": "obs010-162",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Khu di tích Nguyễn Sinh Sắc"
+    },
+    {
+      "observation_id": "obs010-163",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Văn Thánh Miếu Cao Lãnh"
+    },
+    {
+      "observation_id": "obs010-164",
+      "source_id": "bandodulich_dong_thap_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/dong-thap",
+      "name": "Vườn quốc gia Tràm Chim"
+    },
+    {
+      "observation_id": "obs010-165",
+      "source_id": "bandodulich_vinh_long_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/vinh-long",
+      "name": "Nhà thờ Chính tòa Vĩnh Long"
+    },
+    {
+      "observation_id": "obs010-166",
+      "source_id": "bandodulich_vinh_long_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/vinh-long",
+      "name": "Lăng Nguyễn Đình Chiểu"
+    },
+    {
+      "observation_id": "obs010-167",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Chùa Tam Bảo (Rạch Giá)"
+    },
+    {
+      "observation_id": "obs010-168",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Chùa Tam Bửu (Ba Chúc)"
+    },
+    {
+      "observation_id": "obs010-169",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Dinh Cậu (Phú Quốc)"
+    },
+    {
+      "observation_id": "obs010-170",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Đình thần Dương Đông"
+    },
+    {
+      "observation_id": "obs010-171",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Đình thần Nguyễn Trung Trực (Rạch Giá)"
+    },
+    {
+      "observation_id": "obs010-172",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Đình thần Vĩnh Nguơn"
+    },
+    {
+      "observation_id": "obs010-173",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Miếu Bà Chúa Xứ Núi Sam"
+    },
+    {
+      "observation_id": "obs010-174",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Nhà thờ Chính tòa Long Xuyên"
+    },
+    {
+      "observation_id": "obs010-175",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Nhà thờ Cù Lao Giêng"
+    },
+    {
+      "observation_id": "obs010-176",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Nhà thờ Năng Gù"
+    },
+    {
+      "observation_id": "obs010-177",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Di tích Nhà tù Phú Quốc"
+    },
+    {
+      "observation_id": "obs010-178",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Khu di tích Óc Eo – Ba Thê"
+    },
+    {
+      "observation_id": "obs010-179",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Khu lưu niệm Chủ tịch Tôn Đức Thắng"
+    },
+    {
+      "observation_id": "obs010-180",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Búng Bình Thiên (hồ Nước Trời)"
+    },
+    {
+      "observation_id": "obs010-181",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Ba Thê"
+    },
+    {
+      "observation_id": "obs010-182",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Bình San (núi Lăng)"
+    },
+    {
+      "observation_id": "obs010-183",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Cấm"
+    },
+    {
+      "observation_id": "obs010-184",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Đá Dựng"
+    },
+    {
+      "observation_id": "obs010-185",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Sam"
+    },
+    {
+      "observation_id": "obs010-186",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Sập (Thoại Sơn)"
+    },
+    {
+      "observation_id": "obs010-187",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Núi Trà Sư"
+    },
+    {
+      "observation_id": "obs010-188",
+      "source_id": "bandodulich_an_giang_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/an-giang",
+      "name": "Vườn quốc gia U Minh Thượng"
+    },
+    {
+      "observation_id": "obs010-189",
+      "source_id": "bandodulich_ca_mau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ca-mau",
+      "name": "Mũi Cà Mau"
+    },
+    {
+      "observation_id": "obs010-190",
+      "source_id": "bandodulich_ca_mau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ca-mau",
+      "name": "Vườn quốc gia Mũi Cà Mau"
+    },
+    {
+      "observation_id": "obs010-191",
+      "source_id": "bandodulich_ca_mau_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ca-mau",
+      "name": "Vườn quốc gia U Minh Hạ"
+    },
+    {
+      "observation_id": "obs010-192",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Ấn Quang"
+    },
+    {
+      "observation_id": "obs010-193",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Bà Thiên Hậu (Hội quán Tuệ Thành)"
+    },
+    {
+      "observation_id": "obs010-194",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Bửu Long"
+    },
+    {
+      "observation_id": "obs010-195",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Giác Lâm"
+    },
+    {
+      "observation_id": "obs010-196",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Giác Viên"
+    },
+    {
+      "observation_id": "obs010-197",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Hoằng Pháp"
+    },
+    {
+      "observation_id": "obs010-198",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Hội Khánh"
+    },
+    {
+      "observation_id": "obs010-199",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Một Cột Thủ Đức (Nam Thiên Nhất Trụ)"
+    },
+    {
+      "observation_id": "obs010-200",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Ngọc Hoàng"
+    },
+    {
+      "observation_id": "obs010-201",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Vĩnh Nghiêm"
+    },
+    {
+      "observation_id": "obs010-202",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chùa Xá Lợi"
+    },
+    {
+      "observation_id": "obs010-203",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đền Sri Mariamman"
+    },
+    {
+      "observation_id": "obs010-204",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đền thờ Đức Thánh Trần Hưng Đạo (TP.HCM)"
+    },
+    {
+      "observation_id": "obs010-205",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đền thờ Vua Hùng (Thảo Cầm Viên)"
+    },
+    {
+      "observation_id": "obs010-206",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đình Bình Đông"
+    },
+    {
+      "observation_id": "obs010-207",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đình Bình Hòa"
+    },
+    {
+      "observation_id": "obs010-208",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đình Chí Hòa"
+    },
+    {
+      "observation_id": "obs010-209",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đình Phú Cường (đình Bà Lụa)"
+    },
+    {
+      "observation_id": "obs010-210",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Hội quán Lệ Châu"
+    },
+    {
+      "observation_id": "obs010-211",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Hội quán Nghĩa Nhuận"
+    },
+    {
+      "observation_id": "obs010-212",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Hội quán Ôn Lăng (chùa Quan Âm)"
+    },
+    {
+      "observation_id": "obs010-213",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Cha Tam (Thánh Phanxicô Xaviê)"
+    },
+    {
+      "observation_id": "obs010-214",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Chính tòa Phú Cường"
+    },
+    {
+      "observation_id": "obs010-215",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Chợ Quán"
+    },
+    {
+      "observation_id": "obs010-216",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Đức Bà Sài Gòn"
+    },
+    {
+      "observation_id": "obs010-217",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Hạnh Thông Tây"
+    },
+    {
+      "observation_id": "obs010-218",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Huyện Sỹ"
+    },
+    {
+      "observation_id": "obs010-219",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Tân Định"
+    },
+    {
+      "observation_id": "obs010-220",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà thờ Thánh Jeanne d'Arc (Nhà thờ Ngã Sáu)"
+    },
+    {
+      "observation_id": "obs010-221",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Niết Bàn Tịnh Xá"
+    },
+    {
+      "observation_id": "obs010-222",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Thánh đường Hồi giáo Đông Du (Musulman)"
+    },
+    {
+      "observation_id": "obs010-223",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Thánh thất Sài Gòn"
+    },
+    {
+      "observation_id": "obs010-224",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Tượng Chúa Kitô Vua"
+    },
+    {
+      "observation_id": "obs010-225",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Việt Nam Quốc tự"
+    },
+    {
+      "observation_id": "obs010-226",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bảo tàng Chứng tích Chiến tranh"
+    },
+    {
+      "observation_id": "obs010-227",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bảo tàng Lịch sử Thành phố Hồ Chí Minh"
+    },
+    {
+      "observation_id": "obs010-228",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bảo tàng Thành phố Hồ Chí Minh"
+    },
+    {
+      "observation_id": "obs010-229",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bến Nhà Rồng (Bảo tàng Hồ Chí Minh – chi nhánh TP.HCM)"
+    },
+    {
+      "observation_id": "obs010-230",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Đền tưởng niệm Bến Dược"
+    },
+    {
+      "observation_id": "obs010-231",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Địa đạo Củ Chi"
+    },
+    {
+      "observation_id": "obs010-232",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Dinh Độc Lập"
+    },
+    {
+      "observation_id": "obs010-233",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Di tích Nhà tù Côn Đảo"
+    },
+    {
+      "observation_id": "obs010-234",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Di tích Nhà tù Phú Lợi"
+    },
+    {
+      "observation_id": "obs010-235",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Lăng Tả quân Lê Văn Duyệt (Lăng Ông Bà Chiểu)"
+    },
+    {
+      "observation_id": "obs010-236",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Khu bảo tồn thiên nhiên Bình Châu – Phước Bửu"
+    },
+    {
+      "observation_id": "obs010-237",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Khu dự trữ sinh quyển rừng ngập mặn Cần Giờ"
+    },
+    {
+      "observation_id": "obs010-238",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Vườn quốc gia Côn Đảo"
+    },
+    {
+      "observation_id": "obs010-239",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bảo tàng Mỹ thuật Thành phố Hồ Chí Minh"
+    },
+    {
+      "observation_id": "obs010-240",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chợ Bến Thành"
+    },
+    {
+      "observation_id": "obs010-241",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Chợ Bình Tây (Chợ Lớn Mới)"
+    },
+    {
+      "observation_id": "obs010-242",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Bưu điện Trung tâm Sài Gòn"
+    },
+    {
+      "observation_id": "obs010-243",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Cầu Mống"
+    },
+    {
+      "observation_id": "obs010-244",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công trường Mê Linh (tượng Trần Hưng Đạo)"
+    },
+    {
+      "observation_id": "obs010-245",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên 23 tháng 9"
+    },
+    {
+      "observation_id": "obs010-246",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên 30 Tháng 4"
+    },
+    {
+      "observation_id": "obs010-247",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Bách Tùng Diệp"
+    },
+    {
+      "observation_id": "obs010-248",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Bến Bạch Đằng"
+    },
+    {
+      "observation_id": "obs010-249",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Gia Định"
+    },
+    {
+      "observation_id": "obs010-250",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Hoàng Văn Thụ"
+    },
+    {
+      "observation_id": "obs010-251",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Lê Văn Tám"
+    },
+    {
+      "observation_id": "obs010-252",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Tao Đàn"
+    },
+    {
+      "observation_id": "obs010-253",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Văn hóa Đầm Sen"
+    },
+    {
+      "observation_id": "obs010-254",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Công viên Văn hóa Lê Thị Riêng"
+    },
+    {
+      "observation_id": "obs010-255",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Hồ Con Rùa (Công trường Quốc tế)"
+    },
+    {
+      "observation_id": "obs010-256",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Khu du lịch Suối Tiên"
+    },
+    {
+      "observation_id": "obs010-257",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Nhà hát Thành phố Hồ Chí Minh"
+    },
+    {
+      "observation_id": "obs010-258",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Thảo Cầm Viên Sài Gòn"
+    },
+    {
+      "observation_id": "obs010-259",
+      "source_id": "bandodulich_ho_chi_minh_public_list",
+      "source_url": "https://bandodulich.vn/du-lich/ho-chi-minh",
+      "name": "Trụ sở Ủy ban nhân dân Thành phố Hồ Chí Minh"
+    }
+  ]
+}
