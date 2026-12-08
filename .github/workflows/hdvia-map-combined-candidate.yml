@@ -61,8 +61,8 @@ jobs:
           border=Path("qa/border/border.reference-only.geojson").read_bytes()
           if sha(border)!="c875112c592e04db36b67c9bf4d9327e0829ac995ef0513cd6b63500d24cb04f":
               raise ValueError("Land border source checksum differs")
-          p,a,b=json.loads(physical),json.loads(labels),json.loads(border)
-          if b["hdvia"].get("public_display") is not False or len(b["features"])!=190 or set(b["hdvia"]["neighbor_segment_counts"])!={"CHN","LAO","KHM"}:
+          p,a,border_doc=json.loads(physical),json.loads(labels),json.loads(border)
+          if border_doc["hdvia"].get("public_display") is not False or len(border_doc["features"])!=190 or set(border_doc["hdvia"]["neighbor_segment_counts"])!={"CHN","LAO","KHM"}:
               raise ValueError("Land border candidate mismatch")
           if p["hdvia"].get("public_display") is not False or a["hdvia"].get("public_display") is not False:
               raise ValueError("Candidate-only inputs required")
@@ -87,7 +87,7 @@ jobs:
           if len(set(canonical)-set(chosen))!=615:
               raise ValueError("Unexpected pending label count")
           records=[]
-          for f in p["features"]+b["features"]+a["features"]:
+          for f in p["features"]+border_doc["features"]+a["features"]:
               g=shape(f["geometry"])
               props=f["properties"]
               layer=props["layer"]
@@ -120,7 +120,7 @@ jobs:
                 "physical_run":47988140499,"label_run":47993920590,
                 "label_scope":"Cartographic text placement, not navigation or legal boundaries",
                 "attribution":["Natural Earth physical and national land boundary lines (public domain; generalized, not a legal boundary survey)","Open Admin Data / jakkrapongt (CC BY 4.0; approximate label placement adapted by HDVIA)","Địa Chỉ Việt / HuyChuong (CC BY 4.0; names and codes)"]}
-          report={"metadata":meta,"features":len(records),"border_segments":len(b["features"]),"labels":len(chosen),"unplotted_labels":615,"levels":[],"public_display":False}
+          report={"metadata":meta,"features":len(records),"border_segments":len(border_doc["features"]),"labels":len(chosen),"unplotted_labels":615,"levels":[],"public_display":False}
           with sqlite3.connect(path) as db:
               db.executescript("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);CREATE TABLE tiles(z INTEGER,x INTEGER,y INTEGER,body BLOB,sha256 TEXT,raw_bytes INTEGER,PRIMARY KEY(z,x,y)) WITHOUT ROWID;")
               db.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v,ensure_ascii=False)) for k,v in meta.items()])
