@@ -10,6 +10,29 @@
   let activeImageRequests = 0;
   let imageObserver = null;
   let busy = false;
+  let voiceSession = null;
+  const voice = document.getElementById("journey-voice");
+  const voiceStatus = document.getElementById("journey-voice-status");
+  function voiceMessage(message) {
+    if (!voiceStatus) return;
+    voiceStatus.textContent = message;
+    voiceStatus.hidden = !message;
+  }
+  function stopVoice() {
+    if (voiceSession) {
+      const session = voiceSession;
+      voiceSession = null;
+      try { session.abort(); } catch (_) {}
+    }
+    if (voice) voice.setAttribute("aria-pressed", "false");
+  }
+  function updateSend() {
+    if (!submit || !input) return;
+    submit.disabled = busy || !input.value.trim();
+    submit.setAttribute("aria-busy", String(busy));
+    submit.setAttribute("aria-label", busy ? "HDVIA đang xử lý" : "Gửi câu hỏi");
+    submit.title = busy ? "HDVIA đang xử lý" : "Gửi câu hỏi";
+  }
 
   function make(tag, className, value) {
     const node = document.createElement(tag);
@@ -386,7 +409,9 @@
       const message = input.value.trim();
       if (!message) return;
       busy = true;
-      if (submit) { submit.disabled = true; submit.textContent = "HDVIA đang xử lý…"; }
+      stopVoice();
+      voiceMessage("");
+      updateSend();
       bubble("user", message);
       input.value = "";
       input.dispatchEvent(new Event("input"));
@@ -434,7 +459,7 @@
       } finally {
         clearTimeout(timeout);
         busy = false;
-        if (submit) { submit.disabled = false; submit.textContent = "✦  Gửi cho Hành Trình AI"; }
+        updateSend();
       }
     });
     if (form.dataset.initialQuery === "1" && input.value.trim()) {
@@ -466,10 +491,75 @@
   if (input) {
     const sync = function () {
       input.style.height = "auto";
-      input.style.height = Math.min(Math.max(input.scrollHeight, 150), 520) + "px";
+      const limit = 160;
+      const next = Math.min(Math.max(input.scrollHeight, 44), limit);
+      input.style.height = next + "px";
+      input.style.overflowY = input.scrollHeight > limit ? "auto" : "hidden";
+      updateSend();
     };
     input.addEventListener("input", sync);
     sync();
+  }
+  if (voice && input && form) {
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    voice.hidden = false;
+    voice.addEventListener("click", function () {
+      if (!Speech) {
+        voiceMessage("Trình duyệt này chưa hỗ trợ nhận giọng nói trực tiếp. Bạn có thể dùng micro trên bàn phím điện thoại.");
+        return;
+      }
+      if (voiceSession) {
+        stopVoice();
+        voiceMessage("Đã dừng nghe. Bạn có thể sửa nội dung trước khi gửi.");
+        return;
+      }
+      if (!window.confirm("Nhập giọng nói sử dụng dịch vụ nhận dạng của trình duyệt hoặc thiết bị; âm thanh có thể được gửi tới nhà cung cấp đó. HDVIA không thu hoặc lưu tệp âm thanh. Bạn muốn bật micro?")) return;
+      let session;
+      try {
+        session = new Speech();
+        session.lang = "vi-VN";
+        session.continuous = false;
+        session.interimResults = false;
+        voiceSession = session;
+        session.onstart = function () {
+          if (voiceSession !== session) return;
+          voice.setAttribute("aria-pressed", "true");
+          voiceMessage("Đang nghe tiếng Việt… Bấm micro để dừng.");
+        };
+        session.onresult = function (event) {
+          if (voiceSession !== session) return;
+          const phrases = [];
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) phrases.push(event.results[i][0].transcript);
+          }
+          const phrase = phrases.join(" ").trim();
+          if (phrase) {
+            const separator = input.value && !/\\s$/.test(input.value) ? " " : "";
+            input.value = (input.value + separator + phrase).slice(0, input.maxLength);
+            input.dispatchEvent(new Event("input"));
+            voiceMessage("Đã nhập giọng nói. Kiểm tra nội dung rồi bấm gửi.");
+          }
+        };
+        session.onerror = function () {
+          if (voiceSession !== session) return;
+          voiceMessage("Không nhận được giọng nói. Kiểm tra quyền micro hoặc dùng micro bàn phím.");
+        };
+        session.onend = function () {
+          if (voiceSession !== session) return;
+          voiceSession = null;
+          voice.setAttribute("aria-pressed", "false");
+          if (voiceStatus && voiceStatus.textContent.startsWith("Đang nghe")) voiceMessage("Đã dừng nghe.");
+        };
+        session.start();
+        voice.setAttribute("aria-pressed", "true");
+        voiceMessage("Đang bật micro…");
+      } catch (_) {
+        stopVoice();
+        voiceMessage("Không thể bật micro. Bạn vẫn có thể nhập bằng bàn phím.");
+      }
+    });
+    window.addEventListener("pagehide", stopVoice);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stopVoice(); });
   }
   registerImages(document);
 })();
