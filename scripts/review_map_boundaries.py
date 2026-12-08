@@ -5,9 +5,11 @@ import time
 from collections import Counter
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
 from urllib.parse import urlparse
-from shapely.geometry import shape
+from shapely import make_valid
+from shapely.geometry import shape, mapping
+from shapely.validation import explain_validity
+import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "map-boundary-candidates"
@@ -30,54 +32,122 @@ def get_file(name, remaining):
         raise ValueError("download exceeded byte budget")
     return blob
 
-def inspect(blob, expected):
+def normalize_name(value):
+    value = unicodedata.normalize("NFC", str(value or "")).casefold().strip()
+    for prefix in ("thành phố ", "tỉnh ", "phường ", "xã ", "đặc khu "):
+        if value.startswith(prefix):
+            return value[len(prefix):].strip()
+    return value
+
+def normalize_code(value, width):
+    value = str(value or "").strip()
+    return value.zfill(width) if value.isascii() and value.isdigit() and len(value) <= width else ""
+
+def regional_extent(geom):
+    if geom.is_empty:
+        return False
+    x0,y0,x1,y1 = geom.bounds
+    return 95 <= x0 <= x1 <= 120 and 5 <= y0 <= y1 <= 26
+
+def propose_repair(geom):
+    # Preserve originals. Never silently extract polygon pieces or change borders.
+    # Planar degree-area comparison is only a diagnostic, not a legal or geodetic check.
+    if geom.is_empty or geom.area <= 0:
+        return None, "empty_or_zero_area"
+    try:
+        fixed = make_valid(geom)
+        if fixed.geom_type not in {"Polygon", "MultiPolygon"}:
+            return None, "non_polygon_repair"
+        if not fixed.is_valid or not regional_extent(fixed):
+            return None, "invalid_repair"
+        delta = abs(fixed.area - geom.area) / geom.area
+        if delta > 0.005:
+            return None, "area_change_above_0.5_percent"
+        return fixed, {"area_change_ratio": delta, "method": "shapely.make_valid", "manual_review_required": True}
+    except Exception:
+        return None, "repair_failed"
+
+def inspect(blob, expected, reference, width):
     data = json.loads(blob)
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
         raise ValueError("expected GeoJSON FeatureCollection")
     features = data["features"]
-    keys = Counter()
-    bad = Counter()
+    keys, bad, codes = Counter(), Counter(), Counter()
+    issues, repairs = [], []
+    clean = 0
     for feature in features:
         props = feature.get("properties") or {}
         keys.update(props.keys())
+        code = normalize_code(props.get("code"), width)
+        name = str(props.get("name") or "")
+        record = {"code": code, "name": name}
+        codes[code] += 1
+        if code not in reference or normalize_name(name) != normalize_name(reference.get(code)):
+            bad["code_or_name_mismatch"] += 1
+            issues.append({**record, "issue": "code_or_name_mismatch", "expected_name": reference.get(code)})
         geo = feature.get("geometry") or {}
         if geo.get("type") not in {"Polygon", "MultiPolygon"}:
             bad["non_polygon"] += 1
+            issues.append({**record, "issue": "non_polygon"})
             continue
         try:
             geom = shape(geo)
             if geom.is_empty or not geom.is_valid:
                 bad["invalid_or_empty"] += 1
+                fixed, repair_info = propose_repair(geom)
+                issues.append({**record, "issue": "invalid_or_empty", "reason": explain_validity(geom), "proposal": repair_info})
+                if fixed is not None and code in reference and normalize_name(name) == normalize_name(reference[code]):
+                    repairs.append({"type": "Feature", "properties": {**record, "status": "PENDING_MANUAL_REVIEW", **repair_info}, "geometry": mapping(fixed)})
                 continue
-            x0,y0,x1,y1 = geom.bounds
-            if not (95 <= x0 <= x1 <= 120 and 5 <= y0 <= y1 <= 26):
+            if not regional_extent(geom):
                 bad["unexpected_extent"] += 1
-        except Exception:
+                issues.append({**record, "issue": "unexpected_extent"})
+                continue
+            clean += 1
+        except Exception as exc:
             bad["unparseable"] += 1
+            issues.append({**record, "issue": "unparseable", "reason": str(exc)[:200]})
+    missing = sorted(set(reference) - set(codes))
+    duplicates = sorted(code for code, count in codes.items() if count > 1)
+    unexpected = sorted(set(codes) - set(reference))
+    if missing: bad["missing_codes"] = len(missing)
+    if duplicates: bad["duplicate_codes"] = len(duplicates)
+    if unexpected: bad["unexpected_codes"] = len(unexpected)
     if len(features) != expected:
         bad["count_mismatch"] += 1
-    return {"feature_count": len(features), "expected_count": expected,
-            "property_keys": dict(keys), "issues": dict(bad),
-            "structurally_valid": not bad}
+    return ({"feature_count": len(features), "expected_count": expected,
+             "property_keys": dict(keys), "issues": dict(bad),
+             "issue_details": issues, "missing_codes": missing, "duplicate_codes": duplicates,
+             "unexpected_codes": unexpected, "valid_geometry_count": clean,
+             "repair_candidate_count": len(repairs),
+             "structurally_valid": not bad}, repairs)
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     index = json.loads((ROOT / "data/maps/admin-index-v1.candidate.json").read_text())
-    requests = [("provinces.geojson", 34)]
-    requests += [(f"wards-{p['code']}.geojson", p["commune_count"]) for p in index["provinces"]]
+    provinces = {p["code"]: p["name"] for p in index["provinces"]}
+    communes = {p["code"]: {} for p in index["provinces"]}
+    for c in index["communes"]:
+        communes[c["province_code"]][c["code"]] = c["name"]
+    requests = [("provinces.geojson", 34, provinces, 2)]
+    requests += [(f"wards-{p['code']}.geojson", p["commune_count"], communes[p["code"]], 5) for p in index["provinces"]]
     report = {"status": "PENDING_LICENSE_AND_GEOGRAPHIC_REVIEW", "source": BASE,
               "license_claim": SOURCE_LICENSE, "source_terms": SOURCE_TERMS,
               "attribution": "tinhthanhpho.com; original third-party rights must be verified",
               "public_display": False, "files": [], "total_bytes": 0}
-    for name, expected in requests:
+    for name, expected, reference, width in requests:
         row = {"file": name, "expected_count": expected}
         try:
             blob = get_file(name, MAX_TOTAL - report["total_bytes"])
             report["total_bytes"] += len(blob)
             row.update(bytes=len(blob), sha256=hashlib.sha256(blob).hexdigest())
-            row.update(inspect(blob, expected))
-            # Preserve original bytes, not an automatically repaired boundary.
+            # Keep the original and any derived repair proposals separately.
             (OUT / (name + ".candidate")).write_bytes(blob)
+            result, repairs = inspect(blob, expected, reference, width)
+            row.update(result)
+            if repairs:
+                proposal = {"type": "FeatureCollection", "hdvia": {"status": "PENDING_MANUAL_REVIEW", "source_sha256": row["sha256"], "public_display": False}, "features": repairs}
+                (OUT / (name + ".repair-proposals.geojson")).write_text(json.dumps(proposal, ensure_ascii=False), encoding="utf-8")
         except Exception as exc:
             row["error"] = str(exc)[:300]
         report["files"].append(row)
@@ -85,7 +155,9 @@ def main():
         print(json.dumps(row, ensure_ascii=False), flush=True)
         time.sleep(0.5)
     passed = sum(r.get("structurally_valid", False) for r in report["files"])
-    print(f"STRUCTURAL_PASS={passed}/{len(requests)}; PUBLIC_DISPLAY=FALSE")
+    valid_count = sum(r.get("valid_geometry_count", 0) for r in report["files"])
+    repair_count = sum(r.get("repair_candidate_count", 0) for r in report["files"])
+    print(f"STRUCTURAL_PASS={passed}/{len(requests)}; VALID_GEOMETRIES={valid_count}; REPAIR_CANDIDATES={repair_count}; PUBLIC_DISPLAY=FALSE")
     if passed != len(requests):
         raise SystemExit(1)
 
