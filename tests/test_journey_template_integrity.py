@@ -23,11 +23,11 @@ def test_hanh_trinh_ai_uses_one_unified_request_composer():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert "<h1>Hành Trình AI</h1>" in html
     assert 'id="query"' in html
-    assert "Một khung trao đổi duy nhất" in html
+    assert 'id="hdvia-chat-log"' in html
     assert html.count('id="journey-chat-form"') == 1
     assert html.count('id="query"') == 1
-    assert 'type="button" class="journey-suggestion-chip"' in html
-    assert 'type="submit" class="journey-suggestion-chip"' not in html
+    assert 'type="button" class="ai-predicted-question"' in html
+    assert 'type="submit" class="ai-predicted-question"' not in html
     # All capabilities remain represented in the integrated result surface.
     for phrase in ("Thời tiết", "Phương án dự phòng", "Thuyết minh", "journey-timeline"):
         assert phrase in html
@@ -35,15 +35,17 @@ def test_hanh_trinh_ai_uses_one_unified_request_composer():
 
 def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
-    assert 'class="journey-chat-suggestions"' in html
+    assert 'class="ai-followup-inline"' in html
+    assert 'Gợi ý và đề xuất của HDVIA' in html
     assert 'data-journey-query=' in html
-    assert "Lập lịch trình" in html
-    assert "Tìm hiểu điểm đến" in html
-    assert "Kiểm tra thời tiết" in html
-    assert "Phương án dự phòng" in html
+    assert 'result.get(\'predicted_questions\')' in html
     js=(ROOT / "static" / "hdvia-journey-chat.js").read_text(encoding="utf-8")
     assert 'target.closest("[data-journey-query]")' in js
     assert 'setJourneyQuery(chip.getAttribute("data-journey-query")' in js
+    dynamic = js[js.index("function showSuggestions"):js.index("if (form && input && log)",js.index("function showSuggestions"))]
+    assert 'button.type = "button"' in dynamic
+    assert 'input.value = String(value)' in dynamic
+    assert '.submit(' not in dynamic and '.requestSubmit(' not in dynamic
     # Follow-up suggestions only populate the single composer; they must not
     # submit a separate form and lose the active conversation context.
     assert 'type="submit" class="ai-predicted-question"' not in html
