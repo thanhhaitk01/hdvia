@@ -136,7 +136,8 @@
       scheduleView=()=>{
         if(!baseEnabled||!canvas.isConnected)return;
         const key=viewRequest(view,w,h,tile);
-        if(key===loadedKey||key===requestedKey)return;
+        if(key===loadedKey){if(requestedKey!==key){requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();requestedKey=key;}return;}
+        if(key===requestedKey)return;
         requestedKey=key;const serial=++requestSerial;
         clearTimeout(viewTimer);if(viewController)viewController.abort();
         baseStatus.textContent="Đang tải vùng bản đồ…";
