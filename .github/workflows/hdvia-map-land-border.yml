@@ -1,0 +1,78 @@
+name: HDVIA Map Land Border Candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-land-border.yml'
+permissions:
+  contents: read
+jobs:
+  borders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2 pyshp==2.3.1
+      - name: Acquire generalized national land borders for review
+        run: |
+          python - <<'PY'
+          import io,json,hashlib,sys,zipfile
+          from collections import Counter
+          from pathlib import Path
+          import shapefile
+          from shapely.geometry import shape,mapping
+          sys.path.insert(0,"scripts")
+          from acquire_map_physical_v2 import download,parts,CLIP
+          url="https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_boundary_lines_land.zip"
+          raw=download(url,8*1024*1024)
+          allowed={"CHN","LAO","KHM"}
+          counts=Counter()
+          held=Counter()
+          features=[]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              stems=[n[:-4] for n in z.namelist() if n.lower().endswith(".shp")]
+              if len(stems)!=1: raise ValueError("Expected one land-boundary shapefile")
+              names=[stems[0]+ext for ext in (".shp",".shx",".dbf")]
+              if sum(z.getinfo(n).file_size for n in names)>64*1024*1024: raise ValueError("Source exceeds budget")
+              with shapefile.Reader(shp=io.BytesIO(z.read(names[0])),shx=io.BytesIO(z.read(names[1])),dbf=io.BytesIO(z.read(names[2])),encodingErrors="replace") as reader:
+                  fields={f[0].upper() for f in reader.fields[1:]}
+                  if not {"ADM0_A3_L","ADM0_A3_R","FEATURECLA"}<=fields:
+                      raise ValueError("Source schema changed")
+                  for sr in reader.iterShapeRecords():
+                      p={k.upper():v for k,v in sr.record.as_dict().items()}
+                      pair={str(p["ADM0_A3_L"]),str(p["ADM0_A3_R"])}
+                      if "VNM" not in pair or len(pair)!=2: continue
+                      other=next(iter(pair-{"VNM"}))
+                      if other not in allowed: continue
+                      category=str(p.get("FEATURECLA") or "").strip().casefold()
+                      vn=str(p.get("FCLASS_VN") or "").strip().casefold()
+                      if category not in {"international boundary","international boundary (verify)"} or (vn not in {"","-99","none","international boundary","international boundary (verify)"}):
+                          held[other]+=1
+                          continue
+                      geom=shape(sr.shape.__geo_interface__)
+                      if geom.is_empty or not geom.is_valid: raise ValueError("Invalid source boundary")
+                      for g in parts(geom.intersection(CLIP),"LineString"):
+                          if g.is_empty or not g.is_valid or g.length<=0: raise ValueError("Invalid clipped boundary")
+                          features.append({"type":"Feature","properties":{"layer":"border","kind":"national_land_boundary","name":{"CHN":"Việt Nam – Trung Quốc","LAO":"Việt Nam – Lào","KHM":"Việt Nam – Campuchia"}[other]},"geometry":mapping(g)})
+                          counts[other]+=1
+          if set(counts)!=allowed: raise ValueError("Missing one or more neighbor pairs; review source classification")
+          out=Path("qa/map-land-border")
+          out.mkdir(parents=True,exist_ok=True)
+          report={"status":"PENDING_GEOGRAPHIC_AND_SOVEREIGNTY_REVIEW","public_display":False,"source_url":url,"source_page":"https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-boundary-lines/","license":"Public Domain","license_url":"https://www.naturalearthdata.com/about/terms-of-use/","source_sha256":hashlib.sha256(raw).hexdigest(),"scale":"1:10000000","neighbor_segment_counts":dict(counts),"held_classifications":dict(held),"features":len(features),"limitations":["Generalized land boundaries only; not a legal survey or navigation dataset.","No maritime boundaries, claims or disputed-area layers.","Check the source against official Vietnamese representation before publication."]}
+          blob=json.dumps({"type":"FeatureCollection","hdvia":report,"features":features},ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+          (out/"border.reference-only.geojson").write_bytes(blob)
+          report["candidate_sha256"]=hashlib.sha256(blob).hexdigest()
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-map-land-border-reference-only
+          path: qa/map-land-border/
+          retention-days: 14
+          if-no-files-found: warn
