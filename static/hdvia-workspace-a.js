@@ -170,7 +170,7 @@
       scheduleView=()=>{
         if(!baseEnabled||!canvas.isConnected)return;
         const key=viewRequest(view,w,h,tile);
-        if(key===loadedKey){if(requestedKey!==key){requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();requestedKey=key;}return;}
+        if(key===loadedKey&&background?.complete){if(requestedKey!==key){requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();requestedKey=key;}return;}
         if(key===requestedKey)return;
         requestedKey=key;const serial=++requestSerial;
         clearTimeout(viewTimer);if(viewController)viewController.abort();
@@ -182,7 +182,7 @@
             const isCurrent=()=>baseEnabled&&canvas.isConnected&&serial===requestSerial&&!controller.signal.aborted;
             const applyResult=(result,complete)=>{
             if(!isCurrent())return;
-            background=result;loadedKey=key;
+            background={...result,complete:complete&&!result.failed};loadedKey=key;
             if(!controlsReady){
               const present=[...new Set(result.hdvia.attribution.map(a=>a.layer))].filter(k=>Object.prototype.hasOwnProperty.call(layerStyles,k));
               present.forEach(k=>{
