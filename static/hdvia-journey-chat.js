@@ -411,21 +411,112 @@
     const documentButton = document.getElementById("journey-document-button");
     const documentFile = document.getElementById("journey-document-file");
     const documentStatus = document.getElementById("journey-document-status");
+    const attachmentPlus = document.getElementById("journey-attachment-plus");
+    const attachmentOptions = document.getElementById("journey-attachment-options");
+    const cameraButton = document.getElementById("journey-camera-button");
+    const photoButton = document.getElementById("journey-photo-button");
+    const cameraFile = document.getElementById("journey-camera-file");
+    const photoFile = document.getElementById("journey-photo-file");
+    const photoPreview = document.getElementById("journey-photo-preview");
+    const photoImage = document.getElementById("journey-photo-image");
+    const photoRemove = document.getElementById("journey-photo-remove");
+    let photoGeneration = 0;
+    function showDocumentStatus(message) {
+      if (!documentStatus) return;
+      documentStatus.textContent = message;
+      documentStatus.hidden = !message;
+    }
+    function closeAttachmentOptions(returnFocus) {
+      if (!attachmentPlus || !attachmentOptions) return;
+      attachmentOptions.hidden = true;
+      attachmentPlus.setAttribute("aria-expanded", "false");
+      if (returnFocus) attachmentPlus.focus();
+    }
+    function chooseAttachment(picker) {
+      if (busy || !picker) return;
+      closeAttachmentOptions(false);
+      picker.click();
+    }
+    function clearPhotoPreview() {
+      photoGeneration++;
+      if (photoImage) {
+        photoImage.removeAttribute("src");
+        photoImage.hidden = true;
+      }
+      if (photoPreview) photoPreview.hidden = true;
+    }
+    if (attachmentPlus && attachmentOptions) {
+      attachmentPlus.addEventListener("click", () => {
+        if (busy) return;
+        const open = attachmentOptions.hidden;
+        attachmentOptions.hidden = !open;
+        attachmentPlus.setAttribute("aria-expanded", String(open));
+        if (open) attachmentOptions.querySelector("button")?.focus();
+      });
+      document.addEventListener("pointerdown", event => {
+        if (!attachmentOptions.hidden && !attachmentOptions.contains(event.target) &&
+            !attachmentPlus.contains(event.target)) closeAttachmentOptions(false);
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !attachmentOptions.hidden) {
+          event.preventDefault();
+          closeAttachmentOptions(true);
+        }
+      });
+    }
+    if (cameraButton && cameraFile) cameraButton.addEventListener("click", () => chooseAttachment(cameraFile));
+    if (photoButton && photoFile) photoButton.addEventListener("click", () => chooseAttachment(photoFile));
+    [cameraFile, photoFile].filter(Boolean).forEach(picker => picker.addEventListener("change", () => {
+      const file = picker.files && picker.files[0];
+      picker.value = "";
+      if (!file || busy) return;
+      clearPhotoPreview();
+      if (!file.size || file.size > 4 * 1024 * 1024) {
+        showDocumentStatus("Ảnh rỗng hoặc vượt 4 MB.");
+        return;
+      }
+      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+        showDocumentStatus("Chưa xem trước được định dạng này. Hãy dùng JPG, PNG hoặc WebP.");
+        return;
+      }
+      if (!photoImage || !photoPreview) return;
+      const generation = photoGeneration;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (generation !== photoGeneration) return;
+        photoImage.onerror = () => {
+          clearPhotoPreview();
+          showDocumentStatus("Không thể xem trước ảnh.");
+        };
+        photoImage.src = String(reader.result);
+        photoImage.hidden = false;
+        photoPreview.hidden = false;
+        showDocumentStatus("Đã chọn ảnh. OCR tiếng Việt chưa được kích hoạt; ảnh không được tải lên máy chủ.");
+      };
+      reader.onerror = () => showDocumentStatus("Không thể đọc ảnh.");
+      reader.readAsDataURL(file);
+    }));
+    if (photoRemove) photoRemove.addEventListener("click", () => {
+      clearPhotoPreview();
+      showDocumentStatus("");
+      attachmentPlus?.focus();
+    });
     if (documentButton && documentFile && documentStatus) {
-      documentButton.addEventListener("click", () => { if (!busy) documentFile.click(); });
+      documentButton.addEventListener("click", () => chooseAttachment(documentFile));
       documentFile.addEventListener("change", async () => {
         const file = documentFile.files && documentFile.files[0];
         documentFile.value = "";
         if (!file || busy) return;
         if (file.size > 4 * 1024 * 1024) {
-          documentStatus.textContent = "Tệp vượt 4 MB. Hãy chia nhỏ tài liệu.";
+          showDocumentStatus("Tệp vượt 4 MB. Hãy chia nhỏ tài liệu.");
           return;
         }
         const original = input.value;
+        clearPhotoPreview();
         busy = true;
         documentButton.disabled = true;
         updateSend();
-        documentStatus.textContent = "Đang đọc văn bản trong tài liệu…";
+        showDocumentStatus("Đang đọc văn bản trong tài liệu…");
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 20000);
         try {
@@ -444,10 +535,10 @@
           contextToken = ""; // A new document starts a new tour context.
           input.value = combined;
           input.dispatchEvent(new Event("input"));
-          documentStatus.textContent = "Đã đọc văn bản. Hãy kiểm tra ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.";
+          showDocumentStatus("Đã đọc văn bản. Hãy kiểm tra ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.");
           input.focus();
         } catch (err) {
-          documentStatus.textContent = err.name === "AbortError" ? "Đọc tệp quá thời gian chờ." : (err.message || "Không đọc được tài liệu.");
+          showDocumentStatus(err.name === "AbortError" ? "Đọc tệp quá thời gian chờ." : (err.message || "Không đọc được tài liệu."));
           if (!input.value) input.value = original;
         } finally {
           clearTimeout(timeout);
@@ -457,9 +548,22 @@
         }
       });
     }
+    // Keep normal wrapping and multiline paste; only a plain Enter submits.
+    let composingText = false;
+    input.addEventListener("compositionstart", () => { composingText = true; });
+    input.addEventListener("compositionend", () => { composingText = false; });
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
+          event.isComposing || composingText || event.keyCode === 229) return;
+      event.preventDefault();
+      if (busy || event.repeat || !input.value.trim()) return;
+      if (typeof form.requestSubmit === "function") form.requestSubmit();
+      else submit?.click();
+    });
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (busy) return;
+      closeAttachmentOptions(false);
       const message = input.value.trim();
       if (!message) return;
       busy = true;

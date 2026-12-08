@@ -62,3 +62,29 @@ class DocumentTests(unittest.TestCase):
         deck = office("ppt/slides/slide1.xml", '<s/>')
         with self.assertRaises(DocumentError):
             extract_document("empty.pptx", deck)
+
+
+    def test_attachment_picker_contract(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "templates/journey.html").read_text(encoding="utf-8")
+        js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
+        css = (root / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
+        for item in ("journey-attachment-plus", "journey-camera-button", "journey-photo-button", "journey-document-button"):
+            self.assertEqual(html.count('id="' + item + '"'), 1)
+            self.assertIn(item, js)
+        self.assertIn('capture="environment"', html)
+        self.assertIn('aria-controls="journey-attachment-options"', html)
+        self.assertIn('reader.readAsDataURL(file)', js)
+        self.assertIn('ảnh không được tải lên máy chủ', js)
+        self.assertIn('.journey-attachment-options[hidden]', css)
+
+    def test_enter_to_send_contract(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "templates/journey.html").read_text(encoding="utf-8")
+        js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
+        self.assertIn('enterkeyhint="send"', html)
+        self.assertIn('event.key !== "Enter" || event.shiftKey', js)
+        self.assertIn('event.isComposing || composingText || event.keyCode === 229', js)
+        self.assertIn('busy || event.repeat || !input.value.trim()', js)

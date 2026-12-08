@@ -69,15 +69,31 @@
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query" class="journey-composer-label">Nhập câu hỏi du lịch</label>
       <div class="journey-composer-bar">
-        <textarea id="query" name="query" maxlength="50000" rows="1" autocomplete="off" placeholder="Nhập câu hỏi về du lịch…" enterkeyhint="enter">{{query or request.form.get('query','')}}</textarea>
+        <div class="journey-attachment-picker">
+          <button id="journey-attachment-plus" class="journey-composer-icon" type="button" aria-label="Thêm ảnh hoặc tệp" aria-expanded="false" aria-controls="journey-attachment-options" title="Thêm ảnh hoặc tệp">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <div id="journey-attachment-options" class="journey-attachment-options" role="group" aria-label="Chọn nội dung đính kèm" hidden>
+            <button id="journey-camera-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
+            <button id="journey-photo-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7" stroke-linejoin="round"/></svg><span>Ảnh</span></button>
+            <button id="journey-document-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Tệp</span></button>
+          </div>
+        </div>
+        <textarea id="query" name="query" maxlength="50000" rows="1" autocomplete="off" placeholder="Nhập câu hỏi về du lịch…" enterkeyhint="send" aria-describedby="journey-keyboard-hint">{{query or request.form.get('query','')}}</textarea>
         <button id="journey-voice" class="journey-composer-icon journey-voice" type="button" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
         <button class="btn primary journey-chat-submit journey-composer-icon" type="submit" aria-label="Gửi câu hỏi" title="Gửi câu hỏi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
+      <p id="journey-keyboard-hint" class="journey-keyboard-hint">Enter để gửi · Shift + Enter để xuống dòng</p>
       <div class="journey-document-tools">
-        <button id="journey-document-button" class="btn" type="button" aria-label="Đính kèm tài liệu">📎 Đính kèm tài liệu</button>
+        <input id="journey-camera-file" type="file" accept="image/*" capture="environment" hidden>
+        <input id="journey-photo-file" type="file" accept="image/*" hidden>
         <input id="journey-document-file" type="file" accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv" hidden>
-        <p id="journey-document-status" role="status" aria-live="polite">PDF có chữ, Word, Excel, PowerPoint, TXT, CSV (4 MB). Ảnh và bản scan chưa hỗ trợ.</p>
-        <details><summary>Quyền riêng tư và lưu ý</summary><p>HDVIA trích xuất chữ để bạn kiểm tra và chỉnh sửa trước khi gửi. Không lưu tệp gốc; nội dung gửi đi có thể được lưu trong lịch sử hành trình. Bảng tính dùng giá trị lưu sẵn, không tính công thức. Thứ tự và bố cục có thể cần chỉnh lại.</p></details>
+        <div id="journey-photo-preview" class="journey-photo-preview" hidden>
+          <img id="journey-photo-image" alt="Ảnh vừa chọn" hidden>
+          <div><p>Ảnh chỉ xem trước trên thiết bị; chưa gửi vào AI.</p><button id="journey-photo-remove" type="button">Bỏ ảnh</button></div>
+        </div>
+        <p id="journey-document-status" role="status" aria-live="polite" hidden></p>
+        <details><summary>Quyền riêng tư và lưu ý</summary><p>Tệp hỗ trợ: PDF có chữ, DOCX, XLSX, PPTX, TXT, CSV (tối đa 4 MB). Camera và Ảnh hiện chỉ cho phép chọn và xem trước, chưa có OCR tiếng Việt. HDVIA trích xuất chữ từ tài liệu để bạn kiểm tra và chỉnh sửa trước khi gửi. Không lưu tệp gốc; nội dung gửi đi có thể được lưu trong lịch sử hành trình. Bảng tính dùng giá trị lưu sẵn, không tính công thức. Thứ tự và bố cục có thể cần chỉnh lại.</p></details>
       </div>
       <p id="journey-voice-status" class="journey-voice-status" role="status" aria-live="polite" hidden></p>
     </form>
