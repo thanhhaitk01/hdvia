@@ -1197,12 +1197,12 @@ class ConversationIntelligenceEngine:
                 p=places[0]
                 lines.append(f"{p['name']} thuộc {p.get('province','')} ({p.get('region','')}).")
                 lines.append("Hiện chưa có đủ thông tin đáng tin cậy để trả lời chi tiết câu hỏi này. Hệ thống sẽ không tự suy đoán khi thiếu dữ liệu.")
-                lines.append("Anh có thể hỏi tiếp về lịch sử, văn hóa, ẩm thực, thuyết minh, thời tiết hoặc phương án dự phòng của địa điểm này.")
+                lines.append("Bạn có thể hỏi tiếp về lịch sử, văn hóa, ẩm thực, thuyết minh, thời tiết hoặc phương án dự phòng của địa điểm này.")
                 confidence="MEDIUM"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")
             else:
-                lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời trực tiếp. Anh có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
+                lines.append("Hiện chưa có đủ dữ liệu đáng tin cậy để trả lời trực tiếp. Bạn có thể thêm tên địa điểm, thời gian hoặc tình huống cụ thể để câu trả lời chính xác hơn.")
                 confidence="LOW"
                 data_status="UNKNOWN"
 
