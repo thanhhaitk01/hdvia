@@ -37,6 +37,16 @@ from math import isfinite, pi, log, tan, cos, radians
 MAX_VIEW_BYTES = 512 * 1024
 DETAIL_LAYERS = {"commune", "road", "rail", "place"}
 
+def _visible_at_zoom(feature, z):
+    props = feature.get("properties", {})
+    layer = props.get("layer")
+    if z >= 8 or layer not in DETAIL_LAYERS:
+        return True
+    return (z >= 5 and layer == "place"
+            and props.get("map_category") == "administrative_place"
+            and props.get("kind") in ("province", "archipelago")
+            and feature.get("geometry", {}).get("type") in ("Point", "MultiPoint"))
+
 def _project(x, y):
     lat = radians(max(-85.05112878, min(85.05112878, y)))
     return (x + 180) / 360, (1 - log(tan(lat) + 1/cos(lat))/pi)/2
@@ -80,7 +90,7 @@ def read_reviewed_view(root, expected_sha, z, x0, y0, x1, y1):
     meta,rows=index
     a,b,c,d=x0/n,y0/n,(x1+1)/n,(y1+1)/n
     features=[f for (l,t,r,bt),f in rows if l<=c and r>=a and t<=d and bt>=b
-              and (z>=8 or f.get("properties",{}).get("layer") not in DETAIL_LAYERS)]
+              and _visible_at_zoom(f,z)]
     payload=json.dumps({"type":"FeatureCollection","hdvia":meta,"grid":[z,x0,y0,x1,y1],"features":features},
                        ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
     if len(payload)>MAX_VIEW_BYTES:
