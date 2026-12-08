@@ -1749,11 +1749,12 @@ def journey():
     journey_id=None
     result=None
     error=None
-    query = request.args.get("q","").strip()
+    query = request.args.get("q","").strip()[:50000] if request.method == "GET" else ""
     title="Hành trình mới"
     itinerary=""
-    if request.method=="GET" and query:
-        result, error = _ai_query_analyze(query)
+    # GET renders the authenticated workspace before any potentially slow
+    # AI/provider work. The existing CSRF-protected conversation POST handles
+    # an explicitly submitted homepage search after the browser has painted.
     if request.method=="POST":
         try:
             if not require_csrf():
@@ -1798,7 +1799,7 @@ def journey():
             result=None
             error="Không thể hoàn tất phân tích hành trình. Anh vui lòng thử lại sau."
     try:
-        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id))
+        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id),query=query,initial_query=bool(request.method == "GET" and query))
     except Exception:
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template

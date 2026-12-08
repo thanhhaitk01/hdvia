@@ -32,7 +32,8 @@ class PersistentConnection:
             self.raw=sqlite3.connect(url); self.raw.row_factory=sqlite3.Row
         else:
             import psycopg
-            self.raw=psycopg.connect(url)
+            # Bound connection establishment; do not wait for a serverless timeout.
+            self.raw=psycopg.connect(url, connect_timeout=5)
     def _sql(self, sql):
         if self.backend=='sqlite': return sql
         sql=re.sub(r'INSERT\s+OR\s+IGNORE', 'INSERT', sql, flags=re.I)

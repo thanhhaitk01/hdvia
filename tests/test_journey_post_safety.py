@@ -22,3 +22,25 @@ def test_engine_has_parallel_weather_fallback():
     src=(ROOT/'journey_engine/engine.py').read_text(encoding='utf-8')
     assert 'ThreadPoolExecutor' in src
     assert 'self._fallback_weather()' in src
+
+
+def test_get_search_renders_workspace_before_ai_processing():
+    import app as hd
+    from unittest.mock import patch
+    # Execute the actual route body with auth decorators covered separately.
+    view = hd.journey.__wrapped__.__wrapped__
+    with hd.app.test_request_context("/journey?q=Lich%20su%20Hue"):
+        with patch.object(hd, "_ai_query_analyze") as analyze, patch.object(hd, "render_template", return_value="workspace") as render:
+            assert view() == "workspace"
+            analyze.assert_not_called()
+            assert render.call_args.kwargs["initial_query"] is True
+            assert render.call_args.kwargs["query"] == "Lich su Hue"
+
+
+def test_frontend_timeout_keeps_query_and_unblocks_submit():
+    js=(ROOT/'static/hdvia-journey-chat.js').read_text(encoding='utf8')
+    assert 'new AbortController()' in js
+    assert 'controller.abort()' in js
+    assert 'clearTimeout(timeout)' in js
+    assert 'input.value = message' in js
+    assert 'form.dataset.initialQuery === "1"' in js

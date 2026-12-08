@@ -391,9 +391,11 @@
       input.value = "";
       input.dispatchEvent(new Event("input"));
       const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của anh…");
+      const controller = new AbortController();
+      const timeout = setTimeout(function () { controller.abort(); }, 35000);
       try {
         const response = await fetch("/api/v1/conversation", {
-          method: "POST", credentials: "same-origin",
+          method: "POST", credentials: "same-origin", signal: controller.signal,
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
           body: JSON.stringify({ message: message })
         });
@@ -422,13 +424,28 @@
         showSuggestions(data.predicted_questions);
       } catch (error) {
         const answer = pending.querySelector("p");
-        if (answer) answer.textContent = error.message + " Nội dung đã gửi; anh có thể thử lại.";
+        if (answer) answer.textContent = error.name === "AbortError"
+          ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Anh có thể kiểm tra và gửi lại nếu cần."
+          : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để anh có thể thử lại."
         if (!input.value) { input.value = message; input.dispatchEvent(new Event("input")); }
       } finally {
+        clearTimeout(timeout);
         busy = false;
         if (submit) { submit.disabled = false; submit.textContent = "✦  Gửi cho Hành Trình AI"; }
       }
     });
+    if (form.dataset.initialQuery === "1" && input.value.trim()) {
+      // One explicit homepage search; paint the workspace before submitting.
+      // Leave the query in the input if this browser cannot submit the form.
+      requestAnimationFrame(function () { setTimeout(function () {
+        if (!busy && input.value.trim() && typeof form.requestSubmit === "function") {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("q");
+          window.history.replaceState(window.history.state, "", url);
+          form.requestSubmit();
+        }
+      }, 0); });
+    }
   }
 
   function setJourneyQuery(value) {

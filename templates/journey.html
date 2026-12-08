@@ -66,7 +66,7 @@
     {% endif %}
 
     <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
-    <form id="journey-chat-form" method="post" class="ai-assistant-input">
+    <form id="journey-chat-form" method="post" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query">Anh cần HDVIA hỗ trợ điều gì cho hành trình?</label>
       <textarea id="query" name="query" maxlength="50000" rows="4" autocomplete="off" placeholder="Nhập tự nhiên yêu cầu của anh. Ví dụ: Lập tour Đà Nẵng – Bà Nà – Hội An 3 ngày, kiểm tra thời tiết và chuẩn bị phương án nếu có mưa...">{{query or request.form.get('query','')}}</textarea>
@@ -299,5 +299,5 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208a" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208b" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-recovery" defer></script>
 {% endblock %}
