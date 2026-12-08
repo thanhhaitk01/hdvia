@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy": {
     "default": "DENY_PUBLIC_DISPLAY",
     "approved_data_requires": [
@@ -40,8 +40,9 @@
       "id": "admin-boundaries",
       "status": "SOURCE_REVIEW",
       "source": "https://dosm.vnsdi.gov.vn/",
-      "license": "UNVERIFIED",
-      "limitations": "Obtain documented rights for commercial reuse and verified current polygons before spatial joins."
+      "license": "UNVERIFIED_GEOMETRY_RIGHTS",
+      "limitations": "Repository documentation reports 3355 polygon files derived from Bando.com.vn and explicitly defers to original provider terms. Repository MIT software license does not establish permission to redistribute polygons. Do not ingest or publish until source rights and geography verified.",
+      "candidate_source": "https://github.com/thanglequoc/vietnamese-provinces-database/tree/master/dataset-generation-scripts/resources/gis/geojson_11Mar2026"
     },
     {
       "id": "roads",
@@ -76,6 +77,19 @@
       "id": "journey-weather-risk",
       "status": "EXISTING_RUNTIME",
       "source": "Existing HDVIA workspace projection"
+    },
+    {
+      "id": "admin-index-v1",
+      "status": "PENDING_SOURCE_CROSSCHECK",
+      "path": "data/maps/admin-index-v1.candidate.json",
+      "source": "https://diachiviet.com/du-lieu-mo/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "coverage": {
+        "provinces": 34,
+        "communes": 3321
+      },
+      "limitations": "Identifiers and parent relations only; no geometry. Review official legal changes before public use."
     }
   ]
 }
