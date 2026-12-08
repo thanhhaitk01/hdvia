@@ -1,13 +1,13 @@
 {
   "workflow": "self-update",
   "status": "DEGRADED",
-  "updated_at": "2026-12-07T09:52:04Z",
+  "updated_at": "2026-12-08T11:53:36Z",
   "endpoint": "/api/v1/self-update/run",
   "remote": {
-    "ok": true,
+    "ok": false,
     "status": "DEGRADED",
-    "reason": "MISSING_SECRET",
-    "path": "/api/v1/self-update/run"
+    "reason": "OIDC_OR_REMOTE_CALL_FAILED",
+    "error_type": "HTTPError"
   },
-  "mode": "RESILIENT_REMOTE_REFRESH"
+  "mode": "GITHUB_OIDC_REMOTE_REFRESH"
 }
