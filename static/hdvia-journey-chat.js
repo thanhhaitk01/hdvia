@@ -10,6 +10,8 @@
   let activeImageRequests = 0;
   let imageObserver = null;
   let busy = false;
+  // Tab-local signed context; new workspace starts without prior chat state.
+  let contextToken = "";
   let voiceSession = null;
   const voice = document.getElementById("journey-voice");
   const voiceStatus = document.getElementById("journey-voice-status");
@@ -385,6 +387,7 @@
     return item;
   }
   function showSuggestions(items) {
+    log.querySelectorAll(".hdvia-chat-followups").forEach(node => node.remove());
     if (!Array.isArray(items) || !items.length) return;
     const wrap = make("div", "hdvia-chat-followups");
     wrap.appendChild(make("span", "", "Gợi ý và đề xuất của HDVIA"));
@@ -422,11 +425,12 @@
         const response = await fetch("/api/v1/conversation", {
           method: "POST", credentials: "same-origin", signal: controller.signal,
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
-          body: JSON.stringify({ message: message })
+          body: JSON.stringify({ message: message, context_token: contextToken })
         });
         if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
+        if (typeof data.context_token === "string") contextToken = data.context_token;
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
         // Paint the answer before building the larger itinerary/knowledge DOM.

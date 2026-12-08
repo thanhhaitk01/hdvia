@@ -21,6 +21,7 @@ from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVIN
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
+from chat_context import read_context, issue_context, contextualize, relevant_suggestions
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
 from db_migrations import apply_migrations
@@ -1770,7 +1771,7 @@ def _compact_known_itinerary(query):
 
 @interactive_provider_budget
 @reuse_place_resolution
-def _ai_query_analyze(query):
+def _ai_query_analyze(query, *, chat_context=None):
     """Unified Hành Trình AI adapter with conversation understanding.
 
     The conversation layer first identifies intent/place and predicts useful
@@ -1821,7 +1822,25 @@ def _ai_query_analyze(query):
     # Journey Memory: when a follow-up omits the place name (e.g.
     # "Ngày 2 mưa thì làm sao?"), reuse the latest saved journey as context.
     remembered_journey = None
-    if not places and not has_unqualified_person(q) and (weather_intent or journey_like):
+    if chat_context is not None:
+        # The signed token is specific to this conversation and user. Never
+        # reuse the globally latest journey from another browser conversation.
+        scoped_id = chat_context.get("journey_id")
+        if scoped_id:
+            try:
+                u = current_user()
+                if u:
+                    c = db()
+                    try:
+                        row = c.execute("SELECT result_json,itinerary FROM journeys WHERE id=? AND user_id=?", (scoped_id,u["id"])).fetchone()
+                    finally:
+                        c.close()
+                    if row:
+                        remembered_journey = json.loads(row["result_json"])
+                        remembered_journey.setdefault("itinerary",row["itinerary"])
+            except Exception:
+                remembered_journey = None
+    elif not places and not has_unqualified_person(q) and (weather_intent or journey_like):
         try:
             u = current_user()
             if u:
@@ -1866,7 +1885,7 @@ def _ai_query_analyze(query):
         except Exception:
             pass
 
-    if journey_like and not (not places and has_unqualified_person(q)):
+    if journey_like and not (not places and has_unqualified_person(q)) and not (chat_context is not None and remembered_journey):
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
         result, error = _safe_journey_analyze(title, compact or q, start_date=start_date, quick_plan=bool(compact))
         if result is not None:
@@ -2025,12 +2044,31 @@ def conversation_api():
     if not require_csrf():
         return jsonify({"ok": False, "error": "Phiên bảo mật đã hết hạn. Vui lòng tải lại trang."}), 400
     body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"ok": False, "error": "Yêu cầu không hợp lệ."}), 400
     message = " ".join(str(body.get("message") or "").split())[:50000]
     if not message:
         return jsonify({"ok": False, "error": "Bạn hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
     try:
         started = time.perf_counter()
-        result, error = _ai_query_analyze(message)
+        user = current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực."}), 401
+        sv = session.get("session_version", 1)
+        context = read_context(app.secret_key, body.get("context_token"), user["id"], sv)
+        # Only local recognition is used for this gate; the specialist engine
+        # still performs its normal retrieval/verification for the actual query.
+        explicit_subject = False
+        if context:
+            from knowledge_recognition import recognize
+            recognized = recognize(message)
+            explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
+        effective, scoped, clarification = contextualize(message, context, explicit_subject)
+        if clarification:
+            return jsonify({"ok": True, "message": message, "answer": clarification,
+                            "predicted_questions": [], "context_token": body.get("context_token") if context else "",
+                            "result": {}, "workspace": {}})
+        result, error = _ai_query_analyze(effective, chat_context=context if scoped else {})
         timing = request.environ.get('hdvia.performance')
         if timing is not None:
             timing['ai_ms'] = (time.perf_counter() - started) * 1000
@@ -2041,6 +2079,9 @@ def conversation_api():
         user = current_user(fresh=True)
         if not user:
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
+        result["predicted_questions"] = relevant_suggestions(result, effective)
+        if isinstance(result.get("unified_intelligence"), dict):
+            result["unified_intelligence"]["followups"] = result["predicted_questions"]
         journey_id = None
         # Persist itinerary-like outputs using the existing journey history store.
         if result.get("days") or result.get("places"):
@@ -2048,7 +2089,7 @@ def conversation_api():
                 c = db()
                 cur=c.execute(
                     "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
-                    (user["id"], result.get("title") or "Hành Trình AI", message,
+                    (user["id"], result.get("title") or "Hành Trình AI", effective,
                      json.dumps(result, ensure_ascii=False), now())
                 )
                 c.commit()
@@ -2064,6 +2105,7 @@ def conversation_api():
         return jsonify({
             "ok": True,
             "message": message,
+            "context_token": issue_context(app.secret_key, user["id"], sv, result, journey_id),
             "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
             "predicted_questions": result.get("predicted_questions") or [],
             "result": result,
