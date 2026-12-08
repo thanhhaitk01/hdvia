@@ -29,7 +29,14 @@ def _file_revision(path):
         return (str(path),None)
 
 def load_typed_claims():
-    return _load_typed_claims_revision(_file_revision(TYPED_SEED_FILE),_file_revision(VERIFIED_KNOWLEDGE_FILE))
+    # Owner-authorized isolated evaluation only. No staging publication or
+    # production fallback; all three gates must be present.
+    seed = TYPED_SEED_FILE
+    if (os.environ.get("VERCEL_ENV") == "preview"
+            and os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW") == "1"
+            and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
+        seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
+    return _load_typed_claims_revision(_file_revision(seed),_file_revision(VERIFIED_KNOWLEDGE_FILE))
 
 @lru_cache(maxsize=1)
 def _load_typed_claims_revision(seed_revision,ledger_revision):
