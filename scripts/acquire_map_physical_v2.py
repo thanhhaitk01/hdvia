@@ -100,6 +100,78 @@ def preview(features,path):
           '<text x="25" y="798" fill="#c0d4dd" font-size="12">Không thể hiện chủ quyền; cần kiểm duyệt địa lý, biển đảo và độ đầy đủ trước khi công bố.</text></svg>']
     path.write_text("".join(out),encoding="utf-8")
 
+def preflight_tile_budget(features):
+    """Estimate exact candidate tile payloads without making an approved pack.
+
+    Reuse production clipping, zoom levels and byte limits. Output metrics
+    only; this check is not geographic, rights, sovereignty or visual review.
+    """
+    import gzip
+    from collections import Counter
+    from shapely.strtree import STRtree
+    import build_reviewed_map_tiles as tiles
+
+    geometries = [shape(f["geometry"]) for f in features]
+    tree = STRtree(geometries)
+    summary = {"status": "CANDIDATE_ONLY", "public_display": False,
+               "raw_limit_bytes": tiles.MAX_TILE_RAW,
+               "compressed_limit_bytes": tiles.MAX_TILE_COMPRESSED,
+               "archive_limit_bytes": tiles.MAX_PACK_BYTES,
+               "levels": [], "total_compressed_payload_bytes": 0}
+    meta = {"status": "PENDING_TILE_VISUAL_REVIEW", "version": "physical-v2-candidate"}
+    for z in tiles.LEVELS:
+        x0, y0, x1, y1 = tiles.cell_range(REGION, z)
+        if (x1-x0+1)*(y1-y0+1) > tiles.MAX_CELLS:
+            raise ValueError("candidate preflight grid exceeds budget")
+        row = {"zoom": z, "nonempty_tiles": 0, "max_raw_bytes": 0,
+               "max_compressed_bytes": 0, "over_budget_tiles": 0,
+               "compressed_payload_bytes": 0, "largest_raw_tile_layers": {}}
+        for x in range(x0, x1+1):
+            for y in range(y0, y1+1):
+                cell = tiles.tile_bounds(z, x, y)
+                selected = []
+                for idx in sorted(int(i) for i in tree.query(cell, predicate="intersects")):
+                    layer = features[idx]["properties"]["layer"]
+                    if z < tiles.MIN_Z.get(layer, 0):
+                        continue
+                    original = geometries[idx]
+                    family = {"LineString"} if original.geom_type == "LineString" else (
+                        {"Polygon"} if original.geom_type == "Polygon" else {"Point"})
+                    for geom in tiles.parts(original.intersection(cell), family):
+                        if not geom.is_valid:
+                            raise ValueError("invalid clipped candidate geometry")
+                        props = {"layer": layer}
+                        if family == {"Polygon"}:
+                            props["tile_clipped_fill"] = True
+                        selected.append({"type": "Feature", "properties": props,
+                                         "geometry": mapping(geom)})
+                if not selected:
+                    continue
+                raw = json.dumps({"type": "FeatureCollection", "hdvia": meta,
+                                  "tile": [z,x,y], "features": selected},
+                                 ensure_ascii=False, separators=(",",":"),
+                                 allow_nan=False).encode()
+                compressed = gzip.compress(raw, compresslevel=6, mtime=0)
+                size, zipped = len(raw), len(compressed)
+                row["nonempty_tiles"] += 1
+                row["compressed_payload_bytes"] += zipped
+                if size > row["max_raw_bytes"]:
+                    row["max_raw_bytes"] = size
+                    row["largest_raw_tile_layers"] = dict(Counter(
+                        f["properties"]["layer"] for f in selected))
+                row["max_compressed_bytes"] = max(row["max_compressed_bytes"], zipped)
+                if size > tiles.MAX_TILE_RAW or zipped > tiles.MAX_TILE_COMPRESSED:
+                    row["over_budget_tiles"] += 1
+        summary["levels"].append(row)
+        summary["total_compressed_payload_bytes"] += row["compressed_payload_bytes"]
+    summary["individual_tile_budget_pass"] = bool(features) and all(
+        not row["over_budget_tiles"] for row in summary["levels"])
+    summary["compressed_payload_budget_pass"] = (
+        summary["total_compressed_payload_bytes"] <= tiles.MAX_PACK_BYTES)
+    summary["limitations"] = ("SQLite index overhead, multi-tile viewport size, other layers, "
+                              "actual release metadata and device rendering require separate tests.")
+    return summary
+
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
     features=[];report={"status":"PENDING_GEOGRAPHIC_AND_SOVEREIGNTY_REVIEW","public_display":False,"source":"Natural Earth","license":"Public Domain","license_url":LICENSE,"coverage":REGION,"scale":"1:10000000","layers":[]}
@@ -120,7 +192,14 @@ def main():
     report["features"]=len(features)
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     (OUT/"physical-v2.candidate.geojson").write_text(json.dumps({"type":"FeatureCollection","hdvia":report,"features":features},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-    if features:preview(features,OUT/"preview-unreviewed.svg")
+    if features:
+        preview(features, OUT/"preview-unreviewed.svg")
+        budget = preflight_tile_budget(features)
+        (OUT/"tile-budget-preflight.json").write_text(
+            json.dumps(budget, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps({"tile_budget_preflight": budget}, ensure_ascii=False), flush=True)
+        if not budget["individual_tile_budget_pass"] or not budget["compressed_payload_budget_pass"]:
+            raise SystemExit(1)
     if any(r.get("error") or r.get("invalid_or_skipped") for r in report["layers"]):
         raise SystemExit(1)
 
