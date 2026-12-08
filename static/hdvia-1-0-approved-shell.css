@@ -85,3 +85,151 @@ body .journey-page .ai-live-answer .ai-live-answer-text,
 body .journey-page .ai-live-answer .ai-live-answer-text p{
   color:#8BE9FF!important;opacity:1!important;
 }
+
+/* HDVIA 1.0 — approved visual system, 2026-12-08.
+   Presentation only: no route, permission, module, breakpoint or artwork changes.
+   One dark shared surface; chat messages and follow-up links have no individual boxes. */
+:root{
+ --hdvia-surface:#09283b;--hdvia-surface-raised:#103b50;--hdvia-field:#0b2334;
+ --hdvia-text:#f4f9fc;--hdvia-muted:#b8d1df;--hdvia-ai:#8be9ff;
+ --hdvia-user:#ffd166;--hdvia-suggestion:#86efac;--hdvia-danger:#fca5a5;
+ --hdvia-line:#537c91;--hdvia-radius:14px;
+}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--hdvia-text)}
+body .page{line-height:1.55;min-width:0}
+body .page :where(button,input,select,textarea){font-family:inherit}
+body .page :where(button,a,input,select,textarea,summary):focus-visible{
+ outline:2px solid var(--hdvia-user)!important;outline-offset:3px!important
+}
+body .page :where(h1,h2,h3){overflow-wrap:anywhere}
+body .page :where(img,video){max-width:100%}
+body .page .page-hero,body .page .page-head,body .page .dest-hero,
+body .page .location-hero,body .page .community-hero,body .page .knowledge-hero,
+body .page .profile-hero,body .page .organic-public-page,
+body .page .article,body .page .championship-hero,
+body .page .card,body .page .dest-panel,body .page .info-card,
+body .page .dest-tile,body .page .province-card,body .page .member-card,
+body .page .knowledge-post,body .page .session-card,body .page .account-list,
+body .page .championship-panel,body .page .admin-priority,
+body .page .admin-action-grid>a,body .page .admin-stat-grid-mobile>a,
+body .page .admin-system-grid>div,body .page .workspace-a-panel,
+body .page .workspace-a-analysis,body .page .workspace-a-nav{
+ background:var(--hdvia-surface)!important;color:var(--hdvia-text)!important;
+ border-color:var(--hdvia-line)!important;border-radius:var(--hdvia-radius)!important;
+ box-shadow:none!important;min-width:0
+}
+body .page :is(.page-hero,.page-head,.dest-hero,.location-hero,.community-hero,.knowledge-hero,.profile-hero,.organic-public-page,.article,.card,.dest-panel,.info-card,.dest-tile,.province-card,.member-card,.knowledge-post,.session-card,.account-list,.championship-panel,.admin-priority,.admin-action-grid>a,.admin-stat-grid-mobile>a,.admin-system-grid>div) :is(h1,h2,h3,h4){
+ color:var(--hdvia-text)!important
+}
+body .page :is(.page-hero,.page-head,.dest-hero,.location-hero,.community-hero,.knowledge-hero,.profile-hero,.organic-public-page,.article,.card,.dest-panel,.info-card,.dest-tile,.province-card,.member-card,.knowledge-post,.session-card,.account-list,.championship-panel,.admin-priority,.admin-action-grid>a,.admin-stat-grid-mobile>a,.admin-system-grid>div) :is(p,small,.muted){
+ color:var(--hdvia-muted)!important
+}
+body .page :is(.card,.article,.organic-public-page,.dest-panel,.account-list,.session-card,.page-hero,.page-head,.championship-panel) a:not(.btn):not(.primary):not(.danger):not(.logout-big):not(.championship-primary):not(.link-button){
+ color:var(--hdvia-ai)!important
+}
+body .page :is(.card,.article,.organic-public-page,.dest-panel,.account-list,.championship-panel,.page-head,.profile-page,.community-filter,.knowledge-search,.destination-search,.warehouse-form,.table-wrap) label{color:var(--hdvia-text)!important}
+body .page :is(.card,.article,.organic-public-page,.dest-panel,.account-list,.championship-panel,.page-head,.profile-page,.community-filter,.knowledge-search,.destination-search,.warehouse-form,.table-wrap) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea,select){
+ background:var(--hdvia-field)!important;color:var(--hdvia-text)!important;
+ border:1px solid var(--hdvia-line)!important;border-radius:10px!important;min-height:44px;
+ max-width:100%;box-sizing:border-box
+}
+body .page :is(.card,.article,.community-filter,.knowledge-search,.destination-search,.warehouse-form,.table-wrap) :is(input,textarea)::placeholder{color:var(--hdvia-muted)!important;opacity:1!important}
+body .page :is(input[type=checkbox],input[type=radio]){accent-color:var(--hdvia-ai)}
+body .page .btn:not(.danger):not(.primary),body .page .championship-secondary{
+ background:var(--hdvia-surface-raised)!important;color:var(--hdvia-text)!important;
+ border-color:var(--hdvia-line)!important;border-radius:10px!important
+}
+body .page .btn.primary,body .page .championship-primary,body .page .login-submit{
+ background:var(--hdvia-ai)!important;color:#062638!important;border-color:var(--hdvia-ai)!important;
+ border-radius:10px!important;box-shadow:none!important
+}
+body .page .btn:hover,body .page .championship-primary:hover{filter:brightness(1.08)}
+body .page .table-wrap{max-width:100%;overflow-x:auto}
+body .page .neon-table{background:var(--hdvia-surface)!important;color:var(--hdvia-text)!important}
+body .page .neon-table th{background:var(--hdvia-surface-raised)!important;color:var(--hdvia-ai)!important}
+body .page .neon-table td{border-color:var(--hdvia-line)!important}
+body .page .neon-table tr{background:var(--hdvia-surface)!important}
+body .page .neon-table :is(td,td a:not(.btn)){color:var(--hdvia-text)!important}
+body .page .eyebrow{color:var(--hdvia-ai)!important;letter-spacing:.07em}
+body .page .profile-avatar,body .page .member-avatar{
+ background:var(--hdvia-surface-raised)!important;color:var(--hdvia-ai)!important;border-color:var(--hdvia-line)!important
+}
+/* Keep existing sign-in layout and provider artwork; use the same dark form surface. */
+body.auth-body .auth>.card,body.auth-body .login-form-panel{
+ background:var(--hdvia-surface)!important;color:var(--hdvia-text)!important;
+ border-color:var(--hdvia-line)!important;border-radius:var(--hdvia-radius)!important
+}
+body.auth-body .auth>.card :is(h1,h2,h3,label),body.auth-body .login-form-panel :is(h1,h2,h3,label){
+ color:var(--hdvia-text)!important
+}
+body.auth-body .auth>.card :is(p,small),body.auth-body .login-form-panel :is(p,small){color:var(--hdvia-muted)!important}
+body.auth-body .auth>.card :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea),
+body.auth-body .login-form-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){
+ background:var(--hdvia-field)!important;color:var(--hdvia-text)!important;border:1px solid var(--hdvia-line)!important;border-radius:10px!important
+}
+body.auth-body .auth>.card input::placeholder,body.auth-body .login-form-panel input::placeholder{color:var(--hdvia-muted)!important;opacity:1!important}
+body.auth-body .auth>.card .register-policy,body.auth-body .login-form-panel .policy-consent{
+ background:transparent!important;color:var(--hdvia-text)!important
+}
+body.auth-body .auth>.card .register-policy a,body.auth-body .login-form-panel .policy-consent a,body.auth-body .login-form-panel .login-options a{color:var(--hdvia-ai)!important}
+body.auth-body .login-form-panel :is(.login-options,.login-divider,.register-divider,.password-toggle){color:var(--hdvia-muted)!important}
+/* The approved chat is a single readable surface, not a stack of bubbles. */
+body .journey-page .ai-assistant-shell{
+ background:#062638!important;border-color:var(--hdvia-line)!important;
+ box-shadow:none!important;padding:clamp(14px,2vw,24px)!important
+}
+body .journey-page .ai-assistant-header{padding:0 0 12px!important;margin:0 0 12px!important}
+body .journey-page .ai-assistant-header h1{font-size:clamp(21px,2.3vw,30px)!important;line-height:1.25!important;margin:0 0 5px!important}
+body .journey-page .ai-assistant-header p{color:var(--hdvia-muted)!important;font-size:13px!important;margin:0!important}
+body .journey-page #hdvia-chat-log{gap:17px!important;margin-bottom:16px!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user,
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant,
+body .journey-page .ai-live-answer{
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;padding:0!important;margin:0!important;
+ max-width:100%!important;width:100%!important;align-self:stretch!important
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message strong{font-size:14px!important;line-height:1.4!important;margin:0 0 5px!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message p{font-size:15px!important;line-height:1.65!important;overflow-wrap:anywhere}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user strong,
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user p{color:var(--hdvia-user)!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant strong,
+body .journey-page .ai-live-answer .ai-answer-heading :is(h2,.eyebrow){color:var(--hdvia-ai)!important}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant p,
+body .journey-page .ai-live-answer .ai-live-answer-text,
+body .journey-page .ai-live-answer .ai-live-answer-text p{color:var(--hdvia-text)!important}
+body .journey-page :is(.hdvia-chat-followups,.ai-followup-inline,.ai-predicted-list){
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+ padding:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;margin:0!important
+}
+body .journey-page :is(.hdvia-chat-followups>span,.ai-followup-title){
+ color:var(--hdvia-suggestion)!important;font-size:14px!important;font-weight:650!important;
+ margin:5px 0!important;opacity:1!important
+}
+body .journey-page :is(.hdvia-chat-followups,.ai-predicted-list) .ai-predicted-question{
+ display:block!important;text-align:left!important;width:100%!important;max-width:100%!important;
+ color:var(--hdvia-suggestion)!important;font-style:italic!important;font-weight:400!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+ padding:7px 0!important;min-height:44px!important;white-space:normal!important;line-height:1.5!important
+}
+body .journey-page :is(.hdvia-chat-followups,.ai-predicted-list) .ai-predicted-question::before{content:"›  "}
+body .journey-page :is(.hdvia-chat-followups,.ai-predicted-list) .ai-predicted-question:hover{text-decoration:underline!important}
+body .journey-page #journey-chat-form{
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin-top:16px!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:9px!important;align-items:end!important
+}
+body .journey-page #journey-chat-form>label{grid-column:1/-1;color:var(--hdvia-muted)!important;font-size:13px!important;margin:0!important}
+body .journey-page #journey-chat-form #query{
+ background:var(--hdvia-field)!important;color:var(--hdvia-text)!important;border:1px solid var(--hdvia-line)!important;
+ border-radius:12px!important;min-height:52px!important;max-height:160px!important;resize:vertical;width:100%!important;
+ box-sizing:border-box!important;line-height:1.5!important;padding:12px!important
+}
+body .journey-page #journey-chat-form #query::placeholder{color:var(--hdvia-muted)!important;opacity:1!important}
+body .journey-page #journey-chat-form .journey-chat-submit{width:auto!important;min-height:48px!important;white-space:normal!important;max-width:140px!important;margin:0!important}
+@media(max-width:800px){
+ body .page :is(.card,.article,.dest-panel,.championship-panel,.session-card){border-radius:12px!important}
+ body .page :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea,select){font-size:16px!important}
+ body .journey-page .ai-assistant-shell{padding:14px!important}
+ body .journey-page #journey-chat-form .journey-chat-submit{max-width:94px!important;font-size:13px!important}
+ body .journey-page #journey-chat-form #query{scroll-margin-bottom:100px}
+}
