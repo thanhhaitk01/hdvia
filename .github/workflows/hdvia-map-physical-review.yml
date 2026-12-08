@@ -1,0 +1,31 @@
+name: HDVIA Physical Geography Data Review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/acquire_map_physical_v2.py'
+      - '.github/workflows/hdvia-map-physical-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-map-physical-review
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2 pyshp==2.3.1
+      - run: python scripts/acquire_map_physical_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-physical-map-v2-unreviewed
+          path: qa/map-physical-candidates/
+          retention-days: 7
+          if-no-files-found: warn
