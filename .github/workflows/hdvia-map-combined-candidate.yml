@@ -33,6 +33,12 @@ jobs:
           run-id: 47993920590
           github-token: ${{ github.token }}
           path: qa/labels
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-map-land-border-reference-only
+          run-id: 47995164653
+          github-token: ${{ github.token }}
+          path: qa/border
       - name: Build combined QA-only archive
         run: |
           python - <<'PY'
@@ -52,7 +58,12 @@ jobs:
               raise ValueError("Physical source checksum differs")
           if sha(labels)!="716de2c47991f6e2103e15482ffabb9007299059393afbc9b69d8a93adb7447d":
               raise ValueError("Independent open label checksum differs")
-          p,a=json.loads(physical),json.loads(labels)
+          border=Path("qa/border/border.reference-only.geojson").read_bytes()
+          if sha(border)!="c875112c592e04db36b67c9bf4d9327e0829ac995ef0513cd6b63500d24cb04f":
+              raise ValueError("Land border source checksum differs")
+          p,a,b=json.loads(physical),json.loads(labels),json.loads(border)
+          if b["hdvia"].get("public_display") is not False or len(b["features"])!=190 or set(b["hdvia"]["neighbor_segment_counts"])!={"CHN","LAO","KHM"}:
+              raise ValueError("Land border candidate mismatch")
           if p["hdvia"].get("public_display") is not False or a["hdvia"].get("public_display") is not False:
               raise ValueError("Candidate-only inputs required")
           if len(p["features"])!=4814 or len(a["features"])!=2740:
@@ -76,11 +87,11 @@ jobs:
           if len(set(canonical)-set(chosen))!=615:
               raise ValueError("Unexpected pending label count")
           records=[]
-          for f in p["features"]+a["features"]:
+          for f in p["features"]+b["features"]+a["features"]:
               g=shape(f["geometry"])
               props=f["properties"]
               layer=props["layer"]
-              if layer not in {"coastline","island","river","lake","road","rail","terrain","place"}:
+              if layer not in {"border","coastline","island","river","lake","road","rail","terrain","place"}:
                   raise ValueError("Unexpected layer")
               if g.is_empty or not g.is_valid:
                   raise ValueError("Invalid geometry")
@@ -90,6 +101,11 @@ jobs:
               family={"Point"} if g.geom_type=="Point" else {"LineString"} if g.geom_type=="LineString" else {"Polygon"} if g.geom_type=="Polygon" else None
               if family is None: raise ValueError("Unsupported geometry")
               clean={"layer":layer}
+              if layer=="border":
+                  if family!={"LineString"} or props.get("kind")!="national_land_boundary":
+                      raise ValueError("Only reference land border linework permitted")
+                  clean["kind"]=props["kind"]
+                  clean["name"]=props["name"]
               if layer=="place":
                   if family!={"Point"} or props.get("coordinate_scope")!="cartographic_label_anchor_only":
                       raise ValueError("Only cartographic label anchors permitted")
@@ -100,11 +116,11 @@ jobs:
           path=out/"combined-candidate.sqlite"
           meta={"format":"HDVIA_COMBINED_CANDIDATE_QA_ONLY","status":"REFERENCE_ONLY",
                 "public_display":False,"version":"1.0-map-candidate",
-                "physical_sha256":sha(physical),"label_sha256":sha(labels),
+                "physical_sha256":sha(physical),"label_sha256":sha(labels),"border_sha256":sha(border),"border_run":47995164653,
                 "physical_run":47988140499,"label_run":47993920590,
                 "label_scope":"Cartographic text placement, not navigation or legal boundaries",
-                "attribution":["Natural Earth (public domain)","Open Admin Data / jakkrapongt (CC BY 4.0; approximate label placement adapted by HDVIA)","Địa Chỉ Việt / HuyChuong (CC BY 4.0; names and codes)"]}
-          report={"metadata":meta,"features":len(records),"labels":len(chosen),"unplotted_labels":615,"levels":[],"public_display":False}
+                "attribution":["Natural Earth physical and national land boundary lines (public domain; generalized, not a legal boundary survey)","Open Admin Data / jakkrapongt (CC BY 4.0; approximate label placement adapted by HDVIA)","Địa Chỉ Việt / HuyChuong (CC BY 4.0; names and codes)"]}
+          report={"metadata":meta,"features":len(records),"border_segments":len(b["features"]),"labels":len(chosen),"unplotted_labels":615,"levels":[],"public_display":False}
           with sqlite3.connect(path) as db:
               db.executescript("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);CREATE TABLE tiles(z INTEGER,x INTEGER,y INTEGER,body BLOB,sha256 TEXT,raw_bytes INTEGER,PRIMARY KEY(z,x,y)) WITHOUT ROWID;")
               db.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v,ensure_ascii=False)) for k,v in meta.items()])
