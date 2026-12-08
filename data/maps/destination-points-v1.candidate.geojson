@@ -9,7 +9,8 @@
     "coordinate_candidates": 22,
     "excluded": [],
     "limitations": "Existing catalog coordinates may describe broad destinations, not entrances or exact attractions. Do not promote to public map before source verification; do not infer highlight coordinates.",
-    "additional_sources_review": "Two approximate reference positions from named sources; official place identity crosschecked, precise entrances not verified. No boundary inference."
+    "additional_sources_review": "Two approximate reference positions from named sources; official place identity crosschecked, precise entrances not verified. No boundary inference.",
+    "scope_review": "Category screened only; location, rights, historical administrative names and geographic release gates remain pending. Cultural floating market is classified as cultural heritage rather than a retail business listing."
   },
   "features": [
     {
@@ -20,7 +21,8 @@
         "name": "Hà Nội",
         "kind": "Đô thị · Văn hóa · Lịch sử",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -38,7 +40,8 @@
         "name": "Hạ Long",
         "kind": "Biển · Di sản thiên nhiên",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -56,7 +59,8 @@
         "name": "Ninh Bình",
         "kind": "Thiên nhiên · Văn hóa · Tâm linh",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -74,7 +78,8 @@
         "name": "Sa Pa",
         "kind": "Núi · Cộng đồng · Khí hậu",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -92,7 +97,8 @@
         "name": "Phong Nha – Kẻ Bàng",
         "kind": "Thiên nhiên · Hang động",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "natural_attraction"
       },
       "geometry": {
         "type": "Point",
@@ -110,7 +116,8 @@
         "name": "Quảng Bình",
         "kind": "Biển · Hang động · Di sản",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -128,7 +135,8 @@
         "name": "Huế",
         "kind": "Di sản · Cung đình · Ẩm thực",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -146,7 +154,8 @@
         "name": "Đà Nẵng",
         "kind": "Biển · Đô thị · Trải nghiệm",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -164,7 +173,8 @@
         "name": "Hội An",
         "kind": "Phố cổ · Di sản · Văn hóa",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "heritage"
       },
       "geometry": {
         "type": "Point",
@@ -182,7 +192,8 @@
         "name": "Nha Trang",
         "kind": "Biển · Nghỉ dưỡng",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -200,7 +211,8 @@
         "name": "Đà Lạt",
         "kind": "Cao nguyên · Nghỉ dưỡng · Nông nghiệp",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -218,7 +230,8 @@
         "name": "TP. Hồ Chí Minh",
         "kind": "Đô thị · Lịch sử · Ẩm thực",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -236,7 +249,8 @@
         "name": "Cần Thơ",
         "kind": "Sông nước · Ẩm thực · Cộng đồng",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -254,7 +268,8 @@
         "name": "Phú Quốc",
         "kind": "Đảo · Biển · Nghỉ dưỡng",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "natural_attraction"
       },
       "geometry": {
         "type": "Point",
@@ -272,7 +287,8 @@
         "name": "Mỹ Sơn",
         "kind": "Di sản · Chăm Pa · Lịch sử",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "heritage"
       },
       "geometry": {
         "type": "Point",
@@ -290,7 +306,8 @@
         "name": "Đồng Văn",
         "kind": "Cao nguyên đá · Cộng đồng · Văn hóa",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "administrative_place"
       },
       "geometry": {
         "type": "Point",
@@ -308,7 +325,8 @@
         "name": "Chợ nổi Cái Răng",
         "kind": "Chợ nổi · Sông nước · Văn hóa",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "cultural_site"
       },
       "geometry": {
         "type": "Point",
@@ -326,7 +344,8 @@
         "name": "Tháp Bà Ponagar",
         "kind": "Di tích · Chăm Pa · Văn hóa",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "heritage"
       },
       "geometry": {
         "type": "Point",
@@ -344,7 +363,8 @@
         "name": "Cố đô Hoa Lư",
         "kind": "Di tích · Lịch sử",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "historical_site"
       },
       "geometry": {
         "type": "Point",
@@ -362,7 +382,8 @@
         "name": "Cát Bà",
         "kind": "Đảo · Biển · Thiên nhiên",
         "coordinate_scope": "catalog_destination_approximate",
-        "status": "PENDING_POSITION_VERIFICATION"
+        "status": "PENDING_POSITION_VERIFICATION",
+        "map_category": "natural_attraction"
       },
       "geometry": {
         "type": "Point",
@@ -383,7 +404,8 @@
         "status": "PENDING_POSITION_VERIFICATION",
         "source": "https://www.wikidata.org/wiki/Q983252",
         "location_reference": "https://caobang.nssc.gov.vn/thac-ban-gioc/",
-        "source_license": "CC0 structured data"
+        "source_license": "CC0 structured data",
+        "map_category": "natural_attraction"
       },
       "geometry": {
         "type": "Point",
@@ -404,7 +426,8 @@
         "status": "PENDING_POSITION_VERIFICATION",
         "source": "https://visitvietnam.online/places/pac-bo-historical-site",
         "location_reference": "https://dsvh.gov.vn/di-tich-lich-su-pac-bo-2950",
-        "source_license": "Individual coordinate fact only; no descriptive text copied"
+        "source_license": "Individual coordinate fact only; no descriptive text copied",
+        "map_category": "historical_site"
       },
       "geometry": {
         "type": "Point",
