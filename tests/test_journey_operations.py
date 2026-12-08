@@ -229,3 +229,30 @@ class TransferSegmentTests(unittest.TestCase):
         self.assertEqual(len(legs),3)
         self.assertFalse(calls)
         self.assertTrue(all(x["distance_km"] is None for x in legs))
+
+
+class OperationalProfileTests(unittest.TestCase):
+    def test_services_and_conditional_alternatives(self):
+        result = review_schedule(NHATRANG, parsed(NHATRANG), None)
+        first = result["days"][0]["operational_profile"]
+        self.assertTrue(any(s["category"] == "Lưu trú" for s in first["services"]))
+        self.assertTrue(all(s["status"] == "NEEDS_CONFIRMATION" for s in first["services"]))
+        self.assertTrue(any("Ngày khởi hành" in m for m in first["missing"]))
+        third = result["days"][2]["operational_profile"]
+        self.assertTrue(any("đèo" in a["trigger"] for a in third["alternatives"]))
+        fifth = result["days"][4]["operational_profile"]
+        self.assertTrue(any("khung giờ" in a["trigger"] for a in fifth["alternatives"]))
+        self.assertTrue(all(a["status"] == "CONDITIONAL_NOT_CONFIRMED"
+                            for d in result["days"] for a in d["operational_profile"]["alternatives"]))
+
+    def test_profiles_across_all_existing_route_fixtures(self):
+        for raw in [LYSON, NHATRANG] + [c[1] for c in MULTI_ROUTE_CASES]:
+            source = parsed(raw)
+            result = review_schedule(raw, source, "2027-01-01")
+            self.assertEqual([d["source_text"] for d in result["days"]],
+                             [d["text"] for d in source])
+            for d in result["days"]:
+                p = d["operational_profile"]
+                self.assertTrue(p["before"] and p["during"] and p["after"])
+                self.assertTrue(all(s["status"] == "NEEDS_CONFIRMATION" for s in p["services"]))
+                self.assertTrue(all(a["plan_b"] and a["plan_c"] for a in p["alternatives"]))

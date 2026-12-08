@@ -434,6 +434,18 @@
     services.append(make("p", "", "Cần xác nhận giờ hoạt động, vé, đặt chỗ và đầu mối liên hệ. Giờ ghi trong chương trình chưa phải thông tin vận hành đã kiểm chứng."));
     const backup = group("Phương án dự phòng");
     (result.plan_b || []).forEach(d => backup.append(make("p", "", "Ngày " + d.day + ": " + [d.action,d.plan_c].filter(Boolean).join(" "))));
+    (ops.days || []).forEach(d => {
+      const p = d.operational_profile || {};
+      const serviceDay = make("details", "");
+      serviceDay.append(make("summary", "", "Ngày " + d.day + " · Dịch vụ cần xác nhận"));
+      (p.services || []).forEach(s => serviceDay.append(make("p", "", [
+        s.time, s.category, s.optional ? "Tùy chọn/chưa chốt" : "", s.task
+      ].filter(Boolean).join(" · "))));
+      (p.missing || []).forEach(m => serviceDay.append(make("p", "", "Còn thiếu: " + m)));
+      services.append(serviceDay);
+      (p.alternatives || []).forEach(a => backup.append(make("p", "",
+        "Ngày " + d.day + " · " + a.trigger + "\nPhương án B: " + a.plan_b + "\nPhương án C: " + a.plan_c)));
+    });
     const tasks = group("Công việc trước tour");
     (ops.tasks || []).forEach(t => tasks.append(make("p", "", t)));
     return root;

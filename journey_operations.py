@@ -187,6 +187,94 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
     return segments
 
 
+
+# Operational intelligence: classify explicit activity evidence, not inferred
+# booking status or destination facts. No external calls or route-specific rules.
+_SERVICE_CHECKS = (
+    ("Lưu trú", r"\b(?:khách sạn|resort|nhận phòng|trả phòng|out phòng|homestay)\b",
+     "Xác nhận tên cơ sở, giờ nhận/trả phòng, danh sách phòng và hành lý."),
+    ("Ăn uống", r"\b(?:ăn sáng|ăn trưa|ăn tối|nhà hàng|buffet|dùng bữa)\b",
+     "Xác nhận số suất, giờ phục vụ, dị ứng và nhu cầu ăn uống của đoàn."),
+    ("Tham quan", r"\b(?:tham quan|vé|bảo tàng|di tích|công viên|chùa|đền)\b",
+     "Xác nhận giờ mở cửa, vé, quy định tham quan và khả năng tiếp cận."),
+    ("Mua sắm", r"\b(?:mua sắm|cơ sở đặc sản|cửa hàng|shopping)\b",
+     "Xác nhận thời gian dừng và phạm vi dịch vụ; khách tự quyết định mua sắm."),
+    ("Sự kiện", r"\b(?:hội nghị|hội thảo|gala|giao lưu|team building)\b",
+     "Xác nhận địa điểm, giờ tập trung, chương trình và đầu mối tổ chức."),
+    ("Nghỉ dưỡng", r"\b(?:spa|tắm khoáng|nghỉ dưỡng)\b",
+     "Xác nhận phạm vi đã đặt, thời gian phục vụ và điều kiện sử dụng."),
+)
+_MODE_CHECKS = {
+    "AIR": ("Xác nhận chuyến bay, sân bay và thời gian làm thủ tục.",
+            "Nếu chuyến bay thay đổi, phối hợp điều hành cập nhật giờ đón và các dịch vụ nối tiếp.",
+            "Nếu không thể thực hiện, thống nhất lịch mới và phương án lưu trú với điều hành."),
+    "SEA": ("Xác nhận vé, bến, lịch tàu và thông báo của đơn vị vận chuyển.",
+            "Nếu chuyến tàu bị hoãn, xem xét hoạt động trên bờ đã xác minh.",
+            "Nếu không có chuyến phù hợp được phép hoạt động, điều hành xác nhận đổi lịch hoặc lưu trú."),
+    "INLAND_WATER": ("Xác nhận bến, đơn vị phục vụ và thông báo vận hành.",
+            "Nếu hoạt động đường thủy không thực hiện được, xem xét trải nghiệm trên bờ phù hợp.",
+            "Điều hành xác nhận thay hoặc bỏ hoạt động nếu không có dịch vụ phù hợp."),
+    "CABLE": ("Xác nhận giờ hoạt động, vé và thông báo của đơn vị vận hành.",
+              "Nếu cáp treo ngừng hoạt động, xem xét điểm cùng nhóm trải nghiệm đã kiểm chứng.",
+              "Điều hành xác nhận đổi hoặc bỏ điểm nếu không có phương án phù hợp."),
+    "RAIL": ("Xác nhận ga, số hiệu tàu, vé và thời gian đón/tiễn.",
+             "Nếu tàu đổi giờ, cập nhật dịch vụ nối tiếp và thời gian tập trung.",
+             "Nếu chuyến bị hủy, điều hành xác nhận phương án thay thế phù hợp."),
+    "ROAD": ("Xác nhận điểm đón/trả, thời gian chặng và tình trạng lưu thông.",
+             "Nếu thời gian thực tế không đủ, ưu tiên giữ dịch vụ cố định và rà lại điểm linh hoạt.",
+             "Nếu tuyến không thể thực hiện, điều hành xác nhận tuyến hoặc lịch thay thế."),
+}
+
+
+def operational_day_profile(day, issues):
+    """Evidence-linked tasks and conditional alternatives for a parsed day."""
+    checks = []
+    for ev in day["events"]:
+        activity = ev["text"]
+        for label, pattern, task in _SERVICE_CHECKS:
+            if re.search(pattern, activity, re.I):
+                checks.append({"category": label, "time": ev["start"] or ev["part"],
+                               "status": "NEEDS_CONFIRMATION",
+                               "optional": bool(ev["choice"] or ev["extra"]),
+                               "task": task})
+        for mode in ev["modes"]:
+            if mode in _MODE_CHECKS:
+                checks.append({"category": MODE_LABELS[mode], "time": ev["start"] or ev["part"],
+                               "status": "NEEDS_CONFIRMATION",
+                               "optional": bool(ev["choice"] or ev["extra"]),
+                               "task": _MODE_CHECKS[mode][0]})
+    alternatives = [
+        {"trigger": MODE_LABELS[m] + ": nếu dịch vụ hoặc điều kiện thực tế thay đổi",
+         "plan_b": _MODE_CHECKS[m][1], "plan_c": _MODE_CHECKS[m][2],
+         "status": "CONDITIONAL_NOT_CONFIRMED"}
+        for m in day["modes"] if m in _MODE_CHECKS
+    ]
+    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW"} for i in issues):
+        alternatives.append({"trigger": "Nếu điều hành xác nhận khung giờ không khả thi",
+                             "plan_b": "Rà lại thứ tự điểm và thời lượng; giữ các dịch vụ có giờ cố định.",
+                             "plan_c": "Thống nhất bỏ hoặc chuyển hoạt động linh hoạt; không tự sửa chương trình gốc.",
+                             "status": "CONDITIONAL_NOT_CONFIRMED"})
+    if any(i["code"] == "PASS_CONFIRM" for i in issues):
+        alternatives.append({"trigger": "Nếu chặng qua đèo bị gián đoạn theo thông báo chính thức",
+                             "plan_b": "Điều hành xác nhận khả năng đổi tuyến và cập nhật các dịch vụ nối tiếp.",
+                             "plan_c": "Điều hành xác nhận đổi lịch hoặc lưu trú nếu không thể tiếp tục.",
+                             "status": "CONDITIONAL_NOT_CONFIRMED"})
+    missing = []
+    if not day["date"]:
+        missing.append("Ngày khởi hành để đối chiếu dữ liệu thời tiết.")
+    if not day["places"]:
+        missing.append("Địa điểm chính xác để chuẩn bị thuyết minh tại điểm.")
+    if not day["events"]:
+        missing.append("Khung giờ và hoạt động theo chương trình.")
+    if any(not leg["origin"] or not leg["destination"] for leg in day["transfer_segments"]):
+        missing.append("Điểm đầu/cuối cụ thể của các chặng chưa xác định.")
+    if checks:
+        missing.append("Tình trạng đặt chỗ, giờ vận hành và đầu mối dịch vụ chưa kiểm chứng.")
+    return {"services": checks, "alternatives": alternatives, "missing": missing,
+            "before": ["Đối chiếu các mục cần xác nhận với điều hành trước ngày tour."],
+            "during": ["Cập nhật giờ thực tế, tình trạng dịch vụ và thay đổi đã được thống nhất."],
+            "after": ["Ghi nhận dịch vụ đã thực hiện và vấn đề phát sinh để rút kinh nghiệm."]}
+
 def review_schedule(raw, days, start_date=None, route_provider=None):
     if not supplied_tour(raw):
         return {}
@@ -257,6 +345,8 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
     if not start_date:
         issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
+    for day in parsed:
+        day["operational_profile"] = operational_day_profile(day, [i for i in issues if i["day"] == day["day"]])
     return {"kind":"SUPPLIED_TOUR","start_date":start_date,"days":parsed,"issues":issues,
             "source_preserved":True,"status":"REVIEW_REQUIRED",
             "note":"Khung giờ là dữ kiện từ lữ hành, không phải giờ hoạt động đã kiểm chứng. Tuyến đường, phương tiện, dịch vụ và dự báo còn thiếu phải được xác nhận.",
