@@ -29,8 +29,8 @@ jobs:
           path: qa/physical
       - uses: actions/download-artifact@v4
         with:
-          name: hdvia-label-position-review-quarantine
-          run-id: 47991906236
+          name: hdvia-open-licensed-label-candidate
+          run-id: 47993920590
           github-token: ${{ github.token }}
           path: qa/labels
       - name: Build combined QA-only archive
@@ -46,24 +46,35 @@ jobs:
           out=Path("qa/combined-map")
           out.mkdir(parents=True,exist_ok=True)
           physical=Path("qa/physical/physical-v2.candidate.geojson").read_bytes()
-          labels=Path("qa/labels/label-anchors.reference-only.geojson").read_bytes()
+          labels=Path("qa/labels/open-labels.reference-only.geojson").read_bytes()
           sha=lambda blob: hashlib.sha256(blob).hexdigest()
           if sha(physical)!="8e9f05949021d6b3b9fc47df4163bda7cda7ce7c195c10eb0bf676ccb8888d16":
               raise ValueError("Physical source checksum differs")
+          if sha(labels)!="716de2c47991f6e2103e15482ffabb9007299059393afbc9b69d8a93adb7447d":
+              raise ValueError("Independent open label checksum differs")
           p,a=json.loads(physical),json.loads(labels)
           if p["hdvia"].get("public_display") is not False or a["hdvia"].get("public_display") is not False:
               raise ValueError("Candidate-only inputs required")
-          if len(p["features"])!=4814 or len(a["features"])!=3355:
+          if len(p["features"])!=4814 or len(a["features"])!=2740:
               raise ValueError("Unexpected input counts")
           idx=json.loads(Path("data/maps/admin-index-v1.candidate.json").read_text(encoding="utf-8"))
           canonical={x["code"]:x["name"] for x in idx["provinces"]+idx["communes"]}
           override={"20333":"Đặc Khu Hoàng Sa - Tp.Đà Nẵng - Việt Nam",
                     "22736":"Đặc Khu Trường Sa - Khánh Hòa - Việt Nam"}
           canonical.update(override)
-          if {f["properties"]["code"]:f["properties"]["name"] for f in a["features"]}!=canonical:
-              raise ValueError("Label identity mismatch or incomplete index")
-          if len({f["properties"]["code"] for f in a["features"]})!=3355:
-              raise ValueError("Duplicate label code")
+          chosen={f["properties"]["code"]:f["properties"]["name"] for f in a["features"]}
+          if len(chosen)!=2740 or any(canonical.get(code)!=name for code,name in chosen.items()):
+              raise ValueError("Label identity mismatch or duplicate code")
+          if not ({x["code"] for x in idx["provinces"]}|set(override))<=chosen.keys():
+              raise ValueError("Missing overview administrative identity")
+          original=json.loads(Path("data/maps/admin-points-v1.candidate.geojson").read_bytes())
+          coordinates={f["properties"]["code"]:f["geometry"] for f in original["features"]}
+          for f in a["features"]:
+              code=f["properties"]["code"]
+              if code not in override and f["geometry"]!=coordinates.get(code):
+                  raise ValueError("Label not copied directly from independent open coordinate source")
+          if len(set(canonical)-set(chosen))!=615:
+              raise ValueError("Unexpected pending label count")
           records=[]
           for f in p["features"]+a["features"]:
               g=shape(f["geometry"])
@@ -90,10 +101,10 @@ jobs:
           meta={"format":"HDVIA_COMBINED_CANDIDATE_QA_ONLY","status":"REFERENCE_ONLY",
                 "public_display":False,"version":"1.0-map-candidate",
                 "physical_sha256":sha(physical),"label_sha256":sha(labels),
-                "physical_run":47988140499,"label_run":47991906236,
+                "physical_run":47988140499,"label_run":47993920590,
                 "label_scope":"Cartographic text placement, not navigation or legal boundaries",
-                "attribution":["Natural Earth (public domain)","OCHA HDX / GSO (reference; reuse review pending)","Địa Chỉ Việt / HuyChuong (CC BY 4.0)"]}
-          report={"metadata":meta,"features":len(records),"levels":[],"public_display":False}
+                "attribution":["Natural Earth (public domain)","Open Admin Data / jakkrapongt (CC BY 4.0; approximate label placement adapted by HDVIA)","Địa Chỉ Việt / HuyChuong (CC BY 4.0; names and codes)"]}
+          report={"metadata":meta,"features":len(records),"labels":len(chosen),"unplotted_labels":615,"levels":[],"public_display":False}
           with sqlite3.connect(path) as db:
               db.executescript("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);CREATE TABLE tiles(z INTEGER,x INTEGER,y INTEGER,body BLOB,sha256 TEXT,raw_bytes INTEGER,PRIMARY KEY(z,x,y)) WITHOUT ROWID;")
               db.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v,ensure_ascii=False)) for k,v in meta.items()])
@@ -123,7 +134,7 @@ jobs:
                           row["max_compressed_bytes"]=max(row["max_compressed_bytes"],len(compressed))
                   row["unique_labels"]=len(codes)
                   if z==5 and not set(override)<=codes: raise ValueError("Missing overview archipelago labels")
-                  if z>=8 and len(codes)!=3355: raise ValueError("Missing detailed labels")
+                  if z>=8 and codes!=set(chosen): raise ValueError("Missing detailed labels")
                   report["levels"].append(row)
               db.commit()
               if db.execute("PRAGMA integrity_check").fetchone()[0]!="ok": raise ValueError("SQLite integrity failure")
@@ -141,7 +152,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-combined-map-1-0-reference-only
+          name: hdvia-combined-map-1-0-open-reference-only
           path: qa/combined-map/
           retention-days: 7
           if-no-files-found: warn
