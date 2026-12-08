@@ -175,6 +175,14 @@
       const g = object(d.route_geometry), coords = list(g.coordinates);
       return d.route_geometry_status==="LIVE_OSRM_GEOJSON" && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
     });
+    list(data.road_segments).forEach(s => {
+      const g = object(s.route_geometry), coords = list(g.coordinates);
+      if (["OSRM_LIVE_GEOMETRY","OSRM_CACHE_GEOMETRY"].includes(s.route_geometry_status)
+          && g.type==="LineString" && coords.length>=2 && coords.length<=20000
+          && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1]))) {
+        routes.push({day:s.day,coords});
+      }
+    });
     const hasJourney=points.length>0||routes.length>0;
     const hasBase=mapRoot.dataset.reviewedRelease==="1";
     if (!hasJourney&&!hasBase) {
@@ -354,7 +362,7 @@
     mapRoot.insertBefore(panControls,status);
     if(routes.length>1){const days=el("select");days.setAttribute("aria-label","Chọn tuyến theo ngày");const option=el("option","Tất cả ngày");option.value="";days.append(option);[...new Set(routes.map(r=>String(r.day)))].forEach(day=>{const o=el("option","Ngày "+day);o.value=day;days.append(o);});days.addEventListener("change",()=>{selectedDay=days.value;draw();});controls.append(days);}
     const journeyTitle=el("h3","Lớp hành trình và cảnh báo");panel.append(journeyTitle,controls);
-    mapRoot.append(el("p",routes.length?"Đường cyan: tuyến đường từ OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
+    mapRoot.append(el("p",routes.length?"Đường cyan: tuyến đường bộ từ OSRM (có thể là dữ liệu lưu đệm). Các chặng chưa có hình học không được nối giả.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
     const key=el("div");key.className="map-key";
     const detail=el("p");detail.setAttribute("role","status");
     points.forEach((p,i)=>{

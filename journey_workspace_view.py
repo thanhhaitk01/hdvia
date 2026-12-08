@@ -1,5 +1,6 @@
 """Public workspace projection: only display fields, never raw internal traces."""
 import math
+from journey_operations import valid_leg_geometry
 def workspace_view(result, journey_id=None):
     if not isinstance(result, dict):
         return {}
@@ -35,6 +36,26 @@ def workspace_view(result, journey_id=None):
         elif item.get("route_geometry_status") == "LIVE_OSRM_GEOJSON":
             item["route_geometry_status"] = "GEOMETRY_UNAVAILABLE"
         days.append(item)
+    # Supplied-tour legs are independent polylines. Never bridge a flight,
+    # ferry, ambiguous transfer, or missing geometry with a straight line.
+    road_segments = []
+    operations = obj(result.get("operations"))
+    if operations.get("kind") == "SUPPLIED_TOUR" and not result.get("pending_clarification"):
+        for day in rows(operations.get("days")):
+            if not isinstance(day, dict):
+                continue
+            for leg in rows(day.get("transfer_segments")):
+                if not isinstance(leg, dict) or leg.get("modes") != ["ROAD"] or leg.get("choice"):
+                    continue
+                if not leg.get("origin") or not leg.get("destination"):
+                    continue
+                status = leg.get("route_geometry_status")
+                if status not in {"OSRM_LIVE_GEOMETRY", "OSRM_CACHE_GEOMETRY"}:
+                    continue
+                geom = valid_leg_geometry(leg.get("route_geometry"))
+                if geom and len(road_segments) < 4:
+                    road_segments.append({"day": day.get("day"), "route_geometry": geom,
+                                          "route_geometry_status": status})
     weather = {name: [pick(w, ("date", "condition", "tmax", "tmin", "rain", "wind")) for w in rows(forecast)[:7] if isinstance(w,dict)] for name,forecast in obj(result.get("weather")).items()}
     risks = {name: pick(risk, ("level","reason","action")) for name,risk in obj(result.get("risk_map")).items() if isinstance(risk,dict)}
     plans = [pick(row, ("day","action","plan_c","trigger")) for row in rows(result.get("plan_b")) if isinstance(row,dict)]
@@ -43,4 +64,4 @@ def workspace_view(result, journey_id=None):
     for name,row in obj(obj(result.get("live_data_fusion")).get("destinations")).items():
         summary = obj(obj(obj(row).get("marine")).get("summary"))
         marine[name] = {"marine":{"summary":pick(summary,("wave_height","wind_speed","wind_speed_kmh"))}}
-    return {"journey_id":journey_id if isinstance(journey_id,int) and journey_id>0 else None,"places":places,"days":days,"weather":weather,"risk_map":risks,"plan_b":plans,"destination_context":contexts,"live_data_fusion":{"destinations":marine}}
+    return {"journey_id":journey_id if isinstance(journey_id,int) and journey_id>0 else None,"places":places,"days":days,"road_segments":road_segments,"weather":weather,"risk_map":risks,"plan_b":plans,"destination_context":contexts,"live_data_fusion":{"destinations":marine}}

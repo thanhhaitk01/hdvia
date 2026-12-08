@@ -135,6 +135,31 @@ def _coord(p):
     return f"{b},{a}"
 
 
+def valid_leg_geometry(geometry):
+    """Accept bounded, finite provider geometry only; never synthesize a line."""
+    if not isinstance(geometry, dict) or geometry.get("type") != "LineString":
+        return None
+    coords = geometry.get("coordinates")
+    if not isinstance(coords, list) or not 2 <= len(coords) <= 20000:
+        return None
+    clean = []
+    for pair in coords:
+        if not isinstance(pair, (list, tuple)) or len(pair) < 2:
+            return None
+        x, y = pair[:2]
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                   and math.isfinite(v) for v in (x, y)):
+            return None
+        if not (-180 <= x <= 180 and -90 <= y <= 90):
+            return None
+        if clean and abs(x - clean[-1][0]) > 180:
+            return None
+        clean.append([x, y])
+    if all(p == clean[0] for p in clean):
+        return None
+    return {"type": "LineString", "coordinates": clean}
+
+
 def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
     """Extract source-backed legs, with bounded road routing when endpoints are explicit."""
     budget=budget if budget is not None else [4]
@@ -174,6 +199,10 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
                                                 "duration_minutes":max(1,round(seconds/60)),
                                                 "status":"ROAD_ESTIMATE_AVAILABLE",
                                                 "provider_state":state}
+                                    geom = valid_leg_geometry(rr.get("geometry"))
+                                    if geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
+                                        cache[key]["route_geometry"] = geom
+                                        cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
                                 else:
                                     cache[key]={}
                             except Exception:

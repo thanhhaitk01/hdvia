@@ -45,7 +45,10 @@ def attach_tour_briefing(result, curated_by_name):
                     endpoints.append({"name": name, "topics": site["topics"][:2]})
             routes.append({"origin": a, "destination": b, "mode": leg.get("mode_label"),
                            "endpoint_topics": endpoints,
-                           "corridor_status": "NEEDS_ROUTE_GEOMETRY_AND_ADMIN_CROSSINGS"})
+                           "corridor_status": ("NEEDS_REVIEWED_ADMIN_CROSSINGS"
+                                               if leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY", "OSRM_CACHE_GEOMETRY"}
+                                               and not ambiguous and not leg.get("choice")
+                                               else "NEEDS_ROUTE_GEOMETRY_AND_ADMIN_CROSSINGS")})
         day["guide_briefing"] = {"sites": sites, "routes": routes,
                                  "note": "Tư liệu biên tập để chuẩn bị bài nói; chưa phải bài thuyết minh đã kiểm chứng độc lập.",
                                  "corridor_note": "Chưa có danh sách xã/phường đi qua được xác minh theo từng chặng; nội dung đầu/cuối không đại diện cho toàn tuyến."}
