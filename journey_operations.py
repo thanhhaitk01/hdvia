@@ -10,7 +10,8 @@ MODE = {
     "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đi|về|hà nội|đà nẵng))\b",
     "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
     "CABLE": r"\bcáp treo\b",
-    "RAIL": r"\b(?:tàu hỏa|tàu hoả|đi tàu lửa)\b",
+    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt)\b",
+    "INLAND_WATER": r"\b(?:xuồng|ghe|thuyền|tàu trên sông|đò)\b",
     "ROAD": r"\b(?:xe|ô tô|đèo)\b",
 }
 CHOICE = re.compile(r"\b(?:hoặc|lựa chọn|tùy chọn|tuỳ chọn|chọn thêm)\b|(?:Dinh\s+I\s*/\s*Dinh\s+III)", re.I)
@@ -29,10 +30,9 @@ def supplied_tour(raw):
     """Avoid treating a simple historical question containing dates as a tour."""
     raw = raw or ""
     marks = list(DAY.finditer(raw))
-    return len({int(m[1]) for m in marks}) >= 2 and (
-        sum(bool(SLOT.match(line) or PART.match(line)) for line in raw.splitlines()) >= 2
-        or len(marks) >= 3 and len(raw) > 450
-    )
+    count = len({int(m[1]) for m in marks})
+    slots = sum(bool(SLOT.match(line) or PART.match(line)) for line in raw.splitlines())
+    return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450)
 
 
 def resolve_departure(raw, today=None):
@@ -119,6 +119,12 @@ def review_schedule(raw, days, start_date=None):
         mm=modes(d["text"])
         if "SEA" in mm:
             issue(n,"MARINE_CONFIRM","Có chặng tàu/cano: xác nhận khí tượng biển, vé và thông báo vận hành. Dự báo không thay thế quyết định xuất bến.")
+        if "INLAND_WATER" in mm:
+            issue(n,"INLAND_WATER_CONFIRM","Có hoạt động đường thủy nội địa: xác nhận bến, giờ vận hành và điều kiện thời tiết với đơn vị phục vụ.")
+        if "RAIL" in mm:
+            issue(n,"RAIL_CONFIRM","Xác nhận ga đi/đến, giờ tàu, vé và thời gian đón/tiễn.")
+        if "AIR" in mm:
+            issue(n,"AIR_CONFIRM","Xác nhận chuyến bay, sân bay, giờ làm thủ tục và thời gian nối chuyến.")
         if "CABLE" in mm:
             issue(n,"CABLE_CONFIRM","Xác nhận giờ vận hành cáp treo, loại vé và tình trạng hoạt động.")
         if re.search(r"\bđèo\b",d["text"],re.I):
@@ -134,6 +140,12 @@ def review_schedule(raw, days, start_date=None):
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
                        "service_status":"NEEDS_CONFIRMATION"})
+    source_day_numbers = [int(m[1]) for m in DAY.finditer(raw)]
+    processed_day_numbers = [d["day"] for d in days]
+    if sorted(source_day_numbers) != sorted(processed_day_numbers):
+        issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")
+    if source_day_numbers and sorted(set(source_day_numbers)) != list(range(1,max(source_day_numbers)+1)):
+        issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
     if not start_date:
         issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
     return {"kind":"SUPPLIED_TOUR","start_date":start_date,"days":parsed,"issues":issues,

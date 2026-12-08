@@ -73,3 +73,116 @@ def test_missing_calendar_date_never_uses_another_forecast_day():
     assert e._forecast_for_day("Lý Sơn",1,weather,{"Lý Sơn":{1:None}})==[]
     assert e._forecast_for_day("Lý Sơn",1,weather,None)==weather["Lý Sơn"]
     assert resolve_departure(NHATRANG+"\nNếu ngày mai khởi hành",date(2026,12,9))=="2026-12-10"
+
+
+# Synthetic QA fixtures: not sold itineraries, live schedules or route estimates.
+import unittest
+
+MULTI_ROUTE_CASES = [
+    ("Hà Nội – Hạ Long – Ninh Bình", """Ngày 1: Hà Nội
+08:00 – 10:00: Xe đón đoàn.
+Ngày 2: Hạ Long
+09:00 – 12:00: Tàu biển tham quan vịnh.
+Ngày 3: Ninh Bình
+Sáng: Đi thuyền tham quan Tràng An.""", 3, {"MARINE_CONFIRM","INLAND_WATER_CONFIRM"}),
+    ("Tây Bắc", """Ngày 1: Hà Nội – Sa Pa
+08h00 – 14h00: Xe đi Sa Pa.
+Ngày 2: Sa Pa
+Sáng: Cáp treo hoặc tham quan bản.
+Ngày 3: Hà Giang
+08:00 – 17:00: Xe qua đèo.""", 3, {"CABLE_CONFIRM","CHOICE_CONFIRM","PASS_CONFIRM"}),
+    ("Huế – Đà Nẵng – Hội An", """Ngày 1: Huế
+Sáng: Tham quan Đại Nội.
+Chiều: Tham quan lăng tẩm.
+Ngày 2: Đà Nẵng – Hội An
+08:00 – 11:00: Xe qua đèo Hải Vân.
+18:00 – 20:00: Tham quan phố cổ.""", 2, {"PASS_CONFIRM"}),
+    ("Quảng Bình – Quảng Trị", """Ngày 1: Phong Nha
+08:00 – 12:00: Đi thuyền tham quan động.
+Ngày 2: Quảng Trị
+09:00 – 11:00: Tham quan di tích.
+10:30 – 12:00: Ăn trưa.""", 2, {"INLAND_WATER_CONFIRM","TIME_OVERLAP"}),
+    ("Tây Nguyên", """Ngày 1: Buôn Ma Thuột
+Sáng: Tham quan bảo tàng.
+Chiều: Nhận phòng.
+Ngày 2: Pleiku
+08:00 – 12:00: Xe đi Pleiku.
+14:00: Nhận phòng khách sạn.""", 2, {"CHECKOUT_CONFIRM"}),
+    ("Đồng bằng sông Cửu Long", """Ngày 1: Mỹ Tho
+08:00 – 11:00: Đi xuồng và ghe tham quan.
+Ngày 2: Cần Thơ
+Sáng: Đi thuyền tham quan chợ nổi.
+Chiều: Tham quan làng nghề.""", 2, {"INLAND_WATER_CONFIRM"}),
+    ("Phú Quốc – Côn Đảo", """Ngày 1: Phú Quốc
+08:00 – 12:00: Cano tham quan đảo.
+Ngày 2: Chuyển tuyến
+Sáng: Chuyến bay nối chuyến.
+Chiều: Tiễn sân bay.""", 2, {"MARINE_CONFIRM","AIR_CONFIRM","RETURN_CONFIRM"}),
+    ("Xuyên Việt", """Ngày 1: Hà Nội
+Sáng: Đón khách.
+Ngày 2: Ninh Bình
+08:00 – 11:00: Xe tham quan.
+Ngày 3: Vinh
+08:00 – 12:00: Xe di chuyển.
+Ngày 4: Huế
+Sáng: Tàu hỏa.
+Ngày 5: Đà Nẵng
+Sáng: Tham quan.
+Ngày 6: Quy Nhơn
+08:00 – 13:00: Xe di chuyển.
+Ngày 7: Nha Trang
+Sáng: Tham quan.
+Ngày 8: TP.HCM
+Chiều: Chuyến bay về.""", 8, {"RAIL_CONFIRM","AIR_CONFIRM","RETURN_CONFIRM"}),
+    ("Hành hương", """Ngày 1: Ninh Bình
+08:00 – 10:00: Tham quan chùa.
+10:00 – 11:00: Nghỉ ngơi.
+Ngày 2: Hà Nam
+Sáng: Tham quan chùa.
+Chiều: Xe tiễn đoàn.""", 2, set()),
+    ("MICE một ngày", """Ngày 1: Hội nghị Đà Nẵng
+08:00 – 12:00: Hội nghị.
+13:00 – 15:00: Hội thảo lựa chọn.
+18:00 – 20:00: Gala.""", 1, {"CHOICE_CONFIRM"}),
+    ("Nghỉ dưỡng", """Ngày 1: Hồ Tràm
+08:00 – 11:00: Xe đón đoàn.
+Chiều: Nhận phòng.
+Ngày 2: Nghỉ dưỡng
+Sáng: Tự do nghỉ ngơi.
+Chiều: Dịch vụ spa tự túc.""", 2, {"EXTRA_SERVICE"}),
+]
+
+class OperationalRouteMatrix(unittest.TestCase):
+    # unittest discovery is the existing CI gate; do not depend solely on pytest collection.
+    def test_original_examples(self):
+        test_lyson_source_and_transport()
+        test_nhatrang_conflicts_and_missing_information()
+        test_explicit_scenario_and_unknown_date()
+
+    def test_calendar_forecast_boundary(self):
+        test_missing_calendar_date_never_uses_another_forecast_day()
+
+    def test_multi_route_matrix(self):
+        for name, raw, count, expected in MULTI_ROUTE_CASES:
+            with self.subTest(route=name):
+                self.assertTrue(supplied_tour(raw))
+                source_days = parsed(raw)
+                result = review_schedule(raw, source_days, "2027-01-01")
+                self.assertEqual(len(result["days"]), count)
+                self.assertEqual([d["source_text"] for d in result["days"]], [d["text"] for d in source_days])
+                self.assertTrue(expected <= {i["code"] for i in result["issues"]})
+                self.assertTrue(all(d["route_status"]=="SEGMENTS_REQUIRED" for d in result["days"]))
+                self.assertEqual(result["status"], "REVIEW_REQUIRED")
+                if "Đồng bằng" in name:
+                    self.assertNotIn("MARINE_CONFIRM", {i["code"] for i in result["issues"]})
+                if name=="Hành hương":
+                    self.assertNotIn("TIME_OVERLAP", {i["code"] for i in result["issues"]})
+
+    def test_missing_or_unprocessed_days(self):
+        raw = "Ngày 1: Huế\nSáng: Tham quan.\nNgày 3: Hội An\nChiều: Tham quan."
+        result = review_schedule(raw, parsed(raw)[:1], None)
+        self.assertTrue({"DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW","DEPARTURE_REQUIRED"} <= {i["code"] for i in result["issues"]})
+
+    def test_knowledge_questions_not_itineraries(self):
+        for raw in ["Lịch sử Hà Nội", "Địa lý Tây Nguyên", "Hội An có gì?", "Lập tour Huế – Đà Nẵng 3 ngày 2 đêm"]:
+            self.assertFalse(supplied_tour(raw))
