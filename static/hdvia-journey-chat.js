@@ -386,6 +386,47 @@
     renderEvidence(result, root);
     return root;
   }
+  function renderOperations(result) {
+    const ops = result && result.operations;
+    if (!ops || ops.kind !== "SUPPLIED_TOUR") return null;
+    const root = make("section", "hdvia-operations");
+    root.append(make("h3", "", "Hồ sơ tác nghiệp HDV"),
+                make("p", "", ops.start_date ? "Khởi hành: " + ops.start_date : "Chưa xác nhận ngày khởi hành"),
+                make("p", "", ops.note));
+    function group(title) {
+      const d = make("details", "hdvia-operations-group");
+      d.append(make("summary", "", title)); root.append(d); return d;
+    }
+    const warnings = group("Vấn đề cần xác nhận (" + (ops.issues || []).length + ")");
+    warnings.open = true;
+    (ops.issues || []).forEach(x => warnings.append(make("p", "", (x.day ? "Ngày " + x.day + " · " : "") + x.message)));
+    const schedule = group("Chương trình gốc và khung giờ");
+    (ops.days || []).forEach(day => {
+      const d = make("details", "");
+      d.append(make("summary", "", "Ngày " + day.day + (day.date ? " · " + day.date : "")));
+      (day.events || []).forEach(ev => {
+        d.append(make("p", "", [ev.start ? ev.start + (ev.end ? "–" + ev.end : "") : ev.part, ev.text,
+          ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n")));
+      });
+      d.append(make("p", "", "Nội dung theo chương trình gốc: " + day.source_text));
+      schedule.append(d);
+    });
+    const route = group("Bản đồ và di chuyển");
+    route.append(make("p", "", "Xem các điểm đã nhận diện ở Bản đồ tuyến. Chưa xác nhận từng chặng và phương tiện; không dùng tổng đường bộ giả định."));
+    (ops.days || []).forEach(d => route.append(make("p", "", "Ngày " + d.day + ": " + ((d.places || []).join(" · ") || "Chưa nhận diện điểm"))));
+    const weather = group("Thời tiết và cảnh báo theo ngày");
+    if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
+    (result.weather_impact || []).forEach(d => weather.append(make("p", "", "Ngày " + d.day + ": " + (d.action || "Chưa có đánh giá") + ((d.forecast_dates || []).length ? " (" + d.forecast_dates.join(", ") + ")" : ""))));
+    const topics = group("Thuyết minh trên tuyến và tại điểm");
+    (ops.days || []).forEach(d => topics.append(make("p", "", "Ngày " + d.day + ": " + (d.route_topics || []).join("; ") + ". Điểm cần chuẩn bị: " + (d.site_topics || []).join(", "))));
+    const services = group("Thông tin dịch vụ và tác nghiệp");
+    services.append(make("p", "", "Cần xác nhận giờ hoạt động, vé, đặt chỗ và đầu mối liên hệ. Giờ ghi trong chương trình chưa phải thông tin vận hành đã kiểm chứng."));
+    const backup = group("Phương án dự phòng");
+    (result.plan_b || []).forEach(d => backup.append(make("p", "", "Ngày " + d.day + ": " + [d.action,d.plan_c].filter(Boolean).join(" "))));
+    const tasks = group("Công việc trước tour");
+    (ops.tasks || []).forEach(t => tasks.append(make("p", "", t)));
+    return root;
+  }
   function bubble(role, text) {
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
     item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
@@ -594,6 +635,8 @@
         if (typeof data.context_token === "string") contextToken = data.context_token;
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
+        const operations = renderOperations(data.result);
+        if (operations) pending.appendChild(operations);
         // Paint the answer before building the larger itinerary/knowledge DOM.
         await new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); });
         const structured = renderStructuredResult(data.result);

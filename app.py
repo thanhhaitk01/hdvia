@@ -1786,10 +1786,12 @@ def _ai_query_analyze(query, *, chat_context=None):
 
     # Recognize a compact list of known route anchors before generic intent
     # routing. A bare route plus duration is a valid planning request.
-    compact = _compact_known_itinerary(q)
+    from journey_operations import supplied_tour, resolve_departure
+    supplied = supplied_tour(original_query)
+    compact = None if supplied else _compact_known_itinerary(q)
     routing_query = ("Lập lịch trình " + q) if compact else q
     intents = conversation_engine.detect_intents(routing_query)
-    primary_intent = "ITINERARY" if compact else conversation_engine._primary_intent(q, intents)
+    primary_intent = "ITINERARY" if compact or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
@@ -1812,6 +1814,9 @@ def _ai_query_analyze(query, *, chat_context=None):
         if _m:
             start_date = _m.group(1)
             break
+    if supplied:
+        start_date = resolve_departure(original_query) or start_date
+        chat_context = {}
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
     def _attach_cns(payload):
         if isinstance(payload, dict):
@@ -1867,6 +1872,15 @@ def _ai_query_analyze(query, *, chat_context=None):
                 result["destination_context"] = _destination_context_for_places(
                     places, prefer_curated=True, allow_live_research=False, defer_media=True
                 )
+        return _attach_cns(result), error
+
+    if supplied:
+        result, error = _safe_journey_analyze("Hồ sơ tác nghiệp HDV", original_query, start_date=start_date, quick_plan=True)
+        if result is not None:
+            ops = result.get("operations") or {}
+            result["intent"] = "ITINERARY"
+            result["answer"] = f"Đã đọc chương trình {len(ops.get('days', []))} ngày. Có {len(ops.get('issues', []))} mục cần rà soát. Xem hồ sơ tác nghiệp bên dưới; chưa tự thay đổi chương trình gốc."
+            result["query"] = original_query
         return _attach_cns(result), error
 
     if mutation_like and remembered_journey:
@@ -2082,7 +2096,8 @@ def conversation_api():
             from knowledge_recognition import recognize
             recognized = recognize(message)
             explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
-        effective, scoped, clarification = contextualize(message, context, explicit_subject)
+        from journey_operations import supplied_tour
+        effective, scoped, clarification = (message, False, "") if supplied_tour(message) else contextualize(message, context, explicit_subject)
         if clarification:
             return jsonify({"ok": True, "message": message, "answer": clarification,
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",

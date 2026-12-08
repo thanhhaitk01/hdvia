@@ -378,3 +378,9 @@ body .journey-page #journey-chat-form .journey-composer-bar:focus-within{border-
 @media(max-width:800px){
  body .journey-page #journey-chat-form .journey-attachment-options{max-width:calc(100vw - 48px)!important}
 }
+
+/* Operational brief is part of the conversation, not a new navigation module. */
+body .journey-page .hdvia-operations{margin:12px 0!important;min-width:0!important}
+body .journey-page .hdvia-operations-group{padding:10px 0!important;border-bottom:1px solid #31596a!important;overflow-wrap:anywhere!important}
+body .journey-page .hdvia-operations-group summary{cursor:pointer;color:#8be9ff!important;font-weight:650!important;line-height:1.5!important;min-height:32px!important}
+body .journey-page .hdvia-operations-group p{margin:8px 0!important;white-space:pre-wrap!important}

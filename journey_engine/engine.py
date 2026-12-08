@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
 from entity_geography_guard import has_unqualified_person, non_geographic
+from journey_operations import supplied_tour, resolve_departure, review_schedule
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -343,9 +344,9 @@ class JourneyIntelligenceEngine:
 
     def _forecast_for_day(self, place_name, day_number, weather, calendar_weather=None):
         """Select only the forecast that belongs to this journey day."""
-        if calendar_weather and place_name in calendar_weather:
+        if calendar_weather is not None:
             item=calendar_weather.get(place_name,{}).get(day_number)
-            if isinstance(item,dict): return [item]
+            return [item] if isinstance(item,dict) else []
         forecast=weather.get(place_name) or []
         if 1<=day_number<=len(forecast) and isinstance(forecast[day_number-1],dict):
             return [forecast[day_number-1]]
@@ -459,6 +460,10 @@ class JourneyIntelligenceEngine:
             points = list(day.get("places", []))
             origin = None
             transfer_unknown = False
+            if day.get("supplied_schedule"):
+                yield day, points, None, True
+                previous = day
+                continue
             previous_points = previous.get("places", []) if previous else []
             consecutive = previous is not None and day["day"] == previous["day"] + 1
             if consecutive and previous_points and points and previous_points[-1]["name"] != points[0]["name"]:
@@ -477,6 +482,8 @@ class JourneyIntelligenceEngine:
     def _validate_time_feasibility(self, days, start_date=None):
         flags=[]
         for d, places, _, _ in self._route_day_points(days):
+            if d.get("supplied_schedule"):
+                continue  # explicit slots are checked separately; avoid summed guessed durations
             windows=d.get("time_windows",[])
             window_minutes,_=self._time_window_minutes(windows)
             required=self._activity_minutes(d.get("activities",[]),len(d.get("places",[])))
@@ -506,6 +513,8 @@ class JourneyIntelligenceEngine:
             if len(d.get("places",[]))>=5:
                 flags.append({"code":"DENSE_DAY","severity":"MEDIUM","message":f"Ngày {day} có {len(d['places'])} điểm; nên kiểm tra thời gian thực tế."})
         for d, route_points, _, transfer_unknown in self._route_day_points(days):
+            if d.get("supplied_schedule"):
+                continue  # full-day road distance is not a verified transfer
             if transfer_unknown:
                 flags.append({"code":"TRANSFER_MODE_UNVERIFIED","severity":"MEDIUM","message":f"Ngày {d['day']} có chặng nối khác phương tiện đường bộ; cần xác nhận thời lượng riêng."})
             if any(p.get("lat") is None or p.get("lon") is None for p in route_points):
@@ -779,6 +788,14 @@ class JourneyIntelligenceEngine:
 
     def analyze(self,title,raw,start_date=None):
         days=self.parse_days(raw)
+        supplied=supplied_tour(raw)
+        if supplied:
+            start_date=self._parse_start_date(start_date or resolve_departure(raw))
+            start_date=start_date.isoformat() if start_date else None
+        operations=review_schedule(raw, days, str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None)
+        if supplied:
+            for d in days:
+                d['supplied_schedule']=True
         places=[]; seen=set()
         for d in days:
             for p in d["places"]:
@@ -833,7 +850,7 @@ class JourneyIntelligenceEngine:
                         "provider": "geocoding",
                         "error": "Không xác định được tọa độ.",
                     })
-            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
+            route_ready=not supplied and all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
             dist=(sum(haversine_km(route_points[i],route_points[i+1])
                      for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
@@ -851,6 +868,8 @@ class JourneyIntelligenceEngine:
                     if rr: live_route=rr[0]
             elif route_ready:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
+            elif supplied:
+                route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":"Cần xác nhận các chặng và phương tiện riêng trước khi định tuyến."}
             else:
                 route_provider_status[d["day"]]={"state":"ERROR","provider":"osrm","error":"Thiếu tọa độ cho chặng đường."}
             drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
@@ -864,8 +883,8 @@ class JourneyIntelligenceEngine:
                           "distance_km":live_distance_km,
                           "interday_transfer_from":interday_transfer_from,
                           "interday_transfer_unknown":transfer_unknown,
-                          "routing_source":"osrm-live" if live_route else "hdvia-haversine-estimate",
-                          "routing_confidence":"LIVE" if live_route else "ESTIMATE",
+                          "routing_source":"segments-required" if supplied else ("osrm-live" if live_route else "hdvia-haversine-estimate"),
+                          "routing_confidence":"UNKNOWN" if supplied else ("LIVE" if live_route else "ESTIMATE"),
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
                           "route_geometry": (
                               live_route.get("geometry")
@@ -895,6 +914,8 @@ class JourneyIntelligenceEngine:
         if any((x.get("estimated_drive_minutes") or 0)>240 for x in route):
             rec.append("Có ngày có thời gian di chuyển ước tính trên 4 giờ; nên rà lại nhịp tour và điểm nghỉ.")
         calendar_weather=self._calendarized_weather(weather,start_date,days)
+        if supplied and not start_date:
+            calendar_weather={p["name"]:{d["day"]:None for d in days} for p in places}
         briefing=[]; plan_b=[]; weather_impact=[]
         for d in days:
             day_places=d["places"]
@@ -939,6 +960,10 @@ class JourneyIntelligenceEngine:
                     plan_b.append({"day":d["day"],"trigger":f"Rủi ro theo dự báo ngày này tại {', '.join(affected)}",
                         "action":"Rút ngắn hoạt động ngoài trời, tăng buffer và chuyển sang điểm thay thế phù hợp.",
                         "plan_c":"Nếu điều kiện xấu kéo dài, thay bằng điểm có cùng nhóm trải nghiệm."})
+                elif impact=="UNKNOWN":
+                    plan_b.append({"day":d["day"],"trigger":"Chưa đủ dữ liệu dự báo theo ngày.",
+                        "action":"Xác nhận điều kiện thực tế và dịch vụ trước khi thực hiện.",
+                        "plan_c":"Thống nhất phương án thay thế với điều hành nếu hoạt động không thể thực hiện."})
                 else:
                     plan_b.append({"day":d["day"],"trigger":"Không có cảnh báo lớn từ dự báo của ngày này.",
                         "action":"Giữ lịch trình chính; vẫn theo dõi điều kiện thực tế trước giờ khởi hành.",
@@ -946,7 +971,7 @@ class JourneyIntelligenceEngine:
 
         journey_memory={
             "context_key": re.sub(r"[^a-z0-9]+","-",(title or "journey").lower()).strip("-")[:80] or "journey",
-            "summary": f"{len(days)} ngày/chặng, {len(places)} điểm, khoảng {round(journey_minutes/60,1)} giờ di chuyển + buffer ước tính.",
+            "summary": (f"{len(days)} ngày, {len(places)} điểm đã nhận diện; cần xác nhận từng chặng di chuyển." if supplied else f"{len(days)} ngày/chặng, {len(places)} điểm, khoảng {round(journey_minutes/60,1)} giờ di chuyển + buffer ước tính."),
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
@@ -963,6 +988,7 @@ class JourneyIntelligenceEngine:
         if not quality_flags:
             quality_flags.append({"code":"OK","severity":"LOW","message":"Lịch trình đủ dữ liệu cơ bản để phân tích."})
         validation_flags=self.validate_journey(days, places, start_date=start_date)
+        validation_flags.extend(operations.get("issues", []))
         for flag in validation_flags:
             if flag not in quality_flags:
                 quality_flags.append(flag)
@@ -991,18 +1017,21 @@ class JourneyIntelligenceEngine:
                               else ("MIXED_DEGRADED" if "ERROR" in states
                               else ("CACHE" if states and all(s=="CACHE" for s in states) else
                               ("LIVE" if states else "UNKNOWN"))))
-        feasibility={"status":"PASS" if not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
+        feasibility={"status":"PASS" if not supplied and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
                      "live_routing_days":sum(1 for x in route if x.get("routing_source")=="osrm-live"),
                      "estimated_routing_days":sum(1 for x in route if x.get("routing_source")!="osrm-live"),
                      "traffic": "NOT_AVAILABLE_AS_SEPARATE_LIVE_SIGNAL",
                      "opening_hours": "NOT_ASSERTED_UNLESS_PROVIDED_OR_SOURCED"}
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
-        tour_intelligence=self.build_tour_intelligence(title, raw, days, places, profile=profile)
+        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":len(days),"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
         if tour_intelligence.get("selected") not in (None, "NONE"):
             decision_trace.append({"decision":tour_intelligence["selected"],"reason":tour_intelligence.get("selection_reason"),"evidence":f"profile={profile}; requested_days={tour_intelligence.get('requested_days')}","source":"HDVIA tour optimizer"})
         pre_tour_brief=self.build_pre_tour_brief(title, raw, days, places, weather_impact, risks, validation_flags, profile=profile)
         result_preview={"days":route,"places":places,"weather":weather,"weather_impact":weather_impact,"plan_b":plan_b,"decision_trace":decision_trace,"feasibility":feasibility}
         tour_quality=self.build_tour_quality(result_preview)
+        if supplied:
+            pre_tour_brief["status"]="REVIEW_REQUIRED"
+            tour_quality["status"]="REVIEW"
         return {"engine":"HDVIA Journey Intelligence Engine","version":self.VERSION,
                 "title":title,"generated_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
                 "itinerary":raw,"days":route,"places":places,"weather":weather,
@@ -1016,4 +1045,4 @@ class JourneyIntelligenceEngine:
                 "weather_provider_status":weather_provider_status,
                 "geocode_provider_status":geocode_provider_status,
                 "route_provider_status":route_provider_status,
-                "tour_intelligence":tour_intelligence,"pre_tour_brief":pre_tour_brief,"tour_quality":tour_quality}
+                "tour_intelligence":tour_intelligence,"pre_tour_brief":pre_tour_brief,"tour_quality":tour_quality,"operations":operations}
