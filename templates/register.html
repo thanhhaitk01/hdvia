@@ -6,7 +6,7 @@
   <div class="card" style="max-width:620px;margin:60px auto;">
     <div class="login-badge">{{ version }}</div>
     <h1>Đăng ký tài khoản HDVIA</h1>
-    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Mọi tài khoản mới bắt đầu với quyền Người dùng HDVIA. Nếu muốn trở thành HDV hoặc Đối tác, anh/chị có thể gửi hồ sơ xác minh riêng sau khi đăng ký.</p>
+    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Mọi tài khoản mới bắt đầu với quyền Người dùng HDVIA. Nếu muốn trở thành HDV hoặc Đối tác, bạn có thể gửi hồ sơ xác minh riêng sau khi đăng ký.</p>
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="form-grid"><div><label>Loại tài khoản</label><select id="register-role" name="role" required><option value="user" {% if not role or role == "user" %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label>Họ và tên *</label><input name="name" required placeholder="Họ và tên"></div><div><label>Số điện thoại</label><input name="phone" placeholder="Số điện thoại"></div><div><label>Email *</label><input name="email" type="email" required placeholder="Email"></div><div><label>Mật khẩu *</label><input name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value="{{ provider or '' }}"><input type="hidden" name="next" value="{{ next or '' }}">
