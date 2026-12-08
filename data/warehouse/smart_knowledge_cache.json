@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-08T02:54:00Z",
+  "updated_at": "2026-12-08T03:31:45Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -638,9 +638,18 @@
         "input": "Lào Cai",
         "normalized": "lao cai",
         "canonical_name": "Lào Cai",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10787435",
+          "label": "Lào Cai",
+          "description": "ward of Lao Cai province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Lào Cai"
+          }
+        },
         "queries": [
           {
             "query": "Lào Cai",
@@ -662,7 +671,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238483428,
+            "place_id": 237844587,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903400,
@@ -689,7 +698,7 @@
             ]
           },
           {
-            "place_id": 425509074,
+            "place_id": 426069800,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14109301789,
@@ -718,7 +727,7 @@
             ]
           },
           {
-            "place_id": 238665417,
+            "place_id": 237633491,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19428203,
@@ -752,58 +761,69 @@
       "representative_image": {
         "ok": true,
         "name": "Lào Cai",
-        "image_url": "https://api.openverse.org/v1/images/4ee3ace4-f212-4a7d-adee-3afd6dd4d68a/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/2025-02-08_Buildings_in_L%C3%A0o_Cai_City_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/94735786@N00/16451964906",
-        "entity_id": null,
+        "score": 100.0,
+        "title": "File:2025-02-08 Buildings in Lào Cai City 01.jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:2025-02-08_Buildings_in_Lào_Cai_City_01.jpg",
+        "entity_id": "Q10787435",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.534,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_1km"
           ],
-          "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam"
+          "title": "File:2025-02-08 Buildings in Lào Cai City 01.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 7,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "openverse",
-          "license": "by-nc-nd",
+          "source": "commons_geosearch",
+          "license": "CC BY 4.0",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-06T10:41:01Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-08T03:24:04Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-08T03:24:04Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-06T10:41:01Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-08T03:24:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -814,7 +834,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:41:01Z",
+      "acquired_at": "2026-12-08T03:24:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thái nguyên": {
@@ -857,7 +877,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238179964,
+            "place_id": 238721584,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1902967,
@@ -884,7 +904,7 @@
             ]
           },
           {
-            "place_id": 428839899,
+            "place_id": 427901056,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14109428753,
@@ -896,7 +916,7 @@
             "importance": 0.5325960499410499,
             "addresstype": "city",
             "name": "Thái Nguyên",
-            "display_name": "Thái Nguyên, Tỉnh Thái Nguyên, Việt Nam",
+            "display_name": "Thái Nguyên, Phường Phan Đình Phùng, Tỉnh Thái Nguyên, Việt Nam",
             "address": {
               "city": "Thái Nguyên",
               "state": "Tỉnh Thái Nguyên",
@@ -912,7 +932,7 @@
             ]
           },
           {
-            "place_id": 221029176,
+            "place_id": 221181395,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 3296588,
@@ -944,34 +964,35 @@
       "representative_image": {
         "ok": true,
         "name": "Thái Nguyên",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Tr%C6%B0ng_V%C6%B0%C6%A1ng%2C_tp._Th%C3%A1i_Nguy%C3%AAn%2C_Th%C3%A1i_Nguy%C3%AAn%2C_Vietnam_-_panoramio_%2814%29_%28fixed%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Thai_Nguyen_Parish_Church.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
         "score": 100.0,
-        "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg",
-        "source": "commons_search",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Trưng_Vương,_tp._Thái_Nguyên,_Thái_Nguyên,_Vietnam_-_panoramio_(14)_(fixed).jpg",
+        "title": "File:Thai Nguyen Parish Church.jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Thai_Nguyen_Parish_Church.jpg",
         "entity_id": "Q10825744",
         "evidence": {
-          "distance_km": 0.954,
+          "distance_km": 0.28,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_commons_search",
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
             "license_metadata_present",
             "geo_le_1km"
           ],
-          "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg"
+          "title": "File:Thai Nguyen Parish Church.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "commons_search",
-          "license": "CC BY 3.0",
+          "source": "commons_geosearch",
+          "license": "CC0",
           "retrieved_at": null
         }
       },
@@ -979,7 +1000,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "commons_search"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -989,7 +1010,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:43:04Z"
+          "assessed_at": "2026-12-08T03:27:03Z"
         },
         {
           "score": 0.888,
@@ -997,7 +1018,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:43:04Z"
+          "assessed_at": "2026-12-08T03:27:03Z"
         },
         {
           "score": 0.725,
@@ -1005,7 +1026,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:43:04Z"
+          "assessed_at": "2026-12-08T03:27:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -1016,7 +1037,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:43:04Z",
+      "acquired_at": "2026-12-08T03:27:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lạng sơn": {
@@ -1059,7 +1080,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 237736233,
+            "place_id": 238855403,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 5522596,
@@ -1086,7 +1107,7 @@
             ]
           },
           {
-            "place_id": 431102130,
+            "place_id": 430537574,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4055201266,
@@ -1165,7 +1186,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:45:01Z"
+          "assessed_at": "2026-12-08T03:29:02Z"
         },
         {
           "score": 0.888,
@@ -1173,7 +1194,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:45:01Z"
+          "assessed_at": "2026-12-08T03:29:02Z"
         },
         {
           "score": 0.92,
@@ -1181,7 +1202,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-06T10:45:01Z"
+          "assessed_at": "2026-12-08T03:29:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -1192,7 +1213,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T10:45:01Z",
+      "acquired_at": "2026-12-08T03:29:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng ninh": {
@@ -1235,7 +1256,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 237773057,
+            "place_id": 235630129,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1902947,
@@ -1262,7 +1283,7 @@
             ]
           },
           {
-            "place_id": 238789023,
+            "place_id": 239096351,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19249375,
@@ -1290,7 +1311,7 @@
             ]
           },
           {
-            "place_id": 238949166,
+            "place_id": 236320500,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19521107,
@@ -1318,7 +1339,7 @@
             ]
           },
           {
-            "place_id": 237668700,
+            "place_id": 237846612,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 3205799,
@@ -1348,70 +1369,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Quảng Ninh",
-        "image_url": "https://api.openverse.org/v1/images/9723073f-151b-409c-982d-1ee3d617a7b7/thumb/",
-        "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Quảng Ninh VN - Hạ Long Bay 10",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/29858421@N04/32051071253",
-        "entity_id": "Q135140781",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Quảng Ninh VN - Hạ Long Bay 10"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-nc-nd",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T11:20:19Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T03:31:45Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T11:20:19Z"
-        },
-        {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-06T11:20:19Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-08T03:31:45Z"
         }
       ],
       "status": "REFERENCE",
@@ -1422,7 +1402,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-06T11:20:19Z",
+      "acquired_at": "2026-12-08T03:31:45Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "bắc ninh": {
@@ -9794,13 +9774,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 23,
-    "next_cursor": 27,
+    "cursor": 27,
+    "next_cursor": 31,
     "targets": [
-      "Tuyên Quang",
-      "Điện Biên",
-      "Lai Châu",
-      "Sơn La"
+      "Lào Cai",
+      "Thái Nguyên",
+      "Lạng Sơn",
+      "Quảng Ninh"
     ],
     "error_details": [],
     "partial_profiles": 4
