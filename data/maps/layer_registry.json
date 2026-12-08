@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "policy": {
     "default": "DENY_PUBLIC_DISPLAY",
     "approved_data_requires": [
@@ -48,6 +48,18 @@
         "url": "https://data.humdata.org/dataset/cod-ab-vnm",
         "description": "OCHA HDX, source GSO; 34 provincial boundaries as of July 2025, reviewed September 2025. Verify actual dataset license and geographic coverage including islands before ingest.",
         "status": "LICENSE_AND_GEOMETRY_REVIEW"
+      },
+      "open_data_candidate": {
+        "source": "https://tinhthanhpho.com/en/api-docs",
+        "terms": "https://tinhthanhpho.com/en/dieu-khoan",
+        "files": [
+          "https://tinhthanhpho.com/data/provinces.geojson",
+          "https://tinhthanhpho.com/data/wards-{province code}.geojson"
+        ],
+        "license_claim": "CC BY 4.0; terms marked draft; third-party source rights remain to be checked",
+        "status": "PENDING_DOWNLOAD_AND_REVIEW",
+        "workflow": ".github/workflows/hdvia-map-boundaries-review.yml",
+        "publication": false
       }
     },
     {
