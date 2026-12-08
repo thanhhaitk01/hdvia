@@ -1,0 +1,77 @@
+name: HDVIA Open Licensed Map Label Candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-map-open-label-candidate.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  open-labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-label-position-review-quarantine
+          run-id: 47991906236
+          github-token: ${{ github.token }}
+          path: qa/reference
+      - name: Prepare independently licensed label points
+        run: |
+          python - <<'PY'
+          import json, hashlib, math
+          from pathlib import Path
+          out=Path("qa/open-labels")
+          out.mkdir(parents=True,exist_ok=True)
+          source=Path("data/maps/admin-points-v1.candidate.geojson").read_bytes()
+          doc=json.loads(source)
+          index=json.loads(Path("data/maps/admin-index-v1.candidate.json").read_text(encoding="utf-8"))
+          canonical={x["code"]:x for x in index["provinces"]+index["communes"]}
+          # HDX is used only as a pass/fail spatial comparison, never as a
+          # coordinate, polygon, label anchor or geometry source in this output.
+          checked=json.loads(Path("qa/reference/labels.containment-only.geojson").read_text(encoding="utf-8"))
+          allowed={f["properties"]["code"] for f in checked["features"]}
+          if len(allowed)!=2738:
+              raise ValueError("Unexpected containment comparison count")
+          labels=[]
+          for f in doc["features"]:
+              p=f["properties"]; code=p["code"]
+              if code not in allowed: continue
+              row=canonical[code]
+              if row["name"]!=p["name"]: raise ValueError("Identity mismatch")
+              xy=f["geometry"]["coordinates"]
+              if f["geometry"]["type"]!="Point" or len(xy)!=2 or not all(math.isfinite(v) for v in xy) or not (95<=xy[0]<=120 and 5<=xy[1]<=26):
+                  raise ValueError("Invalid position")
+              labels.append({"type":"Feature","properties":{"code":code,"name":p["name"],"kind":"province" if p["level"]==1 else "commune","map_category":"administrative_place","layer":"place","coordinate_scope":"cartographic_label_anchor_only"},"geometry":f["geometry"]})
+          if len(labels)!=len(allowed) or len({f["properties"]["code"] for f in labels})!=len(allowed):
+              raise ValueError("Incomplete or duplicate independent source labels")
+          # The two manually authored regional text anchors are not derived
+          # from HDX coordinates or boundaries. No point represents an entrance,
+          # military location, legal boundary or effective control.
+          for code,name,parent,xy in [
+              ("20333","Đặc Khu Hoàng Sa - Tp.Đà Nẵng - Việt Nam","48",[112.0,16.5]),
+              ("22736","Đặc Khu Trường Sa - Khánh Hòa - Việt Nam","56",[114.5,9.5])]:
+              if canonical[code].get("province_code")!=parent: raise ValueError("Identity changed")
+              if code in allowed: raise ValueError("Unexpected overlap")
+              labels.append({"type":"Feature","properties":{"code":code,"name":name,"kind":"archipelago","map_category":"administrative_place","layer":"place","coordinate_scope":"cartographic_label_anchor_only"},"geometry":{"type":"Point","coordinates":xy}})
+          codes={f["properties"]["code"] for f in labels}
+          held=[{"code":code,"name":row["name"],"reason":"Independent point not yet spatially corroborated"} for code,row in canonical.items() if code not in codes]
+          report={"status":"REFERENCE_ONLY","public_display":False,"source_sha256":hashlib.sha256(source).hexdigest(),"source_license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/","source_url":"https://github.com/open-admin-data/vietnam-administrative-divisions","attribution":"Open Admin Data (jakkrapongt), coordinates; Địa Chỉ Việt / HuyChuong, names and codes (both CC BY 4.0). HDVIA adapted to approximate cartographic text anchors. Two broad regional anchors authored by HDVIA following Vietnam's official administrative naming.","comparison_run":47991906236,"comparison_scope":"HDX used only for containment comparison; no HDX geometry or derived anchor copied.","count":len(labels),"provinces":sum(f["properties"]["kind"]=="province" for f in labels),"communes_and_special_zones":sum(f["properties"]["kind"]!="province" for f in labels),"held_count":len(held),"limitations":["Containment alone is not exact position verification.","Missing labels remain in the administrative knowledge index; no invented coordinates.","Public release still requires review and actual rendering."]}
+          payload=json.dumps({"type":"FeatureCollection","hdvia":report,"features":labels},ensure_ascii=False,separators=(",",":")).encode()
+          (out/"open-labels.reference-only.geojson").write_bytes(payload)
+          report["label_sha256"]=hashlib.sha256(payload).hexdigest()
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          (out/"held.json").write_text(json.dumps(held,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-open-licensed-label-candidate
+          path: qa/open-labels/
+          retention-days: 14
+          if-no-files-found: warn
