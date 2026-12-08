@@ -45,6 +45,39 @@
     while(viewCache.size>24)viewCache.delete(viewCache.keys().next().value);
     return data;
   }
+  // A tiled release requests each visible cell independently. Keep the
+  // existing checksum-pinned view endpoint; do not join the entire grid server-side.
+  function visibleTileKeys(key) {
+    const [z,x0,y0,x1,y1]=key.split("/").map(Number);
+    if(![5,8,11].includes(z)||![x0,y0,x1,y1].every(Number.isInteger)||
+       x0<0||y0<0||x1<x0||y1<y0||x1>=2**z||y1>=2**z||x1-x0>5||y1-y0>5)throw Error("Vùng bản đồ không hợp lệ");
+    const cells=[],cx=(x0+x1)/2,cy=(y0+y1)/2;
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)cells.push({key:[z,x,y,x,y].join("/"),distance:(x-cx)**2+(y-cy)**2});
+    return cells.sort((a,b)=>a.distance-b.distance).map(c=>c.key);
+  }
+  async function loadReviewedTiles(key,signal,onProgress) {
+    const keys=visibleTileKeys(key),results=new Map(),failures=[];
+    let next=0,meta=null;
+    async function worker() {
+      while(next<keys.length&&!signal.aborted){
+        const cell=keys[next++];
+        try{
+          const result=await loadReviewedView(cell,signal);
+          if(signal.aborted)return;
+          if(meta&&JSON.stringify(meta)!==JSON.stringify(result.hdvia))throw Error("Phiên bản ô không đồng nhất");
+          meta=result.hdvia;results.set(cell,result.features);
+        }catch(error){
+          if(signal.aborted)return;
+          failures.push(cell);
+        }
+        if(meta&&!signal.aborted)onProgress({hdvia:meta,features:[...results.values()].flat(),loaded:results.size,total:keys.length,failed:failures.length});
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(3,keys.length)},()=>worker()));
+    if(signal.aborted)throw new DOMException("Aborted","AbortError");
+    if(!meta)throw Error("Chưa tải được ô bản đồ nào");
+    return {hdvia:meta,features:[...results.values()].flat(),loaded:results.size,total:keys.length,failed:failures.length};
+  }
   function drawReviewedLayer(canvas,features,active,project,w,h,zoom) {
     const group=svg("g",{"aria-hidden":"true"});
     const clip=([x,y])=>x>=-30&&x<=w+30&&y>=-30&&y<=h+30;
@@ -146,8 +179,9 @@
           const controller=new AbortController();viewController=controller;
           const timeout=setTimeout(()=>controller.abort(),12000);
           try{
-            const result=await loadReviewedView(key,controller.signal);
-            if(!baseEnabled||!canvas.isConnected||serial!==requestSerial||controller.signal.aborted)return;
+            const isCurrent=()=>baseEnabled&&canvas.isConnected&&serial===requestSerial&&!controller.signal.aborted;
+            const applyResult=(result,complete)=>{
+            if(!isCurrent())return;
             background=result;loadedKey=key;
             if(!controlsReady){
               const present=[...new Set(result.hdvia.attribution.map(a=>a.layer))].filter(k=>Object.prototype.hasOwnProperty.call(layerStyles,k));
@@ -160,12 +194,23 @@
             }
             credits.textContent=result.hdvia.attribution.map(a=>String(a.credit||"")+" · "+String(a.license||"")).join(" | ");
             note.textContent="Bản đồ nền HDVIA tự lưu trữ; dùng tham khảo, không thay thế chỉ dẫn giao thông chính thức.";
-            baseStatus.textContent=result.features.length?"Đã tải vùng đang xem · "+String(result.hdvia.version||""):"Chưa có dữ liệu nền ở vùng này.";
+            baseStatus.textContent=result.total
+              ? (complete?(result.failed?"Chỉ tải được ":"Đã tải "):"Đang tải ")+result.loaded+"/"+result.total+" ô bản đồ"+(complete&&result.failed?" · Một số ô chưa tải được; chọn Tải lại vùng bản đồ.":"")
+              : (result.features.length?"Đã tải vùng đang xem · "+String(result.hdvia.version||""):"Chưa có dữ liệu nền ở vùng này.");
             draw();
+            };
+            if(mapRoot.dataset.tileRelease==="1"){
+              const result=await loadReviewedTiles(key,controller.signal,r=>applyResult(r,false));
+              applyResult(result,true);
+            }else{
+              const result=await loadReviewedView(key,controller.signal);
+              applyResult(result,true);
+            }
           }catch(error){
             if(serial!==requestSerial||!baseEnabled||!canvas.isConnected)return;
-            background=null;loadedKey="";
-            baseStatus.textContent=(error.name==="AbortError"?"Tải vùng bản đồ quá thời gian.":String(error.message||"Chưa tải được vùng bản đồ."))+" Sơ đồ tuyến vẫn hoạt động.";
+            const partial=background&&loadedKey===key;
+            if(!partial){background=null;loadedKey="";}
+            baseStatus.textContent=(error.name==="AbortError"?"Tải vùng bản đồ quá thời gian.":String(error.message||"Chưa tải được vùng bản đồ."))+(partial?" Một số ô đã tải; chọn Tải lại vùng bản đồ.":" Sơ đồ tuyến vẫn hoạt động.");
             // Leave requestedKey set to avoid repeated requests until viewport changes or user retries.
           }finally{clearTimeout(timeout);}
         },100);
