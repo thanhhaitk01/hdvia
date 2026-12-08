@@ -1371,12 +1371,12 @@ def _trusted_representative_media(destination):
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
 
-def _destination_context_for_places(places):
+def _destination_context_for_places(places, *, allow_live_research=True):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
     smart_max=max(0, min(int(os.getenv("HDVIA_SMART_KNOWLEDGE_MAX_PLACES", "2")), 8))
-    smart=SmartKnowledgeAcquirer() if smart_enabled and smart_max else None
+    smart=SmartKnowledgeAcquirer() if allow_live_research and smart_enabled and smart_max else None
     smart_used=0
     for place in places or []:
         name=(place.get("name") if isinstance(place, dict) else str(place)).strip()
@@ -1654,15 +1654,18 @@ def _ai_query_analyze(query):
         result["unified_intelligence"] = build_unified_view(result, q)
         return _attach_cns(result), None
 
-    # Knowledge / destination / natural-language question path. We still enrich
-    # the response with a small Journey result when a recognized place exists,
-    # so the same screen can show weather/risk context without forcing an itinerary.
+    # Stable knowledge questions do not need a synthetic itinerary or live weather.
+    # Operational/compound requests keep the existing live path. The explicit
+    # research controls and scheduled acquisition workflows remain available.
+    stable_intents = {"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "GEOGRAPHY", "ADMIN", "RELIGION", "ARCHITECTURE", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL"}
+    live_intents = {"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE", "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"}
+    stable_fast_path = primary_intent in stable_intents and not any(i in live_intents for i in intents)
     journey_context = None
-    if places:
+    if places and not stable_fast_path:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
         journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
-    result = conversation_engine.answer(q, journey=journey_context)
+    result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=not stable_fast_path)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only
         # conversational fields. Do not overwrite route/weather/risk/Plan B.
@@ -1681,7 +1684,7 @@ def _ai_query_analyze(query):
     result["risk_map"] = {}
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
-    result["destination_context"] = _destination_context_for_places(result.get("places") or [])
+    result["destination_context"] = _destination_context_for_places(result.get("places") or [], allow_live_research=not stable_fast_path)
     brain_places = result.get("places") or places
     brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
     brain_profile = {

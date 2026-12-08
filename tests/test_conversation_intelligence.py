@@ -196,3 +196,39 @@ def test_intent_detection_resolves_places_only_once(monkeypatch):
     monkeypatch.setattr(e, "resolve_places", resolve)
     assert e.detect_intents("Lịch sử Huế")
     assert len(calls) == 1
+
+
+def test_interactive_stable_answer_skips_inline_research(monkeypatch):
+    import conversation_engine as module
+    def unexpected(*args, **kwargs):
+        raise AssertionError("stable answer must not start inline acquisition")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "1")
+    calls = []
+    def record(*args, **kwargs):
+        calls.append(True)
+        return unexpected()
+    monkeypatch.setattr(module.KnowledgeSelfHealingEngine, "ensure", record)
+    e = ConversationIntelligenceEngine()
+    e.set_external_enricher(record)
+    answer = e.answer("Lịch sử Cố đô Huế", allow_inline_research=False)
+    assert answer["intent"] == "HISTORY"
+    assert answer["answer"]
+    assert not calls
+
+
+def test_interactive_stable_path_preserves_operational_boundary(monkeypatch):
+    import app as hd
+    calls = []
+    def no_journey(*args, **kwargs):
+        calls.append("journey")
+        return None, "test"
+    monkeypatch.setattr(hd, "_safe_journey_analyze", no_journey)
+    monkeypatch.setattr(hd, "_destination_context_for_places", lambda places, **kwargs: [])
+    monkeypatch.setattr(hd, "_queue_knowledge_update", lambda result: None)
+    with hd.app.test_request_context("/"):
+        result, error = hd._ai_query_analyze("Lịch sử Cố đô Huế")
+        assert not error and result["intent"] == "HISTORY" and not result["days"]
+        assert not calls
+        hd._ai_query_analyze("Lập hành trình 3 ngày Huế – Đà Nẵng – Hội An, kiểm tra thời tiết")
+        assert calls == ["journey"]

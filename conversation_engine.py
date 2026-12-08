@@ -663,7 +663,7 @@ class ConversationIntelligenceEngine:
             return unknown("HDVIA đã nhận diện đối tượng nhưng chưa đủ thông tin đã kiểm chứng để trả lời.")
         return None
 
-    def answer(self, query: str, *, journey: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
         qn=_norm(q)
         intents=self.detect_intents(q)
@@ -1141,7 +1141,7 @@ class ConversationIntelligenceEngine:
         # VERIFIED/PUBLISHED automatically.
         auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
         self_heal = None
-        if auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
+        if allow_inline_research and auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
             try:
                 target_place = places[0].get("name") or ""
                 self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
@@ -1207,7 +1207,7 @@ class ConversationIntelligenceEngine:
                 data_status="UNKNOWN"
 
         enrichment = None
-        if (self.external_enricher and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "1"
+        if (allow_inline_research and self.external_enricher and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "1"
                 and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "ITINERARY")
                 and (not lines or confidence == "LOW" or data_status == "UNKNOWN")):
             try:
