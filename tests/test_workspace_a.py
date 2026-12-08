@@ -42,18 +42,15 @@ def test_feedback_and_map_are_explicit_actions():
     js=(ROOT/"static/hdvia-workspace-a.js").read_text()
     assert 'def journey_feedback_api():\n    if not require_csrf()' in app
     assert 'AND user_id=?' in app[app.index("def journey_feedback_api"):app.index('@app.get("/admin/phan-quyen")')]
-    assert 'let view={...initial},enabled=false' in js
     assert 'https://tile.openstreetmap.org/' not in js
     assert 'https://www.openstreetmap.org/?' not in js
-    assert 'https://maps.opengis.vn/raster/main/' in js
-    assert 'const reviewedBasemap = mapRoot.dataset.basemap === "opengis-reviewed"' in js
-    assert 'if(enabled && reviewedBasemap)' in js
-    assert 'if(reviewedBasemap)' in js
+    assert 'https://maps.opengis.vn/' not in js
+    assert 'maps.opengis.vn' not in app
     assert 'tile.openstreetmap.org' not in app
-    assert 'os.environ.get("HDVIA_REVIEWED_BASEMAP", "") == "opengis-reviewed"' in app
-    assert 'data-basemap=' in (ROOT/"templates/journey.html").read_text()
     assert 'link.addEventListener("click"' in js
-    assert '© OpenStreetMap contributors' in js
+    assert 'Chọn tuyến theo ngày' in js
+    assert 'Màu cảnh báo' in js
+    assert 'Bản đồ nền địa lý chưa được duyệt' in js
     assert 'feedbackJourney===id' in js
 
 
@@ -61,3 +58,21 @@ def test_mobile_forecasts_start_collapsed_without_hiding_risk_section():
     js = (ROOT / "static/hdvia-workspace-a.js").read_text(encoding="utf8")
     assert 'details.open=!window.matchMedia("(max-width: 800px)").matches' in js
     assert 'const risk=section("canh-bao","Cảnh báo an toàn")' in js
+
+def test_geography_candidates_are_quarantined_and_valid():
+    import json
+    registry=json.loads((ROOT/"data/maps/layer_registry.json").read_text())
+    candidate=json.loads((ROOT/"data/maps/physical-v1.candidate.geojson").read_text())
+    assert registry["policy"]["default"]=="DENY_PUBLIC_DISPLAY"
+    assert registry["policy"]["paid_api"] is False
+    assert registry["policy"]["external_basemap_fallback"] is False
+    assert candidate["hdvia"]["status"]=="PENDING_VISUAL_REVIEW"
+    assert len(candidate["features"]) > 0
+    assert not (ROOT/"static/maps/physical-v1.candidate.geojson").exists()
+    for f in candidate["features"]:
+        assert f["geometry"]["type"]=="LineString"
+        assert f["properties"]["layer"] in {"coastline","river"}
+        assert len(f["geometry"]["coordinates"])>=2
+        for x,y in f["geometry"]["coordinates"]:
+            assert 95<=x<=120 and 5<=y<=26
+    assert "physical-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
