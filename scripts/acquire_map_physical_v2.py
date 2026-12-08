@@ -100,13 +100,14 @@ def preview(features,path):
           '<text x="25" y="798" fill="#c0d4dd" font-size="12">Không thể hiện chủ quyền; cần kiểm duyệt địa lý, biển đảo và độ đầy đủ trước khi công bố.</text></svg>']
     path.write_text("".join(out),encoding="utf-8")
 
-def preflight_tile_budget(features):
+def preflight_tile_budget(features, candidate_db=None):
     """Estimate exact candidate tile payloads without making an approved pack.
 
     Reuse production clipping, zoom levels and byte limits. Output metrics
     only; this check is not geographic, rights, sovereignty or visual review.
     """
     import gzip
+    import sqlite3
     from collections import Counter
     from shapely.strtree import STRtree
     import build_reviewed_map_tiles as tiles
@@ -119,6 +120,18 @@ def preflight_tile_budget(features):
                "archive_limit_bytes": tiles.MAX_PACK_BYTES,
                "levels": [], "total_compressed_payload_bytes": 0}
     meta = {"status": "PENDING_TILE_VISUAL_REVIEW", "version": "physical-v2-candidate"}
+    # The review database is intentionally NOT a production tile pack. The
+    # runtime cannot admit this format, even if copied to its release path.
+    if candidate_db is not None:
+        if candidate_db.exists():
+            raise ValueError("candidate database already exists")
+        with sqlite3.connect(candidate_db) as db:
+            db.executescript("CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL); "
+                             "CREATE TABLE tiles (z INTEGER NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,"
+                             "body BLOB NOT NULL,sha256 TEXT NOT NULL,raw_bytes INTEGER NOT NULL,"
+                             "PRIMARY KEY(z,x,y)) WITHOUT ROWID;")
+            db.execute("INSERT INTO metadata VALUES (?,?)",
+                       ("format", json.dumps("HDVIA_CANDIDATE_TILE_QA_ONLY")))
     for z in tiles.LEVELS:
         x0, y0, x1, y1 = tiles.cell_range(REGION, z)
         if (x1-x0+1)*(y1-y0+1) > tiles.MAX_CELLS:
@@ -126,6 +139,7 @@ def preflight_tile_budget(features):
         row = {"zoom": z, "nonempty_tiles": 0, "max_raw_bytes": 0,
                "max_compressed_bytes": 0, "over_budget_tiles": 0,
                "compressed_payload_bytes": 0, "largest_raw_tile_layers": {}}
+        pending = []
         for x in range(x0, x1+1):
             for y in range(y0, y1+1):
                 cell = tiles.tile_bounds(z, x, y)
@@ -153,6 +167,9 @@ def preflight_tile_budget(features):
                                  allow_nan=False).encode()
                 compressed = gzip.compress(raw, compresslevel=6, mtime=0)
                 size, zipped = len(raw), len(compressed)
+                if candidate_db is not None:
+                    # Accumulate one zoom level per transaction below.
+                    pending.append((z,x,y,compressed,hashlib.sha256(raw).hexdigest(),size))
                 row["nonempty_tiles"] += 1
                 row["compressed_payload_bytes"] += zipped
                 if size > row["max_raw_bytes"]:
@@ -162,13 +179,28 @@ def preflight_tile_budget(features):
                 row["max_compressed_bytes"] = max(row["max_compressed_bytes"], zipped)
                 if size > tiles.MAX_TILE_RAW or zipped > tiles.MAX_TILE_COMPRESSED:
                     row["over_budget_tiles"] += 1
+        if candidate_db is not None:
+            with sqlite3.connect(candidate_db) as db:
+                db.executemany("INSERT INTO tiles VALUES (?,?,?,?,?,?)", pending)
         summary["levels"].append(row)
         summary["total_compressed_payload_bytes"] += row["compressed_payload_bytes"]
     summary["individual_tile_budget_pass"] = bool(features) and all(
         not row["over_budget_tiles"] for row in summary["levels"])
     summary["compressed_payload_budget_pass"] = (
         summary["total_compressed_payload_bytes"] <= tiles.MAX_PACK_BYTES)
-    summary["limitations"] = ("SQLite index overhead, multi-tile viewport size, other layers, "
+    if candidate_db is not None:
+        with sqlite3.connect(candidate_db) as db:
+            integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+            count = db.execute("SELECT count(*) FROM tiles").fetchone()[0]
+        expected = sum(row["nonempty_tiles"] for row in summary["levels"])
+        summary["candidate_archive"] = {
+            "format": "HDVIA_CANDIDATE_TILE_QA_ONLY", "tiles": count,
+            "bytes": candidate_db.stat().st_size,
+            "sha256": hashlib.sha256(candidate_db.read_bytes()).hexdigest(),
+            "integrity": integrity, "public_display": False,
+            "budget_pass": integrity == "ok" and count == expected
+                           and candidate_db.stat().st_size <= tiles.MAX_PACK_BYTES}
+    summary["limitations"] = ("Multi-tile viewport size, other layers, "
                               "actual release metadata and device rendering require separate tests.")
     return summary
 
@@ -194,11 +226,12 @@ def main():
     (OUT/"physical-v2.candidate.geojson").write_text(json.dumps({"type":"FeatureCollection","hdvia":report,"features":features},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     if features:
         preview(features, OUT/"preview-unreviewed.svg")
-        budget = preflight_tile_budget(features)
+        budget = preflight_tile_budget(features, OUT/"candidate-tiles.sqlite")
         (OUT/"tile-budget-preflight.json").write_text(
             json.dumps(budget, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps({"tile_budget_preflight": budget}, ensure_ascii=False), flush=True)
-        if not budget["individual_tile_budget_pass"] or not budget["compressed_payload_budget_pass"]:
+        if (not budget["individual_tile_budget_pass"] or not budget["compressed_payload_budget_pass"]
+                or not budget["candidate_archive"]["budget_pass"]):
             raise SystemExit(1)
     if any(r.get("error") or r.get("invalid_or_skipped") for r in report["layers"]):
         raise SystemExit(1)
