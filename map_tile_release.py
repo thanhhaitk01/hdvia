@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 from functools import lru_cache
+from contextlib import closing
 from pathlib import Path
 
 REVIEW_PATH="data/maps/releases/tiles-review.json"
@@ -47,12 +48,13 @@ def open_reviewed_pack(root,expected_sha):
         with path.open("rb") as f:
             if hashlib.file_digest(f,"sha256").hexdigest()!=review["archive_sha256"]:
                 return None
-        with _connect(path) as db:
+        with closing(_connect(path)) as db:
             meta={k:json.loads(v) for k,v in db.execute("SELECT key,value FROM metadata")}
         source=meta.get("source_meta",{})
         if (meta.get("format")!="HDVIA_GEOJSON_TILE_PACK_V1" or meta.get("levels")!=list(LEVELS)
                 or source.get("status")!="APPROVED_FOR_PUBLICATION" or not source.get("version")
                 or not isinstance(source.get("attribution"),list) or not source["attribution"]
+                or meta.get("status")!="PENDING_TILE_VISUAL_REVIEW"
                 or meta.get("source_bundle_sha256")!=review.get("source_bundle_sha256")
                 or not _sha(review.get("source_bundle_sha256"))):
             return None
@@ -89,7 +91,7 @@ def read_tile_view(root,expected_sha,z,x0,y0,x1,y1):
     path,source=pack
     features=[]
     try:
-        with _connect(path) as db:
+        with closing(_connect(path)) as db:
             rows=db.execute("SELECT x,y,body,sha256,raw_bytes FROM tiles WHERE z=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? ORDER BY x,y",(z,x0,x1,y0,y1))
             total=0
             for x,y,body,sha,size in rows:
