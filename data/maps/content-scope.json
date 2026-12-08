@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "status": "ACTIVE_SCOPE_POLICY",
+  "map": {
+    "allowed_layers": [
+      "coastline",
+      "river",
+      "lake",
+      "province",
+      "commune",
+      "road",
+      "rail",
+      "terrain",
+      "island",
+      "place"
+    ],
+    "allowed_place_categories": [
+      "natural_attraction",
+      "heritage",
+      "historical_site",
+      "religious_site",
+      "museum",
+      "cultural_site",
+      "traditional_village",
+      "scenic_viewpoint",
+      "public_landmark",
+      "tourism_attraction",
+      "administrative_place",
+      "transport_infrastructure"
+    ],
+    "excluded_categories": [
+      "lodging",
+      "hotel",
+      "resort",
+      "homestay",
+      "restaurant",
+      "cafe",
+      "shopping",
+      "retail",
+      "partner",
+      "business"
+    ],
+    "unknown_place_category": "DENY_UNTIL_CLASSIFIED",
+    "business_markers": false
+  },
+  "partner_directory": {
+    "location_keys": [
+      "province_code",
+      "commune_code"
+    ],
+    "display_fields": [
+      "business_name",
+      "business_category",
+      "address",
+      "contact",
+      "business_images"
+    ],
+    "source": "partner_submitted_and_verified",
+    "display_on_map": false,
+    "bulk_external_business_import": false
+  },
+  "boundary": {
+    "status": "REVIEW_REQUIRED",
+    "missing_codes": [
+      "03176",
+      "15013",
+      "20333",
+      "22736"
+    ],
+    "official_reference": "https://dosmvn.mae.gov.vn/tin-tuc--su-kien/ban-do-hanh-chinh-chi-tiet-34-tinh-thanh-moi-cua-viet-nam-2110.htm",
+    "decision": "No invented boundaries or automatic merge. Official source, effective date, geometry and reuse rights must be independently verified."
+  }
+}
