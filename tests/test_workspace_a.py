@@ -144,3 +144,33 @@ def test_optional_google_companion_is_review_gated_and_separate():
     assert 'fetch(' not in js
     assert 'google.com/maps' not in local
     assert 'frame-src' in app
+
+
+def test_reviewed_bundle_reader_fails_closed(tmp_path):
+    import json
+    import hashlib
+    from map_release import read_reviewed_bundle, RELEASE_PATH
+    path=tmp_path / RELEASE_PATH
+    path.parent.mkdir(parents=True)
+    payload={"type":"FeatureCollection","hdvia":{"status":"APPROVED_FOR_PUBLICATION","version":"fixture","attribution":[{"credit":"fixture","license":"fixture"}]},"features":[{"type":"Feature","properties":{"layer":"river"},"geometry":{"type":"LineString","coordinates":[[107,16],[108,17]]}}]}
+    raw=json.dumps(payload).encode()
+    path.write_bytes(raw)
+    sha=hashlib.sha256(raw).hexdigest()
+    assert read_reviewed_bundle(str(tmp_path),"")==None
+    assert read_reviewed_bundle(str(tmp_path),"0"*64)==None
+    assert read_reviewed_bundle(str(tmp_path),sha)==raw
+    payload["hdvia"]["status"]="PENDING_VISUAL_REVIEW"
+    raw=json.dumps(payload).encode()
+    path.write_bytes(raw)
+    assert read_reviewed_bundle(str(tmp_path),hashlib.sha256(raw).hexdigest()) is None
+
+def test_local_map_release_is_opt_in_and_does_not_load_candidates():
+    js=(ROOT/"static/hdvia-workspace-a.js").read_text(encoding="utf8")
+    template=(ROOT/"templates/journey.html").read_text(encoding="utf8")
+    assert 'mapRoot.dataset.reviewedRelease==="1"' in js
+    assert 'fetch("/api/v1/maps/reviewed-bundle"' in js
+    assert 'APPROVED_FOR_PUBLICATION' in js
+    assert 'drawReviewedLayer' in js
+    assert 'data-reviewed-release=' in template
+    assert "HDVIA_MAP_RELEASE_SHA256" in template
+    assert ".candidate.geojson" not in js
