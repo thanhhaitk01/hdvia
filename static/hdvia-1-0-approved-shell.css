@@ -65,3 +65,23 @@ body.home-body .hdvia-master-home .hdvia-path-title{position:static!important;tr
 /* Optimized approved artwork */
 body:not(.home-body),body.home-body .hdvia-home-final{background-image:url("/static/optimized/hdvia-home-desktop-approved-v1.webp")!important}
 @media(max-width:800px){body:not(.home-body),body.home-body .hdvia-home-final{background-image:url("/static/optimized/hdvia-home-mobile-approved-v1.webp")!important}}
+
+/* Hành Trình AI — distinguish the two speakers with warm/cool high-contrast text. */
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user{
+  background:#123747!important;border-color:#A87932!important;
+  color:#FFD166!important;
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user strong,
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-user p{
+  color:#FFD166!important;opacity:1!important;
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant{
+  background:#062638!important;border-color:#317E91!important;
+  color:#8BE9FF!important;
+}
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant strong,
+body .journey-page #hdvia-chat-log .hdvia-chat-message.is-assistant p,
+body .journey-page .ai-live-answer .ai-live-answer-text,
+body .journey-page .ai-live-answer .ai-live-answer-text p{
+  color:#8BE9FF!important;opacity:1!important;
+}
