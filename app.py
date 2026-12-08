@@ -10,7 +10,7 @@ from oauth import init_oauth, provider_enabled
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
 from journey_workspace_view import workspace_view
-from journey_engine.engine import haversine_km
+from journey_engine.engine import haversine_km, PLACE_CACHE
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
 from media_warehouse import license_reuse_allowed, pixel_verification_passes
@@ -1356,7 +1356,7 @@ def _normalize_journey_input(title, itinerary):
     return title, itinerary
 
 
-def _safe_journey_analyze(title, itinerary, start_date=None):
+def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False):
     """Run the Journey engine without allowing any Journey POST exception to escape."""
     try:
         title, itinerary = _normalize_journey_input(title, itinerary)
@@ -1366,7 +1366,13 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         result = data_core_bridge.enrich_journey(result)
         # 1.14.8: fuse bounded live API context into the same Journey response.
         # Provider failures are isolated; curated Journey output remains usable.
-        result = JOURNEY_DATA_FUSION.enrich_result(result)
+        if quick_plan:
+            # Optional broad live enrichment must not block a compact itinerary.
+            # Keep the core weather, route, risk and local knowledge result.
+            result["live_data_fusion"] = {"enabled": False, "availability": "DEFERRED",
+                                          "destinations": {}, "providers": {}}
+        else:
+            result = JOURNEY_DATA_FUSION.enrich_result(result)
         if not isinstance(result, dict):
             raise RuntimeError("Journey engine returned an invalid result")
         # Keep the response/template contract stable even if a provider returns partial data.
@@ -1383,7 +1389,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None):
         result["places"] = deduplicate_places(result.get("places") or [])
         # Destination intelligence is now part of the Journey result contract.
         # Keep it here so HTML, API and future clients receive the same unified payload.
-        result["destination_context"] = _destination_context_for_places(result.get("places") or [], prefer_curated=True)
+        result["destination_context"] = _destination_context_for_places(result.get("places") or [], prefer_curated=True, allow_live_research=not quick_plan, defer_media=quick_plan)
         # Deep World Research can resolve a newly typed point even when the local
         # Journey parser had no catalog/geocoder match. Promote those coordinates
         # into the live Journey result so weather and monitoring are still bound.
@@ -1495,7 +1501,7 @@ def _trusted_representative_media(destination):
             "visual_verification": verified.get("visual_verification", {"status": verified.get("status", "REJECTED")}),
             "sovereignty_context": verified.get("sovereignty_context", "")}
 
-def _destination_context_for_places(places, *, allow_live_research=True, prefer_curated=False):
+def _destination_context_for_places(places, *, allow_live_research=True, prefer_curated=False, defer_media=False):
     """Resolve every Journey point and run Deep World Research on demand."""
     contexts=[]
     smart_enabled=os.getenv("HDVIA_SMART_KNOWLEDGE", "1").strip().lower() in {"1","true","yes","on"}
@@ -1510,7 +1516,9 @@ def _destination_context_for_places(places, *, allow_live_research=True, prefer_
         if not d:
             d=next((x for x in DESTINATIONS if x["name"].lower() in name.lower() or name.lower() in x["name"].lower()), None)
         if d:
-            media=_trusted_representative_media(d)
+            # Do not bypass image verification: the client can request the
+            # independently verified image after the first answer is visible.
+            media={} if defer_media else _trusted_representative_media(d)
             card={"slug":d["slug"],"name":d["name"],"region":d["region"],"type":d["type"],"overview":d["overview"],
                   "highlights":d.get("highlights",[]),"culture":d.get("culture",""),"history":d.get("history",""),"food":d.get("food",""),
                   "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media.get("image_url"),
@@ -1671,6 +1679,29 @@ def _queue_knowledge_update(result):
         (q, " – ".join(place_names), str((result or {}).get("intent") or "GENERAL_QA"), "PENDING", now(), now())); c.commit(); c.close()
 
 
+def _compact_known_itinerary(query):
+    """Expand only unambiguous compact requests containing known route anchors."""
+    match = re.fullmatch(
+        r"(?:cho\s+(?:anh|tôi|em|mình)\s+|(?:lập|tạo|gợi ý)\s+)?(?:lịch trình|hành trình)\s+(.+?)\s+(\d{1,2})\s*ngày[.!?]?",
+        query.strip(), flags=re.I,
+    )
+    if not match:
+        return None
+    names = re.split(r"\s+(?:-|–|—|→|->)\s+|\s*,\s*", match.group(1))
+    count = int(match.group(2))
+    if not 2 <= count <= 5 or len(names) != count:
+        return None
+    resolved = []
+    for name in names:
+        known = PLACE_CACHE.get(name.strip().casefold())
+        if not known:
+            return None
+        resolved.append(known[0])
+    if len(set(resolved)) != count:
+        return None
+    return "\n".join(f"Ngày {index + 1}: {name}" for index, name in enumerate(resolved))
+
+
 def _ai_query_analyze(query):
     """Unified Hành Trình AI adapter with conversation understanding.
 
@@ -1760,11 +1791,17 @@ def _ai_query_analyze(query):
 
     if journey_like:
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
-        result, error = _safe_journey_analyze(title, q, start_date=start_date)
+        compact = _compact_known_itinerary(q) if primary_intent == "ITINERARY" and not start_date else None
+        result, error = _safe_journey_analyze(title, compact or q, start_date=start_date, quick_plan=bool(compact))
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result)
+                result, conversation_engine.answer(q, journey=result, allow_inline_research=not bool(compact))
             )
+            if compact:
+                result["query"] = q
+                result["recommendations"] = list(result.get("recommendations") or []) + [
+                    "Đây là khung lịch trình đề xuất; kiểm tra lại giờ mở cửa, thời tiết và thời gian di chuyển trước khi đi."
+                ]
             # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
 
