@@ -22,7 +22,8 @@
   // Small cache keyed by approved release and quantized viewport.
   const viewCache=new Map();
   function viewRequest(view,w,h,tile) {
-    const z=Math.min(12,Math.max(0,Math.floor(view.z)));
+    const tiled=mapRoot.dataset.tileRelease==="1";
+    const z=tiled?(view.z>=11?11:view.z>=8?8:5):Math.min(12,Math.max(0,Math.floor(view.z)));
     const n=2**z, scale=tile*2**view.z;
     const bound=v=>Math.max(0,Math.min(n-1,Math.floor(v*n)));
     return [z,bound(view.cx-w/(2*scale)),bound(view.cy-h/(2*scale)),bound(view.cx+w/(2*scale)),bound(view.cy+h/(2*scale))].join("/");
@@ -63,7 +64,7 @@
       const layer=f?.properties?.layer,style=layerStyles[layer],g=f?.geometry;
       if(!style||!g||!active.has(layer)||((layer==="commune"||layer==="road"||layer==="rail")&&zoom<8))continue;
       const [stroke,fill,width]=style;
-      const add=(lines,closed)=>{const d=pathFor(lines,closed);if(d)group.append(svg("path",{d,stroke,fill:closed?fill:"none","stroke-width":width,"fill-rule":"evenodd","stroke-linejoin":"round"}));};
+      const add=(lines,closed)=>{const d=pathFor(lines,closed);if(d)group.append(svg("path",{d,stroke:closed&&f.properties.tile_clipped_fill?"none":stroke,fill:closed?fill:"none","stroke-width":width,"fill-rule":"evenodd","stroke-linejoin":"round"}));};
       if(g.type==="LineString")add([g.coordinates],false);
       else if(g.type==="MultiLineString")add(list(g.coordinates),false);
       else if(g.type==="Polygon")add(list(g.coordinates),true);
@@ -175,7 +176,7 @@
           background=null;loadedKey="";requestedKey="";activeLayers.clear();controlsReady=false;layerControls.replaceChildren();credits.textContent="";baseStatus.textContent="";
           load.textContent="Bật bản đồ nền HDVIA";note.textContent="Sơ đồ tuyến theo tọa độ; bản đồ nền đang tắt.";draw();return;
         }
-        baseEnabled=true;load.textContent="Tắt bản đồ nền";scheduleView();
+        baseEnabled=true;load.textContent="Tắt bản đồ nền";if(mapRoot.dataset.tileRelease==="1"&&view.z<5)view.z=5;draw();
       });
       btn("Tải lại vùng bản đồ",()=>{if(baseEnabled){loadedKey="";requestedKey="";scheduleView();}});
       mapRoot.append(layerControls,baseStatus,credits);
@@ -184,9 +185,9 @@
     toggle("Điểm đến",true,v=>showPoints=v);
     toggle("Màu cảnh báo",false,v=>showRisk=v);
     btn("Phóng to",()=>{view.z=Math.min(17,view.z+1);draw();});
-    btn("Thu nhỏ",()=>{view.z=Math.max(0,view.z-1);draw();});
+    btn("Thu nhỏ",()=>{view.z=Math.max(baseEnabled&&mapRoot.dataset.tileRelease==="1"?5:0,view.z-1);draw();});
     [["←", -1,0],["→",1,0],["↑",0,-1],["↓",0,1]].forEach(([label,dx,dy])=>btn(label,()=>{const step=120/(tile*2**view.z);view.cx=Math.max(0,Math.min(1,view.cx+dx*step));view.cy=Math.max(0,Math.min(1,view.cy+dy*step));draw();}));
-    btn("Đặt lại",()=>{view={...initial};draw();});
+    btn("Đặt lại",()=>{view={...initial};if(baseEnabled&&mapRoot.dataset.tileRelease==="1")view.z=Math.max(5,view.z);draw();});
     if(routes.length>1){const days=el("select");days.setAttribute("aria-label","Chọn tuyến theo ngày");const option=el("option","Tất cả ngày");option.value="";days.append(option);[...new Set(routes.map(r=>String(r.day)))].forEach(day=>{const o=el("option","Ngày "+day);o.value=day;days.append(o);});days.addEventListener("change",()=>{selectedDay=days.value;draw();});controls.append(days);}
     mapRoot.append(controls,el("p",routes.length?"Đường cyan: tuyến đường từ OSRM.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
     const key=el("div");key.className="map-key";
