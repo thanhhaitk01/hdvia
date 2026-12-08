@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-08",
+  "status": "REFERENCE_ONLY",
+  "public_display": false,
+  "sources": [
+    {
+      "url": "https://bandodulich.vn/map",
+      "role": "Tourism POI discovery and display reference",
+      "homepage": "https://bandodulich.vn/",
+      "reported_counts": {
+        "places": 19770,
+        "provinces": 34,
+        "categories": 52,
+        "places_with_images": 5610,
+        "groups": {
+          "Tâm linh, tín ngưỡng": 8165,
+          "Di tích lịch sử, văn hóa": 2626,
+          "Thiên nhiên": 6644,
+          "Văn hóa, cộng đồng": 342,
+          "Khu du lịch, công trình": 1993
+        }
+      },
+      "terms": "https://bandodulich.vn/terms",
+      "terms_updated": "2026-10-08",
+      "contact": "https://bandodulich.vn/contact",
+      "basemap": "OpenStreetMap via Protomaps; Esri imagery, per published terms",
+      "review": "Public interactive map shell and homepage statistics inspected. Full dynamic dataset not retrieved. No bulk reuse license or documented export verified. Editorial content independently authored by publisher; image-specific licenses. Do not copy database, imagery, or basemap; seek explicit permission for bulk POI name, type and coordinate reuse. Sovereignty presentation is publisher's statement, not verified vector geometry."
+    },
+    {
+      "url": "https://maps.tourism.com.vn/map/view",
+      "role": "National tourism digital platform map reference",
+      "review": "Previous public access attempt returned HTTP 404; dynamic content and reuse rights unresolved",
+      "related": [
+        "https://csdl.vietnamtourism.gov.vn/",
+        "https://nentangso.vietnamtourism.gov.vn/"
+      ]
+    }
+  ],
+  "decision": "Use public facts as discovery leads and independently validate against authoritative sources. No bulk extraction or production ingestion until reuse rights and data quality are confirmed; keep existing map release gates. No paid service registration."
+}
