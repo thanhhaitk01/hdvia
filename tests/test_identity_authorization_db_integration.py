@@ -111,6 +111,35 @@ class RequestIdentityPerformanceTests(unittest.TestCase):
                 self.assertIsNone(hdvia_app._ensure_runtime_ready())
                 init.assert_not_called()
 
+    def test_anonymous_production_home_skips_db_boot_and_reports_timing(self):
+        with patch.dict("os.environ", {"VERCEL_ENV": "production"}), patch.object(hdvia_app, "database_url", return_value="configured"), patch.object(hdvia_app, "_runtime_initialized", False), patch.object(hdvia_app, "init_db") as init, patch.object(hdvia_app, "db") as db:
+            with hdvia_app.app.test_client() as client:
+                response = client.get("/")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("app;dur=", response.headers["Server-Timing"])
+                self.assertNotIn("db_connect", response.headers["Server-Timing"])
+                self.assertIn("no-store", response.headers["Cache-Control"])
+            init.assert_not_called()
+            db.assert_not_called()
+
+    def test_signed_in_home_keeps_runtime_initialization(self):
+        from flask import session
+        with patch.dict("os.environ", {"VERCEL_ENV": "production"}), patch.object(hdvia_app, "database_url", return_value="configured"), patch.object(hdvia_app, "_runtime_initialized", False), patch.object(hdvia_app, "init_db") as init:
+            with hdvia_app.app.test_request_context("/"):
+                session["uid"] = 42
+                hdvia_app._ensure_runtime_ready()
+                init.assert_called_once()
+
+    def test_db_timing_is_request_local(self):
+        from flask import request
+        with patch.object(hdvia_app, "persistent_db_connect", return_value=object()):
+            with hdvia_app.app.test_request_context("/"):
+                request.environ["hdvia.performance"] = {"start": hdvia_app.time.perf_counter(), "db_connect_ms": 0.0, "db_connect_count": 0}
+                hdvia_app.db()
+                self.assertEqual(request.environ["hdvia.performance"]["db_connect_count"], 1)
+            with hdvia_app.app.test_request_context("/"):
+                self.assertNotIn("hdvia.performance", request.environ)
+
 
 if __name__ == "__main__":
     unittest.main()

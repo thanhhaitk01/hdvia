@@ -2,7 +2,7 @@ import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, tracebac
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from functools import wraps
-from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify
+from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify, has_request_context
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -96,6 +96,14 @@ init_connect_blueprint(app, provider_enabled)
 
 @app.after_request
 def _response_hardening(response):
+    timing = request.environ.get("hdvia.performance")
+    if timing is not None:
+        metrics = [f"app;dur={(time.perf_counter() - timing['start']) * 1000:.1f}"]
+        if timing["db_connect_count"]:
+            metrics.append(f"db_connect;dur={timing['db_connect_ms']:.1f}")
+        if "ai_ms" in timing:
+            metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
+        response.headers.add("Server-Timing", ", ".join(metrics))
     # Beta deployments must not serve stale HTML/API from an intermediary cache.
     if response.content_type and (response.content_type.startswith("text/html") or response.content_type.startswith("application/json")):
         response.headers.setdefault("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -118,7 +126,16 @@ PERMISSIONS={
 "SUPER_ADMIN":{"*"}}
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-def db(): return persistent_db_connect(DB)
+def db():
+    started = time.perf_counter()
+    try:
+        return persistent_db_connect(DB)
+    finally:
+        if has_request_context():
+            timing = request.environ.get('hdvia.performance')
+            if timing is not None:
+                timing['db_connect_ms'] += (time.perf_counter() - started) * 1000
+                timing['db_connect_count'] += 1
 
 def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
@@ -1807,7 +1824,11 @@ def conversation_api():
     if not message:
         return jsonify({"ok": False, "error": "Anh hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
     try:
+        started = time.perf_counter()
         result, error = _ai_query_analyze(message)
+        timing = request.environ.get('hdvia.performance')
+        if timing is not None:
+            timing['ai_ms'] = (time.perf_counter() - started) * 1000
         if error and not result:
             return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Anh vui lòng thử lại."}), 503
         result = result or {}
@@ -3124,6 +3145,16 @@ _runtime_initialized = False
 @app.before_request
 def _ensure_runtime_ready():
     global _runtime_initialized
+    # Request-local measurement contains only durations, never identity or query text.
+    if request.endpoint in {'home', 'login', 'register', 'journey', 'conversation_api'}:
+        request.environ['hdvia.performance'] = {'start': time.perf_counter(), 'db_connect_ms': 0.0, 'db_connect_count': 0}
+    # Anonymous production homepage is a public template with no DB read.
+    # Keep the existing persistence guard for unconfigured deployments and
+    # all authenticated or data-changing requests.
+    if (request.endpoint == 'home' and request.method in ('GET', 'HEAD')
+            and not session.get('uid') and os.environ.get('VERCEL_ENV') == 'production'
+            and database_url()):
+        return
     # Flask static files are public, immutable-by-convention resources; they
     # do not depend on account tables or production migrations. Private
     # uploads use a separate authenticated route outside the static folder.
