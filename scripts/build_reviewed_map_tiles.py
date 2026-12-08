@@ -22,6 +22,16 @@ MAX_CELLS=30000
 MIN_Z={"commune":8,"road":8,"rail":8,"place":8}
 REGION=(95,5,120,26)
 
+def minimum_zoom(props, family):
+    # Only explicitly reviewed administrative point labels may appear
+    # in the overview. Ordinary destinations keep their existing threshold.
+    if (props.get("layer") == "place"
+            and props.get("map_category") == "administrative_place"
+            and props.get("kind") in ("province", "archipelago")
+            and family == {"Point"}):
+        return 5
+    return MIN_Z.get(props["layer"], 0)
+
 def project(x,y,z):
     n=2**z
     return ((x+180)/360*n,(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*n)
@@ -111,7 +121,7 @@ def write_pack(manifest,root,output):
                         features=[]
                         for idx in sorted(int(i) for i in tree.query(tile,predicate="intersects")):
                             props,family=rows[idx]
-                            if z<MIN_Z.get(props["layer"],0):
+                            if z<minimum_zoom(props,family):
                                 continue
                             for geom in parts(geometries[idx].intersection(tile),family):
                                 if not geom.is_valid:
@@ -171,6 +181,28 @@ def self_test():
                     doc=json.loads(raw)
                     self.assertEqual(doc["hdvia"]["status"],"PENDING_TILE_VISUAL_REVIEW")
                     self.assertTrue(all(f["geometry"]["type"]=="LineString" for f in doc["features"]))
+        def test_overview_administrative_labels(self):
+            def point(name, kind, category, x):
+                return {"type":"Feature","properties":{"name":name,"kind":kind,
+                        "map_category":category},"geometry":{"type":"Point","coordinates":[x,16]}}
+            features=[point("Fixture province","province","administrative_place",108),
+                      point("Fixture archipelago","archipelago","administrative_place",108.2),
+                      point("Fixture commune","commune","administrative_place",108.4),
+                      point("Fixture tourist point","province","heritage",108.6)]
+            raw=json.dumps({"type":"FeatureCollection","features":features}).encode()
+            (self.root/"fixture.json").write_bytes(raw)
+            self.manifest["layers"][0].update(id="place",sha256=hashlib.sha256(raw).hexdigest())
+            out=self.root/"labels.sqlite"
+            write_pack(self.manifest,self.root,out)
+            with sqlite3.connect(out) as db:
+                def names_at(z):
+                    return {f["properties"]["name"] for (body,) in
+                            db.execute("SELECT body FROM tiles WHERE z=?",(z,))
+                            for f in json.loads(gzip.decompress(body))["features"]}
+                self.assertEqual(names_at(5),{"Fixture province","Fixture archipelago"})
+                self.assertEqual(names_at(8),{f["properties"]["name"] for f in features})
+            self.assertEqual(minimum_zoom({"layer":"place","kind":"province",
+                             "map_category":"administrative_place"},{"Polygon"}),8)
         def test_unapproved(self):
             self.manifest["status"]="PENDING"
             with self.assertRaises(ValueError):
