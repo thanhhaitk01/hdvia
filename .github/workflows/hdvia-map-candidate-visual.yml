@@ -37,9 +37,9 @@ jobs:
               meta={k:json.loads(v) for k,v in db.execute("SELECT key,value FROM metadata")}
               assert meta["format"]=="HDVIA_COMBINED_CANDIDATE_QA_ONLY" and meta["public_display"] is False
               cases=[]
-              for name,z,lon,lat in [("overview",5,112,13),("central",11,108.2,16.05),("northern",8,105.8,21.0),("southern",8,106.7,10.7)]:
+              for name,z,lon,lat in [("overview",5,110,16),("central",11,108.2,16.05),("northern",8,105.8,21.0),("southern",8,106.7,10.7)]:
                   x,y=project(lon,lat,z)
-                  rows=db.execute("SELECT x,y,body,sha256,raw_bytes FROM tiles WHERE z=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",(z,math.floor(x-2),math.floor(x+2),math.floor(y-1),math.floor(y+1)))
+                  rows=db.execute("SELECT x,y,body,sha256,raw_bytes FROM tiles WHERE z=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",(z,math.floor(x-3),math.floor(x+3),math.floor(y-2),math.floor(y+2)))
                   features=[]
                   for tx,ty,body,digest,size in rows:
                       raw=gzip.decompress(body)
@@ -48,7 +48,7 @@ jobs:
                       assert d["tile"]==[z,tx,ty]
                       features.extend(d["features"])
                   assert features
-                  cases.append(dict(name=name,z=z,lon=lon,lat=lat,features=features))
+                  cases.append(dict(name=name,z=z,view_zoom=4.5 if name=="overview" else z,lon=lon,lat=lat,features=features))
           Path("qa/map-candidate/render-input.json").write_text(json.dumps(cases,ensure_ascii=False),encoding="utf-8")
           PY
       - name: Install browser
@@ -80,7 +80,7 @@ jobs:
                   await page.setContent('<html lang="vi"><meta charset="utf-8"><body style="margin:12px;background:#082638;color:white;font:14px Arial"><p>HDVIA – kiểm thử nội bộ · dữ liệu tham khảo</p><svg id="map" width="'+width+'" height="380" viewBox="0 0 '+width+' 380"></svg></body></html>');
                   await page.addScriptTag({content:drawSource+"\nwindow.qaDraw=drawReviewedLayer;"});
                   const result=await page.evaluate(({c,width,required})=>{
-                    const svg=document.querySelector("#map"),h=380,scale=256*2**c.z;
+                    const svg=document.querySelector("#map"),h=380,scale=256*2**c.view_zoom;
                     const merc=(x,y)=>[(x+180)/360,(1-Math.asinh(Math.tan(y*Math.PI/180))/Math.PI)/2];
                     const center=merc(c.lon,c.lat);
                     const project=(x,y)=>{const p=merc(x,y);return [(p[0]-center[0])*scale+width/2,(p[1]-center[1])*scale+h/2]};
@@ -89,13 +89,13 @@ jobs:
                     const labels=[...svg.querySelectorAll("text")];
                     const names=labels.map(t=>t.getAttribute("aria-label")||t.textContent);
                     const overflow=labels.filter(t=>{const b=t.getBBox();return b.x<-.5||b.y<-.5||b.x+b.width>width+.5||b.y+b.height>h+.5}).map(t=>t.textContent);
-                    return {paths:svg.querySelectorAll("path").length,labels:names.length,overview_names:required.map(n=>names.includes(n)),overflow,font_sizes:[...new Set(labels.map(t=>getComputedStyle(t).fontSize))]};
+                    return {paths:svg.querySelectorAll("path").length,labels:names.length,overview_names:required.map(n=>names.includes(n)),northern_labels:names.filter(n=>/Lai Châu|Điện Biên|Lào Cai|Cao Bằng|Sơn La|Tuyên Quang|Lạng Sơn/.test(n)),north_in_view:project(105,23.35).every((v,i)=>v>=0&&v<=(i?h:width)),south_in_view:project(104.8,8.55).every((v,i)=>v>=0&&v<=(i?h:width)),overflow,font_sizes:[...new Set(labels.map(t=>getComputedStyle(t).fontSize))]};
                   },{c,width,required});
                   results.push({case:c.name,width,...result});
                   await page.screenshot({path:out+"/"+c.name+"-"+width+".png"});
                   assert(result.paths>0,"No geographic geometry rendered");
                   assert.equal(result.overflow.length,0,"Text extends outside map: "+JSON.stringify(result.overflow));
-                  if(c.name==="overview")assert(result.overview_names.every(Boolean),"Missing official-name archipelago label");
+                  if(c.name==="overview"){assert(result.overview_names.every(Boolean),"Missing official-name archipelago label");assert(result.north_in_view&&result.south_in_view,"Country extent cropped");assert(result.northern_labels.length>0,"No northern administrative labels");}
                   if(c.name==="central")assert(result.labels>0,"No local administrative text");
                 }
                 await page.close();
