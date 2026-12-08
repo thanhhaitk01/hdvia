@@ -1,0 +1,46 @@
+{
+  "status": "BLOCKED_GEOGRAPHIC_REVIEW",
+  "public_display": false,
+  "source_artifact": 16129927784,
+  "physical_artifact": 16130802298,
+  "method": "Full-resolution candidate geometries; compare each commune to corresponding candidate province. Use 11 quarantined repair proposals for diagnostic only. Planar degree-area ratios, not geodetic or legal assessment.",
+  "provinces_tested": 34,
+  "communes_tested": 3320,
+  "excluded": [
+    {
+      "code": "27031",
+      "name": "Phường Tân Phú",
+      "reason": "unresolved invalid polygon"
+    }
+  ],
+  "communes_outside_parent_over_0_1_percent": 1189,
+  "provinces_with_discrepancies": 34,
+  "max_province_gap_ratio": 0.031709,
+  "critical": [
+    {
+      "province": "52",
+      "code": "21607",
+      "name": "Xã Nhơn Châu",
+      "outside_parent_ratio": 1
+    },
+    {
+      "province": "91",
+      "code": "30781",
+      "name": "Xã Tiên Hải",
+      "outside_parent_ratio": 0.7273
+    },
+    {
+      "province": "91",
+      "code": "30811",
+      "name": "Xã Sơn Hải",
+      "outside_parent_ratio": 0.81096
+    }
+  ],
+  "decision": "Do not clip, relocate, or approve candidates automatically. Differences may result from inconsistent source generalization or missing island geometry. Obtain common-resolution source and authoritative boundary comparison. Confirm underlying redistribution rights and geographic/sovereignty review before release. Internal HTML review preview tested at 1200x800 and 390x844 using Chromium set_content; default administrative layers off, toggle and zoom smoke passed. Not a production performance benchmark.",
+  "source_references": [
+    "https://www.tinhthanhpho.com/api-docs",
+    "https://www.tinhthanhpho.com/faq",
+    "https://dosmvn.mae.gov.vn/Pages/chi-tiet-tin-tuc.aspx?ItemID=2111",
+    "https://dosmvn.mae.gov.vn/Pages/chi-tiet-tin-tuc.aspx?ItemID=2112"
+  ]
+}
