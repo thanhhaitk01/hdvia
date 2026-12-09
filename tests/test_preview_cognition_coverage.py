@@ -75,3 +75,76 @@ def test_one_hundred_subject_facet_queries(monkeypatch):
     print("HDVIA_COGNITION_QA", json.dumps({"metrics":metrics,"misses":misses},ensure_ascii=False))
     assert metrics["cross_subject"] == 0
     # Coverage counts are reported without asserting an invented pass rate.
+
+
+def test_natural_questions_without_staging_seed(monkeypatch):
+    """Independent natural wording, not selected from available claim rows.
+
+    Measure the production knowledge boundary locally, not live deployment.
+    Keep all misses in the denominator and never enable preview-only claims.
+    """
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "0")
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
+    from knowledge_claims import has_public_evidence
+    eligible_claims = {row["knowledge_id"]: row for row in load_typed_claims()
+                       if has_public_evidence(row)}
+    cases = [
+        ("Bún bò Huế có nguồn gốc từ đâu?", "food:bun-bo-hue", "topic:26/origin"),
+        ("Nguyên liệu Bún bò Huế gồm những gì?", "food:bun-bo-hue", "topic:26/ingredients"),
+        ("Cách chế biến Bún bò Huế thế nào?", "food:bun-bo-hue", "topic:26/food_preparation"),
+        ("Bun bo Hue co nguon goc tu dau?", "food:bun-bo-hue", "topic:26/origin"),
+        ("Cuộc đời Nguyễn Du", "person:nguyen-du", "topic:15"),
+        ("Tiểu sử Nguyễn Trãi", "person:nguyen-trai", "topic:15"),
+        ("Sự nghiệp Phan Bội Châu", "person:phan-boi-chau", "topic:15"),
+        ("Phan Chau Trinh la ai?", "person:phan-chau-trinh", "topic:15"),
+        ("Cuộc đời Nguyễn Thị Thứ", "person:nguyen-thi-thu", "topic:15"),
+        ("Vua Gia Long là ai?", "person:gia-long", "topic:15"),
+        ("Lễ hội Gióng ở Sóc Sơn", "event:giong-soc-son", "topic:19"),
+        ("Tín ngưỡng thờ Mẫu Tam phủ", "belief:tho-mau-tam-phu", "topic:20"),
+        ("Kiến trúc Cầu ngói Thanh Toàn", "poi:thanh-toan-covered-bridge", "topic:27"),
+        ("Lịch sử Địa đạo Củ Chi", "poi:local:cu-chi", "topic:09"),
+        ("Lịch sử Nhà Nguyễn", "dynasty:nha-nguyen", "topic:11"),
+        ("Lịch sử Nhà Lý", "dynasty:nha-ly", "topic:11"),
+        ("Dân số Tỉnh Nghệ An", "adm:40", "topic:31/population_total"),
+        ("Tỉnh Nghệ An có những dân tộc nào?", "adm:40", "topic:31/ethnic_composition"),
+        ("Lễ hội Tỉnh Tuyên Quang", "adm:08", "topic:19"),
+        ("Ẩm thực Tỉnh Quảng Trị", "adm:44", "topic:26"),
+    ]
+    metrics = dict(total=len(cases), identity=0, requested_facet=0,
+                   verified_evidence=0, cross_subject=0, invalid_provenance=0)
+    misses = []
+    for query, eid, facet in cases:
+        rec = recognize(query)
+        if (eid not in {e["entity_id"] for e in rec["entities"]}
+                or rec["ambiguities"] or rec["unresolved_specific"]):
+            misses.append({"query": query, "entity_id": eid, "facet": facet, "stage": "identity"})
+            continue
+        metrics["identity"] += 1
+        plan = plan_query(query, rec, "GENERAL_QA")
+        if not plan or not any(j["entity"]["entity_id"] == eid and j["facet"] == facet
+                               for j in plan.get("jobs", [])):
+            misses.append({"query": query, "entity_id": eid, "facet": facet, "stage": "facet"})
+            continue
+        metrics["requested_facet"] += 1
+        result = synthesize(plan)
+        evidence = result.get("knowledge_evidence", [])
+        if any(row.get("entity_id") != eid for row in evidence):
+            metrics["cross_subject"] += 1
+        exact = [row for row in evidence if row.get("entity_id") == eid
+                 and row.get("claim_key") == facet and row.get("status") == "VERIFIED"]
+        for row in exact:
+            ids = row.get("claim_ids") or []
+            if not ids or not all(cid in eligible_claims
+                                  and eligible_claims[cid]["entity_id"] == eid
+                                  and eligible_claims[cid]["topic_id"] == facet for cid in ids):
+                metrics["invalid_provenance"] += 1
+        if exact:
+            metrics["verified_evidence"] += 1
+        else:
+            misses.append({"query": query, "entity_id": eid, "facet": facet, "stage": "evidence"})
+    print("HDVIA_PRODUCTION_KNOWLEDGE_QA", json.dumps(
+        {"metrics": metrics, "misses": misses}, ensure_ascii=False))
+    assert metrics["cross_subject"] == 0
+    assert metrics["invalid_provenance"] == 0
