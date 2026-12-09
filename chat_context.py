@@ -199,6 +199,30 @@ def relevant_suggestions(result, query):
         for facet in ("HISTORY", "CULTURE", "FOOD"):
             if facet in fields and facet != intent:
                 out.append(f"Tìm hiểu {FACETS[facet]} của {name}")
+
+        # Typed warehouse evidence uses topic IDs, not legacy domain names.
+        # Offer a guide script only from verified facts about the same entity.
+        # Never use a food/person record as a geographic recommendation.
+        if intent != "GUIDE_SCRIPT":
+            subject_rows = result.get("subjects") or result.get("places") or []
+            kinds = {str(row.get("entity_type") or "").upper()
+                     for row in subject_rows if isinstance(row, dict)
+                     and norm(row.get("name")) == norm(name)}
+            typed_keys = {str(row.get("claim_key") or "").lower()
+                          for row in result.get("knowledge_evidence") or []
+                          if isinstance(row, dict)
+                          and norm(row.get("subject")) == norm(name)
+                          and str(row.get("status") or "").upper() == "VERIFIED"
+                          and row.get("fact") and row.get("source_urls")}
+            if kinds == {"FOOD"} and typed_keys & {"topic:26", "topic:26/origin"}:
+                out.append(f"Viết bài thuyết minh về {name}")
+            elif kinds == {"PERSON"} and "topic:15" in typed_keys:
+                out.append(f"Viết bài thuyết minh về {name}")
+            elif kinds and kinds <= {"PROVINCE", "CITY", "DISTRICT", "COMMUNE", "WARD", "SPECIAL_ZONE", "DESTINATION", "REGION"}:
+                if typed_keys & {"topic:31/ethnic_composition", "topic:31/ethnic_count"}:
+                    out.append(f"Viết bài thuyết minh về các dân tộc ở {name}")
+                if "topic:19" in typed_keys:
+                    out.append(f"Viết bài thuyết minh về lễ hội ở {name}")
     return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
 
 
