@@ -237,8 +237,14 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
         "source registry", "coverage registry", "smart knowledge acquisition",
         "ai connect", "candidate",
     )
+    # Render known operational notices directly, without narrating system actions.
+    operational_notices = {
+        "HDVIA đã dùng dữ liệu thời tiết của chính hành trình để trả lời:": "Thời tiết theo hành trình:",
+        "HDVIA đã tạo phương án dự phòng theo ngày trong phần Dự phòng của kết quả phân tích.": "Xem phương án dự phòng theo từng ngày ở phần Dự phòng.",
+    }
     for raw in lines:
         line = str(raw or "").strip()
+        line = operational_notices.get(line, line)
         # Hide editorial source branding in visitor-facing answers while keeping
         # provenance URLs and attribution in structured internal metadata.
         line = re.sub(r"(?i)khám\s+phá\s+di\s+sản", "tài liệu tham khảo", line)
@@ -704,7 +710,7 @@ class ConversationIntelligenceEngine:
         if plan is not None:
             return response(synthesize(plan), [] if non_geo else places)
         if non_geo:
-            return unknown("HDVIA đã nhận diện đối tượng nhưng chưa đủ thông tin đã kiểm chứng để trả lời.")
+            return unknown("Chưa có đủ thông tin đã kiểm chứng về đối tượng này.")
         return None
 
     def _published_cognition_answer(self, q, primary, intents, places):
