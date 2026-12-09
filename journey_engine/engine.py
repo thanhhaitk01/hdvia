@@ -12,7 +12,7 @@ from knowledge_recognition import recognize
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure,
-    review_schedule, scoped_tour_weather, supplied_tour, guest_pace_review,
+    review_schedule, scoped_tour_weather, supplied_tour, guest_pace_review, guest_accessibility_review,
 )
 
 MAX_JOURNEY_DAYS = 14
@@ -1209,6 +1209,7 @@ class JourneyIntelligenceEngine:
             decision_trace.append({"decision":tour_intelligence["selected"],"reason":tour_intelligence.get("selection_reason"),"evidence":f"profile={profile}; requested_days={tour_intelligence.get('requested_days')}","source":"HDVIA tour optimizer"})
         pre_tour_brief=self.build_pre_tour_brief(title, raw, days, places, weather_impact, risks, validation_flags, profile=profile)
         pre_tour_brief["guest_pace_review"]=guest_pace_review(pre_tour_brief["guest_requirements"],route,operations)
+        pre_tour_brief["guest_accessibility_review"]=guest_accessibility_review(pre_tour_brief["guest_requirements"],route,operations)
         result_preview={"days":route,"places":places,"weather":weather,"weather_impact":weather_impact,"plan_b":plan_b,"decision_trace":decision_trace,"feasibility":feasibility}
         tour_quality=self.build_tour_quality(result_preview)
         if supplied:
