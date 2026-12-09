@@ -1,0 +1,151 @@
+{
+  "version": "1.0",
+  "purpose": "A05 independent question gap source leads; not a runtime knowledge seed",
+  "baseline": "880baec9f83bce9bd7530fc5ff004ed8601d2b4a",
+  "reviewed_on": "2026-12-09",
+  "publication_policy": "REVIEW_REQUIRED",
+  "limitations": "Source search excerpts and selected opened page; independent full-source, identity and publication review remains required. No runtime ingestion authorized.",
+  "records": [
+    {
+      "entity_id": "food:bun-bo-hue",
+      "topic_id": "topic:26/origin",
+      "proposed_value": "Theo hồ sơ di sản, món bún bò gắn với tập quán tế lễ Thuận Hóa và sự phát triển từ món xáo dùng cùng xôi sang dùng bún. Vân Cù và Ô Sa là các làng nghề bún liên quan; chưa xác định năm ra đời chính xác.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "locator": "Đoạn nguồn gốc, dòng 77–79; cách giải thích của hồ sơ, không khẳng định thời điểm phát minh."
+    },
+    {
+      "entity_id": "food:bun-bo-hue",
+      "topic_id": "topic:26/ingredients",
+      "proposed_value": "Thành phần phổ biến gồm bún gạo, thịt bò, giò heo, nước xương, sả và ruốc Huế; chả cua và các loại chả là thành phần có thể thay đổi.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+        "https://vietnam.travel/things-to-do/beyond-pho-5-awesome-vietnamese-noodles/"
+      ],
+      "locator": "Mô tả nguyên liệu, dòng 80–81, 86–87; không coi mọi tô bún có công thức giống nhau."
+    },
+    {
+      "entity_id": "food:bun-bo-hue",
+      "topic_id": "topic:26/food_preparation",
+      "proposed_value": "Nước dùng được ninh từ xương bò và heo, hớt bọt, tạo hương bằng sả và hành; ruốc được hòa rồi lọc lấy phần trong. Công thức cụ thể tùy người nấu.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "locator": "Đoạn chế biến và nước dùng, dòng 80–81, 87; mô tả khái quát, không định lượng."
+    },
+    {
+      "entity_id": "person:phan-boi-chau",
+      "topic_id": "topic:15",
+      "proposed_value": "Phan Bội Châu đỗ đầu kỳ thi Hương ở Nghệ An năm 1900 và trở thành một gương mặt tiêu biểu của phong trào yêu nước đầu thế kỷ XX, gắn với Đông Du.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html",
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "locator": "Các đoạn về khoa thi 1900 và Đông Du; giới hạn ở sự nghiệp."
+    },
+    {
+      "entity_id": "person:phan-chau-trinh",
+      "topic_id": "topic:15",
+      "proposed_value": "Phan Châu Trinh là nhà yêu nước và nhà cải cách đầu thế kỷ XX, đề cao giáo dục, tinh thần tự chủ của người dân và cải thiện đời sống; gắn với phong trào Duy Tân.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/19558/phan-chau-trinh-djai-dien-tri-thuc-viet-nam-djau-the-ky-xx.html",
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "locator": "Đoạn tư tưởng khai dân trí, chấn dân khí, hậu dân sinh; không phải tiểu sử đầy đủ."
+    },
+    {
+      "entity_id": "person:nguyen-thi-thu",
+      "topic_id": "topic:15",
+      "proposed_value": "Bà mẹ Việt Nam anh hùng Nguyễn Thị Thứ sinh năm 1904 tại Điện Thắng, Điện Bàn, Quảng Nam theo địa danh lịch sử; qua đời ngày 10/12/2010. Bà có 11 người thân là liệt sĩ, gồm con, con rể và cháu ngoại.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://www.hoilhpn.org.vn/en_US/web/guest/tin-chi-tiet/-/chi-tiet/me-viet-nam-anh-hung-nguyen-thi-thu-%C4%91a-mat-15259-1.html",
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm"
+      ],
+      "locator": "Thông báo tiểu sử và từ trần; không diễn giải 11 người đều là con đẻ."
+    },
+    {
+      "entity_id": "person:gia-long",
+      "topic_id": "topic:15",
+      "proposed_value": "Gia Long tên Nguyễn Phúc Ánh, sinh năm 1762, đặt niên hiệu Gia Long năm 1802 tại Phú Xuân. Thời trị vì gắn với xây dựng bộ máy hành chính và giáo dục triều Nguyễn.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html",
+        "https://baotanglichsu.vn/vi/Articles/3096/12503/nguyen-anh-voi-vung-djat-gia-djinh.html"
+      ],
+      "locator": "Đoạn tên, sinh, thiết triều 1802 và thiết chế; tránh suy diễn đánh giá lịch sử."
+    },
+    {
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "topic_id": "topic:27",
+      "proposed_value": "Cầu ngói Thanh Toàn là cầu gỗ kiểu thượng gia hạ kiều, có mái che và chỗ ngồi nghỉ dọc hai bên.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html"
+      ],
+      "locator": "Đoạn mô tả kiến trúc; chưa đối chiếu hồ sơ kích thước."
+    },
+    {
+      "entity_id": "poi:local:cu-chi",
+      "topic_id": "topic:09",
+      "proposed_value": "Địa đạo Củ Chi là di tích lịch sử gắn với các cuộc kháng chiến; khu Bến Đình từng là căn cứ Huyện ủy Củ Chi. Di tích được xếp hạng theo Quyết định 2367/QĐ-TTg ngày 23/12/2015.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://hello.hochiminhcity.gov.vn/vi/discover/dia-dao-cu-chi",
+        "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/danh-sach-cac-cong-trinh-%C4%91ia-%C4%91iem-%C4%91a-%C4%91uoc-quyet-%C4%91inh-xep-hang-di-tich-tren-%C4%91ia-ban-thanh-pho-ho-chi-minh-tinh-%C4%91en-het-thang-10-nam-2022--21236-1.html"
+      ],
+      "locator": "Mô tả lịch sử khái quát và danh sách xếp hạng; không chứa chi tiết kỹ thuật hoặc chiến thuật."
+    },
+    {
+      "entity_id": "dynasty:nha-ly",
+      "topic_id": "topic:11",
+      "proposed_value": "Triều Lý tồn tại từ 1009 đến 1225. Năm 1010, Lý Thái Tổ quyết định chuyển kinh đô từ Hoa Lư ra Đại La; Thăng Long phát triển thành trung tâm chính trị và văn hóa.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/6962/thang-long-thoi-nha-ly-1009-1225.html"
+      ],
+      "locator": "Đoạn mở đầu và Chiếu dời đô; không bao quát toàn bộ triều đại."
+    },
+    {
+      "entity_id": "adm:40",
+      "topic_id": "topic:31/ethnic_composition",
+      "proposed_value": "Theo thông tin của Sở Dân tộc và Tôn giáo được đăng trong báo cáo về nửa đầu năm 2026, năm cộng đồng dân tộc thiểu số cư trú tập trung tại Nghệ An gồm Thái, Thổ, Khơ Mú, Mông và Ơ Đu. Đây không phải danh sách toàn bộ dân tộc cư trú.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://bdttg.gov.vn/doi-song-dan-toc-tin-nguong-ton-giao/nghe-an-tang-cuong-quan-ly-nha-nuoc-ve-dan-toc-tin-nguong-ton-giao.htm"
+      ],
+      "locator": "Phần trả lời về dân tộc của Giám đốc Sở; mốc 2026, phạm vi tỉnh Nghệ An; chưa đối chiếu bảng số liệu.",
+      "as_of": "2026",
+      "scope": "Tỉnh Nghệ An, thông tin về cộng đồng dân tộc thiểu số nửa đầu năm 2026"
+    },
+    {
+      "entity_id": "adm:44",
+      "topic_id": "topic:26",
+      "proposed_value": "Cháo cá vạc giường, gắn với vùng Hải Lăng, là một ví dụ đặc sản Quảng Trị. Món sử dụng sợi bột, cá lóc và gia vị củ nén; không phải danh mục đầy đủ ẩm thực tỉnh sau sắp xếp.",
+      "status": "CANDIDATE",
+      "publication_status": "REVIEW_REQUIRED",
+      "sources": [
+        "https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1647938231538/1775794386699",
+        "https://govietnam.travel/food/chao-2/chao-bot-ca-loc/"
+      ],
+      "locator": "Đoạn mô tả đặc sản Hải Lăng; giữ phạm vi địa phương."
+    }
+  ]
+}
