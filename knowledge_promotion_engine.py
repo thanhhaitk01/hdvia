@@ -50,6 +50,9 @@ class KnowledgePromotionEngine:
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
         if evidence.get("status") != "VERIFIED":
             return {"promoted": False, "reason": "NOT_VERIFIED"}
+        from knowledge_claims import requires_curator_review
+        if requires_curator_review(task):
+            return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}
 
         # fcntl serializes writers only on one filesystem. A Vercel instance
         # cannot acknowledge a durable publication using this local JSONL file.
