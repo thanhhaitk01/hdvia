@@ -21,12 +21,12 @@ CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
 PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
 MODE = {
-    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đến|đi|về|hà nội|đà nẵng)|flight)\b",
+    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đến|đi|về|hà nội|đà nẵng)|flight|bay\s+(?:VN|VJ|QH|BL|VU)\s*\d{2,4})\b",
     "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
     "CABLE": r"\bcáp treo\b",
-    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt|train)\b",
+    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt|train|tàu\s+(?:SE|TN|SP|LP|HP|SNT|SQN|NA)\s*\d{1,4})\b",
     "INLAND_WATER": r"\b(?:xuồng|ghe|thuyền|tàu trên sông|đò)\b",
-    "ROAD": r"\b(?:xe|ô tô|đèo)\b",
+    "ROAD": r"\b(?:xe(?!\s+(?:lăn|đạp|đẩy|cũi)\b)|ô tô|qua\s+đèo|vượt\s+đèo)\b",
 }
 CHOICE = re.compile(r"\b(?:hoặc|lựa chọn|tùy chọn|tuỳ chọn|chọn thêm)\b|(?:Dinh\s+I\s*/\s*Dinh\s+III)", re.I)
 EXTRA = re.compile(r"\b(?:tự túc|chọn thêm|tùy chọn|tuỳ chọn)\b", re.I)
@@ -37,6 +37,7 @@ END_TRANSFER = re.compile(r"\b(?:tiễn|bay về|bay đà nẵng|sân bay|nội 
 
 
 def modes(text):
+    """Detect explicit mode mentions; not bookings or confirmed movement legs."""
     return [k for k, pattern in MODE.items() if re.search(pattern, text or "", re.I)]
 
 
@@ -651,7 +652,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(n,"AIR_CONFIRM","Xác nhận chuyến bay, sân bay, giờ làm thủ tục và thời gian nối chuyến.")
         if "CABLE" in mm:
             issue(n,"CABLE_CONFIRM","Xác nhận giờ vận hành cáp treo, loại vé và tình trạng hoạt động.")
-        if re.search(r"\bđèo\b",d["text"],re.I):
+        if re.search(r"\b(?:qua|vượt|đi qua)\s+đèo\b",d["text"],re.I):
             issue(n,"PASS_CONFIRM","Kiểm tra tình trạng lưu thông, thời tiết và thời gian dự phòng trên chặng qua đèo.")
         if re.search(r"\b(?:nhận phòng|check[\s-]?in khách sạn)\b",d["text"],re.I) and n>1 and not CHECKOUT.search(d["text"]):
             issue(n,"CHECKOUT_CONFIRM","Ngày có nhận phòng mới nhưng chưa thấy giờ trả phòng trước đó trong ngày; xác nhận việc bàn giao hành lý.")
