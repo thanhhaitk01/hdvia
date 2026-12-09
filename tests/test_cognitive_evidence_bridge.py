@@ -43,4 +43,37 @@ class CandidateTests(unittest.TestCase):
     def test_malformed_matrix_cannot_pass(self):
         r=result(); r["cognition"]["coverage"].append(None)
         self.assertEqual(typed_review(r)["status"],"NEEDS_REVIEW")
+    def test_attach_reports_typed_gap_without_mutating_answer(self):
+        from cognitive_control import attach
+        r=result("CONFLICT"); r["answer"]="Existing answer"
+        a=attach({}, "Lịch sử", "HISTORY", [], [], r)["cognitive_control"]
+        self.assertEqual(a["typed_review"]["status"],"NEEDS_REVIEW")
+        self.assertEqual(a["typed_review"]["learning_candidate_count"],1)
+        self.assertEqual(a["status"],"NEEDS_REVIEW")
+        self.assertEqual(r["answer"],"Existing answer")
+        self.assertNotIn("learning_candidates", a["typed_review"])
+
+    def test_reviewed_paraphrase_reaches_actual_synthesis(self):
+        from unittest.mock import patch
+        from knowledge_cognition import plan_query, synthesize
+        entity={"entity_id":"poi:1","name":"Huế","entity_type":"DESTINATION","is_geographic":True}
+        recognition={"entities":[entity],"mention_spans":[{"start":4,"end":5}],"purpose":"LOOKUP"}
+        url="https://example.org/source"
+        claim={"entity_id":"poi:1","topic_id":"topic:09","status":"VERIFIED",
+               "knowledge_id":"claim:1","value":"Dữ kiện minh họa.","sources":[url],
+               "provenance":[{"source":"fixture","url":url,"locator":"p1"}],
+               "explanation_annotations":[{"aspect":"CAUSE","target_key":"fixture",
+                    "request_keys":["phan tich nguyen nhan hinh thanh"],
+                    "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":"Dữ kiện minh họa."}]}
+        index=(frozenset(["poi:1"]),{("poi:1","topic:09"):[claim]})
+        with patch("knowledge_cognition._typed_index", return_value=index):
+            plan=plan_query("Tại sao hình thành Huế?",recognition,"HISTORY")
+            self.assertEqual(plan["action"],"EXPLAIN")
+            output=synthesize(plan)
+            self.assertIn("Dữ kiện minh họa.",output["answer"])
+            self.assertEqual(typed_review(output)["matrix"][0]["state"],"PARTIAL_TRACEABLE")
+            claim["status"]="CANDIDATE"
+            other=plan_query("Tại sao hình thành Huế?",recognition,"HISTORY")
+            self.assertNotEqual((other or {}).get("action"),"EXPLAIN")
+
 if __name__=="__main__": unittest.main()
