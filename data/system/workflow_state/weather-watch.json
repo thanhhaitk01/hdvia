@@ -1,57 +1,62 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-09T05:32:01Z",
+  "updated_at": "2026-12-09T06:02:44Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
     "status": "SUCCESS",
     "http_status": 200,
     "response": {
-      "count": 8,
+      "count": 9,
       "ok": true,
-      "server_time": "2026-12-09T05:32:01Z",
+      "server_time": "2026-12-09T06:02:44Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Hồ Xuân Hương",
-          "updated_at": "2026-12-09T05:32:01Z"
-        },
-        {
-          "days": 7,
-          "name": "Bà Nà Hills",
-          "updated_at": "2026-12-09T05:32:01Z"
-        },
-        {
-          "days": 7,
-          "name": "Huế",
-          "updated_at": "2026-12-09T05:32:01Z"
-        },
-        {
-          "days": 7,
-          "name": "Hội An",
-          "updated_at": "2026-12-09T05:32:01Z"
+          "updated_at": "2026-12-09T06:02:39Z"
         },
         {
           "days": 7,
           "name": "Hạ Long",
-          "updated_at": "2026-12-09T05:32:01Z"
+          "updated_at": "2026-12-09T06:02:40Z"
         },
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-09T05:32:01Z"
+          "updated_at": "2026-12-09T06:02:40Z"
         },
         {
           "days": 7,
           "name": "Ninh Bình",
-          "updated_at": "2026-12-09T05:32:01Z"
+          "updated_at": "2026-12-09T06:02:41Z"
+        },
+        {
+          "days": 7,
+          "name": "Bà Nà Hills",
+          "updated_at": "2026-12-09T06:02:41Z"
+        },
+        {
+          "days": 7,
+          "name": "Măng Đen",
+          "updated_at": "2026-12-09T06:02:42Z"
         },
         {
           "days": 7,
           "name": "Đà Nẵng",
-          "updated_at": "2026-12-09T05:32:01Z"
+          "updated_at": "2026-12-09T06:02:43Z"
+        },
+        {
+          "days": 7,
+          "name": "Huế",
+          "updated_at": "2026-12-09T06:02:43Z"
+        },
+        {
+          "days": 7,
+          "name": "Hội An",
+          "updated_at": "2026-12-09T06:02:44Z"
         }
       ]
     }
