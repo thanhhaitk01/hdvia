@@ -305,3 +305,25 @@ def test_guest_needs_are_not_inferred_from_age_nationality_or_negation():
     assert extract("Đoàn không cần xe lăn") == []
     assert {r["code"] for r in extract("Khách không đi bộ nhiều")} == {"GENTLE_PACE"}
     assert extract("Tour Huế – Hội An") == []
+
+
+def test_adaptive_tour_keeps_anchors_and_requires_confirmation():
+    from copy import deepcopy
+    from journey_engine.engine import JourneyIntelligenceEngine
+    engine = JourneyIntelligenceEngine()
+    places = [{"name": name} for name in ("Quảng Bình", "Hà Tĩnh", "Nghệ An")]
+    days = [{"day": i, "places": [p]} for i, p in enumerate(places, 1)]
+    original = deepcopy(days)
+    raw = "Lập tour Quảng Bình – Hà Tĩnh – Nghệ An 3 ngày, đi bộ ít, nghỉ nhiều, có khách dùng xe lăn."
+    plan = engine.build_tour_intelligence("Tour mẫu", raw, days, places)
+    assert plan["selected"] == "ADAPTIVE_PACE"
+    assert plan["status"] == "REVIEW_REQUIRED"
+    chosen = next(c for c in plan["candidates"] if c["style"] == plan["selected"])
+    assert chosen["status"] == "PROPOSAL"
+    assert [d["anchors"] for d in chosen["daily_plan"]] == [[p["name"]] for p in places]
+    assert all(d["schedule_status"] == "NEEDS_CONFIRMATION" and d["guest_checks"] for d in chosen["daily_plan"])
+    assert all(d["rest_breaks"] == "PROPOSED_TIMES_NOT_SET" for d in chosen["daily_plan"])
+    assert days == original
+    plain = engine.build_tour_intelligence("Tour mẫu", "Đoàn khách cao tuổi", days, places)
+    assert plain["selected"] != "ADAPTIVE_PACE"
+    assert engine.build_tour_intelligence("Tour mẫu", "Tour 3 ngày", days, places)["status"] == "READY"
