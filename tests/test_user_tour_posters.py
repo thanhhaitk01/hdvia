@@ -800,3 +800,29 @@ def test_multimodal_facility_descriptor_is_not_a_vehicle():
     legs = transfer_segments(events("08:00: Xe đưa khách đến ga đường sắt"), [])
     assert len(legs) == 1 and legs[0]["modes"] == ["ROAD"]
     assert legs[0]["status"] == "ENDPOINTS_REQUIRED"
+
+def test_transport_site_inventory_preserves_candidate_identity():
+    from journey_engine.transport_site_review import inventory_from_candidates, facility_type_hint, FIELDS
+    def row(cid, name, **extra):
+        return {"candidate_id": cid, "canonical_name_candidate": name, "source_files": ["qa.json"], **extra}
+    rows = [row("qa:a", "Sân bay Mẫu"), row("qa:b", "Sân bay Mẫu"),
+            row("qa:c", "Ga đường sắt Mẫu"), row("qa:d", "Bến tàu Mẫu"),
+            row("qa:e", "Bến xe Mẫu"), row("qa:a", "Sân bay Mẫu"),
+            row("qa:f", "Cảng Mẫu", identity_resolution_status="HOLD_MISMATCH"),
+            row("qa:g", "Cảng Mẫu A"), row("qa:g", "Cảng Mẫu B"),
+            row("qa:h", "Đà Nẵng"), row("qa:i", "Bảo tàng Mẫu")]
+    report = inventory_from_candidates(rows)
+    assert report["site_count"] == 5
+    assert report["task_count"] == 5 * len(FIELDS)
+    assert {s["candidate_id"] for s in report["sites"]} == {"qa:a","qa:b","qa:c","qa:d","qa:e"}
+    assert all(s["entity_id"] is None and s["lat"] is None and s["lon"] is None
+               and s["route_ready"] is False for s in report["sites"])
+    assert len({t["task_key"] for t in report["tasks"]}) == report["task_count"]
+    assert all(t["publication_policy"] == "REVIEW_REQUIRED" and t["required_evidence"] for t in report["tasks"])
+    assert {e["reason"] for e in report["excluded"]} == {"EXISTING_HOLD", "CONFLICTING_CANDIDATE"}
+    assert facility_type_hint("Sân bay quốc tế Mẫu") == "AIRPORT"
+    assert facility_type_hint("Cảng hàng không Mẫu") == "AIRPORT"
+    assert facility_type_hint("Bến phà Mẫu") == "WATER_TERMINAL"
+    assert facility_type_hint("Thành phố Mẫu") is None
+    assert facility_type_hint("Sân bay") is None
+    assert report["policy"] == "READ_ONLY_NO_ROUTING_OR_PUBLICATION"
