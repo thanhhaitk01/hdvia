@@ -102,7 +102,7 @@ def test_journey_external_error_state_is_visible_without_breaking_result(monkeyp
 
 def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkeypatch):
     from journey_engine.engine import JourneyIntelligenceEngine
-    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text: [{
+    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text, *, limit=8: [{
         "name": "Điểm Mới Chưa Có Tọa Độ",
         "province": "Đà Nẵng",
         "region": "Miền Trung",
@@ -135,7 +135,7 @@ def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkey
 
 def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypatch):
     from journey_engine.engine import JourneyIntelligenceEngine
-    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text: [])
+    monkeypatch.setattr("journey_engine.engine.resolve_known_place", lambda text, *, limit=8: [])
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
         "ok": True, "provider": "osrm",
         "data": {"routes": [{"distance": 123400.0, "duration": 11100.0}]},
