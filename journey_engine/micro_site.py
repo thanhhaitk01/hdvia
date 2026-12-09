@@ -28,6 +28,31 @@ _SITE_REFERENCES = {
 }
 
 
+# Editorial proposals are kept separate from operator statements. The source's
+# time budget includes returning to the parking area; it is not a measured
+# internal walking duration or a promise that paths are open.
+_ROUTE_PROPOSALS = {
+    "đại nội huế": [
+        {"id": "hue-short-reference", "budget_minutes": [60, 60],
+         "stops": ["Ngọ Môn", "Hồ Thái Dịch và sân Đại Triều", "Điện Thái Hòa",
+                   "Khu Tử Cấm Thành (Thái Bình Lâu, Duyệt Thị Đường)", "Hiển Nhơn"]},
+        {"id": "hue-extended-reference", "budget_minutes": [90, 120],
+         "stops": ["Ngọ Môn", "Hồ Thái Dịch và sân Đại Triều", "Điện Thái Hòa",
+                   "Thế Miếu", "Cung Diên Thọ",
+                   "Khu Tử Cấm Thành (Thái Bình Lâu, Duyệt Thị Đường)", "Hiển Nhơn"]},
+    ]
+}
+_PROPOSAL_SOURCE = {
+    "source": "Vietnamdrive",
+    "url": "https://www.vietnamdrive.com/vn/kham-pha-dai-noi-hue/",
+    "locator": "Hướng dẫn sơ đồ thứ tự các điểm tham quan trong Đại Nội; mục 1 tiếng và 1,5–2 tiếng; mục Thư Viện và Nhà Hát",
+    "reviewed_on": "2026-12-09",
+    "source_date": None,
+    "budget_scope": "SOURCE_PROPOSAL_INCLUDES_RETURN_TO_PARKING",
+    "status": "EDITORIAL_REFERENCE_NOT_CONFIRMED",
+}
+
+
 def micro_site_reference(site):
     """Return a fresh reference for one explicit site; do not match by substring."""
     from copy import deepcopy
@@ -35,8 +60,10 @@ def micro_site_reference(site):
     record = _SITE_REFERENCES.get(key)
     if not record:
         return {"site": site, "status": "INSUFFICIENT_DATA", "references": [],
-                "route": None, "distance_m": None, "duration_minutes": None}
-    return {**deepcopy(record), "status": "REVIEW_REQUIRED",
+                "route": None, "distance_m": None, "duration_minutes": None, "route_proposals": []}
+    proposals = [{**deepcopy(p), **deepcopy(_PROPOSAL_SOURCE), "distance_m": None,
+                  "opening_status": None, "wheelchair_access": None} for p in _ROUTE_PROPOSALS.get(key, [])]
+    return {**deepcopy(record), "route_proposals": proposals, "status": "REVIEW_REQUIRED",
             "reference_status": "DATED_OPERATOR_STATEMENTS",
             "route": None, "distance_m": None, "duration_minutes": None,
             "opening_status": None, "wheelchair_access": None,
@@ -72,6 +99,12 @@ def micro_site_answer(query):
         if row.get("note"):
             details.append(row["note"])
         lines.append(f"• {row['as_of']}: " + "; ".join(details) + ".")
+    for proposal in record.get("route_proposals", []):
+        low, high = proposal["budget_minutes"]
+        budget = str(low) if low == high else f"{low}–{high}"
+        lines.append(f"• Tuyến tham khảo ({budget} phút theo Vietnamdrive, gồm thời gian trở lại bãi xe): "
+                     + " → ".join(proposal["stops"]) + ".")
+    lines.append("Các tuyến trên là đề xuất tham khảo; chưa kiểm chứng lối nối, độ dài đường đi hoặc thời gian thực tế.")
     lines.append("Trước khi chốt tuyến:")
     lines.extend("• " + item for item in record["checklist"])
     lines.append("Chưa đủ dữ liệu để tính quãng đường, thời lượng đi bộ hay khẳng định khả năng tiếp cận.")
