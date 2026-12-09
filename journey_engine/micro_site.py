@@ -190,21 +190,51 @@ def choose_reference_budget(proposals, available_minutes, additional_reserve_min
             "unallocated_minutes": effective_minutes - max(p["budget_minutes"][1] for p in fits) if fits else None}
 
 
+_MICRO_SITE_TYPES = frozenset({"LANDMARK", "HISTORIC_SITE", "HERITAGE_SITE", "PAGODA",
+                               "COMMUNAL_HOUSE", "TEMPLE", "SHRINE", "CHURCH", "CAVE",
+                               "MUSEUM", "ATTRACTION", "TOURIST_SITE"})
+
+
+def resolve_micro_site(label):
+    """Require a single exact recognized site, not a parent city or partial match."""
+    from knowledge_recognition import normalize, recognize
+    key = normalize(label)
+    if key in {"đại nội", "đại nội huế"}:
+        return {"name": "Đại Nội Huế", "entity_id": None}
+    recognition = recognize(label)
+    entities = recognition.get("entities", [])
+    if recognition.get("ambiguities") or recognition.get("unresolved_specific") or len(entities) != 1:
+        return None
+    entity = entities[0]
+    spans = recognition.get("mention_spans", [])
+    if (entity.get("entity_type") not in _MICRO_SITE_TYPES or not entity.get("is_geographic")
+            or not entity.get("entity_id") or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+            or not any(span.get("entity_id") == entity["entity_id"] and span.get("start") == 0
+                       and span.get("end") == len(key.split()) for span in spans)):
+        return None
+    return {"name": entity["name"], "entity_id": entity["entity_id"]}
+
+
 def micro_site_answer(query):
-    """Recognize narrowly scoped, explicitly named internal sightseeing requests."""
+    """Recognize explicit single-site internal sightseeing requests."""
     text = " ".join(unicodedata.normalize("NFC", str(query or "")).casefold().split()).rstrip(" .?!")
     # Do not intercept regional routes, historical questions, multi-site queries,
     # or requests to mutate an existing multi-day itinerary.
     match = re.fullmatch(
         r"(?:(?:hãy|vui lòng)\s+)?(?:(?:lập|gợi ý|cho tôi|cho mình|thiết kế)\s+)?"
         r"(?:tuyến đi bộ|lộ trình đi bộ|lịch trình tham quan|tuyến tham quan|lộ trình tham quan)"
-        r"\s+(?:bên trong|trong|nội bộ)\s+(đại nội huế|đại nội)"
+        r"\s+(?:bên trong|trong|nội bộ)\s+([^,;!?\n]{1,120}?)"
         r"(?:\s+(?:trong|với)\s+(\d{1,3}(?:[,.]\d{1,2})?)\s*(phút|giờ|tiếng))?"
         r"(?:\s*,?\s+dành thêm\s+(\d{1,3})\s*phút\s+(nghỉ|tập trung đoàn|thuyết minh))?"
         r"(?:\s+(?:như thế nào|thế nào|ra sao))?", text)
     if not match:
         return None
-    record = micro_site_reference("Đại Nội Huế")
+    site = resolve_micro_site(match[1])
+    if not site:
+        return None
+    record = micro_site_reference(site["name"])
+    if site["entity_id"]:
+        record["entity_id"] = site["entity_id"]
     minutes = None
     if match[2]:
         value = float(match[2].replace(",", "."))
@@ -220,8 +250,10 @@ def micro_site_answer(query):
     record["budget_review"] = budget_review
     for proposal in record["route_proposals"]:
         proposal["guide_preparation"] = micro_guide_preparation(record["site"], proposal)
-    lines = ["Tham quan nội điểm Đại Nội Huế — thông tin tham chiếu:",
+    lines = [f"Tham quan nội điểm {record['site']} — thông tin tham chiếu:",
              "Chưa có tuyến đi bộ hiện hành đã xác minh. Không dùng các công bố cũ để khẳng định cổng đang mở."]
+    if not record["route_proposals"]:
+        lines.append("Chưa có hồ sơ tuyến tham quan nội điểm đã đối chiếu cho địa danh này. Cần sơ đồ hoặc hướng dẫn của đơn vị quản lý; không dùng tuyến của địa điểm khác thay thế.")
     for row in record["references"]:
         details = []
         if row["entry"]:
@@ -252,7 +284,8 @@ def micro_site_answer(query):
         else:
             lines.append("Chưa có tuyến tham khảo nào có toàn bộ khoảng thời gian nằm trong quỹ thời gian đã nêu; cần xác nhận hoặc rút gọn với đơn vị quản lý.")
         lines.append("Cần chừa thời gian thực tế cho nghỉ, tập trung đoàn và thuyết minh; chưa tự phân bổ phút cho từng điểm.")
-    lines.append("Các tuyến trên là đề xuất tham khảo; chưa kiểm chứng lối nối, độ dài đường đi hoặc thời gian thực tế.")
+    if record["route_proposals"]:
+        lines.append("Các tuyến trên là đề xuất tham khảo; chưa kiểm chứng lối nối, độ dài đường đi hoặc thời gian thực tế.")
     preferred = budget_review["preferred_id"]
     selected = next((p for p in record["route_proposals"] if p["id"] == preferred), None)
     if selected:
@@ -270,9 +303,9 @@ def micro_site_answer(query):
         for reference in amenity["references"]:
             lines.append("  Tham chiếu có ngày: " + reference["text"])
     lines.append("Trước khi chốt tuyến:")
-    lines.extend("• " + item for item in record["checklist"])
+    lines.extend("• " + item for item in record.get("checklist", ["Xác nhận sơ đồ, cổng vào/ra và các công trình được phép tham quan.", "Xác nhận thời lượng, quãng đi bộ và điều kiện tiếp cận."]))
     lines.append("Chưa đủ dữ liệu để tính quãng đường, thời lượng đi bộ hay khẳng định khả năng tiếp cận.")
     return {"ok": True, "intent": "ROUTE", "answer": "\n".join(lines),
             "query": query, "days": [], "places": [], "data_status": "UNKNOWN",
             "confidence": "LOW", "micro_site": record,
-            "predicted_questions": ["Cần kiểm tra gì trước khi tham quan Đại Nội Huế?"]}
+            "predicted_questions": [f"Cần kiểm tra gì trước khi tham quan {record['site']}?"]}
