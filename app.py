@@ -2792,8 +2792,14 @@ def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA 
 
 @app.get("/__version")
 def build_info():
-    # Public build identity only; deployment topology and internal module inventory stay private.
-    return jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}"})
+    # Public release identity only (the repository commit is public).
+    # Never expose configuration, tokens, provider inventory or deployment internals.
+    commit = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
+    if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
+        commit = ""
+    response = jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.post("/api/v1/journey/feedback")

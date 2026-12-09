@@ -41,3 +41,18 @@ def test_public_province_api_uses_current_catalog_not_historical_snapshot():
     assert 'PROVINCES_CURRENT' in route
     assert 'VIETNAM_ADMIN_2026' in route
     assert 'PROVINCES_2025' not in route
+
+
+def test_release_identity_is_exact_and_not_cached(monkeypatch):
+    import app as hd
+    expected = "a" * 40
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", expected)
+    with hd.app.test_client() as client:
+        response = client.get("/__version")
+        assert response.status_code == 200
+        body = response.get_json()
+        assert body["commit"] == expected
+        assert set(body) == {"service", "version", "commit"}
+        assert "no-store" in response.headers["Cache-Control"]
+        monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "invalid")
+        assert client.get("/__version").get_json()["commit"] == ""

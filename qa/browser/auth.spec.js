@@ -27,7 +27,7 @@ test.describe('HDVIA authentication smoke', () => {
   });
 
   test('register -> protected profile -> authenticated journey and conversation -> logout', async ({ page }) => {
-    test.setTimeout(240000);
+    test.setTimeout(360000);
     const qa = qaCredentials();
 
     await page.goto(`${BASE_URL}/register`, { waitUntil: 'domcontentloaded' });
@@ -142,6 +142,43 @@ test.describe('HDVIA authentication smoke', () => {
       expect.soft(queryMs, sample.name).toBeLessThanOrEqual(sample.target);
     }
     expect(journeyMs).toBeLessThanOrEqual(3000);
+
+    // Real attachment-to-conversation path using a synthetic public itinerary.
+    // This is not a substitute for the original photo on an actual iPhone.
+    const jpeg = await page.evaluate(() => {
+      const c=document.createElement("canvas"); c.width=1500; c.height=550;
+      const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);
+      ctx.fillStyle="black";ctx.font="44px sans-serif";
+      ["Ngày 1: Huế","08:00: Đại Nội Huế","Chiều: Chùa Thiên Mụ",
+       "Ngày 2: Đà Nẵng","08:00: Biển Mỹ Khê","Chiều: Cầu Rồng"].forEach((line,i)=>ctx.fillText(line,35,70+i*75));
+      return c.toDataURL("image/jpeg",0.95).split(",")[1];
+    });
+    await page.locator("#journey-photo-file").setInputFiles({name:"qa-tour.jpeg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
+    await expect(page.locator("#journey-photo-preview")).toBeVisible();
+    await page.locator("#query").fill("Hãy phân tích chương trình tour này");
+    const conversation = page.waitForResponse(res =>
+      new URL(res.url()).origin === new URL(BASE_URL).origin &&
+      new URL(res.url()).pathname === "/api/v1/conversation" &&
+      res.request().method() === "POST", {timeout:130000});
+    await page.locator('#journey-chat-form button[type="submit"]').click();
+    const attached = await conversation;
+    expect(attached.status()).toBe(200);
+    const submitted=attached.request().postDataJSON();
+    expect(submitted.message).toMatch(/Ngày\s*1/i);
+    expect(submitted.message).toMatch(/Ngày\s*2/i);
+    expect(submitted.message).toContain("Huế");
+    expect(submitted.message).toContain("Đà Nẵng");
+    expect(submitted.context_token || "").toBe("");
+    const parsed=await attached.json();
+    expect(parsed.ok).toBe(true);
+    expect(parsed.result.intent).toBe("ITINERARY");
+    expect(parsed.result.days).toHaveLength(2);
+    expect(parsed.result.days[0].places.map(p=>typeof p==="string"?p:p.name).join(" ")).toMatch(/Huế|Đại Nội/);
+    expect(parsed.result.days[1].places.map(p=>typeof p==="string"?p:p.name).join(" ")).toMatch(/Đà Nẵng|Mỹ Khê/);
+    await expect(page.locator("#journey-photo-preview")).toBeHidden();
+    await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
+      String(parsed.answer).replace(/\*\*([^*\n]+)\*\*/g,'$1').trim(),{timeout:10000});
+    console.log(JSON.stringify({check:"jpeg_attachment_to_two_day_tour",passed:true}));
 
     await page.goto(`${BASE_URL}/logout`, { waitUntil: 'domcontentloaded' });
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Optional exact staged HDVIA Vercel URL for pre-promotion QA'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -33,44 +38,48 @@ jobs:
         working-directory: qa/browser
         run: npx playwright install --with-deps chromium
 
-      - name: Wait for production deployment
+      - name: Verify exact deployment before testing
         env:
-          HDVIA_BASE_URL: https://hdvia.vn
+          HDVIA_REQUESTED_URL: ${{ inputs.target_url }}
+          HDVIA_EXPECTED_SHA: ${{ github.sha }}
         run: |
           node - <<'NODE'
           const fs = require("fs");
-          const expected = fs.readFileSync("VERSION", "utf8").trim();
-          const base = process.env.HDVIA_BASE_URL.replace(/\/$/, "");
-          const healthUrl = base + "/health";
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          const raw = process.env.HDVIA_REQUESTED_URL || "https://hdvia.vn";
+          const url = new URL(raw);
+          if (url.protocol !== "https:" || url.username || url.password || url.port ||
+              url.pathname !== "/" || url.search || url.hash ||
+              !(/^(hdvia\.vn|www\.hdvia\.vn|hdvia-[a-z0-9]+-thanhhaitk01\.vercel\.app)$/.test(url.hostname))) {
+            throw new Error("Unapproved HDVIA test origin.");
+          }
+          const base = url.origin;
+          const sha = process.env.HDVIA_EXPECTED_SHA;
+          const version = fs.readFileSync("VERSION", "utf8").trim();
+          if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Missing expected commit.");
           async function check() {
             for (let i = 1; i <= 24; i++) {
               try {
-                const res = await fetch(healthUrl, { cache: "no-store" });
-                const body = await res.text();
-                let data = {};
-                try { data = JSON.parse(body); } catch {}
-                const version = String(data.version || "");
-                console.log(`attempt=${i} status=${res.status} version=${version || "<missing>"}`);
-                if (res.ok && version === `HDVIA BETA ${expected}`) {
-                  console.log("PRODUCTION_READY");
+                const res = await fetch(base + "/__version", {
+                  cache:"no-store", redirect:"error", signal:AbortSignal.timeout(8000)
+                });
+                const data = await res.json();
+                if (res.ok && data.service === "HDVIA" &&
+                    data.version === "HDVIA BETA " + version && data.commit === sha) {
+                  fs.appendFileSync(process.env.GITHUB_ENV, "HDVIA_BASE_URL=" + base + "\n");
+                  console.log("EXACT_DEPLOYMENT_READY", sha);
                   return;
                 }
-              } catch (err) {
-                console.log(`attempt=${i} request_error=${err.message}`);
-              }
-              await sleep(15000);
+                console.log("Deployment mismatch", i, res.status);
+              } catch (_) { console.log("Deployment check unavailable", i); }
+              await new Promise(r => setTimeout(r, 15000));
             }
-            console.error("DEPLOYMENT_NOT_READY: production did not expose the expected release version within 6 minutes.");
-            process.exit(1);
+            throw new Error("Exact deployment not verified; no browser QA on an older build.");
           }
-          check();
+          check().catch(err => { console.error(err.message); process.exitCode=1; });
           NODE
 
       - name: Run HDVIA browser QA
         working-directory: qa/browser
-        env:
-          HDVIA_BASE_URL: https://hdvia.vn
         run: npx playwright test
 
       - name: Upload Playwright evidence
