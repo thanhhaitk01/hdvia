@@ -6,8 +6,10 @@ call providers, persist queries or promote knowledge. Coverage is NOT truth.
 from __future__ import annotations
 import json
 import re
+import math
+import os
 
-VERSION = "1.0"
+VERSION = "1.1"
 DIMENSIONS = {
     "weather": ("weather", "weather_impact"),
     "distance": ("route", "routes", "route_segments", "transfer_segments"),
@@ -83,6 +85,23 @@ def validate_model_plan(raw, baseline):
     except (ValueError, TypeError):
         return None
 
+def _numeric(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+def _operational_coverage(dim, result, baseline):
+    if dim == "weather":
+        weather = _dict(result.get("weather"))
+        names = baseline.get("subjects") or list(weather)
+        return bool(names) and all(
+            any(isinstance(row, dict) and any(_numeric(row.get(k)) for k in ("rain", "wind", "tmin", "tmax"))
+                for row in _rows(weather.get(name))) for name in names)
+    if dim in {"route", "distance"}:
+        days = _rows(result.get("days"))
+        return bool(days) and all(isinstance(row, dict) and _numeric(row.get("distance_km"))
+                                  and row.get("routing_confidence") in {"LIVE", "ESTIMATE"}
+                                  for row in days)
+    return any(bool(result.get(key)) for key in DIMENSIONS.get(dim, ()))
+
 def review(baseline, result):
     """Inspect actual specialist output. Missing support is never called false."""
     result = _dict(result)
@@ -90,7 +109,8 @@ def review(baseline, result):
     requested = _unique(baseline.get("requested", []) +
                         [_dimension(x) for x in _rows(contract.get("requested_dimensions"))])
     evidence = _rows(result.get("knowledge_evidence"))
-    supported = set()
+    supported = {}
+    known = set(baseline.get("subjects", []))
     for row in evidence:
         if not isinstance(row, dict):
             continue
@@ -99,11 +119,13 @@ def review(baseline, result):
                 and row.get("source") and row.get("fact") and not _has_gap(row["fact"])):
             dim = _dimension(row.get("claim_key") or row.get("domain"))
             if dim:
-                supported.add(dim)
+                subject = str(row.get("subject") or "").strip()
+                if not known or subject in known:
+                    supported.setdefault(dim, set()).add(subject)
     present, missing = [], []
     for dim in requested:
-        keys = DIMENSIONS.get(dim, ())
-        found = dim in supported or any(bool(result.get(key)) for key in keys)
+        evidence_present = dim in supported and (not known or known.issubset(supported[dim]))
+        found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
     known = set(baseline.get("subjects", []))
     actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places"))
@@ -121,8 +143,47 @@ def review(baseline, result):
             "next_action": "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
             "provider_calls": 0}
 
-def attach(cns, query, primary, intents, places, result):
+def model_review(gateway, audit):
+    """Optional shadow review, never sends raw queries, names, or evidence text.
+
+    Preview only, explicit budget approval and provider required. The output
+    is advisory metadata, not a new source, executable plan or user answer.
+    """
+    if (os.environ.get("VERCEL_ENV") != "preview"
+            or os.environ.get("HDVIA_COGNITIVE_PREVIEW") != "1"
+            or os.environ.get("HDVIA_COGNITIVE_BUDGET_APPROVED") != "1"):
+        return {"status": "DISABLED", "provider_calls": 0}
+    provider = os.environ.get("HDVIA_COGNITIVE_PROVIDER", "").strip()
+    if not provider or gateway is None:
+        return {"status": "NOT_CONFIGURED", "provider_calls": 0}
+    allowed = _unique(_dimension(d) for d in audit.get("coverage_unknown", []))
+    if not allowed:
+        return {"status": "NOT_NEEDED", "provider_calls": 0}
+    # Never include user input, entity names, account information, or factual text.
+    prompt = json.dumps({"missing_dimensions": allowed,
+                         "missing_subject_count": min(32, max(0, int(audit.get("missing_subject_count", 0)))),
+                         "explicit_gap": bool(audit.get("explicit_gap"))},
+                        ensure_ascii=False)
+    try:
+        response = gateway.ask_cognitive(prompt, provider=provider,
+            system='Prioritize the missing tourism evidence dimensions. Return JSON only: {"order": ["dimension"], "clarify": false}. Order must contain each missing dimension exactly once. No facts, names or additional keys.')
+    except Exception:
+        return {"status": "UNAVAILABLE", "provider_calls": 1}
+    calls = int(bool(response.get("attempted")))
+    if not response.get("ok"):
+        return {"status": "UNAVAILABLE", "provider_calls": calls}
+    proposal = validate_model_plan(response.get("text"), {"requested": allowed})
+    if proposal is None:
+        return {"status": "REJECTED", "provider_calls": calls}
+    return {"status": "ADVISORY_ONLY", "provider_calls": calls,
+            "review_order": proposal["order"], "clarify": proposal["clarify"]}
+
+def attach(cns, query, primary, intents, places, result, *, gateway=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
-    cns["cognitive_control"] = review(baseline, result)
+    audit = review(baseline, result)
+    advisory = model_review(gateway, audit)
+    audit["model_review"] = advisory
+    audit["provider_calls"] = advisory["provider_calls"]
+    cns["cognitive_control"] = audit
     return cns
