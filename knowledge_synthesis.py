@@ -78,7 +78,8 @@ def render_sections(plan, sections):
             label=sec["subject"] if compare else sec["label"]
             for fact in sec["facts"]:
                 norm=" ".join(fact["value"].split())
-                k=(sec["entity_id"],norm)
+                # Identical wording at different reviewed years is not a duplicate.
+                k=(sec["entity_id"],norm,fact.get("event_year"))
                 if k in seen:
                     ref=seen[k]
                     if ref!=sec["label"]: values.append("Nội dung đã trình bày ở mục "+ref+".")
