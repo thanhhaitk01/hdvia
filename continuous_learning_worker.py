@@ -14,6 +14,17 @@ from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
 from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
+from knowledge_claims import requires_curator_review
+
+_REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_resolution_status",
+                  "curator_approved_for_publication", "publication_policy", "publication_status", "stale")
+
+
+def _carry_review_fields(task, record):
+    for key in _REVIEW_FIELDS:
+        if key in record:
+            task[key] = record[key]
+    return task
 
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
@@ -71,13 +82,11 @@ def run_once(records=None):
                     "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
-            for key in ("entity_id", "candidate_id", "identity_resolution_status", "curator_approved_for_publication", "stale"):
-                if key in rec:
-                    task[key] = rec[key]
-            if not _refreshable(task) and ledger.is_completed(task):
+            _carry_review_fields(task, rec)
+            if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
-            if _verified_current_for_task(task):
+            if not requires_curator_review(task) and _verified_current_for_task(task):
                 skipped_verified += 1
                 continue
             tasks.append(task)
@@ -86,11 +95,11 @@ def run_once(records=None):
             kind = changes.classify(obs, max_age_hours=float(rec.get("max_age_hours", 168)))
             if kind in {"MATERIAL_CHANGE", "STALE"}:
                 changed += 1
-                tasks.append({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
+                tasks.append(_carry_review_fields({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
                               "domain":rec.get("domain","GENERAL"), "freshness_need":1.0 if kind=="STALE" else .9,
                               "user_demand":float(rec.get("user_demand",.5)), "risk":float(rec.get("risk",.3)),
                               "change_rate":float(rec.get("change_rate",.6)), "geo_relevance":float(rec.get("geo_relevance",.5)),
-                              "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5})
+                              "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5}, rec))
     ranked = priority.rank(tasks)
     cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
     unique = {}
@@ -109,7 +118,7 @@ def run_once(records=None):
         for item in c.get("items", []):
             if not isinstance(item, dict):
                 continue
-            if item.get("task_type") == "KNOWLEDGE_GAP" and not _refreshable(item):
+            if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
                 if ledger.is_completed(item) or _verified_current_for_task(item):
                     continue
             key = _task_key(item)
@@ -125,12 +134,18 @@ def run_once(records=None):
 def _task_key(task):
     """Stable identity for a learning task across 3-minute cycles."""
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
-        return "refresh:" + str(task.get("knowledge_key", ""))
+        base = "refresh:" + str(task.get("knowledge_key", ""))
+        if requires_curator_review(task):
+            return base + ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return base
     if task.get("task_type") == "KNOWLEDGE_GAP":
         identity = [str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
                     str(task.get("question") or ""), str(task.get("domain") or "GENERAL"),
                     str(task.get("candidate_id") or ""), str(task.get("identity_resolution_status") or ""),
                     bool(task.get("curator_approved_for_publication"))]
+        if requires_curator_review(task):
+            identity.extend(["REVIEW_REQUIRED", str(task.get("candidate_status") or ""),
+                             str(task.get("publication_policy") or ""), str(task.get("publication_status") or "")])
         return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
