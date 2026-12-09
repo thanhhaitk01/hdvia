@@ -276,6 +276,106 @@
       "updated_at": "2026-12-09",
       "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-nguyen:topic:11",
+      "entity_id": "dynasty:nha-nguyen",
+      "entity": "Nhà Nguyễn",
+      "topic_id": "topic:11",
+      "value": "Nhà Nguyễn là triều đại quân chủ cuối cùng của Việt Nam (1802–1945), đặt kinh đô tại Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn đầu (dòng 51)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:15",
+      "entity_id": "person:nguyen-trai",
+      "entity": "Nguyễn Trãi",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Trãi (1380–1442), hiệu Ức Trai, đỗ Thái học sinh năm 1400. Ông tham gia sự nghiệp Lam Sơn của Lê Lợi, có đóng góp về ngoại giao, tư tưởng và văn học.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html",
+          "locator": "Tiểu sử, đóng góp, dòng 15–27",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:event:giong-soc-son:topic:19",
+      "entity_id": "event:giong-soc-son",
+      "entity": "Lễ hội Gióng ở Sóc Sơn",
+      "topic_id": "topic:19",
+      "value": "Hội đền Sóc tưởng niệm Thánh Gióng. Theo hồ sơ Cục Di sản văn hóa, hội truyền thống diễn ra ngày 6–7 tháng Giêng; Hội Gióng được UNESCO ghi danh năm 2010. Cần xác nhận lịch tổ chức cụ thể từng năm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264",
+          "locator": "Đoạn hội đền Sóc, dòng 103–104",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:belief:tho-mau-tam-phu:topic:20",
+      "entity_id": "belief:tho-mau-tam-phu",
+      "entity": "Tín ngưỡng thờ Mẫu Tam phủ",
+      "topic_id": "topic:20",
+      "value": "Thực hành tín ngưỡng thờ Mẫu Tam phủ của người Việt được UNESCO ghi danh ngày 1/12/2016. Di sản gắn với đời sống cộng đồng ở nhiều địa phương và kết hợp các yếu tố văn hóa dân gian như âm nhạc, trang phục, múa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268",
+          "locator": "Ghi danh và mô tả thực hành, dòng 77–82",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
