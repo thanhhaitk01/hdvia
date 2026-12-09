@@ -152,7 +152,7 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     # Official claims must have an explicit subject tag. An untagged claim
     # cannot fall through to incidental keywords in titles or prose.
     explicit_domain = str(item.get("domain") or "").strip().upper()
-    if item.get("source_type") == "curated_official_reference":
+    if item.get("source_type") in {"curated_official_reference", "curated_publisher_reference"}:
         return summary if explicit_domain and explicit_domain == domain else ""
     category = _norm(" ".join([
         str(item.get("category") or ""),
@@ -755,6 +755,26 @@ class ConversationIntelligenceEngine:
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # A preparation checklist can use sourced seasonal risks. Reports about
+        # current conditions still require the live path.
+        if (primary == "RISK" and len(places) == 1
+                and re.search(r"\b(?:cần kiểm tra|cần biết|lưu ý)\b", _norm(q))
+                and not re.search(r"\b(?:hôm nay|ngày mai|hiện tại|hiện nay|đang|sắp tới)\b", _norm(q))):
+            name = places[0]["name"]
+            for claim in exact_place_claims([name]):
+                urls = _published_source_urls(claim)
+                if claim.get("claim_scope") != "SEASONAL_TRAVEL_SAFETY" or not urls:
+                    continue
+                fact = claim["summary"]
+                return response(result={
+                    "answer": f"An toàn theo mùa tại {name}. {fact} Đây là hướng dẫn chuẩn bị theo mùa. Kiểm tra lại thông báo chính thức và điều kiện tại điểm trước khi khởi hành.",
+                    "confidence": "MEDIUM", "data_status": "REFERENCE",
+                    "sources": [claim["source"]],
+                    "knowledge_evidence": [{"subject": name, "claim_key": "RISK",
+                                            "source_urls": urls, "fact": fact,
+                                            "status": "VERIFIED"}],
+                }, subjects=entities)
 
         # Explicit lookup and comparison retain the recognized subject even when
         # all exact evidence is missing. Operational questions need a place.
@@ -1411,8 +1431,12 @@ class ConversationIntelligenceEngine:
         if not lines:
             if places:
                 p=places[0]
-                lines.append(f"{p['name']} thuộc {p.get('province','')} ({p.get('region','')}).")
-                lines.append("Chưa có thông tin chi tiết về nội dung bạn hỏi.")
+                if p.get("province") and p.get("region"):
+                    lines.append(f"{p['name']} thuộc {p['province']} ({p['region']}).")
+                if _requires_verified_detail(q, primary):
+                    lines.append(f"Chưa có đủ dữ kiện đúng chủ đề để trả lời cụ thể về {p['name']}.")
+                else:
+                    lines.append("Chưa có thông tin chi tiết về nội dung bạn hỏi.")
                 confidence="MEDIUM"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")

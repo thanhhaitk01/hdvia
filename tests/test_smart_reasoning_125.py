@@ -31,3 +31,15 @@ def test_point_question_never_invents_missing_exact_fact():
     r=e.answer("Cầu ngói Thanh Toàn cho tôi con số chính xác chưa có trong dữ liệu")
     assert r["ok"]
     assert "chưa có nguồn" in r["answer"].lower() or "chưa có đủ" in r["answer"].lower()
+
+
+def test_pretrip_risk_uses_exact_source_and_does_not_substitute_for_live_alert():
+    engine = ConversationIntelligenceEngine()
+    pretrip = engine.answer("Những cảnh báo an toàn nào du khách cần biết khi đến Hạ Long?", allow_inline_research=False)
+    assert pretrip["intent"] == "RISK"
+    assert pretrip["data_status"] == "REFERENCE"
+    assert "chuyến tàu" in pretrip["answer"]
+    assert pretrip["knowledge_evidence"][0]["source_urls"] == ["https://vietnam.travel/things-to-do/weather-and-climate-vietnam"]
+    live = engine.answer("Hạ Long hôm nay có cảnh báo an toàn nào cần biết?", allow_inline_research=False)
+    assert "bão nhiệt đới" not in live["answer"]
+    assert live["data_status"] != "LIVE"

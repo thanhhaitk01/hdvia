@@ -1927,6 +1927,271 @@
         "checked_at": "2026-12-09",
         "independent_multi_source": false
       }
+    },
+    {
+      "id": "hoian-seasonal-safety",
+      "destination": "Hội An",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hội An",
+      "summary": "Hội An thường có mưa nhiều từ tháng 9 đến tháng 11, có thể xảy ra ngập. Để bảo đảm an toàn, kiểm tra cảnh báo mưa ngập và tình trạng đường vào phố cổ gần giờ đi.",
+      "content": "Hội An thường có mưa nhiều từ tháng 9 đến tháng 11, có thể xảy ra ngập. Để bảo đảm an toàn, kiểm tra cảnh báo mưa ngập và tình trạng đường vào phố cổ gần giờ đi.",
+      "keywords": [
+        "Hội An",
+        "An toàn theo mùa tại Hội An"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Hoi An",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hue-seasonal-safety",
+      "destination": "Huế",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Huế",
+      "summary": "Tại Huế, mưa bão tập trung vào mùa mưa và có thể ngập từ tháng 9 đến tháng 11. Kiểm tra cảnh báo an toàn và đường vào các điểm thấp trước khi đưa đoàn đi.",
+      "content": "Tại Huế, mưa bão tập trung vào mùa mưa và có thể ngập từ tháng 9 đến tháng 11. Kiểm tra cảnh báo an toàn và đường vào các điểm thấp trước khi đưa đoàn đi.",
+      "keywords": [
+        "Huế",
+        "An toàn theo mùa tại Huế"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Hue",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hanoi-seasonal-safety",
+      "destination": "Hà Nội",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hà Nội",
+      "summary": "Hà Nội thường nóng ẩm và mưa vào tháng 6–8. Kiểm tra cảnh báo nắng nóng hoặc mưa dông, bố trí nước uống và thời gian nghỉ khi dẫn đoàn đi bộ.",
+      "content": "Hà Nội thường nóng ẩm và mưa vào tháng 6–8. Kiểm tra cảnh báo nắng nóng hoặc mưa dông, bố trí nước uống và thời gian nghỉ khi dẫn đoàn đi bộ.",
+      "keywords": [
+        "Hà Nội",
+        "An toàn theo mùa tại Hà Nội"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Ha Noi",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "halong-seasonal-safety",
+      "destination": "Hạ Long",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hạ Long",
+      "summary": "Ở vịnh Hạ Long, bão nhiệt đới có thể khiến chuyến tàu bị hủy; mưa lớn và sương mù cũng ảnh hưởng tầm nhìn. Vì an toàn, xác nhận tình trạng chuyến tàu với đơn vị vận hành gần giờ đi.",
+      "content": "Ở vịnh Hạ Long, bão nhiệt đới có thể khiến chuyến tàu bị hủy; mưa lớn và sương mù cũng ảnh hưởng tầm nhìn. Vì an toàn, xác nhận tình trạng chuyến tàu với đơn vị vận hành gần giờ đi.",
+      "keywords": [
+        "Hạ Long",
+        "An toàn theo mùa tại Hạ Long"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Ha Long Bay",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "dalat-seasonal-safety",
+      "destination": "Đà Lạt",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Đà Lạt",
+      "summary": "Đà Lạt có mùa mưa từ tháng 4 đến tháng 10. Kiểm tra cảnh báo mưa và tình trạng lối đi trước các hoạt động ngoài trời, nhất là khi lên lịch đi bộ.",
+      "content": "Đà Lạt có mùa mưa từ tháng 4 đến tháng 10. Kiểm tra cảnh báo mưa và tình trạng lối đi trước các hoạt động ngoài trời, nhất là khi lên lịch đi bộ.",
+      "keywords": [
+        "Đà Lạt",
+        "An toàn theo mùa tại Đà Lạt"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Da Lat",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hcm-seasonal-safety",
+      "destination": "Thành phố Hồ Chí Minh",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Thành phố Hồ Chí Minh",
+      "summary": "Thành phố Hồ Chí Minh thường có mưa rào buổi chiều trong mùa mưa tháng 5–11. Kiểm tra dự báo trước giờ đi bộ, chừa thời gian di chuyển và chuẩn bị phương án vào chỗ có mái che.",
+      "content": "Thành phố Hồ Chí Minh thường có mưa rào buổi chiều trong mùa mưa tháng 5–11. Kiểm tra dự báo trước giờ đi bộ, chừa thời gian di chuyển và chuẩn bị phương án vào chỗ có mái che.",
+      "keywords": [
+        "Thành phố Hồ Chí Minh",
+        "An toàn theo mùa tại Thành phố Hồ Chí Minh"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in HCMC & the Mekong Delta",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "thanh-toan-guide_script",
+      "destination": "Cầu ngói Thanh Toàn",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "domain": "GUIDE_SCRIPT",
+      "category": "GUIDE_SCRIPT",
+      "title": "Kiến trúc cầu ngói Thanh Toàn",
+      "summary": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "content": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "keywords": [
+        "Cầu ngói Thanh Toàn",
+        "Kiến trúc cầu ngói Thanh Toàn"
+      ],
+      "source": "Khám phá Di sản",
+      "source_url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+      "source_urls": [
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_publisher_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Khám phá Di sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Giá trị kiến trúc, nghệ thuật",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "thanh-toan-architecture",
+      "destination": "Cầu ngói Thanh Toàn",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "domain": "ARCHITECTURE",
+      "category": "ARCHITECTURE",
+      "title": "Kiến trúc cầu ngói Thanh Toàn",
+      "summary": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "content": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "keywords": [
+        "Cầu ngói Thanh Toàn",
+        "Kiến trúc cầu ngói Thanh Toàn"
+      ],
+      "source": "Khám phá Di sản",
+      "source_url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+      "source_urls": [
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_publisher_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Khám phá Di sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Giá trị kiến trúc, nghệ thuật",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "danang-nearby-fishing-village",
+      "destination": "Đà Nẵng",
+      "entity_id": "dst:da-nang",
+      "domain": "PEOPLE",
+      "category": "PEOPLE",
+      "title": "Cộng đồng cư dân ven biển quanh Đà Nẵng",
+      "summary": "Cổng thông tin du lịch quốc gia giới thiệu một làng chài gần Đà Nẵng. Đây là một điểm tìm hiểu về cộng đồng cư dân ven biển quanh thành phố.",
+      "content": "Cổng thông tin du lịch quốc gia giới thiệu một làng chài gần Đà Nẵng. Đây là một điểm tìm hiểu về cộng đồng cư dân ven biển quanh thành phố.",
+      "keywords": [
+        "Đà Nẵng",
+        "cộng đồng",
+        "làng chài"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/da-nang-itinerary/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
+          "locator": "Day 3 · Morning",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
     }
   ],
   "pending_review_entries": [

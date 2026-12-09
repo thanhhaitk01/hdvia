@@ -115,27 +115,53 @@ def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source
     """Check only a named site's World Heritage inscription year."""
     subject = _norm(subject)
 
+    event = r"(?:ghi danh|ghi vào|công nhận)[^.;!?\n,]{0,75}?di sản thế giới"
+    date = r"\bnăm\s+([12]\d{3})\b"
+    negation = re.compile(r"\b(?:không|chưa|chẳng|chả|không hề)\b")
+
     def inscription_years(text):
         years = set()
-        for raw_sentence in re.split(r"[.!?\n]", str(text or "")):
-            sentence = _norm(raw_sentence)
-            if (subject in sentence and "di sản thế giới" in sentence
-                    and re.search(r"\b(?:ghi danh|ghi vào|công nhận)\b", sentence)):
-                years.update(re.findall(r"\b[12]\d{3}\b", sentence))
-        return years
+        denied = False
+        for sentence in re.split(r"[.!?;\n]", str(text or "").casefold()):
+            if subject not in _norm(sentence):
+                continue
+            for match in re.finditer(event, sentence):
+                before_event = sentence[:match.start()]
+                prefix = re.split(r"[,;]|\b(?:và|nhưng)\b", before_event)[-1]
+                suffix = re.split(r"[,;]|\b(?:và|nhưng)\b", sentence[match.end():])[0]
+                if negation.search(prefix) or re.match(r"\s*(?:không|chưa)\b", suffix):
+                    denied = True
+                    continue
+                # Limit the association to the inscription phrase. A construction
+                # date in another clause belongs to a different event.
+                after = re.match(r"\s*(?:unesco\s*)?(?:vào\s+)?"+date, suffix)
+                before = re.search(date+r"\s*(?:,?\s*"+re.escape(subject)+r"\s+)?(?:được\s+(?:unesco\s+)?)?$", before_event)
+                if after or before:
+                    years.add((after or before)[1])
+        return years, denied
 
-    answer_years = inscription_years(result.get("answer"))
+    answer_years, denied = inscription_years(result.get("answer"))
+    if denied:
+        return "FACT_MISMATCH"
     if not answer_years:
         return "INSUFFICIENT_DATA"
     if answer_years != {year}:
         return "FACT_MISMATCH"
     if result.get("data_status") != "VERIFIED":
         return "EVIDENCE_GAP"
-    for row in result.get("knowledge_evidence") or []:
-        if not isinstance(row, dict) or _norm(row.get("subject")) != subject:
+    evidence = [row for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
+    revoked_ids = {claim_id for row in evidence if row.get("status") == "REVOKED"
+                   for claim_id in (row.get("claim_ids") or []) if isinstance(claim_id, str)}
+    for row in evidence:
+        if (_norm(row.get("subject")) != subject
+                or revoked_ids.intersection(claim_id for claim_id in (row.get("claim_ids") or [])
+                                            if isinstance(claim_id, str))
+                or row.get("status") != "VERIFIED" or row.get("valid_to")
+                or row.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION")
+                or ("revision" in row and (type(row["revision"]) is not int or row["revision"] < 1))):
             continue
         urls = {url.rstrip("/") for url in row.get("source_urls") or [] if isinstance(url, str)}
-        if source_url in urls and inscription_years(row.get("fact")) == {year}:
+        if source_url in urls and inscription_years(row.get("fact")) == ({year}, False):
             return "PASS"
     return "EVIDENCE_GAP"
 

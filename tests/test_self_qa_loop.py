@@ -139,7 +139,7 @@ def test_reference_inscription_distinguishes_wrong_date_from_missing_evidence():
     url = "https://whc.unesco.org/en/list/948"
     correct = f"{subject} được ghi danh Di sản thế giới năm 1999."
     wrong = correct.replace("1999", "1899")
-    evidence = {"subject": subject, "source_urls": [url + "/"], "fact": correct}
+    evidence = {"subject": subject, "status": "VERIFIED", "source_urls": [url + "/"], "fact": correct}
     result = {"data_status": "VERIFIED", "answer": correct, "knowledge_evidence": [evidence]}
 
     assert evaluate_inscription(result, subject, "1999", url) == "PASS"
@@ -147,6 +147,28 @@ def test_reference_inscription_distinguishes_wrong_date_from_missing_evidence():
     assert evaluate_inscription({**result, "answer": "Chưa có dữ liệu."}, subject, "1999", url) == "INSUFFICIENT_DATA"
     for rows in ([], [{**evidence, "subject": "Cố đô Huế"}], [{**evidence, "fact": wrong}]):
         assert evaluate_inscription({**result, "knowledge_evidence": rows}, subject, "1999", url) == "EVIDENCE_GAP"
+
+def test_reference_inscription_checks_event_polarity_and_evidence_status():
+    from self_qa_loop import evaluate_inscription
+
+    subject = "Phố cổ Hội An"
+    url = "https://whc.unesco.org/en/list/948"
+    fact = f"{subject} được ghi danh Di sản thế giới năm 1999"
+    evidence = {"subject": subject, "status": "VERIFIED", "source_urls": [url],
+                "fact": fact, "claim_ids": ["inscription-948"], "revision": 1}
+    result = {"data_status": "VERIFIED", "answer": fact, "knowledge_evidence": [evidence]}
+
+    def grade(**updates):
+        return evaluate_inscription({**result, **updates}, subject, "1999", url)
+
+    assert grade(answer=f"{fact}, còn một ngôi nhà được xây năm 1890.") == "PASS"
+    assert grade(answer=f"Năm 1999, {subject} được UNESCO ghi danh Di sản thế giới.") == "PASS"
+    assert grade(answer=f"{subject} không được ghi danh Di sản thế giới năm 1999.") == "FACT_MISMATCH"
+    for status in ("REVOKED", "REFERENCE"):
+        assert grade(knowledge_evidence=[{**evidence, "status": status}]) == "EVIDENCE_GAP"
+    assert grade(knowledge_evidence=[evidence, {**evidence, "status": "REVOKED", "revision": 2}]) == "EVIDENCE_GAP"
+    assert grade(knowledge_evidence=[{**evidence, "publication_status": "AWAITING_SCOPE_REVIEW"}]) == "EVIDENCE_GAP"
+
 
 def test_general_guide_faq_uses_own_catalog_not_other_destinations(monkeypatch):
     from conversation_engine import ConversationIntelligenceEngine

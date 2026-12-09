@@ -9,6 +9,7 @@ import concurrent.futures
 import json
 import math
 import os
+import re
 from pathlib import Path
 import socket
 import statistics
@@ -52,12 +53,27 @@ def conversation_outcome(response, *, expected_stops=()):
     if result.get("journey_intelligence_24", {}).get("status") == "DEGRADED":
         return "DEGRADED"
     if expected_stops:
-        days = result.get("days") or []
-        if len(days) != len(expected_stops) or any(
-            day.get("day") != number or stop not in (day.get("places") or [])
+        days = result.get("days")
+        if not isinstance(days, list) or len(days) != len(expected_stops) or any(
+            not isinstance(day, dict) or type(day.get("day")) is not int
+            or day["day"] != number or day.get("places") != [stop]
             for number, (day, stop) in enumerate(zip(days, expected_stops), 1)
         ):
             return "INCOMPLETE_ITINERARY"
+        payload_places = result.get("places")
+        if payload_places is not None and (
+            not isinstance(payload_places, list)
+            or [place.get("name") if isinstance(place, dict) else None
+                for place in payload_places] != list(expected_stops)
+        ):
+            return "INCOMPLETE_ITINERARY"
+        answer = body["answer"]
+        routes = re.findall(r"^\s*\*{0,2}Lộ trình:\*{0,2}\s*([^\n]+)", answer, re.M)
+        if (not re.search(rf"\b{len(days)} ngày/chặng, {len(expected_stops)} điểm\b", answer)
+                or len(routes) != 1
+                or tuple(stop.strip() for stop in routes[0].rstrip(". ").split("→")) != expected_stops
+                or re.search(r"chưa (?:có )?đủ dữ liệu để lập", answer, re.I)):
+            return "INCONSISTENT_ANSWER"
     return "OK"
 
 
@@ -173,6 +189,7 @@ def run():
             "First and subsequent samples share a process; no cache is explicitly flushed between categories",
             "HTTP OK and nonempty answer do not establish answer relevance or quality",
             "No real-user load, production database, OAuth or live AI calls"]
+        results["latency_targets_enforced"] = False
         results["formal_acceptance"]="LOCKED"
         results["target_sha"]=os.environ.get("GITHUB_SHA")
         results["required_conversation_failures"]=required_conversation_failures(results)
