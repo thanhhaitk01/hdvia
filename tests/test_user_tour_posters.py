@@ -645,3 +645,23 @@ def test_micro_site_batch_review_queue_preserves_same_name_distinct_identity(mon
     assert report["unresolved_labels"] == ["Điểm mẫu"]
     assert {task["site_key"] for task in report["tasks"]} == {"test:a", "test:b"}
     assert len({task["task_key"] for task in report["tasks"]}) == 16
+
+
+def test_multimodal_explicit_service_mentions_and_mobility_aids():
+    from journey_operations import modes, events, transfer_segments
+    assert modes("08:00 Khách cần xe lăn") == []
+    assert modes("Tham quan đèo Hải Vân") == []
+    assert modes("Đạp xe đạp tham quan") == []
+    assert modes("Xe đưa khách qua đèo Hải Vân") == ["ROAD"]
+    assert modes("Tàu SE3") == ["RAIL"]
+    assert modes("Bay VN1641") == ["AIR"]
+    assert modes("Tàu cao tốc") == ["SEA"]
+    assert modes("Tàu chưa rõ loại") == []
+    assert set(modes("Tàu SE3, xe đón đoàn")) == {"RAIL", "ROAD"}
+    assert transfer_segments(events("08:00 Khách cần xe lăn"), []) == []
+    assert transfer_segments(events("08:00 Tham quan đèo Hải Vân"), []) == []
+    rows = events("07:10–08:40: Bay VN1641\n13:00–13:45: Tàu cao tốc")
+    legs = transfer_segments(rows, [])
+    assert [leg["modes"] for leg in legs] == [["AIR"], ["SEA"]]
+    assert all(leg["duration_minutes"] is None and leg["distance_km"] is None for leg in legs)
+    assert all(leg["status"] == "ENDPOINTS_REQUIRED" for leg in legs)
