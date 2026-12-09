@@ -428,3 +428,46 @@ def test_continuous_learning_full_micro_site_inventory(tmp_path, monkeypatch):
         "replay_duplicates": len(replayed) - len(stored),
         "publication_writes": 0,
     }))
+
+
+def test_continuous_learning_transport_facility_inventory(tmp_path, monkeypatch):
+    import pytest
+    import continuous_learning_worker as worker
+    from journey_engine.transport_site_review import inventory_from_candidates, learning_batch
+    from knowledge_claims import requires_curator_review
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "100")
+    report = inventory_from_candidates([
+        {"candidate_id": "qa:a", "canonical_name_candidate": "Sân bay Mẫu"},
+        {"candidate_id": "qa:b", "canonical_name_candidate": "Sân bay Mẫu"},
+        {"candidate_id": "qa:c", "canonical_name_candidate": "Ga Mẫu"},
+    ])
+    first = learning_batch(report, limit=10)
+    last = learning_batch(report, offset=first["next_offset"], limit=10)
+    assert first["count"] == 10 and last["count"] == 8 and last["next_offset"] is None
+    records = first["records"] + last["records"]
+    assert len({r["candidate_id"] for r in records}) == 18
+    assert all(requires_curator_review(r) and r["entity_id"] is None for r in records)
+    assert all("lat" not in r and "lon" not in r and "value" not in r for r in records)
+    for batch in (first, last, first):
+        result = worker.run_once(batch["records"])
+        assert result["task_count"] == batch["count"]
+        assert result["policy"] == "CANDIDATE_ONLY"
+        assert all(requires_curator_review(t) and t["required_evidence"] for t in result["tasks"])
+    stored = worker.load(worker.CAND, {})["items"]
+    assert len(stored) == 18
+    assert {t["site_key"] for t in stored} == {"qa:a", "qa:b", "qa:c"}
+    assert {t["candidate_id"] for t in stored} == {r["candidate_id"] for r in records}
+    assert all(requires_curator_review(t) and t["entity_id"] is None for t in stored)
+    assert not (tmp_path / "data" / "warehouse" / "validated_knowledge.jsonl").exists()
+    for args in ({"limit": 101}, {"offset": 19}, {"offset": -1}):
+        with pytest.raises(ValueError):
+            learning_batch(report, **args)
+    for bad in ({**report, "policy": "AUTO_PUBLISH"},
+                {**report, "sites": [{**report["sites"][0], "lat": 16.0}] + report["sites"][1:]},
+                {**report, "tasks": [{**report["tasks"][0], "label": "Ga khác"}] + report["tasks"][1:]},
+                {**report, "tasks": report["tasks"][1:], "task_count": 17}):
+        with pytest.raises(ValueError):
+            learning_batch(bad)
