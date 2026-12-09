@@ -376,6 +376,106 @@
       "updated_at": "2026-12-09",
       "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/origin",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/origin",
+      "value": "Theo hồ sơ Cục Di sản văn hóa, món ăn phát triển từ tục tế lễ của cư dân Thuận Hóa: món xáo ban đầu ăn cùng xôi, về sau chuyển sang bún. Nghề bún ở Vân Cù và Ô Sa gắn với truyền thống này. Hồ sơ không xác định năm ra đời cụ thể.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Đoạn nguồn gốc, dòng 77–79",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/ingredients",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/ingredients",
+      "value": "Thành phần tiêu biểu là bún gạo, thịt bò, giò heo, nước hầm xương, sả và ruốc Huế. Chả cua, chả bò, huyết và rau ăn kèm thay đổi theo khẩu vị.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Mô tả thành phần, dòng 80–82 và 86",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/food_preparation",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/food_preparation",
+      "value": "Nước dùng được hầm từ xương bò và heo trên lửa nhỏ, vớt bọt, thêm sả và hành tạo hương. Ruốc Huế được hòa tan rồi lắng lọc. Tỉ lệ gia vị và thời gian nấu tùy công thức từng gia đình.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Đoạn chế biến, dòng 80–82 và 87",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:15",
+      "entity_id": "person:nguyen-du",
+      "entity": "Nguyễn Du",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Du (1765–1820), tự Tố Như, hiệu Thanh Hiên, sinh tại Bích Câu, Thăng Long; quê gốc bên cha ở Tiên Điền, Hà Tĩnh. Ông làm quan dưới triều Nguyễn, đi sứ Trung Quốc năm 1813 và mất tại Huế. Truyện Kiều là tác phẩm tiêu biểu của ông.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Kỳ Anh, Hà Tĩnh",
+          "url": "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025",
+          "locator": "Mục I.1–2, dòng 9–20",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
