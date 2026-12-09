@@ -182,6 +182,19 @@ def has_claim_scope(row):
             and bool(explicit_topic_id(row.get("topic_id"))))
 
 
+def requires_curator_review(task):
+    """Preserve explicit review holds across both acquisition and ledger writes."""
+    if task.get("publication_policy") == "REVIEW_REQUIRED" or task.get("publication_status") == "REVIEW_REQUIRED":
+        return True
+    marked = (bool(task.get("candidate_id")) or bool(task.get("candidate_status"))
+              or bool(task.get("identity_resolution_status"))
+              or task.get("curator_approved_for_publication") is False)
+    return marked and not (
+        task.get("identity_resolution_status") in {"SAME_ENTITY_CONFIRMED", "DISTINCT_ENTITY_CONFIRMED"}
+        and task.get("curator_approved_for_publication") is True
+    )
+
+
 def has_public_evidence(row):
     return (row.get("status") == "VERIFIED" and not row.get("valid_to")
             and row.get("publication_status") in (None, "APPROVED_FOR_PUBLICATION")
