@@ -686,3 +686,28 @@ def test_multimodal_consecutive_clauses_keep_shared_event_window():
     assert len(unresolved) == 1 and unresolved[0]["source_text"] == "Xe đón đoàn, sau đó nghỉ ngơi"
     single = transfer_segments(events("08:00: Tàu SE3"), [])
     assert single[0]["time_scope"] == "EVENT_WINDOW"
+
+
+def test_multimodal_continuity_reviews_adjacent_endpoints():
+    from journey_operations import transfer_continuity, transfer_segments, events
+    places = [{"name": name} for name in ("Hà Nội", "Nội Bài", "Chu Lai", "Sa Kỳ", "Lý Sơn")]
+    activity = "Xe từ Hà Nội đến Nội Bài, sau đó bay VN1641 từ Nội Bài đến Chu Lai, rồi tàu cao tốc từ Sa Kỳ đến Lý Sơn"
+    legs = transfer_segments(events("07:00–14:00: " + activity), places)
+    assert len(legs) == 3
+    review = transfer_continuity(legs)
+    assert [row["status"] for row in review] == ["ENDPOINT_LABEL_MATCH", "CONNECTION_REVIEW"]
+    assert review[1]["previous_destination"] == "Chu Lai" and review[1]["next_origin"] == "Sa Kỳ"
+    assert all(row["connection_mode"] is None and row["distance_km"] is None
+               and row["duration_minutes"] is None for row in review)
+    unknown = {**legs[1], "origin": None, "status": "ENDPOINTS_REQUIRED"}
+    assert [r["status"] for r in transfer_continuity([legs[0], unknown, legs[2]])] == ["ENDPOINTS_REVIEW", "ENDPOINTS_REVIEW"]
+    optional = {**legs[1], "choice": True}
+    assert [r["status"] for r in transfer_continuity([legs[0], optional, legs[2]])] == ["CHOICE_REVIEW", "CHOICE_REVIEW"]
+    assert transfer_continuity([]) == [] and transfer_continuity(legs[:1]) == []
+    raw = "Ngày 1\n07:00–14:00: " + activity
+    result = review_schedule(raw, [{"day": 1, "text": raw.split("\n", 1)[1], "places": places}])
+    assert result["days"][0]["transfer_continuity"] == review
+    warnings = [i["message"] for i in result["issues"] if i["code"] == "TRANSFER_CONNECTION_REVIEW"]
+    assert len(warnings) == 1 and "Chu Lai" in warnings[0] and "Sa Kỳ" in warnings[0]
+    assert "chưa khẳng định chương trình thiếu chặng" in warnings[0]
+    assert warnings[0] in guide_decision_answer({"operations": result})
