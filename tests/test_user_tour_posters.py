@@ -418,3 +418,17 @@ def test_micro_site_reference_is_dated_and_exact():
         unknown = micro_site_reference(label)
         assert unknown["status"] == "INSUFFICIENT_DATA"
         assert not unknown["references"] and unknown["route"] is None
+
+def test_micro_site_answer_routes_only_explicit_internal_requests():
+    from journey_engine.micro_site import micro_site_answer
+    for query in ("Lập tuyến đi bộ trong Đại Nội Huế", "Tuyến tham quan bên trong Đại Nội thế nào?"):
+        result = micro_site_answer(query)
+        assert result["intent"] == "ROUTE"
+        assert result["micro_site"]["status"] == "REVIEW_REQUIRED"
+        assert "2020-09-09" in result["answer"]
+        assert "Ngọ Môn" in result["answer"]
+        assert "chưa đủ dữ liệu" in result["answer"].casefold()
+        assert result["days"] == [] and result["places"] == []
+        assert result["micro_site"]["route"] is None
+    for query in ("Lịch sử Đại Nội Huế", "Tuyến từ Huế đến Hội An", "Lập tuyến đi bộ trong Đại Nội Huế và Hội An", "Ngày 2: Đại Nội Huế", "Tuyến tham quan trong khu du lịch khác"):
+        assert micro_site_answer(query) is None
