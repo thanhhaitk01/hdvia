@@ -883,8 +883,8 @@ class JourneyIntelligenceEngine:
                           "distance_km":live_distance_km,
                           "interday_transfer_from":interday_transfer_from,
                           "interday_transfer_unknown":transfer_unknown,
-                          "routing_source":"segments-required" if supplied else ("osrm-live" if live_route else "hdvia-haversine-estimate"),
-                          "routing_confidence":"UNKNOWN" if supplied else ("LIVE" if live_route else "ESTIMATE"),
+                          "routing_source":"segments-required" if supplied else ("unavailable" if live_distance_km is None else ("osrm-live" if live_route else "hdvia-haversine-estimate")),
+                          "routing_confidence":"UNKNOWN" if live_distance_km is None else ("LIVE" if live_route else "ESTIMATE"),
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
                           "route_geometry": (
                               live_route.get("geometry")
@@ -900,7 +900,7 @@ class JourneyIntelligenceEngine:
                               and isinstance(live_route.get("geometry"), dict)
                               and live_route.get("geometry", {}).get("type") == "LineString"
                               and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
-                              else ("GEOMETRY_UNAVAILABLE" if live_route else "ESTIMATE_ONLY")
+                              else ("GEOMETRY_UNAVAILABLE" if live_route or live_distance_km is None else "ESTIMATE_ONLY")
                           ),
                           "estimated_drive_minutes":drive_minutes,
                           "recommended_buffer_minutes":buffer_minutes,
@@ -971,7 +971,7 @@ class JourneyIntelligenceEngine:
 
         journey_memory={
             "context_key": re.sub(r"[^a-z0-9]+","-",(title or "journey").lower()).strip("-")[:80] or "journey",
-            "summary": (f"{len(days)} ngày, {len(places)} điểm đã nhận diện; cần xác nhận từng chặng di chuyển." if supplied else f"{len(days)} ngày/chặng, {len(places)} điểm, khoảng {round(journey_minutes/60,1)} giờ di chuyển + buffer ước tính."),
+            "summary": (f"{len(days)} ngày, {len(places)} điểm đã nhận diện; cần xác nhận từng chặng di chuyển." if supplied else (f"{len(days)} ngày/chặng, {len(places)} điểm; chưa đủ dữ liệu để tính tổng thời gian di chuyển." if any(x.get("estimated_drive_minutes") is None for x in route) else f"{len(days)} ngày/chặng, {len(places)} điểm, khoảng {round(journey_minutes/60,1)} giờ di chuyển + buffer ước tính.")),
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
@@ -1019,7 +1019,8 @@ class JourneyIntelligenceEngine:
                               ("LIVE" if states else "UNKNOWN"))))
         feasibility={"status":"PASS" if not supplied and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
                      "live_routing_days":sum(1 for x in route if x.get("routing_source")=="osrm-live"),
-                     "estimated_routing_days":sum(1 for x in route if x.get("routing_source")!="osrm-live"),
+                     "estimated_routing_days":sum(1 for x in route if x.get("routing_confidence")=="ESTIMATE"),
+                     "unknown_routing_days":sum(1 for x in route if x.get("routing_confidence")=="UNKNOWN"),
                      "traffic": "NOT_AVAILABLE_AS_SEPARATE_LIVE_SIGNAL",
                      "opening_hours": "NOT_ASSERTED_UNLESS_PROVIDED_OR_SOURCED"}
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
