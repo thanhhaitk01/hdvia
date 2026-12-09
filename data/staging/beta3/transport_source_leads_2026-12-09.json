@@ -1,0 +1,1167 @@
+{
+  "schema_version": "1.0",
+  "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
+  "notes": "Only source name observations; normalized labels are research leads, not canonical identities, current service, schedules, coordinates or operational classifications. Reconcile duplicate observations by evidence, not name.",
+  "candidates": [
+    {
+      "candidate_id": "transport-lead:air:da-nang",
+      "canonical_name_candidate": "Cảng hàng không Đà Nẵng",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:cat-bi",
+      "canonical_name_candidate": "Cảng hàng không Cát Bi",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-bai",
+      "canonical_name_candidate": "Cảng hàng không Phú Bài",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:cam-ranh",
+      "canonical_name_candidate": "Cảng hàng không Cam Ranh",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:lien-khuong",
+      "canonical_name_candidate": "Cảng hàng không Liên Khương",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:can-tho",
+      "canonical_name_candidate": "Cảng hàng không Cần Thơ",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-quoc",
+      "canonical_name_candidate": "Cảng hàng không Phú Quốc",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:van-don",
+      "canonical_name_candidate": "Cảng hàng không Vân Đồn",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:dien-bien",
+      "canonical_name_candidate": "Cảng hàng không Điện Biên",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:tho-xuan",
+      "canonical_name_candidate": "Cảng hàng không Thọ Xuân",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:vinh",
+      "canonical_name_candidate": "Cảng hàng không Vinh",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:dong-hoi",
+      "canonical_name_candidate": "Cảng hàng không Đồng Hới",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:tuy-hoa",
+      "canonical_name_candidate": "Cảng hàng không Tuy Hoà",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:chu-lai",
+      "canonical_name_candidate": "Cảng hàng không Chu Lai",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-cat",
+      "canonical_name_candidate": "Cảng hàng không Phù Cát",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:pleiku",
+      "canonical_name_candidate": "Cảng hàng không Pleiku",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:buon-me-thuot",
+      "canonical_name_candidate": "Cảng hàng không Buôn Mê Thuột",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:con-dao",
+      "canonical_name_candidate": "Cảng hàng không Côn Đảo",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:ca-mau",
+      "canonical_name_candidate": "Cảng hàng không Cà Mau",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:air:rach-gia",
+      "canonical_name_candidate": "Cảng hàng không Rạch Giá",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Cục Hàng không Việt Nam",
+        "url": "https://caa.gov.vn/Pages/Print.aspx?NewsId=20260713112655808",
+        "locator": "Kết quả tìm kiếm: danh sách cấp độ điều phối 2, bài ngày 13/07/2026",
+        "evidence_status": "INDEXED_EXCERPT_ONLY_DIRECT_PAGE_UNAVAILABLE",
+        "source_date": "2026-07-13"
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:ha-noi",
+      "canonical_name_candidate": "Ga Hà Nội",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:phu-ly",
+      "canonical_name_candidate": "Ga Phủ Lý",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:nam-dinh",
+      "canonical_name_candidate": "Ga Nam Định",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:ninh-binh",
+      "canonical_name_candidate": "Ga Ninh Bình",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:bim-son",
+      "canonical_name_candidate": "Ga Bỉm Sơn",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:thanh-hoa",
+      "canonical_name_candidate": "Ga Thanh Hoá",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:minh-khoi",
+      "canonical_name_candidate": "Ga Minh Khôi",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:cho-sy",
+      "canonical_name_candidate": "Ga Chợ Sy",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:vinh",
+      "canonical_name_candidate": "Ga Vinh",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:yen-trung",
+      "canonical_name_candidate": "Ga Yên Trung",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:huong-pho",
+      "canonical_name_candidate": "Ga Hương Phố",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-le",
+      "canonical_name_candidate": "Ga Đồng Lê",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:minh-le",
+      "canonical_name_candidate": "Ga Minh Lệ",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-hoi",
+      "canonical_name_candidate": "Ga Đồng Hới",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:my-duc",
+      "canonical_name_candidate": "Ga Mỹ Đức",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:my-trach",
+      "canonical_name_candidate": "Ga Mỹ Trạch",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-ha",
+      "canonical_name_candidate": "Ga Đông Hà",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:hue",
+      "canonical_name_candidate": "Ga Huế",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:da-nang",
+      "canonical_name_candidate": "Ga Đà Nẵng",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:tam-ky",
+      "canonical_name_candidate": "Ga Tam Kỳ",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:quang-ngai",
+      "canonical_name_candidate": "Ga Quảng Ngãi",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:duc-pho",
+      "canonical_name_candidate": "Ga Đức Phổ",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:bong-son",
+      "canonical_name_candidate": "Ga Bồng Sơn",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:dieu-tri",
+      "canonical_name_candidate": "Ga Diêu Trì",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:la-hai",
+      "canonical_name_candidate": "Ga La Hai",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:tuy-hoa",
+      "canonical_name_candidate": "Ga Tuy Hoà",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:gia",
+      "canonical_name_candidate": "Ga Giã",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:ninh-hoa",
+      "canonical_name_candidate": "Ga Ninh Hoà",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:nha-trang",
+      "canonical_name_candidate": "Ga Nha Trang",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:thap-cham",
+      "canonical_name_candidate": "Ga Tháp Chàm",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:binh-thuan",
+      "canonical_name_candidate": "Ga Bình Thuận",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:suoi-kiet",
+      "canonical_name_candidate": "Ga Suối Kiết",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:long-khanh",
+      "canonical_name_candidate": "Ga Long Khánh",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:bien-hoa",
+      "canonical_name_candidate": "Ga Biên Hòa",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:di-an",
+      "canonical_name_candidate": "Ga Dĩ An",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:sai-gon",
+      "canonical_name_candidate": "Ga Sài Gòn",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:nui-thanh",
+      "canonical_name_candidate": "Ga Núi Thành",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:tra-kieu",
+      "canonical_name_candidate": "Ga Trà Kiệu",
+      "candidate_status": "PENDING_ENTITY_RESOLUTION",
+      "identity_resolution_status": "UNRESOLVED",
+      "publication_status": "NOT_PUBLISHED",
+      "source_files": [
+        "data/staging/beta3/transport_source_leads_2026-12-09.json"
+      ],
+      "source_reference": {
+        "source": "Đường sắt Việt Nam",
+        "url": "https://giotaugiave.dsvn.vn/",
+        "locator": "Bảng GIỜ TÀU THỐNG NHẤT, cột Tên Ga, hai chiều",
+        "evidence_status": "SOURCE_PAGE_INSPECTED_NAME_ONLY",
+        "source_date": null
+      },
+      "lat": null,
+      "lon": null,
+      "route_ready": false
+    }
+  ]
+}
