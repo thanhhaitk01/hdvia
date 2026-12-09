@@ -241,7 +241,8 @@ def test_continuous_learning_suppresses_completed_research_task(tmp_path, monkey
     ResearchCompletionLedger(tmp_path).mark(task,{"decision":"DONE"},{"status":"VERIFIED","independent_sources":2,"source_families":2})
     result=worker.run_once([{**task,"answer":"","confidence":0.2}])
     assert result["task_count"] == 0
-    assert result["skipped_verified_tasks"] == 1
+    assert result["skipped_completed_tasks"] == 1
+    assert result["skipped_verified_tasks"] == 0
 
 
 def test_research_again_is_not_marked_completed(tmp_path):
@@ -267,3 +268,40 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
         qa.ROOT=original
     assert result["duplicates"] == 1
     assert result["passed"] is False
+
+def test_continuous_learning_preserves_distinct_identities_and_dedupes_before_cap(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "2")
+    base = {"entity": "Tên trùng", "question": "Lịch sử hình thành?", "domain": "HISTORY",
+            "answer": "", "confidence": 0.2}
+    a = dict(base, entity_id="qa:a")
+    b = dict(base, entity_id="qa:b")
+    result = worker.run_once([a, a, a, b])
+    assert result["task_count"] == 2
+    assert {t["entity_id"] for t in result["tasks"]} == {"qa:a", "qa:b"}
+    assert len({t["task_key"] for t in result["tasks"]}) == 2
+    assert len(worker.load(worker.CAND, {})["items"]) == 2
+    ledger = ResearchCompletionLedger(tmp_path)
+    ledger.mark(a, {"decision": "DONE"}, {"status": "VERIFIED"})
+    result = worker.run_once([a, b])
+    assert result["skipped_completed_tasks"] == 1
+    assert [t["entity_id"] for t in result["tasks"]] == ["qa:b"]
+    assert result["policy"] == "CANDIDATE_ONLY"
+    assert [t["entity_id"] for t in worker.load(worker.CAND, {})["items"]] == ["qa:b"]
+
+
+def test_completed_temporal_task_remains_refreshable(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    task = {"entity": "Huế", "question": "Thời tiết Huế hôm nay?", "domain": "WEATHER",
+            "answer": "", "confidence": 0.2}
+    ResearchCompletionLedger(tmp_path).mark(task, {"decision": "DONE"}, {"status": "VERIFIED"})
+    result = worker.run_once([task])
+    assert result["task_count"] == 1 and result["skipped_completed_tasks"] == 0
