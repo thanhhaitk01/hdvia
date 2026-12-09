@@ -94,3 +94,23 @@ def test_domain_followups_are_scoped_without_guessing_new_subjects():
     assert contextualize(query, {}) == (query, False, "")
     assert contextualize("Lễ hội Hà Giang", HOI_AN, True)[0] == "Lễ hội Hà Giang"
     assert contextualize("Cách chế biến mì Quảng?", HOI_AN)[0] == "Cách chế biến mì Quảng?"
+
+
+def test_typed_evidence_suggestions_are_subject_specific_and_verified():
+    cases = [
+        ("Bún bò Huế", "FOOD", "FOOD", "topic:26", "Viết bài thuyết minh về Bún bò Huế"),
+        ("Phan Bội Châu", "PERSON", "PEOPLE", "topic:15", "Viết bài thuyết minh về Phan Bội Châu"),
+        ("Hà Giang", "PROVINCE", "PEOPLE", "topic:31/ethnic_composition", "Viết bài thuyết minh về các dân tộc ở Hà Giang"),
+        ("Hà Giang", "PROVINCE", "FESTIVAL", "topic:19", "Viết bài thuyết minh về lễ hội ở Hà Giang"),
+    ]
+    for name, kind, intent, key, expected in cases:
+        evidence = {"subject": name, "claim_key": key, "fact": "Dữ kiện mẫu",
+                    "status": "VERIFIED", "source_urls": ["https://example.invalid/reference"]}
+        result = {"answer": "Thông tin đã kiểm chứng.", "intent": intent, "data_status": "VERIFIED",
+                  "subjects": [{"name": name, "entity_type": kind}], "knowledge_evidence": [evidence]}
+        assert expected in relevant_suggestions(result, name)
+        assert expected not in relevant_suggestions(result, expected)
+        for invalid in (dict(evidence, status="CANDIDATE"), dict(evidence, subject="Đối tượng khác"),
+                        dict(evidence, source_urls=[])):
+            assert relevant_suggestions(dict(result, knowledge_evidence=[invalid]), name) == []
+        assert relevant_suggestions(dict(result, data_status="UNKNOWN"), name) == []
