@@ -815,6 +815,8 @@ class JourneyIntelligenceEngine:
         """Deterministic tour-design layer. It proposes options; it never overwrites the user's itinerary."""
         requested=max(self.infer_trip_length(raw,days), len(days), 1)
         count=len(days)
+        requirements=self.explicit_guest_requirements(raw)
+        need_adaptive=any(r["code"] in {"GENTLE_PACE","WHEELCHAIR_ACCESS"} for r in requirements)
         known=[p for p in places if p.get("name")]
         unique=[]
         seen=set()
@@ -830,6 +832,8 @@ class JourneyIntelligenceEngine:
             ("PREMIUM","Ưu tiên ít điểm hơn, nhiều thời gian trải nghiệm và buffer.",0.82),
             ("WEATHER_SAFE","Ưu tiên phương án có khả năng chuyển đổi hoạt động ngoài trời.",0.80),
         ]
+        if need_adaptive:
+            styles.append(("ADAPTIVE_PACE","Ưu tiên nhu cầu di chuyển và nghỉ ngơi được nêu rõ; chưa xác nhận khả năng tiếp cận.",0.84))
         candidates=[]
         # Build a useful day structure even when the input names only one destination.
         # The optimizer must never fabricate attractions; it uses the known places as anchors
@@ -857,15 +861,20 @@ class JourneyIntelligenceEngine:
                 role,heading,instruction=day_roles[i]
                 anchors=[p["name"] for p in day.get("places",[]) if p.get("name")]
                 heading=heading.replace(f"Ngày {i+1}",f"Ngày {day['day']}",1)
-                daily_plan.append({"day":day["day"],"role":role,"title":heading,"anchors":anchors,"instruction":instruction})
+                daily_plan.append({"day":day["day"],"role":role,"title":heading,"anchors":anchors,"instruction":instruction,
+                                   "guest_checks":[r["task"] for r in requirements],
+                                   "schedule_status":"NEEDS_CONFIRMATION" if requirements else "PROPOSAL"})
+                if code=="ADAPTIVE_PACE":
+                    daily_plan[-1]["instruction"] += " Bố trí nghỉ xen kẽ, không thêm điểm khi chưa xác nhận thời lượng và khả năng tiếp cận; giữ các điểm khách yêu cầu."
+                    daily_plan[-1]["rest_breaks"]="PROPOSED_TIMES_NOT_SET"
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
                 "days":count,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
                 "source":"HDVIA deterministic tour optimizer","status":"PROPOSAL",
                 "integrity_note":"Không tự bịa điểm tham quan; điểm cụ thể cần lấy từ Knowledge Core/nguồn đã xác thực."
             })
-        selected=max(candidates,key=lambda x:x["score"])
-        return {"status":"READY","requested_days":requested,"profile":profile,
+        selected=next(c for c in candidates if c["style"]=="ADAPTIVE_PACE") if need_adaptive else max(candidates,key=lambda x:x["score"])
+        return {"status":"REVIEW_REQUIRED" if requirements else "READY","requested_days":requested,"profile":profile,"guest_requirements":requirements,
                 "profile_label":self._profile_label(profile),"candidates":candidates,
                 "selected":selected["style"],"selection_reason":selected["reason"]}
 
@@ -1193,6 +1202,9 @@ class JourneyIntelligenceEngine:
                      "opening_hours": "NOT_ASSERTED_UNLESS_PROVIDED_OR_SOURCED"}
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
         tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
+        if pre_requirements := self.explicit_guest_requirements(raw):
+            feasibility["status"]="REVIEW_REQUIRED"
+            tour_intelligence["guest_requirements"]=pre_requirements
         if tour_intelligence.get("selected") not in (None, "NONE"):
             decision_trace.append({"decision":tour_intelligence["selected"],"reason":tour_intelligence.get("selection_reason"),"evidence":f"profile={profile}; requested_days={tour_intelligence.get('requested_days')}","source":"HDVIA tour optimizer"})
         pre_tour_brief=self.build_pre_tour_brief(title, raw, days, places, weather_impact, risks, validation_flags, profile=profile)
