@@ -15,6 +15,15 @@ LEDGER_STATUSES = frozenset({"VERIFIED", "CANDIDATE", "REFERENCE", "PENDING_REVI
                             "REJECTED", "EXPIRED", "REVOKED"})
 
 
+# Shared allowlist for reviewed relationship claims and their coverage checks.
+# A relation kind does not publish a claim or imply a relationship by itself.
+RELATION_TYPES = frozenset({
+    "HISTORICAL_ASSOCIATION", "BIOGRAPHICAL_PLACE", "HISTORICAL_CAPITAL",
+    "PERSON_BIRTHPLACE", "PERSON_HOMETOWN", "PERSON_MEMORIAL_SITE",
+    "FOOD_ORIGIN_PLACE", "FESTIVAL_COMMUNITY", "FESTIVAL_LOCATION",
+})
+
+
 def validate_ledger_record(row):
     if not isinstance(row, dict):
         raise LedgerFormatError("Ledger revision must be an object")
