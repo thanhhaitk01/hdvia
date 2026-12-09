@@ -73,6 +73,32 @@ def micro_site_reference(site):
                           "Kiểm tra điều kiện tiếp cận với đơn vị quản lý trước khi chốt."]}
 
 
+# Preparation prompts, not historical claims or verified scripts.
+_GUIDE_TOPICS = {
+    "đại nội huế": {
+        "Ngọ Môn": ["Tên gọi và chức năng", "Kiến trúc", "Nghi lễ gắn với công trình"],
+        "Hồ Thái Dịch và sân Đại Triều": ["Bố cục không gian", "Vai trò cảnh quan", "Nghi lễ tại sân"],
+        "Điện Thái Hòa": ["Lịch sử xây dựng và tu bổ", "Kiến trúc và trang trí", "Chức năng nghi lễ"],
+        "Thế Miếu": ["Chức năng thờ tự", "Lịch sử công trình", "Quy tắc tham quan"],
+        "Cung Diên Thọ": ["Chức năng cung điện", "Nhân vật lịch sử liên quan", "Kiến trúc"],
+        "Khu Tử Cấm Thành (Thái Bình Lâu, Duyệt Thị Đường)": ["Phân biệt từng công trình", "Chức năng và lịch sử", "Đời sống văn hóa cung đình"],
+        "Hiển Nhơn": ["Tên gọi và lịch sử cổng", "Kết nối lối ra theo thông báo hiện hành"],
+    }
+}
+
+
+def micro_guide_preparation(site, proposal):
+    """Keep preparation topics in source order, without generating unsourced facts."""
+    key = " ".join(unicodedata.normalize("NFC", str(site or "")).casefold().split())
+    topics = _GUIDE_TOPICS.get(key, {})
+    return [
+        {"stop": stop, "topics": list(topics.get(stop, ["Xác minh tên, chức năng và nội dung thuyết minh"])),
+         "status": "RESEARCH_REQUIRED", "script": None, "dwell_minutes": None,
+         "walking_minutes": None, "distance_m": None}
+        for stop in proposal.get("stops", [])
+    ]
+
+
 def choose_reference_budget(proposals, available_minutes):
     """Compare published budgets only, not verified travel or visit duration."""
     if available_minutes is None:
@@ -111,6 +137,8 @@ def micro_site_answer(query):
             return None
     budget_review = choose_reference_budget(record["route_proposals"], minutes)
     record["budget_review"] = budget_review
+    for proposal in record["route_proposals"]:
+        proposal["guide_preparation"] = micro_guide_preparation(record["site"], proposal)
     lines = ["Tham quan nội điểm Đại Nội Huế — thông tin tham chiếu:",
              "Chưa có tuyến đi bộ hiện hành đã xác minh. Không dùng các công bố cũ để khẳng định cổng đang mở."]
     for row in record["references"]:
@@ -141,6 +169,13 @@ def micro_site_answer(query):
             lines.append("Chưa có tuyến tham khảo nào có toàn bộ khoảng thời gian nằm trong quỹ thời gian đã nêu; cần xác nhận hoặc rút gọn với đơn vị quản lý.")
         lines.append("Cần chừa thời gian thực tế cho nghỉ, tập trung đoàn và thuyết minh; chưa tự phân bổ phút cho từng điểm.")
     lines.append("Các tuyến trên là đề xuất tham khảo; chưa kiểm chứng lối nối, độ dài đường đi hoặc thời gian thực tế.")
+    preferred = budget_review["preferred_id"]
+    selected = next((p for p in record["route_proposals"] if p["id"] == preferred), None)
+    if selected:
+        lines.append("Chủ đề chuẩn bị thuyết minh theo tuyến ưu tiên (cần kiểm chứng tư liệu):")
+        for row in selected["guide_preparation"]:
+            lines.append("• " + row["stop"] + ": " + "; ".join(row["topics"]) + ".")
+        lines.append("Chưa có bài thuyết minh đã duyệt và thời lượng dừng đã xác minh cho từng điểm.")
     lines.append("Trước khi chốt tuyến:")
     lines.extend("• " + item for item in record["checklist"])
     lines.append("Chưa đủ dữ liệu để tính quãng đường, thời lượng đi bộ hay khẳng định khả năng tiếp cận.")
