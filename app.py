@@ -1893,6 +1893,12 @@ def _ai_query_analyze(query, *, chat_context=None):
                 result["_reuse_context_journey"] = True
             return _attach_cns(result), None
 
+    if not supplied and not remembered_journey:
+        from journey_engine.micro_site import micro_site_answer
+        site_answer = micro_site_answer(original_query)
+        if site_answer is not None:
+            return _attach_cns(_journey_ui_labels(site_answer)), None
+
     structured_tour = supplied or explicit_tour and bool(DAY_MARKER.search(original_query) or ROUTE_SEPARATOR.search(original_query))
     if not (structured_tour or remembered_journey):
         scoped_result = conversation_engine._identity_scoped_answer(q, primary_intent, intents, places)
