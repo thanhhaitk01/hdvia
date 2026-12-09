@@ -575,3 +575,41 @@ def test_micro_amenity_review_keeps_dated_evidence_separate():
     answer = micro_site_answer("Lập tuyến đi bộ trong Đại Nội Huế")["answer"]
     assert "Tiện ích cần xác nhận" in answer and "30/07/2025" in answer
     assert "chưa xác nhận tình trạng hiện hành" in answer
+
+
+def test_micro_site_generic_recognition_preserves_identity():
+    from journey_engine.micro_site import micro_site_answer, resolve_micro_site
+    result = micro_site_answer("Lập tuyến đi bộ trong Phố cổ Hội An trong 90 phút")
+    assert result is not None
+    record = result["micro_site"]
+    assert record["entity_id"] == "rec:a88e364283ff0feb5bd6"
+    assert record["status"] == "INSUFFICIENT_DATA"
+    assert record["budget_review"]["available_minutes"] == 90
+    assert not record["route_proposals"] and not record["references"]
+    assert record["route"] is None and record["distance_m"] is None
+    assert all(not row["references"] for row in record["amenity_review"])
+    assert "Chưa có hồ sơ tuyến tham quan nội điểm" in result["answer"]
+    assert "Ngọ Môn" not in result["answer"] and "Eo Bầu Nam Thắng" not in result["answer"]
+    assert "Hội An" in result["predicted_questions"][0]
+    for query in ("Lập tuyến đi bộ trong Huế", "Lập tuyến đi bộ trong Phố cổ Hội An và Đại Nội Huế",
+                  "Lập tuyến đi bộ trong Phố cổ Hội An giả định", "Lập tuyến đi bộ trong Nguyễn Du"):
+        assert micro_site_answer(query) is None
+    assert resolve_micro_site("Đại Nội")["name"] == "Đại Nội Huế"
+
+
+def test_micro_site_generic_recognition_rejects_ambiguous_or_partial_entities(monkeypatch):
+    import knowledge_recognition
+    from journey_engine.micro_site import resolve_micro_site
+    entity = {"name": "Điểm mẫu", "entity_id": "test:site", "entity_type": "LANDMARK",
+              "is_geographic": True, "recognition_status": "NAME_REFERENCE"}
+    base = {"entities": [entity], "mention_spans": [{"entity_id": "test:site", "start": 0, "end": 2}],
+            "ambiguities": [], "unresolved_specific": []}
+    monkeypatch.setattr(knowledge_recognition, "recognize", lambda _: base)
+    assert resolve_micro_site("Điểm mẫu") == {"name": "Điểm mẫu", "entity_id": "test:site"}
+    assert resolve_micro_site("Điểm mẫu khác") is None
+    for overrides in ({"ambiguities": [{"mention": "Điểm mẫu"}]},
+                      {"unresolved_specific": ["bảo tàng"]},
+                      {"entities": [{**entity, "entity_type": "PROVINCE"}]},
+                      {"entities": [{**entity, "recognition_status": "PENDING_OFFICIAL_RECONCILIATION"}]}):
+        monkeypatch.setattr(knowledge_recognition, "recognize", lambda _, o=overrides: {**base, **o})
+        assert resolve_micro_site("Điểm mẫu") is None
