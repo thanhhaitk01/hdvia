@@ -138,3 +138,51 @@ def test_nonroad_activity_never_requests_or_estimates_a_road_route(journey_clien
     leg = result["operations"]["days"][0]["transfer_segments"][0]
     assert leg["modes"] == [mode] and leg["origin"] and leg["destination"]
     assert leg["status"] == "MODE_OR_SERVICE_CONFIRM"
+
+
+@pytest.mark.parametrize("overrides", [
+    {"route_ready": False},
+    {"resolution_status": "AMBIGUOUS"},
+    {"resolution_status": "UNRESOLVED"},
+    {"resolution_status": "COORDINATES_REQUIRED"},
+    {"lat": float("nan")},
+    {"lat": True},
+    {"lon": 181.0},
+])
+def test_b05_day_feasibility_rejects_held_coordinates(monkeypatch, overrides):
+    """A held/invalid endpoint must not enter even an estimated road duration."""
+    import importlib
+    module = importlib.import_module("journey_engine.engine")
+    engine = module.JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
+    calls = []
+
+    def distance(a, b):
+        calls.append((a, b))
+        return 100.0
+
+    monkeypatch.setattr(module, "haversine_km", distance)
+    a = {"name": "Huế", "lat": 16.46, "lon": 107.59, "route_ready": True}
+    b = {"name": "Đà Nẵng", "lat": 16.05, "lon": 108.20, "route_ready": True, **overrides}
+    days = [{"day": 1, "text": "Huế - Đà Nẵng", "places": [a, b],
+             "transport_modes": ["ROAD"], "time_windows": [], "activities": []}]
+    engine._validate_time_feasibility(days)
+    assert not calls, "Unverified or invalid endpoint entered day-level distance estimation"
+
+
+def test_b05_day_feasibility_preserves_valid_road_estimate(monkeypatch):
+    import importlib
+    module = importlib.import_module("journey_engine.engine")
+    engine = module.JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
+    calls = []
+
+    def distance(a, b):
+        calls.append((a, b))
+        return 100.0
+
+    monkeypatch.setattr(module, "haversine_km", distance)
+    a = {"name": "Huế", "lat": 16.46, "lon": 107.59, "route_ready": True}
+    b = {"name": "Đà Nẵng", "lat": 16.05, "lon": 108.20, "route_ready": True}
+    days = [{"day": 1, "text": "Huế - Đà Nẵng", "places": [a, b],
+             "transport_modes": ["ROAD"], "time_windows": [], "activities": []}]
+    engine._validate_time_feasibility(days)
+    assert len(calls) == 1
