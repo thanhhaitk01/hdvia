@@ -117,3 +117,20 @@ class DocumentTests(unittest.TestCase):
         self.assertIn("max-width:87%!important", css)
         self.assertIn("white-space:pre-wrap!important;overflow-wrap:anywhere!important", css)
         self.assertIn('role === "user" ? "Bạn" : "HDVIA"', js)
+
+
+    def test_ocr_trial_composer_contract(self):
+        from pathlib import Path
+        import json
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "templates/journey.html").read_text(encoding="utf-8")
+        js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
+        config = json.loads((root / "vercel.json").read_text(encoding="utf-8"))
+        self.assertEqual(html.count('id="journey-photo-ocr"'), 1)
+        self.assertLess(html.index("filename='hdvia-ocr.js'"), html.index("filename='hdvia-journey-chat.js'"))
+        self.assertIn("window.HDVIAOCR.readImage(file, ocrProgress)", js)
+        self.assertIn("window.HDVIAOCR.readPdf(file, ocrProgress)", js)
+        self.assertIn("appendImportedText(result.text, true)", js)
+        self.assertIn("response.status === 422", js)
+        self.assertIn("scripts/prepare_ocr_assets.py", config["buildCommand"])
+        self.assertIn("public/static/ocr", config["buildCommand"])

@@ -92,10 +92,10 @@
         <input id="journey-document-file" type="file" accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv" hidden>
         <div id="journey-photo-preview" class="journey-photo-preview" hidden>
           <img id="journey-photo-image" alt="Ảnh vừa chọn" hidden>
-          <div><p>Ảnh chỉ xem trước trên thiết bị; chưa gửi vào AI.</p><button id="journey-photo-remove" type="button">Bỏ ảnh</button></div>
+          <div><p>OCR thử nghiệm: nhận dạng chữ trên thiết bị; hãy kiểm tra trước khi gửi.</p><button id="journey-photo-ocr" type="button" hidden>Đọc chữ trong ảnh</button> <button id="journey-photo-remove" type="button">Bỏ ảnh</button></div>
         </div>
         <p id="journey-document-status" role="status" aria-live="polite" hidden></p>
-        <details><summary>Quyền riêng tư và lưu ý</summary><p>Tệp hỗ trợ: PDF có chữ, DOCX, XLSX, PPTX, TXT, CSV (tối đa 4 MB). Camera và Ảnh hiện chỉ cho phép chọn và xem trước, chưa có OCR tiếng Việt. HDVIA trích xuất chữ từ tài liệu để bạn kiểm tra và chỉnh sửa trước khi gửi. Không lưu tệp gốc; nội dung gửi đi có thể được lưu trong lịch sử hành trình. Bảng tính dùng giá trị lưu sẵn, không tính công thức. Thứ tự và bố cục có thể cần chỉnh lại.</p></details>
+        <details><summary>Quyền riêng tư và lưu ý</summary><p>Tệp hỗ trợ: PDF có chữ, DOCX, XLSX, PPTX, TXT, CSV (tối đa 4 MB). Camera và Ảnh hỗ trợ OCR thử nghiệm tiếng Việt/Anh trên thiết bị (JPG, PNG, WebP). PDF được đọc văn bản tại máy chủ HDVIA trước; nếu là bản scan, chọn OCR trên thiết bị (tối đa 5 trang). OCR có thể nhầm chữ, số và bố cục. Không gửi ảnh đến dịch vụ OCR bên ngoài. HDVIA trích xuất chữ từ tài liệu để bạn kiểm tra và chỉnh sửa trước khi gửi. Không lưu tệp gốc; nội dung gửi đi có thể được lưu trong lịch sử hành trình. Bảng tính dùng giá trị lưu sẵn, không tính công thức. Thứ tự và bố cục có thể cần chỉnh lại.</p></details>
       </div>
       <p id="journey-voice-status" class="journey-voice-status" role="status" aria-live="polite" hidden></p>
     </form>
@@ -331,5 +331,6 @@
 {% block scripts %}
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps13" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261208-context1" defer></script>
+<script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261209-ocr1" defer></script>
 {% endblock %}

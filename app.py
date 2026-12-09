@@ -153,6 +153,11 @@ def _response_hardening(response):
     microphone_policy = "microphone=(self)" if request.path == "/journey" else "microphone=()"
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
+    if request.path == "/journey":
+        # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
+        response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace(
+            "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';")
+        response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
     if request.path == "/journey" and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
         response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"
     return response

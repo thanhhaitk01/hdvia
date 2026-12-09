@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'static/hdvia-ocr.js'
+      - 'static/hdvia-journey-chat.js'
+      - 'templates/journey.html'
+      - 'app.py'
+      - 'vercel.json'
       - 'scripts/prepare_ocr_assets.py'
       - 'tests/test_ocr_candidate.cjs'
       - 'tests/ocr_browser_smoke.py'
@@ -23,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: node --check static/hdvia-ocr.js && node --test tests/test_ocr_candidate.cjs
+      - run: node --check static/hdvia-ocr.js && node --check static/hdvia-journey-chat.js && node --test tests/test_ocr_candidate.cjs
       - run: python scripts/prepare_ocr_assets.py
       - run: python -m pip install pillow playwright
       - run: python -m playwright install --with-deps chromium webkit

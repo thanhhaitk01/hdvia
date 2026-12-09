@@ -508,6 +508,8 @@
     const photoPreview = document.getElementById("journey-photo-preview");
     const photoImage = document.getElementById("journey-photo-image");
     const photoRemove = document.getElementById("journey-photo-remove");
+    const photoOCR = document.getElementById("journey-photo-ocr");
+    let selectedPhoto = null;
     let photoGeneration = 0;
     function showDocumentStatus(message) {
       if (!documentStatus) return;
@@ -527,6 +529,8 @@
     }
     function clearPhotoPreview() {
       photoGeneration++;
+      selectedPhoto = null;
+      if (photoOCR) photoOCR.hidden = true;
       if (photoImage) {
         photoImage.removeAttribute("src");
         photoImage.hidden = true;
@@ -579,12 +583,50 @@
         photoImage.src = String(reader.result);
         photoImage.hidden = false;
         photoPreview.hidden = false;
-        showDocumentStatus("Đã chọn ảnh. OCR tiếng Việt chưa được kích hoạt; ảnh không được tải lên máy chủ.");
+        selectedPhoto = file;
+        if (photoOCR) photoOCR.hidden = !window.HDVIAOCR || !["image/jpeg","image/png","image/webp"].includes(file.type);
+        showDocumentStatus("Đã chọn ảnh; ảnh không được tải lên máy chủ. Chọn Đọc chữ trong ảnh nếu muốn trích xuất văn bản.");
       };
       reader.onerror = () => showDocumentStatus("Không thể đọc ảnh.");
       reader.readAsDataURL(file);
     }));
+    function appendImportedText(text, ocr = false) {
+      const prefix = input.value.trim() || "Phân tích lịch trình dưới đây:";
+      const combined = prefix + "\n\n" + text;
+      if (combined.length > 20000) throw new Error("Nội dung quá dài; hãy chia nhỏ trước khi gửi.");
+      contextToken = "";
+      input.value = combined;
+      input.dispatchEvent(new Event("input"));
+      showDocumentStatus((ocr ? "OCR thử nghiệm hoàn tất. " : "Đã đọc văn bản. ") + "Hãy kiểm tra chữ, ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.");
+      input.focus();
+    }
+    const ocrProgress = n => showDocumentStatus("Đang nhận dạng chữ trên thiết bị… " + Math.max(0,Math.min(100,n)) + "% (trang hiện tại)");
+    if (photoOCR) photoOCR.addEventListener("click", async () => {
+      if (busy || !selectedPhoto || !window.HDVIAOCR) return;
+      const file = selectedPhoto;
+      const generation = photoGeneration;
+      busy = true;
+      photoOCR.disabled = true;
+      if (photoRemove) photoRemove.disabled = true;
+      updateSend();
+      showDocumentStatus("Đang chuẩn bị OCR tiếng Việt/Anh…");
+      try {
+        const result = await window.HDVIAOCR.readImage(file, ocrProgress);
+        if (generation === photoGeneration) {
+          appendImportedText(result.text, true);
+          clearPhotoPreview();
+        }
+      } catch (err) {
+        showDocumentStatus("Không thể nhận dạng ảnh. " + (err.message || "Thử ảnh rõ hơn hoặc bản có văn bản."));
+      } finally {
+        busy = false;
+        photoOCR.disabled = false;
+        if (photoRemove) photoRemove.disabled = false;
+        updateSend();
+      }
+    });
     if (photoRemove) photoRemove.addEventListener("click", () => {
+      if (busy) return;
       clearPhotoPreview();
       showDocumentStatus("");
       attachmentPlus?.focus();
@@ -616,15 +658,17 @@
           });
           if (response.status === 401) throw new Error("Phiên đăng nhập hết hạn.");
           const data = await response.json();
-          if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tệp.");
-          const prefix = input.value.trim() || "Phân tích lịch trình dưới đây:";
-          const combined = prefix + "\n\n" + data.text;
-          if (combined.length > 20000) throw new Error("Nội dung quá dài; hãy chia nhỏ trước khi gửi.");
-          contextToken = ""; // A new document starts a new tour context.
-          input.value = combined;
-          input.dispatchEvent(new Event("input"));
-          showDocumentStatus("Đã đọc văn bản. Hãy kiểm tra ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.");
-          input.focus();
+          if (response.status === 422 && /\.pdf$/i.test(file.name) &&
+              typeof data.error === "string" && data.error.includes("cần bản PDF có văn bản hoặc OCR") &&
+              window.HDVIAOCR) {
+            clearTimeout(timeout);
+            showDocumentStatus("PDF scan: đang nhận dạng chữ trên thiết bị (tối đa 5 trang)…");
+            const result = await window.HDVIAOCR.readPdf(file, ocrProgress);
+            appendImportedText(result.text, true);
+          } else {
+            if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tệp.");
+            appendImportedText(data.text);
+          }
         } catch (err) {
           showDocumentStatus(err.name === "AbortError" ? "Đọc tệp quá thời gian chờ." : (err.message || "Không đọc được tài liệu."));
           if (!input.value) input.value = original;

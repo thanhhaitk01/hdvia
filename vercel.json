@@ -36,6 +36,20 @@
           "value": "public, max-age=86400"
         }
       ]
+    },
+    {
+      "source": "/static/ocr/v1/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
     }
-  ]
+  ],
+  "buildCommand": "python3 scripts/prepare_ocr_assets.py && mkdir -p public/static/ocr && cp -R static/ocr/v1 public/static/ocr/"
 }
