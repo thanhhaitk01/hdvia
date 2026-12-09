@@ -92,7 +92,7 @@ def render_sections(plan, sections):
     return lines
 
 
-RELATION_TYPES=frozenset(("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL"))
+from knowledge_claims import RELATION_TYPES
 
 def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
