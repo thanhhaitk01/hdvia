@@ -422,6 +422,39 @@ def transfer_continuity(segments):
     return result
 
 
+def transfer_time_review(segments):
+    """Compare stated same-day event windows, never actual arrival or departure."""
+    def minute(value):
+        if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            return None
+        return int(value[:2]) * 60 + int(value[3:])
+    output = []
+    for i, (previous, following) in enumerate(zip(segments, segments[1:])):
+        row = {"from_segment": i, "to_segment": i + 1,
+               "previous_end": previous.get("end"), "next_start": following.get("start"),
+               "window_gap_minutes": None, "required_transfer_minutes": None,
+               "check_in_deadline": None, "feasibility": "UNCONFIRMED"}
+        if any(leg.get("choice") or len(leg.get("modes", [])) != 1 for leg in (previous, following)):
+            row["status"] = "CHOICE_REVIEW"
+        elif (previous.get("event_index") is None or following.get("event_index") is None
+              or previous["event_index"] >= following["event_index"]
+              or any(leg.get("time_scope") != "EVENT_WINDOW" for leg in (previous, following))):
+            row["status"] = "SHARED_OR_UNCLEAR_WINDOW"
+        else:
+            a, b, c, d = (minute(leg.get(key)) for leg, key in
+                          ((previous, "start"), (previous, "end"), (following, "start"), (following, "end")))
+            if b is None or c is None:
+                row["status"] = "TIME_REQUIRED"
+            elif (a is not None and b <= a) or (d is not None and d <= c):
+                row["status"] = "DATE_OR_TIME_RANGE_REVIEW"
+            else:
+                gap = c - b
+                row["window_gap_minutes"] = gap
+                row["status"] = "OVERLAPPING_WINDOWS" if gap < 0 else "NO_WINDOW_GAP" if gap == 0 else "WINDOW_GAP_ONLY"
+        output.append(row)
+    return output
+
+
 # Operational intelligence: classify explicit activity evidence, not inferred
 # booking status or destination facts. No external calls or route-specific rules.
 _SERVICE_CHECKS = (
@@ -708,6 +741,18 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(n,"SCHEDULE_DETAIL","Chưa tách được khung giờ; cần đối chiếu chương trình gốc.")
         legs=transfer_segments(rows,d.get("places",[]),route_provider,route_budget,route_cache)
         continuity = transfer_continuity(legs)
+        time_review = transfer_time_review(legs)
+        for timing in time_review:
+            gap = timing["window_gap_minutes"]
+            if timing["status"] == "OVERLAPPING_WINDOWS":
+                issue(n, "TRANSFER_TIME_OVERLAP",
+                      f"Khung giờ chặng trước kết thúc {timing['previous_end']} nhưng chặng sau bắt đầu {timing['next_start']}, chồng {abs(gap)} phút theo chương trình. Cần xác nhận ngày giờ và lịch nối tiếp.", "HIGH")
+            elif timing["status"] == "NO_WINDOW_GAP":
+                issue(n, "TRANSFER_NO_WINDOW_GAP",
+                      f"Hai khung giờ di chuyển tiếp giáp tại {timing['next_start']}; chưa thấy khoảng thời gian riêng cho trung chuyển hoặc thủ tục. Cần đối chiếu.", "MEDIUM")
+            elif timing["status"] == "WINDOW_GAP_ONLY":
+                issue(n, "TRANSFER_TIME_REVIEW",
+                      f"Khoảng giữa hai khung giờ {timing['previous_end']}–{timing['next_start']} là {gap} phút theo chương trình. Cần trừ các hoạt động xen giữa, xác nhận thời gian di chuyển và hạn làm thủ tục; chưa kết luận kịp chuyến.")
         for connection in continuity:
             if connection["status"] == "CONNECTION_REVIEW":
                 issue(n, "TRANSFER_CONNECTION_REVIEW",
@@ -722,7 +767,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
         printed = calendar_headers(d["text"])
         date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
-        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,
+        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,"transfer_time_review":time_review,
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
