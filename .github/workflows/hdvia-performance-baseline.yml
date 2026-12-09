@@ -85,7 +85,6 @@ jobs:
     env:
       HDVIA_QA_REQUIRE_POSTGRES: '1'
       HDVIA_QA_POSTGRES_HOST: '127.0.0.1'
-      HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
       HDVIA_QA_POSTGRES_USER: hdvia_test
       HDVIA_QA_POSTGRES_PASSWORD: isolated-ledger-test
     steps:
@@ -98,6 +97,8 @@ jobs:
       - name: Install existing dependencies and test runner
         run: python -m pip install -r requirements.txt pytest
       - name: Require PostgreSQL integration with zero skips
+        env:
+          HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           python -m pytest -q tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
           python - <<'PY'
@@ -111,4 +112,36 @@ jobs:
         with:
           name: hdvia-knowledge-ledger-postgres
           path: knowledge-ledger-junit.xml
+          if-no-files-found: error
+
+  complete-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    if: github.event_name == 'workflow_dispatch'
+    env:
+      HDVIA_SECRET_KEY: isolated-regression-only
+      HDVIA_STRESS_QUESTIONS: '10000'
+      HDVIA_SEMANTIC_SAMPLE: '10000'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Run every Python regression on the dispatched commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -m pytest -q --junitxml=full-regression.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-full-regression
+          path: full-regression.xml
           if-no-files-found: error

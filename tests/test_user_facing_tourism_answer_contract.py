@@ -70,17 +70,16 @@ def test_landmark_query_does_not_inherit_parent_city_profile(monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
     resolved = resolve_known_place("Bà Nà")
     assert resolved
-    landmark = resolved[0]
-    assert landmark["name"] == "Bà Nà Hills"
-    assert landmark["kind"] == "landmark"
-    assert landmark.get("catalog") is None
-    assert landmark.get("parent_destination") == "Đà Nẵng"
+    destination = resolved[0]
+    assert destination["name"] == "Bà Nà Hills"
+    assert destination["catalog"]["slug"] == "ba-na-hills"
 
     result = ConversationIntelligenceEngine().answer("Bà Nà")
     answer = result["answer"].casefold()
     assert "bà nà hills" in answer
     assert "thuộc đà nẵng" in answer
     assert "đô thị biển trung tâm miền trung" not in answer
+    assert all(row["subject"] != "Đà Nẵng" for row in result["knowledge_evidence"])
 
 
 def test_short_location_question_does_not_become_a_data_status_message():
@@ -234,7 +233,8 @@ def test_editorial_reference_and_self_healing_text_never_render_as_answer(monkey
     assert "discovery" not in answer
     assert "example.invalid" not in answer
     assert result["knowledge_evidence"]
-    assert result["knowledge_evidence"][0]["source"] == "https://example.invalid/reference"
+    assert all(row["source"] != "https://example.invalid/reference" for row in result["knowledge_evidence"])
+    assert all(row["subject"] == "Hội An" for row in result["knowledge_evidence"])
 
 
 

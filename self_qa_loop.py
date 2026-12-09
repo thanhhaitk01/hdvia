@@ -335,7 +335,10 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence
     ) or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer:
         failures.append("knowledge_gap_declared")
-    if actual not in _domain_aliases(expected_domain):
+    acceptable_intents = _domain_aliases(expected_domain)
+    if expected_domain in {"FESTIVAL", "EVENT"} and evidence_layer(query, expected_domain) == "DYNAMIC_OR_OPERATIONAL":
+        acceptable_intents = {"CURRENT_EVENTS"}
+    if actual not in acceptable_intents:
         failures.append(f"intent:{actual or 'EMPTY'}")
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
     if leaked:

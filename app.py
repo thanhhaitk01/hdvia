@@ -3459,7 +3459,7 @@ def data_deletion():
     # a user can request deletion of HDVIA account data.
     return render_template(
         "data_deletion.html",
-        contact_email=os.environ.get("HDVIA_ADMIN_EMAIL", "admin@hdvia.vn").strip(),
+        contact_email=os.environ.get("HDVIA_ADMIN_EMAIL", "").strip() or "admin@hdvia.vn",
     )
 
 @app.get("/admin/audit")

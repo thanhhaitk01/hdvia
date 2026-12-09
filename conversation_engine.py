@@ -47,7 +47,7 @@ INTENTS = {
     "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "nắng", "gió", "bão", "dông", "weather", "rủi ro mưa", "mưa bão", "nắng nóng"),
     "HISTORY": ("lịch sử", "lịch sử hình thành", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn", "vua", "triều đại", "chiến tranh"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "tập quán", "di sản"),
-    "FOOD": ("ẩm thực", "món ăn", "đặc sản", "ăn gì", "quán ăn", "nhà hàng", "cách thưởng thức", "nguồn gốc món", "món đặc trưng"),
+    "FOOD": ("ẩm thực", "món ăn", "món gì đặc trưng", "đặc sản", "ăn gì", "quán ăn", "nhà hàng", "cách thưởng thức", "nguồn gốc món", "món đặc trưng"),
     "GUIDE_SCRIPT": ("thuyết minh", "giới thiệu", "nói với khách", "HDV nên nói gì", "kinh nghiệm dẫn khách", "bài thuyết minh", "kịch bản", "du khách thường hỏi", "câu hỏi du khách", "HDV giải thích"),
     "ROUTE": ("lộ trình", "đi bao lâu", "mất bao lâu", "bao lâu để đi", "bao xa", "mất bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "di chuyển", "tuyến", "tuyến thay thế"),
     "ITINERARY": ("ngày 1", "ngày 2", "ngày 3", "ngày 4", "ngày 5", "lịch trình", "tour", "hành trình", "phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình"),
@@ -61,7 +61,7 @@ INTENTS = {
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
     "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
-    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
+    "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch", "nên tham quan", "thời điểm tham quan"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
     "NATURE": ("thiên nhiên", "hệ sinh thái", "địa chất", "cảnh quan", "rừng", "hang động", "sông", "núi"),
@@ -480,7 +480,7 @@ class ConversationIntelligenceEngine:
             ("HISTORY", ("lịch sử", "triều đại", "vua", "chiến tranh", "mốc hình thành", "quá trình hình thành", "biến đổi", "giai đoạn")),
             ("FESTIVAL", ("sự kiện văn hóa", "lễ hội", "festival", "ngày hội", "sự kiện sắp tới", "thời gian tổ chức", "hoạt động của các sự kiện")),
             ("CULTURE", ("văn hóa", "phong tục", "truyền thống", "tập quán")),
-            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "ăn gì", "cách thưởng thức", "nguồn gốc món", "món đặc trưng")),
+            ("FOOD", ("ẩm thực", "đặc sản", "món ăn", "món gì đặc trưng", "ăn gì", "cách thưởng thức", "nguồn gốc món", "món đặc trưng")),
             ("ACCOMMODATION", ("khách sạn", "lưu trú", "homestay", "resort", "nghỉ ở đâu")),
             ("PRICE", ("giá bao nhiêu", "chi phí", "giá vé", "vé bao nhiêu", "ngân sách")),
             ("OPENING_HOURS", ("mở cửa", "đóng cửa", "giờ mở cửa", "giờ tham quan")),
@@ -1131,7 +1131,7 @@ class ConversationIntelligenceEngine:
                     if cand:
                         lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")
-        elif primary == "ROUTE" and not lines:
+        if primary == "ROUTE" and not lines:
             if len(places) < 2:
                 lines.append("Để tính khoảng cách, thời gian di chuyển và tuyến thay thế, vui lòng cho biết điểm xuất phát và điểm đến cụ thể.")
             else:
@@ -1228,6 +1228,8 @@ class ConversationIntelligenceEngine:
                     confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence")
 
         if primary == "WEATHER" and not journey:
+            names = ", ".join(dict.fromkeys(p["name"] for p in places[:4] if p.get("name")))
+            fallback = f"Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho {names or 'địa điểm này'}."
             # Direct weather questions must not degrade into a generic
             # "data unavailable" message when a resolved place has coordinates.
             try:
@@ -1285,11 +1287,11 @@ class ConversationIntelligenceEngine:
                     lines.append("Đây là dự báo thời tiết, không phải quan trắc thực địa; nếu đoàn sắp khởi hành, nên kiểm tra lại gần giờ đi.")
                     confidence="HIGH"; data_status="LIVE"
                 else:
-                    lines.append("Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho địa điểm này. Không dùng mô tả chung về điểm đến để thay thế dự báo.")
+                    lines.append(fallback)
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
             except Exception:
-                lines.append("Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho địa điểm này. Không dùng mô tả chung về điểm đến để thay thế dự báo.")
+                lines.append(fallback)
                 confidence="LOW"; data_status="UNKNOWN"
                 sources.append("HDVIA Weather Data Boundary")
 
@@ -1587,6 +1589,11 @@ class ConversationIntelligenceEngine:
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines)
+        if not lines:
+            name = places[0].get("name") if places else None
+            lines = [f"Chưa có đủ dữ kiện đã kiểm chứng để trả lời về {name}." if name
+                     else "Chưa có đủ dữ kiện đã kiểm chứng để trả lời câu hỏi này."]
+            confidence, data_status, knowledge_evidence = "LOW", "UNKNOWN", []
 
         return {
             "ok": True,

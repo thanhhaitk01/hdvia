@@ -12,6 +12,7 @@ from functools import lru_cache
 from itertools import chain
 
 from destination_catalog import DESTINATIONS
+from coverage_registry import RECOGNIZED_PLACES, _norm as registry_key
 from knowledge_claims import (LedgerFormatError, claim_source_urls, has_public_evidence,
                               latest_claims, ledger_rows, read_packaged_ledger)
 from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
@@ -331,6 +332,15 @@ def catalog_entries(query=""):
                         "summary":f"{p.get('name','')} thuộc {p.get('region','')}. Các trung tâm/địa danh du lịch được registry nhận diện gồm: {', '.join(p.get('tourism_hubs') or [])}.",
                         "content":"Đây là dữ liệu nhận diện và phạm vi coverage; chưa phải bộ thuyết minh đã kiểm duyệt cho từng địa danh.",
                         "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry"})
+    if q and not out:
+        key = registry_key(query)
+        place = RECOGNIZED_PLACES.get(key)
+        if place and place.get("kind") in {"landmark", "tourism-hub"} and place.get("province"):
+            name, parent = place["name"], place["province"]
+            out.append({"id": f"registry-{key}",
+                        "destination": name, "category": "Vietnam Tourism Coverage",
+                        "title": name, "summary": f"{name} được ghi trong danh mục du lịch của {parent}.",
+                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry"})
     return out
 
 @lru_cache(maxsize=1024)

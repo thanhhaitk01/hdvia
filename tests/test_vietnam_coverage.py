@@ -27,4 +27,6 @@ def test_unknown_fact_is_not_hallucinated():
     e=ConversationIntelligenceEngine()
     r=e.answer('Bản Giốc kể cho tôi một sự kiện lịch sử năm 1492 ở địa điểm này')
     assert r['ok'] is True
-    assert 'chưa có đủ tri thức' in r['answer'] or 'chưa có đủ' in r['answer']
+    assert r["data_status"] == "UNKNOWN"
+    assert "chưa có đủ" in r["answer"].casefold()
+    assert "1492" not in r["answer"]

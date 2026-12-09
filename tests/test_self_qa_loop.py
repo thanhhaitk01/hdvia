@@ -199,3 +199,16 @@ def test_reviewed_milestones_have_exact_entity_and_public_source():
     for subject in ("Hội An","Huế","Hà Nội","Hạ Long","Quảng Ngãi","Thành phố Hồ Chí Minh"):
         hits=[h for h in exact_place_claims([subject]) if h.get("claim_scope")=="HISTORICAL_MILESTONE"]
         assert hits and all(h["destination"]==subject and h["source_urls"] and h["domain"]=="HISTORY" for h in hits)
+def test_upcoming_festival_requires_current_event_evidence():
+    from self_qa_loop import evaluate_case
+
+    question = "Lễ hội nào sắp tới tại Huế?"
+    result = {"answer": "Chưa có đủ dữ liệu về sự kiện sắp tới tại Huế.",
+              "intent": "CURRENT_EVENTS", "data_status": "UNKNOWN",
+              "places": [{"name": "Huế"}]}
+    assessed = evaluate_case(question, "FESTIVAL", result)
+    assert not assessed["ok"]
+    assert "knowledge_gap_declared" in assessed["failures"]
+    assert not any(flag.startswith("intent:") for flag in assessed["failures"])
+    result["intent"] = "FESTIVAL"
+    assert "intent:FESTIVAL" in evaluate_case(question, "FESTIVAL", result)["failures"]
