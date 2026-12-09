@@ -58,5 +58,51 @@ def registry_review_queue():
     return build_review_queue(sorted(labels))
 
 
+def learning_batch(report, *, offset=0, limit=100):
+    """Translate a research plan into held observations, without executing research.
+
+    Use an explicit offset so the same first batch need not be retried forever.
+    This adapter has no scheduler, provider calls, or publication side effects.
+    """
+    if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError("Invalid micro-site research batch bounds")
+    if report.get("policy") != "READ_ONLY_RESEARCH_PLAN_NO_AUTOMATIC_PUBLICATION":
+        raise ValueError("Expected a read-only micro-site research plan")
+    tasks = report.get("tasks")
+    if not isinstance(tasks, list) or report.get("task_count") != len(tasks) or offset > len(tasks):
+        raise ValueError("Invalid micro-site research plan")
+    fields = dict(REVIEW_FIELDS)
+    keys = set()
+    for task in tasks:
+        if (not isinstance(task, dict) or not task.get("site_key") or not task.get("site")
+                or task.get("field") not in fields
+                or task.get("question") != fields.get(task.get("field"))
+                or task.get("task_key") != task["site_key"] + ":" + task["field"]
+                or task.get("task_key") in keys
+                or task.get("status") != "REVIEW_REQUIRED"
+                or task.get("publication_policy") != "REVIEW_REQUIRED"
+                or not task.get("required_evidence") or not task.get("preferred_sources")
+                or (task.get("entity_id") is not None and task["entity_id"] != task["site_key"])
+                or (task.get("entity_id") is None and task["site_key"] != "micro-site:local:dai-noi-hue")):
+            raise ValueError("Invalid micro-site research task")
+        keys.add(task["task_key"])
+    records = []
+    for task in tasks[offset:offset + limit]:
+        records.append({
+            "entity": task["site"], "place": task["site"], "entity_id": task.get("entity_id"),
+            "candidate_id": task["task_key"], "candidate_status": "CANDIDATE",
+            "identity_resolution_status": "PENDING_REVIEW",
+            "curator_approved_for_publication": False, "publication_policy": "REVIEW_REQUIRED",
+            "domain": "MICRO_SITE_REVIEW", "question": task["site"] + ": " + task["question"],
+            "research_field": task["field"], "site_key": task["site_key"],
+            "preferred_sources": list(task["preferred_sources"]),
+            "required_evidence": list(task["required_evidence"]),
+        })
+    end = offset + len(records)
+    return {"offset": offset, "count": len(records), "total": len(tasks),
+            "next_offset": end if end < len(tasks) else None,
+            "records": records, "policy": "REVIEW_ONLY_NO_ACQUISITION"}
+
+
 if __name__ == "__main__":
     print(json.dumps(registry_review_queue(), ensure_ascii=False, indent=2))
