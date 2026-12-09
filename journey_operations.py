@@ -699,6 +699,36 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                      "Chuẩn bị thuyết minh trên tuyến và tại từng điểm đã nhận diện"]}
 
 
+def guest_pace_review(requirements, route, operations=None):
+    """Review existing road estimates; never treat missing travel as zero."""
+    if not any(r.get("code") in {"GENTLE_PACE","WHEELCHAIR_ACCESS"} for r in requirements):
+        return []
+    def duration(value):
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+    supplied = (operations or {}).get("kind") == "SUPPLIED_TOUR"
+    rows = (operations or {}).get("days", []) if supplied else route
+    review = []
+    for day in rows:
+        if supplied:
+            legs = day.get("transfer_segments") or []
+            road = [leg for leg in legs if leg.get("modes") == ["ROAD"] and not leg.get("choice")]
+            # A measured road leg is only a partial indication of total travel.
+            known = [leg["duration_minutes"] for leg in road if leg.get("status") == "ROAD_ESTIMATE_AVAILABLE" and duration(leg.get("duration_minutes"))]
+            minutes = sum(known) if known else None
+            coverage = "PARTIAL_ROAD_ESTIMATE" if known else "UNKNOWN"
+        else:
+            value = day.get("estimated_drive_minutes")
+            minutes = value if duration(value) and day.get("routing_confidence") in {"LIVE","ESTIMATE"} and not day.get("interday_transfer_unknown") else None
+            coverage = "ROUTE_ESTIMATE" if minutes is not None else "UNKNOWN"
+        long_day = minutes is not None and minutes > 240
+        review.append({"day":day["day"],"road_minutes_estimate":minutes,"coverage":coverage,
+                       "long_road_day":long_day,"rest_schedule":"NEEDS_CONFIRMATION",
+                       "status":"REVIEW_REQUIRED",
+                       "task":("Rà lại nhịp di chuyển trên 4 giờ, bố trí điểm nghỉ và xác nhận thời lượng tham quan." if long_day
+                               else "Xác nhận thời lượng các chặng, thời gian nghỉ và quãng đi bộ; chưa kết luận lịch khả thi.")})
+    return review
+
+
 def guest_guidance_text(result):
     """Expose only stated guest needs and conditional preparation tasks."""
     requirements = (result.get("pre_tour_brief") or {}).get("guest_requirements") or []
@@ -711,6 +741,15 @@ def guest_guidance_text(result):
     if (result.get("tour_intelligence") or {}).get("selected") == "ADAPTIVE_PACE":
         lines.append("Ưu tiên phương án có thời gian nghỉ và giảm di chuyển không cần thiết; chưa chốt giờ nghỉ hoặc khả năng tiếp cận.")
     lines.extend("• " + task for task in tasks)
+    for row in (result.get("pre_tour_brief") or {}).get("guest_pace_review") or []:
+        minutes = row.get("road_minutes_estimate")
+        if minutes is None:
+            label = "chưa đủ dữ liệu thời lượng đường bộ"
+        elif row.get("coverage") == "PARTIAL_ROAD_ESTIMATE":
+            label = f"{minutes:g} phút ước tính từ các chặng đường bộ đã có dữ liệu (chưa phải tổng thời gian di chuyển)"
+        else:
+            label = f"{minutes:g} phút đường bộ ước tính, chưa gồm các hoạt động và thời gian nghỉ"
+        lines.append(f"• Ngày {row['day']}: {label}. {row['task']}")
     return "\n".join(lines)
 
 
