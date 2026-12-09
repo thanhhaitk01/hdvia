@@ -699,6 +699,21 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                      "Chuẩn bị thuyết minh trên tuyến và tại từng điểm đã nhận diện"]}
 
 
+def guest_guidance_text(result):
+    """Expose only stated guest needs and conditional preparation tasks."""
+    requirements = (result.get("pre_tour_brief") or {}).get("guest_requirements") or []
+    tasks = list(dict.fromkeys(r["task"] for r in requirements
+                 if isinstance(r, dict) and isinstance(r.get("task"), str)
+                 and r.get("status") == "NEEDS_CONFIRMATION"))
+    if not tasks:
+        return ""
+    lines = ["Chuẩn bị theo nhu cầu đoàn khách:"]
+    if (result.get("tour_intelligence") or {}).get("selected") == "ADAPTIVE_PACE":
+        lines.append("Ưu tiên phương án có thời gian nghỉ và giảm di chuyển không cần thiết; chưa chốt giờ nghỉ hoặc khả năng tiếp cận.")
+    lines.extend("• " + task for task in tasks)
+    return "\n".join(lines)
+
+
 def guide_decision_answer(result):
     """Practical tour response from existing specialist results, without a new
     provider, invented distance, or claim that the supplied tour is feasible."""
@@ -760,5 +775,8 @@ def guide_decision_answer(result):
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])
+    guest_guidance = guest_guidance_text(result)
+    if guest_guidance:
+        lines.append(guest_guidance)
     lines.append("Chương trình gốc được giữ nguyên. Xem chi tiết lịch theo ngày, dịch vụ và tư liệu thuyết minh bên dưới.")
     return "\n".join(lines)
