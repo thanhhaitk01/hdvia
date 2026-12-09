@@ -552,3 +552,26 @@ def test_micro_site_budget_reserves_explicit_additional_time():
     plain = micro_site_answer(base + " trong 2 giờ")["micro_site"]["budget_review"]
     assert plain["preferred_id"] == "hue-extended-reference"
     assert plain["additional_reserve_minutes"] == 0 and plain["unallocated_minutes"] == 0
+
+
+def test_micro_amenity_review_keeps_dated_evidence_separate():
+    from journey_engine.micro_site import micro_site_reference, micro_site_answer, micro_amenity_review
+    record = micro_site_reference("Đại Nội Huế")
+    rows = {row["kind"]: row for row in record["amenity_review"]}
+    assert set(rows) == {"PARKING", "TOILET", "REST", "ACCESSIBILITY", "INTERNAL_TRANSPORT"}
+    ref = rows["PARKING"]["references"][0]
+    assert ref["label"] == "Eo Bầu Nam Thắng"
+    assert ref["as_of"] == "2025-07-30" and ref["locator"]
+    assert ref["status"] == "DATED_OPERATOR_REFERENCE"
+    assert ref["current_availability"] is None and ref["distance_m"] is None
+    assert ref["wheelchair_access"] is None
+    assert all(row["current_availability"] is None and row["status"] == "REVIEW_REQUIRED"
+               for row in rows.values())
+    assert all(not row["references"] for kind, row in rows.items() if kind != "PARKING")
+    assert all(not row["references"] for row in micro_amenity_review("Huế"))
+    assert all(not row["references"] for row in micro_site_reference("Điểm khác")["amenity_review"])
+    ref["label"] = "changed"
+    assert micro_amenity_review("Đại Nội Huế")[0]["references"][0]["label"] == "Eo Bầu Nam Thắng"
+    answer = micro_site_answer("Lập tuyến đi bộ trong Đại Nội Huế")["answer"]
+    assert "Tiện ích cần xác nhận" in answer and "30/07/2025" in answer
+    assert "chưa xác nhận tình trạng hiện hành" in answer
