@@ -580,7 +580,7 @@
     async function readAttachment(file) {
       if (["image/jpeg","image/png","image/webp"].includes(file.type)) {
         if (!window.HDVIAOCR) throw new Error("Chưa đọc được ảnh. Vui lòng thử lại.");
-        return (await window.HDVIAOCR.readImage(file)).text;
+        return { ...(await window.HDVIAOCR.readImage(file)), ocr: true };
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);
@@ -598,10 +598,10 @@
       if (response.status === 422 && /\.pdf$/i.test(file.name) &&
           typeof data.error === "string" && data.error.includes("cần bản PDF có văn bản hoặc OCR") &&
           window.HDVIAOCR) {
-        return (await window.HDVIAOCR.readPdf(file)).text;
+        return { ...(await window.HDVIAOCR.readPdf(file)), ocr: true };
       }
       if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tài liệu.");
-      return data.text;
+      return { text: data.text, ocr: false };
     }
     // Keep normal wrapping and multiline paste; only a plain Enter submits.
     let composingText = false;
@@ -627,11 +627,19 @@
       voiceMessage("");
       updateSend();
       let message = typedMessage;
+      let ocrNotice = "";
       if (file) {
         showDocumentStatus("Đang xử lý tệp…");
         if (photoRemove) photoRemove.disabled = true;
         try {
-          const extracted = await readAttachment(file);
+          const attachment = await readAttachment(file);
+          const extracted = attachment.text;
+          if (attachment.ocr) {
+            const score = attachment.confidence;
+            ocrNotice = (!Number.isFinite(score) || score < 70)
+              ? "Ảnh hoặc PDF scan có chữ khó nhận diện. Vui lòng đối chiếu nội dung, số ngày, giờ và mã chuyến với tài liệu gốc trước khi sử dụng."
+              : "Nội dung được đọc từ ảnh hoặc PDF scan. Vui lòng đối chiếu ngày, giờ và mã chuyến với tài liệu gốc trước khi sử dụng.";
+          }
           if (typeof extracted !== "string" || !extracted.trim()) throw new Error("Không tìm thấy chữ trong tệp.");
           message = (typedMessage || "Hãy tóm tắt và giải thích nội dung tài liệu này.") + "\n\n" + extracted;
           if (message.length > 20000) throw new Error("Nội dung quá dài. Hãy chia nhỏ tài liệu.");
@@ -664,6 +672,7 @@
         if (typeof data.context_token === "string") contextToken = data.context_token;
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);
         // Paint the answer before building the larger itinerary/knowledge DOM.
