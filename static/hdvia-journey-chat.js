@@ -10,6 +10,7 @@
   let activeImageRequests = 0;
   let imageObserver = null;
   let busy = false;
+  let stagedFile = null;
   // Tab-local signed context; new workspace starts without prior chat state.
   let contextToken = "";
   let voiceSession = null;
@@ -30,7 +31,7 @@
   }
   function updateSend() {
     if (!submit || !input) return;
-    const hasMessage = Boolean(input.value.trim());
+    const hasMessage = Boolean(input.value.trim() || stagedFile);
     submit.disabled = busy || !hasMessage;
     submit.hidden = !hasMessage && !busy;
     if (voice) voice.hidden = hasMessage || busy;
@@ -508,8 +509,7 @@
     const photoPreview = document.getElementById("journey-photo-preview");
     const photoImage = document.getElementById("journey-photo-image");
     const photoRemove = document.getElementById("journey-photo-remove");
-    const photoOCR = document.getElementById("journey-photo-ocr");
-    let selectedPhoto = null;
+    const attachmentName = document.getElementById("journey-attachment-name");
     let photoGeneration = 0;
     function showDocumentStatus(message) {
       if (!documentStatus) return;
@@ -529,13 +529,14 @@
     }
     function clearPhotoPreview() {
       photoGeneration++;
-      selectedPhoto = null;
-      if (photoOCR) photoOCR.hidden = true;
+      stagedFile = null;
       if (photoImage) {
         photoImage.removeAttribute("src");
         photoImage.hidden = true;
       }
+      if (attachmentName) attachmentName.textContent = "";
       if (photoPreview) photoPreview.hidden = true;
+      updateSend();
     }
     if (attachmentPlus && attachmentOptions) {
       attachmentPlus.addEventListener("click", () => {
@@ -551,134 +552,75 @@
       });
       document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !attachmentOptions.hidden) {
-          event.preventDefault();
-          closeAttachmentOptions(true);
+          event.preventDefault(); closeAttachmentOptions(true);
         }
       });
     }
     if (cameraButton && cameraFile) cameraButton.addEventListener("click", () => chooseAttachment(cameraFile));
     if (photoButton && photoFile) photoButton.addEventListener("click", () => chooseAttachment(photoFile));
-    [cameraFile, photoFile].filter(Boolean).forEach(picker => picker.addEventListener("change", () => {
-      const file = picker.files && picker.files[0];
-      picker.value = "";
+    if (documentButton && documentFile) documentButton.addEventListener("click", () => chooseAttachment(documentFile));
+    function stageAttachment(file) {
       if (!file || busy) return;
-      clearPhotoPreview();
       if (!file.size || file.size > 4 * 1024 * 1024) {
-        showDocumentStatus("Ảnh rỗng hoặc vượt 4 MB.");
-        return;
+        showDocumentStatus("Tệp rỗng hoặc vượt 4 MB."); return;
       }
-      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
-        showDocumentStatus("Chưa xem trước được định dạng này. Hãy dùng JPG, PNG hoặc WebP.");
-        return;
+      const image = ["image/jpeg","image/png","image/webp"].includes(file.type);
+      if (!image && !/\.(pdf|docx|xlsx|pptx|txt|csv)$/i.test(file.name)) {
+        showDocumentStatus("Chưa hỗ trợ định dạng này. Vui lòng chọn ảnh hoặc tài liệu được hỗ trợ."); return;
       }
-      if (!photoImage || !photoPreview) return;
-      const generation = photoGeneration;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (generation !== photoGeneration) return;
-        photoImage.onerror = () => {
-          clearPhotoPreview();
-          showDocumentStatus("Không thể xem trước ảnh.");
+      clearPhotoPreview();
+      stagedFile = file;
+      if (attachmentName) attachmentName.textContent = file.name || "Ảnh đính kèm";
+      if (photoPreview) photoPreview.hidden = false;
+      showDocumentStatus("");
+      if (image && photoImage) {
+        const generation = photoGeneration;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (generation !== photoGeneration) return;
+          photoImage.src = String(reader.result);
+          photoImage.hidden = false;
         };
-        photoImage.src = String(reader.result);
-        photoImage.hidden = false;
-        photoPreview.hidden = false;
-        selectedPhoto = file;
-        if (photoOCR) photoOCR.hidden = !window.HDVIAOCR || !["image/jpeg","image/png","image/webp"].includes(file.type);
-        showDocumentStatus("Đã chọn ảnh; ảnh không được tải lên máy chủ. Chọn Đọc chữ trong ảnh nếu muốn trích xuất văn bản.");
-      };
-      reader.onerror = () => showDocumentStatus("Không thể đọc ảnh.");
-      reader.readAsDataURL(file);
-    }));
-    function appendImportedText(text, ocr = false) {
-      const prefix = input.value.trim() || "Phân tích lịch trình dưới đây:";
-      const combined = prefix + "\n\n" + text;
-      if (combined.length > 20000) throw new Error("Nội dung quá dài; hãy chia nhỏ trước khi gửi.");
-      contextToken = "";
-      input.value = combined;
-      input.dispatchEvent(new Event("input"));
-      showDocumentStatus((ocr ? "OCR thử nghiệm hoàn tất. " : "Đã đọc văn bản. ") + "Hãy kiểm tra chữ, ngày, giờ, điểm đến và xóa dữ liệu cá nhân không cần thiết trước khi gửi.");
-      input.focus();
-    }
-    const ocrProgress = n => showDocumentStatus("Đang nhận dạng chữ trên thiết bị… " + Math.max(0,Math.min(100,n)) + "% (trang hiện tại)");
-    if (photoOCR) photoOCR.addEventListener("click", async () => {
-      if (busy || !selectedPhoto || !window.HDVIAOCR) return;
-      const file = selectedPhoto;
-      const generation = photoGeneration;
-      busy = true;
-      photoOCR.disabled = true;
-      if (photoRemove) photoRemove.disabled = true;
-      updateSend();
-      showDocumentStatus("Đang chuẩn bị OCR tiếng Việt/Anh…");
-      try {
-        const result = await window.HDVIAOCR.readImage(file, ocrProgress);
-        if (generation === photoGeneration) {
-          appendImportedText(result.text, true);
-          clearPhotoPreview();
-        }
-      } catch (err) {
-        showDocumentStatus("Không thể nhận dạng ảnh. " + (err.message || "Thử ảnh rõ hơn hoặc bản có văn bản."));
-      } finally {
-        busy = false;
-        photoOCR.disabled = false;
-        if (photoRemove) photoRemove.disabled = false;
-        updateSend();
+        reader.onerror = () => { if(generation===photoGeneration) photoImage.hidden=true; };
+        reader.readAsDataURL(file); // preview only; ảnh không được tải lên máy chủ
       }
-    });
+      updateSend();
+    }
+    [cameraFile, photoFile, documentFile].filter(Boolean).forEach(picker =>
+      picker.addEventListener("change", () => {
+        const file = picker.files && picker.files[0];
+        picker.value = "";
+        stageAttachment(file);
+      }));
     if (photoRemove) photoRemove.addEventListener("click", () => {
       if (busy) return;
-      clearPhotoPreview();
-      showDocumentStatus("");
-      attachmentPlus?.focus();
+      clearPhotoPreview(); showDocumentStatus(""); attachmentPlus?.focus();
     });
-    if (documentButton && documentFile && documentStatus) {
-      documentButton.addEventListener("click", () => chooseAttachment(documentFile));
-      documentFile.addEventListener("change", async () => {
-        const file = documentFile.files && documentFile.files[0];
-        documentFile.value = "";
-        if (!file || busy) return;
-        if (file.size > 4 * 1024 * 1024) {
-          showDocumentStatus("Tệp vượt 4 MB. Hãy chia nhỏ tài liệu.");
-          return;
-        }
-        const original = input.value;
-        clearPhotoPreview();
-        busy = true;
-        documentButton.disabled = true;
-        updateSend();
-        showDocumentStatus("Đang đọc văn bản trong tài liệu…");
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 20000);
-        try {
-          const body = new FormData();
-          body.append("document", file);
-          const response = await fetch("/api/v1/journey/document", {
-            method: "POST", credentials: "same-origin", signal: controller.signal,
-            headers: {Accept: "application/json", "X-CSRF-Token": token}, body
-          });
-          if (response.status === 401) throw new Error("Phiên đăng nhập hết hạn.");
-          const data = await response.json();
-          if (response.status === 422 && /\.pdf$/i.test(file.name) &&
-              typeof data.error === "string" && data.error.includes("cần bản PDF có văn bản hoặc OCR") &&
-              window.HDVIAOCR) {
-            clearTimeout(timeout);
-            showDocumentStatus("PDF scan: đang nhận dạng chữ trên thiết bị (tối đa 5 trang)…");
-            const result = await window.HDVIAOCR.readPdf(file, ocrProgress);
-            appendImportedText(result.text, true);
-          } else {
-            if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tệp.");
-            appendImportedText(data.text);
-          }
-        } catch (err) {
-          showDocumentStatus(err.name === "AbortError" ? "Đọc tệp quá thời gian chờ." : (err.message || "Không đọc được tài liệu."));
-          if (!input.value) input.value = original;
-        } finally {
-          clearTimeout(timeout);
-          busy = false;
-          documentButton.disabled = false;
-          updateSend();
-        }
-      });
+    async function readAttachment(file) {
+      if (["image/jpeg","image/png","image/webp"].includes(file.type)) {
+        if (!window.HDVIAOCR) throw new Error("Chưa đọc được ảnh. Vui lòng thử lại.");
+        return (await window.HDVIAOCR.readImage(file)).text;
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      let response, data;
+      try {
+        const body = new FormData();
+        body.append("document", file);
+        response = await fetch("/api/v1/journey/document", {
+          method:"POST", credentials:"same-origin", signal:controller.signal,
+          headers:{Accept:"application/json","X-CSRF-Token":token},body
+        });
+        if (response.status === 401) throw new Error("Phiên đăng nhập đã hết hạn.");
+        data = await response.json();
+      } finally { clearTimeout(timeout); }
+      if (response.status === 422 && /\.pdf$/i.test(file.name) &&
+          typeof data.error === "string" && data.error.includes("cần bản PDF có văn bản hoặc OCR") &&
+          window.HDVIAOCR) {
+        return (await window.HDVIAOCR.readPdf(file)).text;
+      }
+      if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tài liệu.");
+      return data.text;
     }
     // Keep normal wrapping and multiline paste; only a plain Enter submits.
     let composingText = false;
@@ -688,7 +630,7 @@
       if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
           event.isComposing || composingText || event.keyCode === 229) return;
       event.preventDefault();
-      if (busy || event.repeat || !input.value.trim()) return;
+      if (busy || event.repeat || !(input.value.trim() || stagedFile)) return;
       if (typeof form.requestSubmit === "function") form.requestSubmit();
       else submit?.click();
     });
@@ -696,13 +638,34 @@
       event.preventDefault();
       if (busy) return;
       closeAttachmentOptions(false);
-      const message = input.value.trim();
-      if (!message) return;
+      const typedMessage = input.value.trim();
+      const file = stagedFile;
+      if (!typedMessage && !file) return;
       busy = true;
       stopVoice();
       voiceMessage("");
       updateSend();
-      bubble("user", message);
+      let message = typedMessage;
+      if (file) {
+        showDocumentStatus("Đang xử lý tệp…");
+        if (photoRemove) photoRemove.disabled = true;
+        try {
+          const extracted = await readAttachment(file);
+          if (typeof extracted !== "string" || !extracted.trim()) throw new Error("Không tìm thấy chữ trong tệp.");
+          message = (typedMessage || "Hãy tóm tắt và giải thích nội dung tài liệu này.") + "\n\n" + extracted;
+          if (message.length > 20000) throw new Error("Nội dung quá dài. Hãy chia nhỏ tài liệu.");
+        } catch (_) {
+          showDocumentStatus("Chưa đọc được tệp. Hãy thử lại, chọn ảnh rõ hơn hoặc tài liệu có văn bản.");
+          busy = false; if (photoRemove) photoRemove.disabled = false; updateSend(); return;
+        }
+        if (photoRemove) photoRemove.disabled = false;
+        contextToken = "";
+      }
+      const userBubble = bubble("user", file ? ((typedMessage ? typedMessage + "\n" : "") + "📎 " + file.name) : message);
+      if (file && photoImage && !photoImage.hidden && photoImage.src.startsWith("data:image/")) {
+        const preview = make("img", "hdvia-chat-attachment-image"); preview.src = photoImage.src; preview.alt = "Ảnh đính kèm"; userBubble.appendChild(preview);
+      }
+      if(file){clearPhotoPreview();showDocumentStatus("");}
       input.value = "";
       input.dispatchEvent(new Event("input"));
       const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của bạn…");
@@ -719,7 +682,7 @@
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
         if (typeof data.context_token === "string") contextToken = data.context_token;
         const answer = pending.querySelector("p");
-        if (answer) answer.textContent = data.answer || "HDVIA đã hoàn tất yêu cầu.";
+        if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);
         // Paint the answer before building the larger itinerary/knowledge DOM.
@@ -748,7 +711,7 @@
           : error.name === "SessionExpired"
             ? "Phiên đăng nhập đã hết hiệu lực. Câu hỏi vẫn còn trong ô nhập; vui lòng đăng nhập lại trước khi gửi."
             : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để bạn có thể thử lại.";
-        if (!input.value) { input.value = message; input.dispatchEvent(new Event("input")); }
+        if (!input.value) { input.value = typedMessage; if(file){busy=false;stageAttachment(file);} input.dispatchEvent(new Event("input")); }
       } finally {
         clearTimeout(timeout);
         busy = false;

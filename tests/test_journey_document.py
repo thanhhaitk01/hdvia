@@ -87,7 +87,7 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('enterkeyhint="send"', html)
         self.assertIn('event.key !== "Enter" || event.shiftKey', js)
         self.assertIn('event.isComposing || composingText || event.keyCode === 229', js)
-        self.assertIn('busy || event.repeat || !input.value.trim()', js)
+        self.assertIn('busy || event.repeat || !(input.value.trim() || stagedFile)', js)
 
 
     def test_reference_pill_composer_contract(self):
@@ -121,16 +121,14 @@ class DocumentTests(unittest.TestCase):
 
     def test_ocr_trial_composer_contract(self):
         from pathlib import Path
-        import json
         root = Path(__file__).resolve().parents[1]
         html = (root / "templates/journey.html").read_text(encoding="utf-8")
         js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
-        config = json.loads((root / "vercel.json").read_text(encoding="utf-8"))
-        self.assertEqual(html.count('id="journey-photo-ocr"'), 1)
-        self.assertLess(html.index("filename='hdvia-ocr.js'"), html.index("filename='hdvia-journey-chat.js'"))
-        self.assertIn("window.HDVIAOCR.readImage(file, ocrProgress)", js)
-        self.assertIn("window.HDVIAOCR.readPdf(file, ocrProgress)", js)
-        self.assertIn("appendImportedText(result.text, true)", js)
+        self.assertIn('class="journey-composer-surface"', html)
+        self.assertLess(html.index('id="journey-photo-preview"'), html.index('class="journey-composer-bar"'))
+        self.assertNotIn('id="journey-photo-ocr"', html)
+        self.assertIn("window.HDVIAOCR.readImage(file)", js)
+        self.assertIn("window.HDVIAOCR.readPdf(file)", js)
+        self.assertIn("await readAttachment(file)", js)
         self.assertIn("response.status === 422", js)
-        self.assertIn("scripts/prepare_ocr_assets.py", config["buildCommand"])
-        self.assertIn("public/static/ocr", config["buildCommand"])
+        self.assertIn("stagedFile", js)

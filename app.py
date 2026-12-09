@@ -1926,6 +1926,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         except Exception:
             pass
 
+    if journey_like and not places and not remembered_journey:
+        return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Bạn hãy gửi chương trình tour hoặc cho biết điểm xuất phát, điểm đến và ngày khởi hành để mình phân tích.", "places": [], "days": [], "data_status": "UNKNOWN", "confidence": "LOW", "predicted_questions": []}), None
     if journey_like and not (not places and has_unqualified_person(q)) and not (chat_context is not None and remembered_journey):
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
         result, error = _safe_journey_analyze(title, compact or original_query, start_date=start_date, quick_plan=bool(compact))

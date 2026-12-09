@@ -934,13 +934,13 @@ class ConversationIntelligenceEngine:
                         lines.append("**Lộ trình:** " + " → ".join(places_all) + ".")
                     quality=journey.get("quality") or {}
                     score=quality.get("score")
-                    if isinstance(score,(int,float)):
+                    if places_all and total_days and isinstance(score,(int,float)):
                         lines.append(f"**Mức độ hợp lý của lịch trình:** {score}/100.")
                     issues=[f.get("message") for f in (journey.get("validation") or []) if f.get("severity") in ("HIGH","MEDIUM") and f.get("message")]
                     if issues:
                         lines.append("Cần chú ý: " + " | ".join(issues[:3]))
                     recs=[r for r in (journey.get("recommendations") or []) if r]
-                    if recs:
+                    if recs and places_all:
                         lines.append("Đề xuất: " + " | ".join(recs[:3]))
                 elif journey.get("risks"):
                     lines.append("Các điểm cần chú ý: " + "; ".join(f"{r.get('place')}: {r.get('level')}" for r in journey["risks"][:4]) + ".")
@@ -1233,8 +1233,7 @@ class ConversationIntelligenceEngine:
             if places:
                 p=places[0]
                 lines.append(f"{p['name']} thuộc {p.get('province','')} ({p.get('region','')}).")
-                lines.append("Hiện chưa có đủ thông tin đáng tin cậy để trả lời chi tiết câu hỏi này. Hệ thống sẽ không tự suy đoán khi thiếu dữ liệu.")
-                lines.append("Bạn có thể hỏi tiếp về lịch sử, văn hóa, ẩm thực, thuyết minh, thời tiết hoặc phương án dự phòng của địa điểm này.")
+                lines.append("Chưa có thông tin chi tiết về nội dung bạn hỏi.")
                 confidence="MEDIUM"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")

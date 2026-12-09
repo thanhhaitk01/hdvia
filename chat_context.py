@@ -54,7 +54,7 @@ def issue_context(secret, uid, session_version, result, journey_id=None):
     value = {"uid": str(uid), "sv": str(session_version),
              "subjects": subject_names(result),
              "intent": str(result.get("intent") or "")[:40],
-             "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("intent") in
+             "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
                  {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else None}
     return _codec(secret).dumps(value)
 
@@ -75,6 +75,8 @@ def contextualize(message, context, explicit_subject=False):
             return q, True, ""
         if not explicit_subject:
             return q, True, ""
+    if TOUR_REF.search(q) and not context.get("journey_id") and not explicit_subject:
+        return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để mình phân tích chính xác."
     if explicit_subject:
         return q, False, ""
     ref = REF.search(q)
