@@ -11,7 +11,7 @@ from entity_geography_guard import has_unqualified_person, non_geographic
 from knowledge_recognition import recognize
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
-    normalize_tour_layout, ordered_activity_places, resolve_departure,
+    normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
     review_schedule, scoped_tour_weather, supplied_tour, guest_pace_review, guest_accessibility_review,
 )
 
@@ -617,7 +617,7 @@ class JourneyIntelligenceEngine:
             windows=d.get("time_windows",[])
             window_minutes,_=self._time_window_minutes(windows)
             required=self._activity_minutes(d.get("activities",[]),len(d.get("places",[])))
-            route_ready=not transfer_unknown and all(p.get("lat") is not None and p.get("lon") is not None for p in places)
+            route_ready=not transfer_unknown and all(_coord(p) is not None for p in places)
             dist=(sum(haversine_km(places[i],places[i+1]) for i in range(len(places)-1)) if route_ready and len(places)>1 else 0)
             drive=round((dist/45.0)*60) if dist else 0
             required += drive + (round(drive*0.20) if drive else 0)
@@ -1018,7 +1018,7 @@ class JourneyIntelligenceEngine:
                         "provider": "geocoding",
                         "error": "Không xác định được tọa độ.",
                     })
-            route_ready=not supplied and not transfer_unknown and all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
+            route_ready=not supplied and not transfer_unknown and all(_coord(p) is not None for p in route_points)
             dist=(sum(haversine_km(route_points[i],route_points[i+1])
                      for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
@@ -1046,6 +1046,7 @@ class JourneyIntelligenceEngine:
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
             if (transfer_unknown and len(route_points) <= 1) or not route_points or not route_ready:
                 live_distance_km = drive_minutes = None
+            route_geometry = valid_leg_geometry(live_route.get("geometry")) if isinstance(live_route, dict) else None
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
             route.append({"day":d["day"],"text":d["text"],
@@ -1057,20 +1058,9 @@ class JourneyIntelligenceEngine:
                           "routing_source":"segments-required" if supplied else ("unavailable" if live_distance_km is None else ("osrm-live" if live_route else "hdvia-haversine-estimate")),
                           "routing_confidence":"UNKNOWN" if live_distance_km is None else ("LIVE" if live_route else "ESTIMATE"),
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
-                          "route_geometry": (
-                              live_route.get("geometry")
-                              if isinstance(live_route, dict)
-                              and isinstance(live_route.get("geometry"), dict)
-                              and live_route.get("geometry", {}).get("type") == "LineString"
-                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
-                              else None
-                          ),
+                          "route_geometry": route_geometry,
                           "route_geometry_status": (
-                              "LIVE_OSRM_GEOJSON"
-                              if isinstance(live_route, dict)
-                              and isinstance(live_route.get("geometry"), dict)
-                              and live_route.get("geometry", {}).get("type") == "LineString"
-                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
+                              "LIVE_OSRM_GEOJSON" if route_geometry is not None
                               else ("GEOMETRY_UNAVAILABLE" if live_route or live_distance_km is None else "ESTIMATE_ONLY")
                           ),
                           "estimated_drive_minutes":drive_minutes,
