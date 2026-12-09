@@ -58,10 +58,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     if not observations and live_unavailable:
         evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
                     "reason": "No external source was reachable for this task."}
-    candidate_hold = bool(task.get("candidate_id")) and not (
-        task.get("identity_resolution_status") in {"SAME_ENTITY_CONFIRMED", "DISTINCT_ENTITY_CONFIRMED"}
-        and task.get("curator_approved_for_publication") is True
-    )
+    from knowledge_claims import requires_curator_review
+    candidate_hold = requires_curator_review(task)
     if not evidence.get("selected"):
         promotion = {"promoted": False, "reason": "NO_EVIDENCE"}
     elif evidence.get("status") != "VERIFIED":
