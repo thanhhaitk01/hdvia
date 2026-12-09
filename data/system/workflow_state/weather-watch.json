@@ -1,62 +1,102 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-09T06:16:22Z",
+  "updated_at": "2026-12-09T06:39:08Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
     "status": "SUCCESS",
     "http_status": 200,
     "response": {
-      "count": 9,
+      "count": 17,
       "ok": true,
-      "server_time": "2026-12-09T06:16:22Z",
+      "server_time": "2026-12-09T06:39:08Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Hồ Xuân Hương",
-          "updated_at": "2026-12-09T06:16:20Z"
-        },
-        {
-          "days": 7,
-          "name": "Hà Nội",
-          "updated_at": "2026-12-09T06:16:20Z"
-        },
-        {
-          "days": 7,
-          "name": "Hạ Long",
-          "updated_at": "2026-12-09T06:16:20Z"
-        },
-        {
-          "days": 7,
-          "name": "Bà Nà Hills",
-          "updated_at": "2026-12-09T06:16:21Z"
-        },
-        {
-          "days": 7,
-          "name": "Ninh Bình",
-          "updated_at": "2026-12-09T06:16:21Z"
+          "updated_at": "2026-12-09T06:38:59Z"
         },
         {
           "days": 7,
           "name": "Măng Đen",
-          "updated_at": "2026-12-09T06:16:21Z"
+          "updated_at": "2026-12-09T06:39:00Z"
         },
         {
           "days": 7,
-          "name": "Hội An",
-          "updated_at": "2026-12-09T06:16:21Z"
+          "name": "Ninh Bình",
+          "updated_at": "2026-12-09T06:39:00Z"
         },
         {
           "days": 7,
-          "name": "Đà Nẵng",
-          "updated_at": "2026-12-09T06:16:21Z"
+          "name": "Hạ Long",
+          "updated_at": "2026-12-09T06:39:01Z"
         },
         {
           "days": 7,
           "name": "Huế",
-          "updated_at": "2026-12-09T06:16:22Z"
+          "updated_at": "2026-12-09T06:39:01Z"
+        },
+        {
+          "days": 7,
+          "name": "Lăng Minh Mạng",
+          "updated_at": "2026-12-09T06:39:02Z"
+        },
+        {
+          "days": 7,
+          "name": "Huế",
+          "updated_at": "2026-12-09T06:39:02Z"
+        },
+        {
+          "days": 7,
+          "name": "Đại Nội",
+          "updated_at": "2026-12-09T06:39:03Z"
+        },
+        {
+          "days": 7,
+          "name": "Chùa Thiên Mụ",
+          "updated_at": "2026-12-09T06:39:03Z"
+        },
+        {
+          "days": 7,
+          "name": "Sơn Trà",
+          "updated_at": "2026-12-09T06:39:04Z"
+        },
+        {
+          "days": 7,
+          "name": "Chùa Linh Ứng Sơn Trà",
+          "updated_at": "2026-12-09T06:39:05Z"
+        },
+        {
+          "days": 7,
+          "name": "Bán đảo Sơn Trà",
+          "updated_at": "2026-12-09T06:39:05Z"
+        },
+        {
+          "days": 7,
+          "name": "Đà Nẵng",
+          "updated_at": "2026-12-09T06:39:06Z"
+        },
+        {
+          "days": 7,
+          "name": "Hội An",
+          "updated_at": "2026-12-09T06:39:06Z"
+        },
+        {
+          "days": 7,
+          "name": "Hà Nội",
+          "updated_at": "2026-12-09T06:39:07Z"
+        },
+        {
+          "days": 7,
+          "name": "Bà Nà Hills",
+          "updated_at": "2026-12-09T06:39:07Z"
+        },
+        {
+          "days": 7,
+          "name": "Lý Sơn",
+          "updated_at": "2026-12-09T06:39:08Z"
         }
       ]
     }
