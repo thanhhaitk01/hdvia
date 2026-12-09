@@ -1824,7 +1824,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         if isinstance(payload, dict):
             try:
                 from cognitive_control import attach as attach_cognitive_control
-                attach_cognitive_control(cns, q, primary_intent, intents, places, payload)
+                attach_cognitive_control(cns, q, primary_intent, intents, places, payload, gateway=ai_gateway)
             except Exception:
                 # Observation only: never break an otherwise valid specialist response.
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
