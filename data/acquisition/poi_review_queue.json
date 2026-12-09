@@ -1,32 +1,32 @@
 {
   "version": "2.0.0",
   "cursors": {
-    "IDENTITY": "poi-name-official-063-hang-mo-re",
-    "ADMIN": "poi-name:huong-son",
-    "INDEPENDENT": "poi-name:u-minh-ha"
+    "IDENTITY": "poi-name-official-069-lung-ngan",
+    "ADMIN": "poi-name:khu-di-tich-tong-bi-thu-tran-phu",
+    "INDEPENDENT": "poi-name:vinh-linh"
   },
   "next_lane": 0,
   "total_candidates": 446,
   "counts": {
-    "RESEARCH_IN_PROGRESS": 396,
-    "WAITING_RESEARCH": 49,
+    "RESEARCH_IN_PROGRESS": 414,
+    "WAITING_RESEARCH": 31,
     "HOLD_IDENTITY_REVIEW": 1
   },
   "lane_counts": {
     "IDENTITY": {
-      "WAITING_RESEARCH": 313,
-      "EVIDENCE_COLLECTED": 125,
+      "WAITING_RESEARCH": 307,
+      "EVIDENCE_COLLECTED": 131,
       "RESEARCH_PENDING": 7,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "ADMIN": {
-      "EVIDENCE_COLLECTED": 132,
-      "WAITING_RESEARCH": 313,
+      "EVIDENCE_COLLECTED": 138,
+      "WAITING_RESEARCH": 307,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "INDEPENDENT": {
-      "WAITING_RESEARCH": 313,
-      "EVIDENCE_COLLECTED": 130,
+      "WAITING_RESEARCH": 307,
+      "EVIDENCE_COLLECTED": 136,
       "RESEARCH_PENDING": 2,
       "HOLD_IDENTITY_REVIEW": 1
     }
@@ -364,9 +364,17 @@
     },
     "poi-name:ien-bien-phu": {
       "name": "Điện Biên Phủ",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:o-son": {
@@ -1481,16 +1489,32 @@
     },
     "poi-name:vinh-hy": {
       "name": "Vĩnh Hy",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:vinh-linh": {
       "name": "Vĩnh Linh",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:vinh-long": {
@@ -2355,23 +2379,47 @@
     },
     "poi-name:van-mieu-quoc-tu-giam": {
       "name": "Văn Miếu – Quốc Tử Giám",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:vinh-ha-long": {
       "name": "Vịnh Hạ Long",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:vinh-lan-ha": {
       "name": "Vịnh Lan Hạ",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:vinh-nha-trang": {
@@ -3605,44 +3653,92 @@
     },
     "poi-name-official-064-hang-lan-pan": {
       "name": "Hang Lân Pán",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-065-nui-ba-dang": {
       "name": "Núi Ba Đăng",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-066-nui-ky-lan": {
       "name": "Núi Kỳ Lân",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-067-nui-phuong-hoang": {
       "name": "Núi Phượng Hoàng",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-068-nui-mat-quy": {
       "name": "Núi Mặt Quỷ",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-069-lung-ngan": {
       "name": "Lũng Ngần",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name-official-070-vuon-quoc-gia-bidoup-nui-ba": {
@@ -5059,9 +5155,17 @@
     },
     "poi-name:khu-bao-ton-thien-nhien-pu-luong": {
       "name": "Khu bảo tồn thiên nhiên Pù Luông",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:thac-tam-lu": {
@@ -5291,9 +5395,17 @@
     },
     "poi-name:khu-di-tich-tong-bi-thu-tran-phu": {
       "name": "Khu di tích Tổng Bí thư Trần Phú",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:bai-bien-hoanh-son": {
@@ -5708,9 +5820,17 @@
     },
     "poi-name:khu-bao-ton-thien-nhien-xuan-lien": {
       "name": "Khu Bảo tồn thiên nhiên Xuân Liên",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:khu-du-lich-ho-yen-trung": {
@@ -5930,9 +6050,17 @@
     },
     "poi-name:van-mieu-van-thanh-hue": {
       "name": "Văn Miếu (Văn Thánh Huế)",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:quan-the-danh-thang-trang-an": {
@@ -6228,9 +6356,17 @@
     },
     "poi-name:huyen-khong-son-thuong": {
       "name": "Huyền Không Sơn Thượng",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:hai-dang-dai-lanh": {
@@ -6250,9 +6386,17 @@
     },
     "poi-name:khu-di-tich-long-my": {
       "name": "Khu di tích Long Mỹ",
-      "status": "WAITING_RESEARCH",
-      "attempts": 0,
-      "lanes": {},
+      "status": "RESEARCH_IN_PROGRESS",
+      "attempts": 1,
+      "lanes": {
+        "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        }
+      },
       "publication_status": "NOT_PUBLISHED"
     },
     "poi-name:chua-bo-da": {

@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-09T02:59:03Z",
+  "updated_at": "2026-12-09T03:55:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -5195,9 +5195,18 @@
         "input": "Hà Nội",
         "normalized": "ha noi",
         "canonical_name": "Hà Nội",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q1858",
+          "label": "Hanoi",
+          "description": "capital of Vietnam",
+          "match": {
+            "type": "alias",
+            "language": "en",
+            "text": "Hà Nội"
+          }
+        },
         "queries": [
           {
             "query": "Hà Nội",
@@ -5219,7 +5228,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238529713,
+            "place_id": 239240762,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1903516,
@@ -5250,58 +5259,69 @@
       "representative_image": {
         "ok": true,
         "name": "Hà Nội",
-        "image_url": "https://api.openverse.org/v1/images/da171dc5-7315-4ff3-9016-a71cdb60b90a/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Hanoi_Opera_House%2C_24_December_2016.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "1 thoáng Hà Nội",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/29947781@N00/3210413386",
-        "entity_id": null,
+        "score": 100.0,
+        "title": "File:Hanoi Opera House, 24 December 2016.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Opera_House,_24_December_2016.jpg",
+        "entity_id": "Q1858",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 1.264,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_le_3km"
           ],
-          "title": "1 thoáng Hà Nội"
+          "title": "File:Hanoi Opera House, 24 December 2016.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "openverse",
-          "license": "by",
+          "source": "wikidata_p18",
+          "license": "CC BY 2.0",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-07T15:42:19Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T03:49:02Z"
         },
         {
-          "score": 0.675,
-          "status": "MEDIUM",
-          "source_score": 0.5,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-07T15:42:19Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T03:49:02Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T03:49:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -5312,7 +5332,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T15:42:19Z",
+      "acquired_at": "2026-12-09T03:49:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hạ long": {
@@ -5355,7 +5375,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239296734,
+            "place_id": 239663798,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19272141,
@@ -5383,7 +5403,7 @@
             ]
           },
           {
-            "place_id": 238694988,
+            "place_id": 238680757,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 6434128354,
@@ -5413,7 +5433,7 @@
             ]
           },
           {
-            "place_id": 259049157,
+            "place_id": 259222344,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 12240478916,
@@ -5442,7 +5462,7 @@
             ]
           },
           {
-            "place_id": 239122173,
+            "place_id": 239048586,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19521162,
@@ -5470,7 +5490,7 @@
             ]
           },
           {
-            "place_id": 35736552,
+            "place_id": 35889377,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 3639887038,
@@ -5547,7 +5567,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:44:05Z"
+          "assessed_at": "2026-12-09T03:51:06Z"
         },
         {
           "score": 0.888,
@@ -5555,7 +5575,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:44:05Z"
+          "assessed_at": "2026-12-09T03:51:06Z"
         },
         {
           "score": 0.725,
@@ -5563,7 +5583,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:44:05Z"
+          "assessed_at": "2026-12-09T03:51:06Z"
         }
       ],
       "status": "REFERENCE",
@@ -5574,7 +5594,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T15:44:05Z",
+      "acquired_at": "2026-12-09T03:51:06Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "ninh bình": {
@@ -5617,7 +5637,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239414019,
+            "place_id": 238496103,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19539208,
@@ -5694,7 +5714,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:46:04Z"
+          "assessed_at": "2026-12-09T03:53:05Z"
         },
         {
           "score": 0.888,
@@ -5702,7 +5722,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:46:04Z"
+          "assessed_at": "2026-12-09T03:53:05Z"
         },
         {
           "score": 0.92,
@@ -5710,7 +5730,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-07T15:46:04Z"
+          "assessed_at": "2026-12-09T03:53:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -5721,7 +5741,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-07T15:46:04Z",
+      "acquired_at": "2026-12-09T03:53:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "sa pa": {
@@ -5764,7 +5784,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 240115719,
+            "place_id": 241042461,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7097141,
@@ -5793,7 +5813,7 @@
             ]
           },
           {
-            "place_id": 238852552,
+            "place_id": 240892651,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19428217,
@@ -5871,7 +5891,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:02:04Z"
+          "assessed_at": "2026-12-09T03:55:01Z"
         },
         {
           "score": 0.888,
@@ -5879,7 +5899,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:02:04Z"
+          "assessed_at": "2026-12-09T03:55:01Z"
         },
         {
           "score": 0.92,
@@ -5887,7 +5907,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:02:04Z"
+          "assessed_at": "2026-12-09T03:55:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -5898,7 +5918,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T00:02:04Z",
+      "acquired_at": "2026-12-09T03:55:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "phong nha – kẻ bàng": {
@@ -9573,16 +9593,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 51,
-    "next_cursor": 0,
+    "cursor": 0,
+    "next_cursor": 4,
     "targets": [
-      "Phong Nha",
-      "Sơn Trà",
-      "Lăng Khải Định",
-      "Bà Nà Hills"
+      "Hà Nội",
+      "Hạ Long",
+      "Ninh Bình",
+      "Sa Pa"
     ],
     "error_details": [],
-    "partial_profiles": 2
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 55
