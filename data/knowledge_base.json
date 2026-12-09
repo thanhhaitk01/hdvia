@@ -2137,6 +2137,7 @@
       "destination": "Cầu ngói Thanh Toàn",
       "entity_id": "poi:thanh-toan-covered-bridge",
       "domain": "ARCHITECTURE",
+      "overview_eligible": true,
       "category": "ARCHITECTURE",
       "title": "Kiến trúc cầu ngói Thanh Toàn",
       "summary": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",

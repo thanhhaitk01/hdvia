@@ -2,12 +2,14 @@ name: HDVIA 1.0 - isolated performance baseline
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/hdvia-performance-baseline.yml', 'qa/performance_probe.py', 'app.py', 'chat_context.py', 'conversation_engine.py', 'journey_operations.py', 'journey_engine/**', 'api_adapters.py', 'public_apis.py', 'place_intelligence.py', 'persistent_db.py', 'warehouse_bootstrap.py', 'tests/test_performance_probe.py', 'tests/test_issue59_independent_audit.py', 'knowledge_promotion_engine.py', 'self_qa_engine.py', 'tests/test_persistent_db.py', 'tests/test_warehouse_seed_health_regression.py']
+  pull_request:
+    branches: [main]
+  merge_group:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: hdvia-performance-baseline
+  group: hdvia-release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   performance:
@@ -19,6 +21,8 @@ jobs:
       FLASK_DEBUG: '0'
       HDVIA_FREE_ADVISORY_ENABLED: '0'
       HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
       HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
       HDVIA_JOURNEY_LIVE_FUSION: 'false'
       HDVIA_ENABLE_LIVE_ROUTING: 'false'
@@ -43,18 +47,68 @@ jobs:
       - name: Verify stable knowledge and operational routing boundaries
         run: |
           python -m pip install pytest
-          python -m pytest -q tests/test_performance_probe.py tests/test_issue59_independent_audit.py
+          python -m pytest -q tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
           python self_qa_engine.py
+          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
           python -m pytest -q tests/test_conversation_intelligence.py -k 'interactive_stable'
           python -m pytest -q tests/test_open_api_adapters_1144.py -k 'cache_coalesces or cache_does_not or reverse_admin_uses'
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
           python -m pytest -q tests/test_journey_post_safety.py
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
-      - name: Measure bounded response times without external network
-        run: python -m qa.performance_probe
+      - name: Gate three isolated processes on complete samples and local budgets
+        run: |
+          status=0
+          for run in 1 2 3; do
+            HDVIA_PERFORMANCE_OUTPUT_DIR="performance-evidence/run-$run" python -m qa.performance_probe || status=1
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hdvia-isolated-performance
           path: performance-evidence/
+          if-no-files-found: error
           retention-days: 14
+  knowledge-ledger-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hdvia_test
+          POSTGRES_PASSWORD: isolated-ledger-test
+        ports:
+          - 5432
+        options: --health-cmd "pg_isready -U hdvia_test"
+          --health-interval 3s --health-timeout 3s --health-retries 15
+    env:
+      HDVIA_QA_REQUIRE_POSTGRES: '1'
+      HDVIA_QA_POSTGRES_HOST: '127.0.0.1'
+      HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+      HDVIA_QA_POSTGRES_USER: hdvia_test
+      HDVIA_QA_POSTGRES_PASSWORD: isolated-ledger-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing dependencies and test runner
+        run: python -m pip install -r requirements.txt pytest
+      - name: Require PostgreSQL integration with zero skips
+        run: |
+          python -m pytest -q tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          python - <<'PY'
+          from xml.etree import ElementTree as ET
+          rows = list(ET.parse("knowledge-ledger-junit.xml").iter("testcase"))
+          if len(rows) < 4 or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
+              raise SystemExit("PostgreSQL integration is incomplete or skipped")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-knowledge-ledger-postgres
+          path: knowledge-ledger-junit.xml
+          if-no-files-found: error

@@ -12,8 +12,8 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import wraps
 
-from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims
-from knowledge_claims import claim_source_urls, public_source_url
+from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope
+from knowledge_claims import claim_source_urls
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
@@ -36,7 +36,8 @@ def reuse_place_resolution(func):
             return func(*args, **kwargs)
         token = _place_resolution_cache.set({})
         try:
-            return func(*args, **kwargs)
+            with knowledge_read_scope():
+                return func(*args, **kwargs)
         finally:
             _place_resolution_cache.reset(token)
     return wrapped
@@ -55,11 +56,11 @@ INTENTS = {
     "PLAN_B": ("plan b", "phương án dự phòng", "thay thế", "nếu trời mưa", "nếu mưa"),
     "TOURIST_PROFILE": ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt", "khách lớn tuổi", "trẻ em"),
     "EXPERIENCE": ("kinh nghiệm", "mẹo", "lưu ý", "nên làm gì", "gợi ý"),
-    "DESTINATION": ("có gì", "nổi tiếng", "điểm đến", "tham quan", "nên tham quan", "thời điểm tham quan"),
+    "DESTINATION": ("có gì", "nổi tiếng", "nổi bật", "giới thiệu", "điểm đến", "tham quan", "nên tham quan", "thời điểm tham quan"),
     "KNOWLEDGE_GAP": ("chưa có dữ liệu", "chưa biết", "có nguồn không", "nguồn chính thức", "kiểm chứng"),
     "ECONOMY": ("kinh tế", "ngành kinh tế", "thu nhập", "sản xuất", "làng nghề", "doanh nghiệp"),
     "PEOPLE": ("dân cư", "người dân", "dân số", "cộng đồng", "dân tộc"),
-    "GEOGRAPHY": ("địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
+    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí địa lý", "địa hình", "địa hình địa lý", "địa danh", "poi", "lân cận"),
     "TOURISM": ("trải nghiệm", "đi đâu", "tham quan gì", "hoạt động du lịch"),
     "ADMIN": ("tỉnh", "thành phố", "hành chính", "địa giới", "đơn vị hành chính", "thuộc vùng", "vùng nào"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ", "đền", "chùa", "nhà thờ"),
@@ -153,7 +154,9 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     # cannot fall through to incidental keywords in titles or prose.
     explicit_domain = str(item.get("domain") or "").strip().upper()
     if item.get("source_type") in {"curated_official_reference", "curated_publisher_reference"}:
-        return summary if explicit_domain and explicit_domain == domain else ""
+        use_in_overview = (domain in {"DESTINATION", "TOURISM"} and item.get("overview_eligible") is True
+                           and bool(_published_source_urls(item)))
+        return summary if explicit_domain == domain or use_in_overview else ""
     category = _norm(" ".join([
         str(item.get("category") or ""),
         str(item.get("topic") or ""),
@@ -197,8 +200,9 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
 
 
 def _published_source_urls(item):
-    if item.get("source_type") == "curated_official_reference":
-        return [url for url in item.get("source_urls") or [] if public_source_url(url)]
+    if item.get("source_type") in {"curated_official_reference", "curated_publisher_reference"}:
+        return claim_source_urls({**item, "sources": item.get("source_urls")},
+                                 reviewed_official_excerpt=item["source_type"] == "curated_official_reference")
     return claim_source_urls(item)
 
 
@@ -505,7 +509,7 @@ class ConversationIntelligenceEngine:
         # Explicit destination requests outrank incidental audience context.
         if "GEOGRAPHY" in intents and any(_has_term(q, m) for m in ("ở đâu", "vị trí", "địa lý")):
             return "GEOGRAPHY"
-        if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến")):
+        if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến", "giới thiệu")):
             return "DESTINATION"
         # Audience/profile requests win when the user asks what that group should notice/do.
         if "TOURIST_PROFILE" in intents and any(_has_term(q, m) for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(_has_term(q, m) for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
@@ -1393,9 +1397,10 @@ class ConversationIntelligenceEngine:
             _seen_claims=set(); _deduped=[]
             for _h in hits:
                 _raw_claim=str((_h.get("summary") or (_h.get("catalog") or {}).get(primary.lower()) or _h.get("content") or "")).strip()
-                _claim_key=_norm(_raw_claim)[:500]
-                if _claim_key and _claim_key in _seen_claims: continue
-                if _claim_key: _seen_claims.add(_claim_key)
+                _claim_key = (_h.get("entity_id") or _norm(_h.get("destination")),
+                              _h.get("domain") or _h.get("category"), _norm(_raw_claim)[:500])
+                if _raw_claim and _claim_key in _seen_claims: continue
+                if _raw_claim: _seen_claims.add(_claim_key)
                 _deduped.append(_h)
             hits=_deduped
         # Only curated or explicitly verified knowledge may become visitor-facing prose.

@@ -53,6 +53,7 @@ def test_date_headings_cross_year_without_editing_source():
 
 
 def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
+    from copy import deepcopy
     from self_qa_loop import SelfQALoop, release_gate_failures
     monkeypatch.setenv("VERCEL_ENV", "production")
     ref = SelfQALoop().run_reference_checks()
@@ -61,10 +62,29 @@ def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
     assert release_gate_failures(qa, "candidate") == []
     assert release_gate_failures(qa, "different") == ["SHA_MISMATCH"]
     for status in ("FACT_MISMATCH", "EVIDENCE_GAP", "INSUFFICIENT_DATA"):
-        modified = {"cases": [{**ref["cases"][0], "status": status}, *ref["cases"][1:]]}
+        modified = {**ref, "cases": [{**ref["cases"][0], "status": status}, *ref["cases"][1:]]}
         assert release_gate_failures({**qa, "reference_checks": modified}, "candidate") == ["unesco-948:" + status]
     assert release_gate_failures({**qa, "reference_checks": {"cases": []}}, "candidate") == ["REFERENCE_SET_INVALID"]
     assert release_gate_failures({**qa, "passed": 209}, "candidate") == ["QUESTION_GATE"]
+    unproved = deepcopy(qa)
+    del unproved["reference_checks"]["cases"][0]["observed_evidence"]
+    assert release_gate_failures(unproved, "candidate") == ["unesco-948:EVIDENCE_GAP"]
+    missing = deepcopy(qa)
+    missing["reference_checks"]["independent"]["cases"].pop()
+    assert release_gate_failures(missing, "candidate") == ["INDEPENDENT_SET_INVALID"]
+    fabricated = deepcopy(qa)
+    row = next(row for row in fabricated["reference_checks"]["independent"]["cases"]
+               if row["case_id"] == "source-itinerary-order")
+    row["observed"]["days"].reverse()
+    assert release_gate_failures(fabricated, "candidate") == [
+        "source-itinerary-order:INVALID_INDEPENDENT_REPORT"]
+
+
+def test_generic_destination_introduction_and_explicit_script_have_distinct_intents(chat):
+    _, user = chat
+    _, post = user("release-introduction")
+    assert post("Giới thiệu Hội An")["result"]["intent"] == "DESTINATION"
+    assert post("Giới thiệu Hội An để thuyết minh cho khách")["result"]["intent"] == "GUIDE_SCRIPT"
 
 
 def test_failed_ledger_read_does_not_republish_seed(monkeypatch, tmp_path):
@@ -72,7 +92,7 @@ def test_failed_ledger_read_does_not_republish_seed(monkeypatch, tmp_path):
     from test_knowledge_publication_regressions import reviewed_claim
     seed, ledger = tmp_path / "seed.json", tmp_path / "ledger.jsonl"
     seed.write_text(json.dumps({"records": [reviewed_claim()]}))
-    ledger.write_text("")
+    ledger.write_text('{"knowledge_id":"qa:unpublished","status":"CANDIDATE"}\n')
     monkeypatch.setattr(layer, "TYPED_SEED_FILE", seed)
     monkeypatch.setattr(layer, "VERIFIED_KNOWLEDGE_FILE", ledger)
     assert layer.load_typed_claims()

@@ -12,12 +12,12 @@ from typing import Any, Dict
 from knowledge_gap_engine import KnowledgeGapEngine
 from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
+from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
 
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
 CAND = BASE/'data'/'acquisition'/'continuous_learning_candidates.json'
-VERIFIED = BASE/'data'/'warehouse'/'validated_knowledge.jsonl'
 
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
@@ -40,33 +40,14 @@ def _verified_current_for_task(task, root=None):
     if _is_temporal_question(task.get("question")):
         return False
     path = (Path(root) if root is not None else BASE) / "data" / "warehouse" / "validated_knowledge.jsonl"
-    if not path.exists():
-        return False
     question = str(task.get("question") or "").strip().casefold()
     entity = str(task.get("entity") or task.get("place") or "").strip().casefold()
     if not question:
         return False
-    try:
-        for line in path.read_text(encoding="utf8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-            except Exception:
-                continue
-            if str(record.get("status") or "").upper() != "VERIFIED":
-                continue
-            if str(record.get("question") or "").strip().casefold() != question:
-                continue
-            verified_entity = str(record.get("entity") or record.get("place") or "").strip().casefold()
-            if entity and verified_entity != entity:
-                continue
-            if not entity and verified_entity:
-                continue
-            return True
-    except OSError:
-        return False
-    return False
+    return any(record.get("status") == "VERIFIED" and not record.get("valid_to")
+               and str(record.get("question") or "").strip().casefold() == question
+               and str(record.get("entity") or record.get("place") or "").strip().casefold() == entity
+               for record in load_current_ledger(path))
 
 
 def run_once(records=None):

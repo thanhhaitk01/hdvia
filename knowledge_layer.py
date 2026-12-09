@@ -6,11 +6,15 @@ assistant. This is retrieval from curated source data, not model training.
 import json
 import os
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from itertools import chain
 
 from destination_catalog import DESTINATIONS
-from knowledge_claims import claim_source_urls, has_public_evidence, latest_claims, ledger_rows
+from knowledge_claims import (LedgerFormatError, claim_source_urls, has_public_evidence,
+                              latest_claims, ledger_rows, read_packaged_ledger)
+from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
 from province_data import PROVINCES_CURRENT
 
 BASE = os.path.dirname(__file__)
@@ -36,15 +40,63 @@ def _file_revision(path):
 
 @lru_cache(maxsize=1)
 def _read_ledger(revision):
-    try:
-        with open(revision[0], "rb") as stream:
-            return tuple(ledger_rows(stream))
-    except FileNotFoundError:
-        # Only local callers with an explicitly optional custom ledger may use
-        # a seed before that ledger is first created.
-        return () if revision[1] == "MISSING" and revision[0] != PACKAGED_LEDGER and not os.environ.get("VERCEL") else None
-    except OSError:
+    if revision is None:
         return None
+    if revision[0] is None:
+        return tuple(json.loads(payload) for payload in revision[1])
+    try:
+        if revision[0] == PACKAGED_LEDGER:
+            return read_packaged_ledger(revision[0])
+        with open(revision[0], "rb") as stream:
+            rows = tuple(ledger_rows(stream))
+        return rows or None
+    except (OSError, ValueError):
+        return None
+
+
+_request_ledger = ContextVar("knowledge_request_ledger", default=None)
+
+
+@contextmanager
+def knowledge_read_scope():
+    """Use one committed ledger view throughout an answer."""
+    if _request_ledger.get() is not None:
+        yield
+        return
+    token = _request_ledger.set([])
+    try:
+        yield
+    finally:
+        _request_ledger.reset(token)
+
+
+def _file_ledger_revision(path):
+    revision = _file_revision(path)
+    if revision[0] == PACKAGED_LEDGER:
+        revision += (_file_revision(revision[0] + ".sha256"),)
+    return revision
+
+
+def _ledger_revision():
+    scoped = _request_ledger.get()
+    if scoped:
+        return scoped[0]
+    try:
+        if postgres_enabled():
+            revision = (None, configured_postgres().snapshot())
+        else:
+            revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
+    except LedgerUnavailable:
+        revision = None
+    if scoped is not None:
+        scoped.append(revision)
+    return revision
+
+
+def load_current_ledger(path=None):
+    """Current revisions for research bookkeeping, without the publication seed."""
+    revision = _ledger_revision() if path is None or postgres_enabled() else _file_ledger_revision(path)
+    return tuple(latest_claims(_read_ledger(revision) or ()).values())
 
 
 def load_typed_claims():
@@ -55,12 +107,18 @@ def load_typed_claims():
             and os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW") == "1"
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
-    return _load_typed_claims_revision(_file_revision(seed), _file_revision(VERIFIED_KNOWLEDGE_FILE))
+    return _load_typed_claims_revision(_file_revision(seed), _ledger_revision())
 
 
 @lru_cache(maxsize=1)
 def _current_public_claims(seed_revision, ledger_revision):
     """Fold reviewed seed claims and ledger revisions before checking evidence."""
+    ledger = _read_ledger(ledger_revision)
+    if ledger is None:
+        return ()  # An unavailable ledger may hide a withdrawal.
+    if ledger_revision[0] is None:
+        # The shared ledger is authoritative after its reviewed import.
+        return tuple((row, True) for row in ledger if has_public_evidence(row))
     seed_rows = []
     try:
         with open(seed_revision[0], encoding="utf-8") as stream:
@@ -69,9 +127,6 @@ def _current_public_claims(seed_revision, ledger_revision):
             seed_rows = seed["records"]
     except (OSError, ValueError):
         pass
-    ledger = _read_ledger(ledger_revision)
-    if ledger is None:
-        return ()  # Unavailable ledger may hide withdrawals from the seed.
     latest = latest_claims(chain(seed_rows, ledger))
     ledger_rows_set = {id(row) for row in ledger}
     return tuple((row, id(row) in ledger_rows_set) for row in latest.values() if has_public_evidence(row))
@@ -119,7 +174,7 @@ def load_verified_knowledge():
 
 def _public_revisions():
     # The legacy search route never reads the optional preview seed.
-    return _file_revision(TYPED_SEED_FILE), _file_revision(VERIFIED_KNOWLEDGE_FILE)
+    return _file_revision(TYPED_SEED_FILE), _ledger_revision()
 
 
 @lru_cache(maxsize=1)

@@ -90,14 +90,17 @@ def _promote(root):
     return KnowledgePromotionEngine(root).promote(task, evidence)
 
 
-def test_separate_processes_share_one_local_revision_and_recover_torn_tail(tmp_path):
+def test_separate_processes_refuse_torn_tail_and_share_one_repaired_revision(tmp_path):
     ledger = KnowledgePromotionEngine(tmp_path).path
     ledger.parent.mkdir(parents=True)
     ledger.write_bytes(b'{"partial": "\xff')
+    assert _promote(tmp_path) == {"promoted": False, "reason": "LEDGER_UNAVAILABLE"}
+    assert ledger.read_bytes() == b'{"partial": "\xff'
+    ledger.write_bytes(b"")
     with ProcessPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(_promote, [tmp_path] * 8))
     assert sum(row["promoted"] for row in results) == 1
-    accepted = [json.loads(line) for line in ledger.read_text(errors="replace").splitlines()[1:]]
+    accepted = [json.loads(line) for line in ledger.read_text().splitlines()]
     assert len(accepted) == 1 and accepted[0]["revision"] == 1
     assert _promote(tmp_path)["reason"] == "ALREADY_CURRENT"
 

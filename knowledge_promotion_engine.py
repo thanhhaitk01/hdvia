@@ -7,9 +7,13 @@ import fcntl
 import hashlib
 import json
 import os
+import tempfile
 
-from knowledge_claims import (citation_url, claim_revision, explicit_topic_id,
-                              has_public_evidence, latest_claims, ledger_rows)
+from knowledge_claims import (LedgerFormatError, citation_url, claim_revision, explicit_topic_id,
+                              has_public_evidence, latest_claims, ledger_rows, read_packaged_ledger)
+from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
+
+PACKAGED_LEDGER = Path(__file__).resolve().parent / "data" / "warehouse" / "validated_knowledge.jsonl"
 
 
 class KnowledgePromotionEngine:
@@ -49,7 +53,7 @@ class KnowledgePromotionEngine:
 
         # fcntl serializes writers only on one filesystem. A Vercel instance
         # cannot acknowledge a durable publication using this local JSONL file.
-        if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") in {"production", "preview"}:
+        if not postgres_enabled() and (os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") in {"production", "preview"}):
             return {"promoted": False, "reason": "SERVERLESS_LEDGER_UNAVAILABLE"}
 
         selected = evidence.get("selected") or {}
@@ -83,24 +87,73 @@ class KnowledgePromotionEngine:
             "APPROVED_FOR_PUBLICATION" if has_public_evidence(record) else "AWAITING_SCOPE_REVIEW"
         )
 
+        if postgres_enabled():
+            return self._promote_postgres(record)
+        try:
+            return self._promote_file(record)
+        except (OSError, LedgerFormatError):
+            return {"promoted": False, "reason": "LEDGER_UNAVAILABLE"}
+
+    def _existing_result(self, previous, record):
+        if previous and previous.get("status") == "REVOKED":
+            return {"promoted": False, "reason": "REVOKED_REQUIRES_REVIEW", "record": previous}
+        if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
+            return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
+        return None
+
+    def _promote_postgres(self, record):
+        try:
+            ledger = configured_postgres()
+            previous = ledger.current(record["knowledge_id"])
+            existing = self._existing_result(previous, record)
+            if existing:
+                return existing
+            expected = claim_revision(previous) if previous else 0
+            status = ledger.append(record, expected_revision=expected)
+            if status != "COMMITTED":
+                current = ledger.current(record["knowledge_id"])
+                return self._existing_result(current, record) or {"promoted": False, "reason": status}
+            return {"promoted": True, "reason": "UPDATED" if previous else "CREATED",
+                    "record": {**record, "revision": expected + 1}}
+        except (LedgerUnavailable, LedgerFormatError):
+            return {"promoted": False, "reason": "LEDGER_UNAVAILABLE"}
+
+    def _promote_file(self, record):
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        packaged = self.path.resolve() == PACKAGED_LEDGER
+        # Do not create an empty replacement for a missing release snapshot.
+        if packaged and not self.path.is_file():
+            raise LedgerFormatError("Packaged knowledge ledger is missing")
         with self.path.open("a+b") as fh:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
             fh.seek(0)
-            previous = latest_claims(ledger_rows(fh)).get(kid)
-            if previous and previous.get("status") == "REVOKED":
-                return {"promoted": False, "reason": "REVOKED_REQUIRES_REVIEW", "record": previous}
-            if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
-                return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
+            rows = read_packaged_ledger(self.path) if packaged else ledger_rows(fh)
+            previous = latest_claims(rows).get(record["knowledge_id"])
+            existing = self._existing_result(previous, record)
+            if existing:
+                return existing
             record["revision"] = claim_revision(previous) + 1 if previous else 1
-            # A partial prior append must not swallow the next complete row.
-            if fh.tell():
-                fh.seek(-1, 2)
-                if fh.read(1) != b"\n":
-                    fh.write(b"\n")
             fh.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
             fh.flush()
             os.fsync(fh.fileno())
+            if packaged:
+                fh.seek(0)
+                checksum = hashlib.file_digest(fh, "sha256").hexdigest()
+                manifest = self.path.with_suffix(".jsonl.sha256")
+                with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=manifest.parent, delete=False) as tmp:
+                    tmp_path = Path(tmp.name)
+                    try:
+                        tmp.write(checksum + "\n")
+                        tmp.flush()
+                        os.fsync(tmp.fileno())
+                        tmp_path.replace(manifest)
+                        directory = os.open(manifest.parent, os.O_RDONLY | os.O_DIRECTORY)
+                        try:
+                            os.fsync(directory)
+                        finally:
+                            os.close(directory)
+                    finally:
+                        tmp_path.unlink(missing_ok=True)
 
         return {
             "promoted": True,

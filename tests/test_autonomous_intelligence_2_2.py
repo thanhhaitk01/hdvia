@@ -131,7 +131,7 @@ def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkey
     verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
     verified.parent.mkdir(parents=True)
     verified.write_text(json.dumps({
-        "status":"VERIFIED","entity":"Hue","question":"Hue có những điểm tham quan nào?"
+        "knowledge_id":"qa:hue-attractions","status":"VERIFIED","entity":"Hue","question":"Hue có những điểm tham quan nào?"
     }) + "\n")
     result = worker.run_once([{
         "entity":"Hue","question":"Hue có những điểm tham quan nào?",

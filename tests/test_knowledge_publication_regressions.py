@@ -2,6 +2,9 @@ import hashlib
 import hmac
 import json
 import socket
+import hashlib
+
+import pytest
 
 import knowledge_layer as knowledge
 from knowledge_cognition import plan_query, synthesize
@@ -72,6 +75,7 @@ def test_unversioned_withdrawal_also_overrides_seed_and_legacy_replay(monkeypatc
     seed.write_text(json.dumps({"records": [claim]}), encoding="utf-8")
     monkeypatch.setattr(knowledge, "TYPED_SEED_FILE", seed)
     monkeypatch.setattr(knowledge, "VERIFIED_KNOWLEDGE_FILE", ledger)
+    append_claims(ledger, {"knowledge_id": "qa:unpublished", "status": "CANDIDATE"})
     assert claim["knowledge_id"] in {row["knowledge_id"] for row in knowledge.load_typed_claims()}
 
     unversioned_claim = {key: value for key, value in claim.items() if key != "revision"}
@@ -106,14 +110,76 @@ def test_explicit_topic_review_updates_a_prior_unpublished_claim(monkeypatch, tm
     assert first["topic_id"] is None and first["publication_status"] == "AWAITING_SCOPE_REVIEW"
     assert not knowledge.load_verified_knowledge()
 
-    # A bad trailing write must not invalidate the reviewed revision.
+    # Quarantine a torn tail until the known-good snapshot is restored.
+    clean = promoter.path.read_bytes()
     with promoter.path.open("ab") as stream:
         stream.write(b'{"interrupted":')
+    assert promoter.promote({**task, "topic_id": row["topic_id"]}, evidence)["reason"] == "LEDGER_UNAVAILABLE"
+    assert not knowledge.load_verified_knowledge()
+    promoter.path.write_bytes(clean)
     second = promoter.promote({**task, "topic_id": row["topic_id"]}, evidence)["record"]
     assert second["knowledge_id"] == first["knowledge_id"]
     assert second["revision"] == first["revision"] + 1
     assert second["publication_status"] == "APPROVED_FOR_PUBLICATION"
     assert knowledge.load_verified_knowledge()[0]["topic_id"] == row["topic_id"]
+
+
+@pytest.mark.parametrize("damage", ["missing", "missing_manifest", "empty", "json", "utf8", "status", "revision",
+                                    "conflict", "duplicate_key", "truncated_snapshot"])
+def test_damaged_ledger_hides_seed_and_warmed_public_rows(tmp_path, monkeypatch, damage):
+    seed, ledger = tmp_path / "seed.json", tmp_path / "release.jsonl"
+    manifest = tmp_path / "release.jsonl.sha256"
+    claim = reviewed_claim()
+    seed.write_text(json.dumps({"records": [claim]}))
+    append_claims(ledger, claim)
+    manifest.write_text(hashlib.sha256(ledger.read_bytes()).hexdigest())
+    monkeypatch.setattr(knowledge, "TYPED_SEED_FILE", seed)
+    monkeypatch.setattr(knowledge, "PACKAGED_LEDGER", str(ledger))
+    monkeypatch.setattr(knowledge, "VERIFIED_KNOWLEDGE_FILE", ledger)
+    assert knowledge.load_typed_claims() and knowledge.load_verified_knowledge()
+    clean_prefix = ledger.read_bytes()
+    append_claims(ledger, {"knowledge_id": claim["knowledge_id"], "status": "REVOKED", "revision": 2})
+    manifest.write_text(hashlib.sha256(ledger.read_bytes()).hexdigest())
+    assert not knowledge.load_typed_claims()
+    ledger.write_bytes(clean_prefix)
+    if damage == "missing":
+        ledger.unlink()
+    elif damage == "missing_manifest":
+        manifest.unlink()
+    elif damage == "empty":
+        ledger.write_bytes(b"")
+    elif damage != "truncated_snapshot":
+        bad = {
+            "json": b'{"interrupted":\n',
+            "utf8": b'{"bad":"\xff"}\n',
+            "status": b'{"knowledge_id":"qa:x","revision":2,"status":"REVKOED"}\n',
+            "revision": b'{"knowledge_id":"qa:x","revision":0,"status":"REVOKED"}\n',
+            "conflict": json.dumps({**claim, "status": "REVOKED"}).encode() + b"\n",
+            "duplicate_key": b'{"knowledge_id":"qa:x","status":"REVOKED","status":"VERIFIED"}\n',
+        }[damage]
+        ledger.write_bytes(clean_prefix + bad)
+        # A matching checksum cannot override record-level validation.
+        manifest.write_text(hashlib.sha256(ledger.read_bytes()).hexdigest())
+    for _ in range(2):
+        assert not knowledge.load_typed_claims()
+        assert not knowledge.load_verified_knowledge()
+        assert all(row.get("id") != claim["knowledge_id"] for row in knowledge.search_knowledge(claim["question"]))
+
+
+def test_worker_rechecks_revocations_and_invalid_ledgers(tmp_path):
+    from continuous_learning_worker import _verified_current_for_task
+
+    promoter = KnowledgePromotionEngine(tmp_path)
+    promoter.path.parent.mkdir(parents=True)
+    claim = reviewed_claim()
+    assert not _verified_current_for_task(claim, tmp_path)
+    append_claims(promoter.path, claim)
+    assert _verified_current_for_task(claim, tmp_path)
+    append_claims(promoter.path, {"knowledge_id": claim["knowledge_id"], "status": "REVOKED", "revision": 2})
+    assert not _verified_current_for_task(claim, tmp_path)
+    with promoter.path.open("ab") as stream:
+        stream.write(b'{"interrupted":')
+    assert not _verified_current_for_task(claim, tmp_path)
 
 
 def test_synthesized_catalog_context_is_reference_only():

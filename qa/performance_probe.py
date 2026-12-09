@@ -36,9 +36,13 @@ QUERIES=[
 EXPECTED_ITINERARY = ("Huế", "Đà Nẵng", "Hội An")
 CONVERSATION_REPEATS = 20
 DYNAMIC_QUERY = "Thời tiết ở Huế hôm nay thế nào?"
+LOCAL_MODE = "ISOLATED_LOCAL_SERVER_RESPONSE_ONLY"
+EXPECTED_INTENTS = {"destination": {"DESTINATION", "TOURISM"}, "history": {"HISTORY"},
+                    "food": {"FOOD"}, "guide_script": {"GUIDE_SCRIPT"},
+                    "itinerary": {"ITINERARY"}, "weather": {"WEATHER"}}
 
 
-def conversation_outcome(response, *, expected_stops=()):
+def conversation_outcome(response, *, expected_stops=(), expected_intents=()):
     if response.status_code != 200:
         return f"HTTP_{response.status_code}"
     body = response.get_json(silent=True)
@@ -49,6 +53,8 @@ def conversation_outcome(response, *, expected_stops=()):
     result = body.get("result")
     if not isinstance(result, dict) or not result:
         return "EMPTY_RESULT"
+    if expected_intents and result.get("intent") not in expected_intents:
+        return "WRONG_INTENT"
     if result.get("central_nervous_system", {}).get("stage") == "CNS_DEGRADED":
         return "DEGRADED"
     if result.get("journey_intelligence_24", {}).get("status") == "DEGRADED":
@@ -85,6 +91,58 @@ def required_conversation_failures(result):
         outcomes = row.get("outcomes", {})
         if not row.get("n") or outcomes != {"OK": row["n"]}:
             failures[name] = outcomes
+    return failures
+
+
+def _valid_ms(value):
+    return type(value) in (float, int) and math.isfinite(value) and value >= 0
+
+
+def _complete_stats(row, count):
+    if not isinstance(row, dict) or type(row.get("n")) is not int or row["n"] != count:
+        return False
+    values = [row.get(key) for key in ("p50_ms", "p95_ms", "max_ms")]
+    return all(_valid_ms(value) for value in values) and values == sorted(values)
+
+
+def performance_gate_failures(report, expected_sha):
+    """Validate the local benchmark contract using measured values, not flags."""
+    failures = []
+    if report.get("mode") != LOCAL_MODE or not expected_sha or report.get("target_sha") != expected_sha:
+        failures.append("MODE_OR_SHA_MISMATCH")
+    if not all(_valid_ms(report.get(metric)) for metric in ("cold_import_ms", "sqlite_init_ms")):
+        failures.append("MISSING_LOCAL_BOOT_TIMING")
+
+    def verify(label, row, count, target=None, *, phases=True, server_timing=False):
+        if (not _complete_stats(row, count) or row.get("outcomes") != {"OK": count}
+                or row.get("error_types", {})):
+            failures.append(f"{label}:INCOMPLETE_SAMPLES")
+            return
+        if phases and (not _valid_ms(row.get("first_sample_ms"))
+                       or not _complete_stats(row.get("subsequent_samples"), count - 1)
+                       or row["max_ms"] != max(row["first_sample_ms"], row["subsequent_samples"]["max_ms"])):
+            failures.append(f"{label}:INCOMPLETE_LOCAL_FIRST_OR_WARM_SAMPLES")
+        if target is not None and (row.get("target_ms") != target or row["max_ms"] > target):
+            failures.append(f"{label}:LOCAL_BUDGET_EXCEEDED")
+        if server_timing:
+            timings = row.get("server_timing")
+            if not isinstance(timings, dict) or not all(
+                _complete_stats(timings.get(metric), count) for metric in ("app", "db_connect", "db_sql", "ai")
+            ):
+                failures.append(f"{label}:MISSING_SERVER_TIMING")
+
+    def group(name):
+        value = report.get(name)
+        return value if isinstance(value, dict) else {}
+
+    for name, _, seconds in QUERIES:
+        verify("route." + name, group("intent_routing").get(name), 5, 500)
+        verify("conversation." + name, group("conversation").get(name), CONVERSATION_REPEATS,
+               seconds * 1000, server_timing=True)
+    verify("home", report.get("home_server"), 5, 2000)
+    verify("health", report.get("health_server"), 5, 2000)
+    verify("fallback.weather", group("dynamic_fallback").get("weather"), 3, server_timing=True)
+    verify("parallel.home", report.get("parallel_home_5"), 10, phases=False)
     return failures
 
 
@@ -126,7 +184,7 @@ def record_server_timing(response, metrics):
 def run():
     assert os.getenv("GITHUB_ACTIONS")=="true","CI only"
     assert os.getenv("HDVIA_PERFORMANCE_ISOLATED")=="1","explicit isolated run required"
-    for k in ("VERCEL","NEON_DATABASE_URL","NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED","DATABASE_URL","POSTGRES_URL","POSTGRES_PRISMA_URL","SUPABASE_DB_URL","GEMINI_API_KEY","OPENAI_API_KEY","HDVIA_OPENAI_COMPAT_API_KEY","OPENROUTER_API_KEY","GROQ_API_KEY","CLOUDFLARE_AI_TOKEN"):
+    for k in ("VERCEL","NEON_DATABASE_URL","NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED","DATABASE_URL","POSTGRES_URL","POSTGRES_PRISMA_URL","SUPABASE_DB_URL","HDVIA_QA_KNOWLEDGE_DATABASE_URL","GEMINI_API_KEY","OPENAI_API_KEY","HDVIA_OPENAI_COMPAT_API_KEY","OPENROUTER_API_KEY","GROQ_API_KEY","CLOUDFLARE_AI_TOKEN"):
         assert not os.getenv(k),f"unexpected live configuration: {k}"
     # Network guard covers DNS, TCP and UDP. Never target hdvia.vn or any provider.
     with tempfile.TemporaryDirectory(prefix="hdvia-performance-") as temp_dir, \
@@ -163,7 +221,8 @@ def run():
             with client() as cl:
                 r=cl.post("/api/v1/conversation",json={"message":q},headers={"X-CSRF-Token":token})
                 record_server_timing(r, timings)
-                return conversation_outcome(r, expected_stops=EXPECTED_ITINERARY if name == "itinerary" else ())
+                return conversation_outcome(r, expected_stops=EXPECTED_ITINERARY if name == "itinerary" else (),
+                                            expected_intents=EXPECTED_INTENTS[name])
         results={"cold_import_ms":round(boot*1000,2),"sqlite_init_ms":round(sqlite_init*1000,2),"home_server":measure(lambda:get("/"),repeat=5,target=2),
                  "health_server":measure(lambda:get("/health"),repeat=5,target=2),
                  "intent_routing":{},"conversation":{}}
@@ -185,14 +244,15 @@ def run():
             rows=list(pool.map(timed_get,range(10)))
         results["parallel_home_5"]={**stats([v for v,s in rows]),"outcomes":dict(Counter(s for v,s in rows))}
         results["blocked_external_attempts"]=BLOCKED["attempts"]
-        results["mode"]="ISOLATED_LOCAL_SERVER_RESPONSE_ONLY"
+        results["mode"] = LOCAL_MODE
+        results["production_performance"] = "NOT_MEASURED"
         results["limitations"]=["Network deliberately blocked; not live provider latency or verified factual accuracy",
             "Flask test client measures server handling, not browser paint, internet latency or Vercel cold start",
             "Twenty samples per required conversation category; percentiles describe this local run",
             "First and subsequent samples share a process; no cache is explicitly flushed between categories",
             "HTTP OK and nonempty answer do not establish answer relevance or quality",
             "No real-user load, production database, OAuth or live AI calls"]
-        results["latency_targets_enforced"] = False
+        results["latency_targets_enforced"] = True
         results["formal_acceptance"]="LOCKED"
         results["target_sha"]=os.environ.get("GITHUB_SHA")
         results["required_conversation_failures"]=required_conversation_failures(results)
@@ -200,11 +260,15 @@ def run():
 
 def main():
     result=run()
-    p=Path("performance-evidence");p.mkdir(exist_ok=True)
-    (p/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+    result["gate_failures"] = performance_gate_failures(result, os.environ.get("GITHUB_SHA"))
+    p = Path(os.environ.get("HDVIA_PERFORMANCE_OUTPUT_DIR", "performance-evidence"))
+    p.mkdir(parents=True, exist_ok=True)
+    (p/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf8")
     print(json.dumps(result,ensure_ascii=False))
-    if result["required_conversation_failures"]:
+    if result.get("required_conversation_failures"):
         raise SystemExit("Required conversation probe returned unusable results")
+    if result["gate_failures"]:
+        raise SystemExit("Local performance gate failed: " + ", ".join(result["gate_failures"]))
 
 
 if __name__=="__main__":

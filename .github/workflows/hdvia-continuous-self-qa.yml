@@ -3,17 +3,15 @@ name: HDVIA Continuous Self-QA
 on:
   push:
     branches: [main]
-    paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/knowledge_base.json', 'tests/test_self_qa_loop.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
   pull_request:
     branches: [main]
+  merge_group:
   workflow_dispatch:
-    inputs:
-      limit:
-        description: "Số câu hỏi tự sinh cho mỗi chu kỳ"
-        required: false
-        default: "300"
   schedule:
     - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
 
 jobs:
   self-qa:
@@ -21,6 +19,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,7 +29,6 @@ jobs:
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
         env:
-          SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
           VERCEL_ENV: "production"
           HDVIA_PUBLISHED_COGNITION: "1"
           HDVIA_BETA3_COGNITION_PREVIEW: "0"
@@ -55,19 +54,21 @@ jobs:
           ]
           report = loop.run_many(
               entities,
-              limit=int(os.getenv("SELF_QA_LIMIT", "300")),
+              limit=300,
               save_report=False,
           )
           report["target_sha"] = os.environ["GITHUB_SHA"]
           report["reference_checks"] = loop.run_reference_checks()
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print("SELF_QA_REPORT", report)
+          print(f"SELF_QA_REPORT {report['passed']}/{report['questions_evaluated']}")
           PY
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
         id: integrity
         if: always()
-        run: python self_qa_engine.py
+        run: |
+          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
+          python self_qa_engine.py
       - name: Lưu báo cáo
         if: always()
         uses: actions/upload-artifact@v4
@@ -76,7 +77,7 @@ jobs:
           path: |
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()

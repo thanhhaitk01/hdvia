@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from conversation_engine import ConversationIntelligenceEngine
+from qa.release_reference_cases import independent_gate_failures, run_independent_checks
 from question_brain import QuestionBrain
 
 VERSION = "2.1.2-self-question-answer-gap-driven"
@@ -118,6 +119,8 @@ def release_gate_failures(report, expected_sha):
     if evaluated != 300 or type(passed) is not int or not 210 <= passed <= 300:
         failures.append("QUESTION_GATE")
     references = report.get("reference_checks") or {}
+    if not isinstance(references, dict):
+        return failures + ["REFERENCE_SET_INVALID"]
     rows = references.get("cases")
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         return failures + ["REFERENCE_SET_INVALID"]
@@ -127,11 +130,18 @@ def release_gate_failures(report, expected_sha):
         return failures + ["REFERENCE_SET_INVALID"]
     for row in rows:
         case = row["case_id"]
-        _, year, url, question = UNESCO_INSCRIPTION_CASES[case]
+        subject, year, url, question = UNESCO_INSCRIPTION_CASES[case]
         if (row.get("question"), row.get("source_url"), row.get("expected_inscription_year")) != (question, url, year):
             failures.append(f"{case}:REFERENCE_METADATA_INVALID")
         elif row.get("status") != "PASS":
             failures.append(f"{case}:{row.get('status') or 'MISSING_STATUS'}")
+        elif (not isinstance(row.get("evidence_urls"), list) or url not in row["evidence_urls"]
+              or evaluate_inscription({"answer": row.get("observed_answer"),
+                                       "data_status": row.get("observed_data_status"),
+                                       "knowledge_evidence": row.get("observed_evidence")},
+                                      subject, year, url) != "PASS"):
+            failures.append(f"{case}:EVIDENCE_GAP")
+    failures.extend(independent_gate_failures(references.get("independent")))
     return failures
 
 
@@ -180,7 +190,8 @@ def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source
         return "FACT_MISMATCH"
     if result.get("data_status") != "VERIFIED":
         return "EVIDENCE_GAP"
-    evidence = [row for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
+    raw_evidence = result.get("knowledge_evidence")
+    evidence = [row for row in raw_evidence if isinstance(row, dict)] if isinstance(raw_evidence, list) else []
     revoked_ids = {claim_id for row in evidence if row.get("status") == "REVOKED"
                    for claim_id in (row.get("claim_ids") or []) if isinstance(claim_id, str)}
     for row in evidence:
@@ -391,19 +402,25 @@ class SelfQALoop:
         rows = []
         for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
             result = self.engine.answer(query, allow_inline_research=False)
+            evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
+                         "valid_to", "publication_status", "claim_ids", "revision") if key in row}
+                        for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
             rows.append({
                 "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
                 "observed_answer": str(result.get("answer") or "")[:600],
+                "observed_data_status": result.get("data_status"),
+                "observed_evidence": evidence,
                 "evidence_urls": list(dict.fromkeys(
-                    url for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)
+                    url for row in evidence
                     for url in row.get("source_urls") or [] if isinstance(url, str)
                 ))[:8],
                 "status": evaluate_inscription(result, subject, year, source_url),
             })
-        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows))}
+        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
+                "independent": run_independent_checks(self.engine)}
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,

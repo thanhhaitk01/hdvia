@@ -1,7 +1,36 @@
 """Shared revision and citation rules for the validated knowledge warehouse."""
+import hashlib
+import io
 import json
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
+
+
+class LedgerFormatError(ValueError):
+    """A revision cannot safely participate in publication."""
+
+
+LEDGER_STATUSES = frozenset({"VERIFIED", "CANDIDATE", "REFERENCE", "PENDING_REVIEW",
+                            "REJECTED", "EXPIRED", "REVOKED"})
+
+
+def validate_ledger_record(row):
+    if not isinstance(row, dict):
+        raise LedgerFormatError("Ledger revision must be an object")
+    claim_id = row.get("knowledge_id") or row.get("record_id")
+    if (not isinstance(claim_id, str) or not claim_id.strip() or len(claim_id) > 160
+            or ("knowledge_id" in row and row["knowledge_id"] != claim_id)
+            or not isinstance(row.get("status"), str) or row["status"] not in LEDGER_STATUSES):
+        raise LedgerFormatError("Invalid ledger identity or status")
+    if "revision" in row and (type(row["revision"]) is not int or not 1 <= row["revision"] <= 2147483647):
+        raise LedgerFormatError("Invalid ledger revision number")
+    for key in ("sources", "provenance"):
+        if key in row and not isinstance(row[key], list):
+            raise LedgerFormatError("Invalid ledger evidence shape")
+    if any(not isinstance(item, dict) for item in row.get("provenance", [])):
+        raise LedgerFormatError("Invalid ledger provenance")
+    return claim_id
 
 
 def claim_revision(row):
@@ -30,19 +59,53 @@ def latest_claims(rows):
                 continue
             if row.get("status") != "VERIFIED":
                 row = {**row, "revision": claim_revision(prior) + 1}
-        if claim_revision(row) >= claim_revision(prior):
-            if prior.get("status") == "REVOKED" and claim_revision(row) == claim_revision(prior):
-                continue
+        if prior.get("status") == "REVOKED" and row.get("status") != "REVOKED":
+            continue
+        if row.get("status") == "REVOKED" or claim_revision(row) >= claim_revision(prior):
             latest[claim_id] = row
     return latest
 
 
 def ledger_rows(stream):
-    for line in stream:
-        try:
-            yield json.loads(line)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+    def unique_keys(pairs):
+        row = {}
+        for key, value in pairs:
+            if key in row:
+                raise LedgerFormatError("Duplicate ledger JSON key")
+            row[key] = value
+        return row
+
+    def invalid_number(_):
+        raise LedgerFormatError("Non-finite ledger value")
+
+    seen = {}
+    for number, line in enumerate(stream, 1):
+        if not line.strip():
             continue
+        try:
+            if not line.endswith(b"\n" if isinstance(line, bytes) else "\n"):
+                raise LedgerFormatError("Incomplete ledger line")
+            row = json.loads(line, object_pairs_hook=unique_keys, parse_constant=invalid_number)
+            claim_id = validate_ledger_record(row)
+            if "revision" in row:
+                key = (claim_id, row["revision"])
+                if key in seen and seen[key] != row:
+                    raise LedgerFormatError("Conflicting ledger revisions")
+                seen[key] = row
+        except (ValueError, RecursionError) as exc:
+            raise LedgerFormatError(f"Invalid knowledge ledger at line {number}") from exc
+        yield row
+
+
+def read_packaged_ledger(path):
+    snapshot = Path(path).read_bytes()
+    expected = Path(str(path) + ".sha256").read_text(encoding="ascii").strip()
+    if hashlib.sha256(snapshot).hexdigest() != expected:
+        raise LedgerFormatError("Packaged knowledge ledger checksum mismatch")
+    rows = tuple(ledger_rows(io.BytesIO(snapshot)))
+    if not rows:
+        raise LedgerFormatError("Packaged knowledge ledger is empty")
+    return rows
 
 
 def public_source_url(value):
@@ -55,8 +118,14 @@ def public_source_url(value):
         return False
 
 
-def citation_url(evidence):
-    if not isinstance(evidence, dict) or not evidence.get("source") or not evidence.get("locator"):
+def citation_url(evidence, *, reviewed_official_excerpt=False):
+    if not isinstance(evidence, dict):
+        return None
+    has_locator = evidence.get("source") and evidence.get("locator")
+    has_archival_review = (reviewed_official_excerpt and evidence.get("review_method") in
+                           ("INDEXED_PUBLISHER_EXCERPT", "PUBLISHER_PAGE_TEXT") and evidence.get("scope")
+                           and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(evidence.get("accessed_at", ""))))
+    if not (has_locator or has_archival_review):
         return None
     if evidence.get("status") not in (None, "VERIFIED") or evidence.get("valid_to"):
         return None
@@ -68,7 +137,7 @@ def citation_url(evidence):
     return url if public_source_url(url) else None
 
 
-def claim_source_urls(row):
+def claim_source_urls(row, *, reviewed_official_excerpt=False):
     """Expose only listed URLs with a claim-level provenance locator."""
     sources = row.get("sources")
     provenance = row.get("provenance")
@@ -84,10 +153,12 @@ def claim_source_urls(row):
             continue
         previous = latest.get(url)
         if (previous is None or claim_revision(item) > claim_revision(previous)
-                or (claim_revision(item) == claim_revision(previous) and not citation_url(item))
+                or (claim_revision(item) == claim_revision(previous)
+                    and not citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt))
                 or (item.get("status") == "REVOKED" and "revision" not in item)):
             latest[url] = item
-    cited = {url for url, item in latest.items() if citation_url(item)}
+    cited = {url for url, item in latest.items()
+             if citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt)}
     return list(dict.fromkeys(url for url in sources if isinstance(url, str) and url in cited))
 
 
