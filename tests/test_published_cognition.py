@@ -57,3 +57,32 @@ def test_explicit_cultural_dimensions_are_preserved():
         contract = engine._query_contract(query, primary, [])
         assert expected <= set(contract["requested_dimensions"]), query
     assert engine._query_contract("Giá vé Đại Nội Huế", "PRICE", [])["requested_dimensions"] == ["price"]
+
+
+def test_demographic_composition_uses_dated_exact_evidence(monkeypatch):
+    from knowledge_cognition import _typed_value
+    # Synthetic claims test the schema, not actual local statistics.
+    entity = {"entity_id": "qa:province", "entity_type": "PROVINCE", "name": "Địa phương mẫu"}
+    facet = "topic:31/ethnic_composition"
+    url = "https://example.invalid/statistics"
+    row = {"knowledge_id": "qa:composition", "entity_id": entity["entity_id"],
+           "topic_id": facet, "status": "VERIFIED", "publication_status": "APPROVED_FOR_PUBLICATION",
+           "as_of": "2019", "scope": "Địa giới tại năm 2019", "value": "Dữ kiện thành phần mẫu",
+           "sources": [url], "provenance": [{"url": url, "source": "QA", "locator": "Bảng mẫu"}]}
+    job = {"entity": entity, "facet": facet, "strict": True, "label": "Thành phần dân tộc"}
+    rendered = _typed_value(row, job, None)
+    assert "Dữ kiện thành phần mẫu" in rendered and "2019" in rendered and "Địa giới" in rendered
+    for invalid in (dict(row, status="CANDIDATE"), dict(row, entity_id="qa:other"),
+                    dict(row, sources=[]), dict(row, as_of=""), dict(row, scope=""),
+                    dict(row, value=19), dict(row, topic_id="topic:31/ethnic_count")):
+        assert _typed_value(invalid, job, None) == ""
+    assert _typed_value(row, job, "2025") == ""
+    assert _typed_value(row, job, "2019") == rendered
+    festival = {"entity": entity, "facet": "topic:19", "label": "Lễ hội", "strict": False}
+    monkeypatch.setattr("knowledge_cognition._typed_index", lambda: (
+        {entity["entity_id"]}, {(entity["entity_id"], facet): (row,)}))
+    result = synthesize({"action": "LOOKUP", "jobs": [job, festival],
+                         "topics": [facet, "topic:19"], "scope_mode": "SHARED", "duration_minutes": None})
+    assert result["data_status"] == "PARTIAL" and not result["cognition"]["complete"]
+    assert {c["topic_id"]: c["status"] for c in result["cognition"]["coverage"]} == {facet: "AVAILABLE", "topic:19": "MISSING"}
+    assert "2019" in result["answer"] and "Lễ hội" in result["answer"]
