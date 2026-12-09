@@ -1,6 +1,6 @@
 """Public workspace projection: only display fields, never raw internal traces."""
 import math
-from journey_operations import valid_leg_geometry
+from journey_operations import valid_leg_geometry, scoped_tour_weather
 def workspace_view(result, journey_id=None):
     if not isinstance(result, dict):
         return {}
@@ -56,8 +56,11 @@ def workspace_view(result, journey_id=None):
                 if geom and len(road_segments) < 4:
                     road_segments.append({"day": day.get("day"), "route_geometry": geom,
                                           "route_geometry_status": status})
-    weather = {name: [pick(w, ("date", "condition", "tmax", "tmin", "rain", "wind")) for w in rows(forecast)[:7] if isinstance(w,dict)] for name,forecast in obj(result.get("weather")).items()}
-    risks = {name: pick(risk, ("level","reason","action")) for name,risk in obj(result.get("risk_map")).items() if isinstance(risk,dict)}
+    source_weather=obj(result.get("weather"))
+    if operations.get("kind")=="SUPPLIED_TOUR":
+        source_weather=scoped_tour_weather(source_weather,days,operations.get("start_date"))
+    weather = {name: [pick(w, ("date", "condition", "tmax", "tmin", "rain", "wind")) for w in rows(forecast)[:7] if isinstance(w,dict)] for name,forecast in source_weather.items()}
+    risks = {name: pick(risk, ("level","reason","action")) for name,risk in obj(result.get("risk_map")).items() if isinstance(risk,dict) and (operations.get("kind")!="SUPPLIED_TOUR" or name in weather)}
     plans = [pick(row, ("day","action","plan_c","trigger")) for row in rows(result.get("plan_b")) if isinstance(row,dict)]
     contexts = [pick(row, ("name","best_for")) for row in rows(result.get("destination_context")) if isinstance(row,dict)]
     marine = {}

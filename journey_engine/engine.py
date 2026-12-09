@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
 from entity_geography_guard import has_unqualified_person, non_geographic
-from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout
+from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout, ordered_activity_places, scoped_tour_weather
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -123,6 +123,8 @@ class JourneyIntelligenceEngine:
             # and "Sun World Bà Nà Hills" resolve to one real point before any
             # weather, route or UI payload is built.
             d["places"]=deduplicate_places(self.detect_places(d["text"]))
+            if supplied_tour(raw):
+                d["places"]=ordered_activity_places(d["text"],d["places"])
             d["time_windows"]=self.detect_time_windows(d["text"])
             d["activities"]=self.detect_activities(d["text"])
         return days
@@ -821,14 +823,26 @@ class JourneyIntelligenceEngine:
                 return p["name"], payload, state
             except Exception:
                 return p["name"], self._fallback_weather(), "ERROR"
-        if places:
-            with ThreadPoolExecutor(max_workers=min(4, len(places))) as pool:
-                futures=[submit_with_budget(pool,fetch_weather,p) for p in places]
+        # Avoid requesting unrelated current weather for an undated/future tour.
+        today=datetime.now(timezone(timedelta(hours=7))).date()
+        first=self._parse_start_date(start_date)
+        weather_targets=places
+        if supplied:
+            eligible_names={p["name"] for d in days if first and today <= first+timedelta(days=d["day"]-1) <= today+timedelta(days=6) for p in d["places"]}
+            weather_targets=[p for p in places if p["name"] in eligible_names]
+        if weather_targets:
+            with ThreadPoolExecutor(max_workers=min(4, len(weather_targets))) as pool:
+                futures=[submit_with_budget(pool,fetch_weather,p) for p in weather_targets]
                 for fut in as_completed(futures):
                     name,w,state=fut.result(); weather[name]=self._normalize_weather(w); weather_provider_status[name]=state
+        if supplied:
+            weather=scoped_tour_weather(weather,days,start_date)
         for p in places:
-            w=self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
-            weather[p["name"]]=w
+            w=(weather.get(p["name"]) or []) if supplied else self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
+            if not supplied:
+                weather[p["name"]]=w
+            elif not w:
+                weather_provider_status.setdefault(p["name"],"NOT_REQUESTED")
             r=self.risk(w); risk_map[p["name"]]=r
             if r["level"] in ("HIGH","MEDIUM"):
                 risks.append({"place":p["name"],**r})

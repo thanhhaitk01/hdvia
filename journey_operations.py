@@ -6,7 +6,7 @@ import math
 DAY = re.compile(r"(?im)^\s*(?:ngày|day)\s*(\d{1,2})\s*[:\-–]?\s*")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
-PART = re.compile(r"^\s*(?:buổi\s+)?(sáng|trưa|chiều|tối)\s*:\s*", re.I)
+PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
 MODE = {
     "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đi|về|hà nội|đà nẵng))\b",
     "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
@@ -153,6 +153,9 @@ def events(text):
                 active={"start":None,"end":None,"part":part[1],"start_min":None,"end_min":None,"text":line[part.end():].strip()}
             rows.append(active)
         elif bullet and line.strip():
+            active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
+            rows.append(active)
+        elif active is None and re.match(r"^\s*(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng)\b",line,re.I):
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
         elif active is not None and line.strip():
@@ -383,6 +386,88 @@ def operational_day_profile(day, issues):
             "during": ["Cập nhật giờ thực tế, tình trạng dịch vụ và thay đổi đã được thống nhất."],
             "after": ["Ghi nhận dịch vụ đã thực hiện và vấn đề phát sinh để rút kinh nghiệm."]}
 
+# Exact labels observed in the supplied public programmes. These are mention
+# hints only, not verified geographic records or a substitute for the registry.
+_SOURCE_LABELS = (
+    "Sân bay Phú Bài","Quốc Học Huế","Phá Tam Giang","Đầm Chuồn","Cầu Trường Tiền",
+    "Đại Nội Huế","Chùa Thiên Mụ","Làng hương Thủy Xuân","Lăng Minh Mạng",
+    "Biển Mỹ Khê","Cầu Tình Yêu","Cá chép hóa rồng","Sông Hàn","Rừng dừa Bảy Mẫu",
+    "Phố cổ Hội An","Chùa Linh Ứng","Bán đảo Sơn Trà","Cầu Rồng","Chợ Cồn",
+    "Sân bay Đà Nẵng","Nội Bài","Chu Lai","Sa Kỳ","Lý Sơn","Đảo Bé","Đảo Lớn",
+    "Hải đội Hoàng Sa","Chùa Hang","Hang Câu","Cổng Tò Vò","Bà Nà","Tắm Khoáng Thần Tài",
+    "Núi Thần Tài",
+)
+
+def activity_mentions(text, places=()):
+    """Evidence from actual activity, not from a day heading or guessed route."""
+    from entity_resolution import normalize
+    q=normalize(text)
+    pool={}
+    for p in places:
+        if not isinstance(p,dict) or not p.get("name"): continue
+        name=p["name"]
+        for alias in (name, *({"Bà Nà Hills":["Bà Nà"],"Hội An":["Phố cổ Hội An"],
+                                "Sơn Trà":["Bán đảo Sơn Trà"],"Chùa Linh Ứng Sơn Trà":["Chùa Linh Ứng"]}.get(name,[]))):
+            pool[normalize(alias)]={"label":alias,"resolved_name":name}
+    for name in _SOURCE_LABELS:
+        pool.setdefault(normalize(name),{"label":name,"resolved_name":None})
+    matches=[]
+    for alias,row in pool.items():
+        if not alias: continue
+        for m in re.finditer(r"(?<!\w)"+re.escape(alias)+r"(?!\w)",q):
+            matches.append((m.start(),m.end(),row))
+    selected=[]; spans=[]
+    for start,end,row in sorted(matches,key=lambda m:(m[0],-(m[1]-m[0]))):
+        if any(start<b and end>a for a,b in spans): continue
+        spans.append((start,end))
+        selected.append(dict(row))
+    return selected
+
+def source_day_title(text):
+    lines=[l.strip(" \t|") for l in str(text or "").splitlines() if l.strip()]
+    if not lines: return ""
+    if len(lines)>1 and re.match(r"^\d{1,2}/\d{1,2}",lines[0]) and not event_start(lines[1]) and not BULLET.match(lines[1]):
+        # Calendar header may be on two separate lines in a poster.
+        return " – ".join(lines[:2])
+    return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) else ""
+
+def ordered_activity_places(text, places):
+    """Retain recognized entities; order by activity, header-only context last.
+    The sequence is not a routed transport itinerary."""
+    from entity_resolution import canonical_place_key
+    by_name={p["name"]:p for p in places if p.get("name")}
+    out=[]; seen=set()
+    def append(name):
+        p=by_name.get(name)
+        if p:
+            key=canonical_place_key(name)
+            if key not in seen:
+                out.append(p);seen.add(key)
+    for ev in events(text):
+        for m in activity_mentions(ev["text"],places):
+            append(m["resolved_name"])
+    for p in places:
+        append(p.get("name"))
+    return out
+
+def scoped_tour_weather(weather, days, start_date):
+    """Only source-aligned dates for each place; no slot fallback or padded day."""
+    allowed={}
+    if start_date:
+        try:
+            first=date.fromisoformat(str(start_date))
+            for d in days:
+                actual=(first+timedelta(days=int(d["day"])-1)).isoformat()
+                for p in d.get("places",[]):
+                    name=p.get("name") if isinstance(p,dict) else p
+                    if isinstance(name,str): allowed.setdefault(name,set()).add(actual)
+        except (ValueError,TypeError,KeyError):
+            return {}
+    return {name:matches for name,forecast in (weather or {}).items()
+            if isinstance(forecast,list) and (matches:=[w for w in forecast if isinstance(w,dict)
+              and w.get("date") in allowed.get(name,set())
+              and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
+
 def review_schedule(raw, days, start_date=None, route_provider=None):
     if not supplied_tour(raw):
         return {}
@@ -395,6 +480,9 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
     for d in days:
         n=d["day"]
         rows=events(d["text"])
+        for ev in rows:
+            ev["source_mentions"]=activity_mentions(ev["text"],d.get("places",[]))
+            ev["unresolved_mentions"]=[m["label"] for m in ev["source_mentions"] if not m["resolved_name"]]
         day_date=None
         if start_date:
             try: day_date=(date.fromisoformat(str(start_date))+timedelta(days=n-1)).isoformat()
@@ -440,7 +528,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                 a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
                 if b>a and leg["duration_minutes"]>b-a:
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
-        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"events":rows,"modes":mm,"transfer_segments":legs,
+        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
@@ -478,29 +566,50 @@ def guide_decision_answer(result):
     lines=[f"Chương trình gồm {len(days)} ngày. Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
     if not ops.get("start_date"):
         lines.append("Cần xác nhận ngày khởi hành đầy đủ (bao gồm năm) trước khi sử dụng dự báo thời tiết.")
+    no_forecast=[]
     for day in days:
         n=day["day"]
-        names=day.get("places") or []
+        heading=day.get("source_heading") or ""
         lead=f"Ngày {n}"+(f" ({day['date']})" if day.get("date") else "")
-        if names:
-            lead+=" – "+ " → ".join(names[:8])
+        if heading:
+            lead+=" – "+heading
         lines.append(lead)
+        # Keep every stated activity and explicit choice in its own order.
+        # Do not infer a route from the order of recognized place cards.
+        for ev in day.get("events",[]):
+            when=ev.get("start") or ev.get("part") or ""
+            if ev.get("end"): when+="–"+ev["end"]
+            activity=" ".join(ev["text"].split())
+            lines.append("• "+((when+": ") if when else "")+activity)
+            checks=[]
+            if re.search(r"\bsân bay\b",activity,re.I):
+                checks.append("xác nhận giờ bay, điểm đón/tiễn và hành lý")
+            if ev.get("choice"):
+                checks.append("chốt một phương án với đoàn, không cộng cả hai vào tuyến")
+            if "SEA" in ev.get("modes",[]):
+                checks.append("xác nhận vé, giờ tàu và điều kiện xuất bến")
+            if re.search(r"\b(?:biển|rừng dừa|đầm|phá|cano|ca nô|thác)\b",activity,re.I):
+                checks.append("xác nhận điều kiện hoạt động ngoài trời/đường thủy và phương án thay thế")
+            if re.search(r"\b(?:phun lửa|biểu diễn|lễ hội)\b",activity,re.I):
+                checks.append("kiểm tra lịch hoạt động thực tế")
+            if checks: lines.append("  Cần chuẩn bị: "+"; ".join(dict.fromkeys(checks))+".")
+        unresolved=list(dict.fromkeys(label for ev in day.get("events",[]) for label in ev.get("unresolved_mentions",[])))
+        if unresolved:
+            lines.append("• Điểm ghi trong tour chưa có định danh đầy đủ: "+", ".join(unresolved)+". Cần xác minh trước khi định tuyến và thuyết minh.")
         warnings=[i["message"] for i in issues if i.get("day")==n and i.get("message")]
-        for warning in dict.fromkeys(warnings):
-            lines.append("• "+warning)
+        for warning in dict.fromkeys(warnings): lines.append("• "+warning)
         forecast=weather.get(n,{})
-        if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []):
-            # Only report an action when the specialist actually has same-day
-            # forecast data; it is not a confirmation of service availability.
-            if forecast.get("action"):
-                lines.append("• Thời tiết theo ngày: "+forecast["action"])
+        if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []) and forecast.get("action"):
+            lines.append("• Thời tiết theo ngày: "+forecast["action"])
         else:
-            lines.append("• Chưa có dự báo xác nhận đúng ngày tham quan.")
+            no_forecast.append(str(n))
         profile=day.get("operational_profile") or {}
-        for alternative in (profile.get("alternatives") or [])[:3]:
+        for alternative in (profile.get("alternatives") or [])[:2]:
             lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
-        if not warnings and not profile.get("alternatives"):
-            lines.append("• Xác nhận giờ tham quan và dịch vụ theo chương trình trước khi khởi hành.")
+        if not warnings and not profile.get("alternatives") and not unresolved:
+            lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
+    if no_forecast:
+        lines.append("Thời tiết: chưa có dự báo xác nhận đúng ngày tham quan cho ngày "+", ".join(no_forecast)+". Không dùng dự báo ngày khác thay thế.")
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])

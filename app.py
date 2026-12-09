@@ -1448,7 +1448,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         result = data_core_bridge.enrich_journey(result)
         # 1.14.8: fuse bounded live API context into the same Journey response.
         # Provider failures are isolated; curated Journey output remains usable.
-        if quick_plan:
+        if quick_plan or (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
             # Optional broad live enrichment must not block a compact itinerary.
             # Keep the core weather, route, risk and local knowledge result.
             result["live_data_fusion"] = {"enabled": False, "availability": "DEFERRED",
@@ -1485,12 +1485,19 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
                 if not result.get("days"):
                     result["days"]=[{"day":1,"text":name,"places":[name],"time_windows":[],"activities":[]}]
                 try:
+                    if (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
+                        continue
                     result.setdefault("weather",{})[name]=engine._normalize_weather(engine.weather_provider(p))
                     rr=engine.risk(result["weather"][name]); result.setdefault("risk_map",{})[name]=rr
                     if rr.get("level") in ("HIGH","MEDIUM"):
                         result.setdefault("risks",[]).append({"place":name,**rr})
                 except Exception:
                     pass
+        if (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
+            from journey_operations import scoped_tour_weather
+            result["weather"]=scoped_tour_weather(result.get("weather"),result.get("days") or [],result.get("start_date"))
+            result["risk_map"]={name:engine.risk(w) for name,w in result["weather"].items()}
+            result["risks"]=[{"place":name,**risk} for name,risk in result["risk_map"].items() if risk.get("level") in ("HIGH","MEDIUM")]
         # 1.90.1 Tourism Depth Engine: additive continuity/coverage/media audit.
         # This runs after existing live fusion so it observes the final Journey payload
         # and never replaces verified fields or changes the UI/module contract.

@@ -216,10 +216,16 @@
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
                     {% if forecast %}
                     {% set day_index = (day.get('day',1)|int) - 1 %}
-                    {% set w = forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0] %}
+                    {% set supplied = result.get('operations',{}).get('kind') == 'SUPPLIED_TOUR' %}
+                    {% set exact_days = result.get('operations',{}).get('days',[])|selectattr('day','equalto',day.get('day'))|list %}
+                    {% set exact_date = exact_days[0].get('date') if exact_days else none %}
+                    {% set matched = forecast|selectattr('date','equalto',exact_date)|list if supplied and exact_date else [] %}
+                    {% set w = (matched[0] if matched else none) if supplied else (forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0]) %}
+                    {% if w %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>
                     </div>
+                    {% endif %}
                     {% endif %}
                   {% endfor %}
                 </div>
@@ -335,5 +341,5 @@
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps13" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261209-ocr2" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261209-tour-scope1" defer></script>
 {% endblock %}

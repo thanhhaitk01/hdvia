@@ -103,3 +103,31 @@ def test_engine_parser_keeps_calendar_days(monkeypatch):
     assert "Đại Nội Huế" in rows[1]["text"]
     assert "Rừng dừa Bảy Mẫu" in rows[3]["text"]
     assert "Chợ Cồn" in rows[5]["text"]
+
+
+def test_live_incident_preserves_named_activities_and_choice():
+    for raw,names in [(HUE,["Sân bay Phú Bài","Quốc Học Huế","Đầm Chuồn","Làng hương Thủy Xuân","Biển Mỹ Khê","Rừng dừa Bảy Mẫu","Cầu Rồng","Chợ Cồn"]),
+                      (LYSON,["Chu Lai","Sa Kỳ","Đảo Bé","Chùa Hang","Hang Câu","Cổng Tò Vò","Tắm Khoáng Thần Tài","Nội Bài"])]:
+        ops=review_schedule(raw,parsed(raw),resolve_departure(raw))
+        answer=guide_decision_answer({"operations":ops})
+        mentions=[m["label"] for d in ops["days"] for ev in d["events"] for m in ev["source_mentions"]]
+        for name in names:
+            assert name.casefold() in answer.casefold(),name
+            assert name.casefold() in [m.casefold() for m in mentions],name
+        assert all(m["resolved_name"] is None for d in ops["days"] for ev in d["events"] for m in ev["source_mentions"])
+    assert "Bà Nà hoặc Tắm Khoáng Thần Tài" in answer
+    assert "chốt một phương án" in answer
+
+def test_scoped_weather_never_substitutes_other_day():
+    from journey_operations import scoped_tour_weather, ordered_activity_places
+    from journey_workspace_view import workspace_view
+    days=[{"day":1,"places":["Huế"]},{"day":2,"places":["Đà Nẵng"]}]
+    weather={"Huế":[{"date":"2026-12-22","rain":20},{"date":"2026-12-23","rain":90}],
+             "Đà Nẵng":[{"date":"2026-12-22","rain":90},{"date":"2026-12-23","rain":30}]}
+    assert scoped_tour_weather(weather,days,None)=={}
+    scoped=scoped_tour_weather(weather,days,"2026-12-22")
+    assert scoped=={"Huế":[weather["Huế"][0]],"Đà Nẵng":[weather["Đà Nẵng"][1]]}
+    assert workspace_view({"days":days,"weather":weather,"operations":{"kind":"SUPPLIED_TOUR","start_date":None}})["weather"]=={}
+    known=[{"name":"Đà Nẵng"},{"name":"Huế"},{"name":"Đại Nội"},{"name":"Chùa Thiên Mụ"}]
+    order=ordered_activity_places("Huế → Đà Nẵng\n08:15 Đại Nội\n10:35 Chùa Thiên Mụ\n15:40 di chuyển về Đà Nẵng",known)
+    assert [p["name"] for p in order][:3]==["Đại Nội","Chùa Thiên Mụ","Đà Nẵng"]

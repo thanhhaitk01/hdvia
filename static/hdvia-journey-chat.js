@@ -204,6 +204,7 @@
     root.appendChild(grid);
   }
   function renderItinerary(result, root) {
+    const supplied = result.operations && result.operations.kind === "SUPPLIED_TOUR";
     const days = Array.isArray(result.days) ? result.days : [];
     const places = Array.isArray(result.places) ? result.places : [];
     const weather = result.weather && typeof result.weather === "object" ? result.weather : {};
@@ -213,12 +214,12 @@
     const head = make("div", "journey-overview-head");
     const copy = make("div");
     copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của bạn"));
-    if (result.itinerary) copy.appendChild(make("p", "", result.itinerary));
+    if (result.itinerary && !supplied) copy.appendChild(make("p", "", result.itinerary));
     const metrics = make("div", "journey-summary-metrics");
     const duration = make("div");
     duration.append(make("span", "", "Thời gian"), make("b", "", days.length + " ngày"));
     const routeMetric = make("div");
-    routeMetric.append(make("span", "", "Tuyến"), make("b", "", places.map(function (p) { return p.name || ""; }).filter(Boolean).join(" → ") || "Đang xác định"));
+    routeMetric.append(make("span", "", supplied ? "Điểm đã nhận diện (không phải tuyến)" : "Tuyến"), make("b", "", places.map(function (p) { return p.name || ""; }).filter(Boolean).join(supplied ? " · " : " → ") || "Đang xác định"));
     metrics.append(duration, routeMetric);
     head.append(copy, metrics);
     card.appendChild(head);
@@ -229,7 +230,10 @@
       const dayNumber = day.day === undefined ? "—" : day.day;
       const marker = make("div", "journey-day-marker");
       marker.appendChild(make("span", "", "Ngày " + dayNumber));
-      if (result.start_date) marker.appendChild(make("small", "", result.start_date));
+      const opsDay = supplied ? (result.operations.days || []).find(d => String(d.day) === String(dayNumber)) : null;
+      const exactDate = opsDay ? opsDay.date : null;
+      if (exactDate) marker.appendChild(make("small", "", exactDate));
+      else if (!supplied && result.start_date) marker.appendChild(make("small", "", result.start_date));
       const body = make("div", "journey-day-body");
       const dayPlaces = Array.isArray(day.places) ? day.places : [];
       const route = make("div", "journey-day-route");
@@ -286,7 +290,8 @@
         const forecast = weather[placeName];
         if (Array.isArray(forecast) && forecast.length) {
           const index = Math.max(0, (parseInt(dayNumber, 10) || 1) - 1);
-          const item = forecast[index] || forecast[0] || {};
+          const item = supplied ? forecast.find(w => exactDate && w.date === exactDate) : (forecast[index] || forecast[0] || {});
+          if (item) {
           const section = make("div", "journey-integrated-section");
           section.appendChild(make("div", "eyebrow cyan", "☁ Thời tiết"));
           const list = make("div", "weather-destination-list");
@@ -297,9 +302,10 @@
           list.appendChild(weatherCard);
           section.appendChild(list);
           body.appendChild(section);
+          }
         }
         const risk = riskMap[placeName];
-        if (risk) {
+        if (risk && !supplied) {
           const section = make("div", "journey-risk-list");
           const riskCard = make("article", "journey-risk-card risk-" + String(risk.level || "LOW").toLowerCase());
           const riskContent = make("div", "risk-content");
@@ -325,7 +331,7 @@
         section.appendChild(backup);
         body.appendChild(section);
       });
-      (Array.isArray(result.briefing) ? result.briefing : []).filter(function (brief) {
+      (Array.isArray(result.briefing) && !supplied ? result.briefing : []).filter(function (brief) {
         return String(brief.day) === String(dayNumber);
       }).forEach(function (brief) {
         const section = make("div", "journey-briefing-section");
@@ -378,7 +384,8 @@
         d.append(make("p", "", [ev.start ? ev.start + (ev.end ? "–" + ev.end : "") : ev.part, ev.text,
           ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n")));
       });
-      d.append(make("p", "", "Nội dung theo chương trình gốc: " + day.source_text));
+      const pending = (day.events || []).flatMap(ev => ev.unresolved_mentions || []);
+      if (pending.length) d.append(make("p", "", "Chưa xác minh định danh: " + [...new Set(pending)].join(", ")));
       schedule.append(d);
     });
     const route = group("Bản đồ và di chuyển");
@@ -397,7 +404,12 @@
     });
     const weather = group("Thời tiết và cảnh báo theo ngày");
     if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
-    (result.weather_impact || []).forEach(d => weather.append(make("p", "", "Ngày " + d.day + ": " + (d.action || "Chưa có đánh giá") + ((d.forecast_dates || []).length ? " (" + d.forecast_dates.join(", ") + ")" : ""))));
+    (result.weather_impact || []).forEach(d => {
+      const date = (ops.days || []).find(x => x.day === d.day)?.date;
+      const valid = date && (d.forecast_dates || []).includes(date);
+      if (valid) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
+    });
+    if (ops.start_date && !(result.weather_impact || []).some(d => (ops.days || []).some(x => x.day === d.day && x.date && (d.forecast_dates || []).includes(x.date)))) weather.append(make("p", "", "Chưa có dự báo đúng ngày tham quan."));
     const topics = group("Thuyết minh trên tuyến và tại điểm");
     (ops.days || []).forEach(d => topics.append(make("p", "", "Ngày " + d.day + ": " + (d.route_topics || []).join("; ") + ". Điểm cần chuẩn bị: " + (d.site_topics || []).join(", "))));
     (ops.days || []).forEach(d => {
