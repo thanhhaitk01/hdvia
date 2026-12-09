@@ -613,3 +613,35 @@ def test_micro_site_generic_recognition_rejects_ambiguous_or_partial_entities(mo
                       {"entities": [{**entity, "recognition_status": "PENDING_OFFICIAL_RECONCILIATION"}]}):
         monkeypatch.setattr(knowledge_recognition, "recognize", lambda _, o=overrides: {**base, **o})
         assert resolve_micro_site("Điểm mẫu") is None
+
+
+def test_micro_site_batch_review_queue_deduplicates_exact_sites_without_publication():
+    from journey_engine.micro_site_review import build_review_queue, REVIEW_FIELDS
+    report = build_review_queue(["Đại Nội", "Đại Nội Huế", "Phố cổ Hội An",
+                                 "Phố cổ Hội An", "Huế", "Nguyễn Du"])
+    assert report["site_count"] == 2
+    assert report["task_count"] == 2 * len(REVIEW_FIELDS)
+    assert report["unresolved_labels"] == ["Huế", "Nguyễn Du"]
+    assert len({task["task_key"] for task in report["tasks"]}) == report["task_count"]
+    assert all(task["status"] == task["publication_policy"] == "REVIEW_REQUIRED"
+               for task in report["tasks"])
+    assert all(task["preferred_sources"] and task["required_evidence"] for task in report["tasks"])
+    assert all("value" not in task and "sources" not in task for task in report["tasks"])
+    assert {task["entity_id"] for task in report["tasks"]} == {None, "rec:a88e364283ff0feb5bd6"}
+    assert build_review_queue(["Huế"])["tasks"] == []
+
+
+def test_micro_site_batch_review_queue_preserves_same_name_distinct_identity(monkeypatch):
+    import journey_engine.micro_site_review as review
+    identities = {
+        "Điểm mẫu A": {"name": "Điểm mẫu", "entity_id": "test:a"},
+        "Điểm mẫu B": {"name": "Điểm mẫu", "entity_id": "test:b"},
+        "Bí danh A": {"name": "Điểm mẫu", "entity_id": "test:a"},
+    }
+    monkeypatch.setattr(review, "resolve_micro_site", lambda label: identities.get(label))
+    report = review.build_review_queue(["Điểm mẫu A", "Điểm mẫu B", "Bí danh A", "Điểm mẫu"])
+    assert report["site_count"] == 2
+    assert report["task_count"] == 16
+    assert report["unresolved_labels"] == ["Điểm mẫu"]
+    assert {task["site_key"] for task in report["tasks"]} == {"test:a", "test:b"}
+    assert len({task["task_key"] for task in report["tasks"]}) == 16
