@@ -476,6 +476,139 @@
       "updated_at": "2026-12-09",
       "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:phan-boi-chau:topic:15",
+      "entity_id": "person:phan-boi-chau",
+      "entity": "Phan Bội Châu",
+      "topic_id": "topic:15",
+      "value": "Phan Bội Châu sinh trưởng ở Nghệ An, đỗ đầu kỳ thi Hương tại Nghệ An năm 1900. Ông là một chí sĩ yêu nước đầu thế kỷ XX, gắn với phong trào Đông Du đưa thanh niên sang Nhật Bản học tập.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html",
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html",
+          "locator": "Đoạn quê hương và khoa thi năm 1900 (dòng 32–35)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        },
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html",
+          "locator": "Đoạn đối chiếu hai khuynh hướng, hoạt động Đông Du (dòng 16–17, 44–46)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:phan-chau-trinh:topic:15",
+      "entity_id": "person:phan-chau-trinh",
+      "entity": "Phan Châu Trinh",
+      "topic_id": "topic:15",
+      "value": "Phan Châu Trinh (1872–1926) là chí sĩ yêu nước và nhà cải cách đầu thế kỷ XX, gắn với phong trào Duy Tân. Ông đề cao giáo dục, tinh thần tự cường, phát triển kinh tế và cải cách dân chủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html",
+          "locator": "Phần 1, đoạn mở đầu và tư tưởng canh tân (dòng 16–22, 44–46)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-thi-thu:topic:15",
+      "entity_id": "person:nguyen-thi-thu",
+      "entity": "Nguyễn Thị Thứ",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Thị Thứ được phong tặng danh hiệu Mẹ Việt Nam anh hùng. Bà có 11 người thân là liệt sĩ, gồm con đẻ, con rể và cháu ngoại. Bà sống tại Điện Thắng Trung, Điện Bàn, Quảng Nam theo địa danh năm 2010 và qua đời ngày 10/12/2010. Bà là nguyên mẫu tượng đài Mẹ Việt Nam anh hùng tại Tam Kỳ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+          "locator": "Thông báo từ trần và nguyên mẫu tượng đài (dòng 174–186)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:gia-long:topic:15",
+      "entity_id": "person:gia-long",
+      "entity": "Gia Long",
+      "topic_id": "topic:15",
+      "value": "Gia Long tên Nguyễn Phúc Ánh, sinh năm 1762. Năm 1802 ông thiết lập triều đình tại Phú Xuân và lấy niên hiệu Gia Long; năm 1804 đổi quốc hiệu thành Việt Nam, năm 1806 làm lễ đăng quang hoàng đế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html",
+          "locator": "Đoạn tiểu sử và các mốc 1762, 1802, 1804, 1806 (dòng 88–90)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-ly:topic:11",
+      "entity_id": "dynasty:nha-ly",
+      "entity": "Nhà Lý",
+      "topic_id": "topic:11",
+      "value": "Triều Lý tồn tại từ năm 1009 đến 1225. Năm 1010, Lý Thái Tổ quyết định dời kinh đô từ Hoa Lư đến Đại La, sau đó đặt tên Thăng Long. Thời Lý gắn với việc củng cố nền độc lập và phát triển kinh đô.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/6962/thang-long-thoi-nha-ly-1009-1225.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/6962/thang-long-thoi-nha-ly-1009-1225.html",
+          "locator": "Đoạn mở đầu và việc dời đô (dòng 14–22)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
