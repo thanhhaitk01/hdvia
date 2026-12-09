@@ -131,3 +131,16 @@ def test_scoped_weather_never_substitutes_other_day():
     known=[{"name":"Đà Nẵng"},{"name":"Huế"},{"name":"Đại Nội"},{"name":"Chùa Thiên Mụ"}]
     order=ordered_activity_places("Huế → Đà Nẵng\n08:15 Đại Nội\n10:35 Chùa Thiên Mụ\n15:40 di chuyển về Đà Nẵng",known)
     assert [p["name"] for p in order][:3]==["Đại Nội","Chùa Thiên Mụ","Đà Nẵng"]
+
+
+def test_unpublished_catalog_label_stays_an_unresolved_mention(monkeypatch):
+    import journey_operations as ops
+    monkeypatch.setattr(ops,"_candidate_name_index",lambda:{"khu":{"khu tham quan mau":"Khu tham quan Mẫu"}})
+    found=ops.activity_mentions("08:00 Khu tham quan Mẫu")
+    assert found==[{"label":"Khu tham quan Mẫu","resolved_name":None}]
+    assert ops.activity_mentions("Khu tham quan Mẫuxyz")==[]
+
+def test_existing_dai_noi_identity_resolves_full_source_label():
+    from journey_operations import activity_mentions
+    result=activity_mentions("Đại Nội Huế",[{"name":"Đại Nội"}])
+    assert result==[{"label":"Đại Nội Huế","resolved_name":"Đại Nội"}]

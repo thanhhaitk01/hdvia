@@ -2,6 +2,9 @@
 from datetime import date, datetime, timedelta, timezone
 import re
 import math
+import json
+from functools import lru_cache
+from pathlib import Path
 
 DAY = re.compile(r"(?im)^\s*(?:ngày|day)\s*(\d{1,2})\s*[:\-–]?\s*")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
@@ -398,6 +401,28 @@ _SOURCE_LABELS = (
     "Núi Thần Tài",
 )
 
+@lru_cache(maxsize=1)
+def _candidate_name_index():
+    """Unpublished name observations only; never facts, coordinates or IDs."""
+    from entity_resolution import normalize
+    path=Path(__file__).resolve().parent/"data"/"warehouse"/"poi_name_candidates_v1.json"
+    try:
+        rows=json.loads(path.read_text(encoding="utf-8")).get("candidates",[])
+    except (OSError,ValueError,AttributeError):
+        return {}
+    index={}
+    for row in rows:
+        if not isinstance(row,dict): continue
+        if any(str(row.get(k) or "").upper().startswith("HOLD_") for k in ("candidate_status","identity_resolution_status","type_assignment_status")):
+            continue
+        label=row.get("canonical_name_candidate")
+        if not isinstance(label,str) or not 3<=len(label)<=160: continue
+        key=normalize(label)
+        # No fuzzy matching or broad single-token candidate expansion.
+        if len(key.split())<2: continue
+        index.setdefault(key.split()[0],{}).setdefault(key,label)
+    return index
+
 def activity_mentions(text, places=()):
     """Evidence from actual activity, not from a day heading or guessed route."""
     from entity_resolution import normalize
@@ -407,10 +432,16 @@ def activity_mentions(text, places=()):
         if not isinstance(p,dict) or not p.get("name"): continue
         name=p["name"]
         for alias in (name, *({"Bà Nà Hills":["Bà Nà"],"Hội An":["Phố cổ Hội An"],
-                                "Sơn Trà":["Bán đảo Sơn Trà"],"Chùa Linh Ứng Sơn Trà":["Chùa Linh Ứng"]}.get(name,[]))):
+                                "Sơn Trà":["Bán đảo Sơn Trà"],"Chùa Linh Ứng Sơn Trà":["Chùa Linh Ứng"],"Đại Nội":["Đại Nội Huế"]}.get(name,[]))):
             pool[normalize(alias)]={"label":alias,"resolved_name":name}
     for name in _SOURCE_LABELS:
         pool.setdefault(normalize(name),{"label":name,"resolved_name":None})
+    # Bridge the complete name-observation catalog into source mention
+    # extraction, while explicitly keeping unresolved candidates off the map.
+    index=_candidate_name_index()
+    for token in set(q.split()):
+        for key,label in index.get(token,{}).items():
+            pool.setdefault(key,{"label":label,"resolved_name":None})
     matches=[]
     for alias,row in pool.items():
         if not alias: continue

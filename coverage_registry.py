@@ -111,7 +111,8 @@ for _token in _FIRST_TOKEN_INDEX:
     _FIRST_TOKEN_INDEX[_token].sort(key=len, reverse=True)
 
 @lru_cache(maxsize=4096)
-def resolve_known_place(query):
+def resolve_known_place(query, limit=8):
+    limit=max(1,min(64,int(limit)))
     q = _norm(query)
     hits=[]; seen=set()
     # Restrict substring checks to names whose first token is actually present.
@@ -132,6 +133,6 @@ def resolve_known_place(query):
         item = dict(RECOGNIZED_PLACES[key])
         hits.append(item)
         seen.add(key)
-        if len(hits) >= 8:
+        if len(hits) >= limit:
             break
     return hits

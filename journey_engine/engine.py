@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
 from entity_geography_guard import has_unqualified_person, non_geographic
-from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout, ordered_activity_places, scoped_tour_weather
+from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout, ordered_activity_places, scoped_tour_weather, events
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -197,7 +197,11 @@ class JourneyIntelligenceEngine:
         found=[item[1] for item in matches]
         # Preserve recognized Vietnam tourism names even when this local route cache
         # has no coordinates. Never silently drop a known place from a journey.
-        for item in resolve_known_place(text or ""):
+        # Long source schedules can exceed the normal conversational lookup cap.
+        # Keep existing live-geocode budget; additional recognized names do not
+        # receive fabricated coordinates or trigger more remote requests.
+        registry_limit=64 if len(events(text))>=2 else 8
+        for registry_index,item in enumerate(resolve_known_place(text or "",limit=registry_limit)):
             if non_geographic(item):
                 continue
             name=item.get("name")
@@ -213,7 +217,7 @@ class JourneyIntelligenceEngine:
                 # recognized province/hub through the live geocoder before returning
                 # an incomplete point. This keeps the Entity -> coordinate ->
                 # Weather/Routing chain intact for newly learned destinations.
-                resolved = self._open_api_geocoder(name)
+                resolved = self._open_api_geocoder(name) if registry_index<8 else None
                 if resolved and resolved.get("lat") is not None and resolved.get("lon") is not None:
                     resolved.setdefault("source", "open-meteo-geocoding")
                     resolved.setdefault("route_ready", True)
