@@ -869,19 +869,42 @@ class JourneyIntelligenceEngine:
                 "profile_label":self._profile_label(profile),"candidates":candidates,
                 "selected":selected["style"],"selection_reason":selected["reason"]}
 
+    @staticmethod
+    def explicit_guest_requirements(raw):
+        """Extract stated needs only; never infer mobility or health from age or nationality."""
+        text = unicodedata.normalize("NFC", str(raw or "")).casefold()
+        rules = (
+            ("OLDER_GROUP", r"\b(?:đoàn|nhóm|khách|người)\s+(?:khách\s+)?(?:cao tuổi|lớn tuổi)\b", "Xác nhận nhu cầu và nhịp tham quan thực tế của từng khách, không mặc định hạn chế theo tuổi."),
+            ("GENTLE_PACE", r"\b(?:nhịp (?:tour |tham quan )?chậm|đi bộ ít|ít đi bộ|hạn chế đi bộ|không đi bộ nhiều|nghỉ nhiều|nhiều thời gian nghỉ)\b", "Ưu tiên các cụm điểm gần nhau, bố trí thời gian nghỉ và xác nhận quãng đi bộ."),
+            ("WHEELCHAIR_ACCESS", r"\b(?:cần|dùng|sử dụng|có khách dùng|có khách sử dụng)\s+xe lăn\b", "Xác nhận lối vào, mặt đường, bậc cấp, nhà vệ sinh và phương tiện phù hợp trực tiếp với nơi phục vụ."),
+        )
+        requirements = []
+        for code, pattern, task in rules:
+            match = re.search(pattern, text)
+            if match:
+                # Avoid turning explicit negation into a requirement.
+                prefix = text[max(0, match.start()-24):match.start()]
+                if re.search(r"\b(?:không|chưa|không có)\s+$", prefix):
+                    continue
+                requirements.append({"code": code, "source_phrase": match.group(0),
+                                     "status": "NEEDS_CONFIRMATION", "task": task})
+        return requirements
+
     def build_pre_tour_brief(self, title, raw, days, places, weather_impact, risks, validation, profile="general"):
         """Prepare a guide-facing brief from already computed journey facts."""
         high=[f for f in validation if f.get("severity")=="HIGH"]
         medium=[f for f in validation if f.get("severity")=="MEDIUM"]
+        requirements=self.explicit_guest_requirements(raw)
         return {
-            "status":"REVIEW_REQUIRED" if high else "READY",
+            "status":"REVIEW_REQUIRED" if high or requirements else "READY",
+            "guest_requirements":requirements,
             "title":title or "HDVIA Tour",
             "guest_profile":profile,
             "guest_profile_label":self._profile_label(profile),
             "trip_days":max([int(d.get("day",0)) for d in days] or [0]),
             "destinations":[p.get("name") for p in places],
             "daily_checklist":[
-                {"day":d.get("day"),"check":["Thời tiết","Di chuyển","Vé/giờ hoạt động","Ăn uống","Nhu cầu đặc biệt","Plan B/C"]}
+                {"day":d.get("day"),"check":["Thời tiết","Di chuyển","Vé/giờ hoạt động","Ăn uống","Nhu cầu đặc biệt","Plan B/C"] + [r["task"] for r in requirements]}
                 for d in days
             ],
             "weather_watch":weather_impact,
