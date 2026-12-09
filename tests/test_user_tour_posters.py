@@ -479,3 +479,23 @@ def test_micro_site_budget_selects_only_full_reference_range():
     assert micro_site_answer(base + " trong 0 phút") is None
     assert micro_site_answer(base + " trong 2 giờ và Hội An") is None
     assert all(p["source_date"] == "2025-05-04" for p in micro_site_reference("Đại Nội Huế")["route_proposals"])
+
+
+def test_micro_guide_preparation_follows_selected_route():
+    from journey_engine.micro_site import micro_site_answer, micro_guide_preparation
+    base = "Lập tuyến đi bộ trong Đại Nội Huế"
+    for minutes, expected in ((60, "hue-short-reference"), (120, "hue-extended-reference")):
+        result = micro_site_answer(f"{base} trong {minutes} phút")
+        record = result["micro_site"]
+        selected = next(p for p in record["route_proposals"] if p["id"] == expected)
+        preparation = selected["guide_preparation"]
+        assert [row["stop"] for row in preparation] == selected["stops"]
+        assert all(row["topics"] and row["status"] == "RESEARCH_REQUIRED" for row in preparation)
+        assert all(row[key] is None for row in preparation
+                   for key in ("script", "dwell_minutes", "walking_minutes", "distance_m"))
+        answer = result["answer"].split("Chủ đề chuẩn bị thuyết minh theo tuyến ưu tiên")[1]
+        assert ("Thế Miếu" in answer) == (minutes == 120)
+        assert "Chưa có bài thuyết minh đã duyệt" in answer
+    assert "Chủ đề chuẩn bị thuyết minh theo tuyến ưu tiên" not in micro_site_answer(base + " trong 30 phút")["answer"]
+    unknown = micro_guide_preparation("Điểm khác", {"stops": ["Công trình mẫu"]})
+    assert unknown[0]["status"] == "RESEARCH_REQUIRED" and unknown[0]["script"] is None
