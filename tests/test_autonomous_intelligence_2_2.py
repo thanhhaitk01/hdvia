@@ -373,3 +373,58 @@ def test_continuous_learning_accepts_micro_site_review_batch_in_isolation(tmp_pa
                 {**report, "tasks": [report["tasks"][0]] + report["tasks"][:-1]}):
         with pytest.raises(ValueError):
             learning_batch(bad)
+
+
+def test_continuous_learning_full_micro_site_inventory(tmp_path, monkeypatch):
+    import json
+    from collections import Counter
+    import continuous_learning_worker as worker
+    from journey_engine.micro_site_review import registry_review_queue, learning_batch, REVIEW_FIELDS
+    from knowledge_claims import requires_curator_review
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "100")
+    report = registry_review_queue()
+    assert report["site_count"] >= 93
+    assert report["task_count"] == report["site_count"] * len(REVIEW_FIELDS)
+    expected = {t["task_key"]: t for t in report["tasks"]}
+    assert len(expected) == report["task_count"]
+    offset = 0
+    sizes = []
+    while offset is not None:
+        batch = learning_batch(report, offset=offset, limit=100)
+        result = worker.run_once(batch["records"])
+        assert result["task_count"] == batch["count"] <= 100
+        assert result["policy"] == "CANDIDATE_ONLY"
+        assert all(requires_curator_review(t) for t in result["tasks"])
+        sizes.append(batch["count"])
+        offset = batch["next_offset"]
+    assert sum(sizes) == report["task_count"]
+    stored = worker.load(worker.CAND, {})["items"]
+    assert len(stored) == len(expected)
+    assert {t["candidate_id"] for t in stored} == set(expected)
+    assert len({t["task_key"] for t in stored}) == len(expected)
+    for task in stored:
+        original = expected[task["candidate_id"]]
+        assert task["site_key"] == original["site_key"]
+        assert task["entity_id"] == original["entity_id"]
+        assert task["research_field"] == original["field"]
+        assert task["required_evidence"] == original["required_evidence"]
+        assert task["preferred_sources"] == original["preferred_sources"]
+        assert requires_curator_review(task)
+    assert set(Counter(t["research_field"] for t in stored).values()) == {report["site_count"]}
+    # Replay the first batch without creating additional candidates or publishing.
+    worker.run_once(learning_batch(report, limit=100)["records"])
+    replayed = worker.load(worker.CAND, {})["items"]
+    assert {t["task_key"] for t in replayed} == {t["task_key"] for t in stored}
+    assert len(replayed) == len(stored)
+    assert all(requires_curator_review(t) for t in replayed)
+    assert not (tmp_path / "data" / "warehouse" / "validated_knowledge.jsonl").exists()
+    print("HDVIA_MICRO_SITE_BATCH_QA", json.dumps({
+        "sites": report["site_count"], "tasks": len(expected),
+        "batch_sizes": sizes, "stored": len(stored),
+        "review_holds": sum(requires_curator_review(t) for t in stored),
+        "replay_duplicates": len(replayed) - len(stored),
+        "publication_writes": 0,
+    }))
