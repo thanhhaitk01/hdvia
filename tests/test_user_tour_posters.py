@@ -280,3 +280,28 @@ Tự do nghỉ ngơi."""
     assert not supplied_tour("Lập tour Huế – Đà Nẵng 3 ngày 2 đêm")
     assert not supplied_tour("Ngày 2 đi đâu?")
     assert not supplied_tour("Lịch sử ngày 22/12/1944")
+
+
+def test_explicit_guest_needs_are_retained_in_daily_brief():
+    from journey_engine.engine import JourneyIntelligenceEngine
+    engine = JourneyIntelligenceEngine()
+    raw = "Lập tour Quảng Bình – Hà Tĩnh – Nghệ An 3 ngày cho đoàn 20 người cao tuổi, đi bộ ít, nghỉ nhiều, có khách sử dụng xe lăn."
+    days = [{"day": i} for i in (1, 2, 3)]
+    brief = engine.build_pre_tour_brief("Tour mẫu", raw, days, [], [], [], [])
+    requirements = brief["guest_requirements"]
+    assert {r["code"] for r in requirements} == {"OLDER_GROUP", "GENTLE_PACE", "WHEELCHAIR_ACCESS"}
+    assert all(r["source_phrase"] in raw.casefold() and r["status"] == "NEEDS_CONFIRMATION" for r in requirements)
+    assert brief["status"] == "REVIEW_REQUIRED"
+    assert [row["day"] for row in brief["daily_checklist"]] == [1, 2, 3]
+    assert all(r["task"] in day["check"] for day in brief["daily_checklist"] for r in requirements)
+    assert days == [{"day": 1}, {"day": 2}, {"day": 3}]
+
+
+def test_guest_needs_are_not_inferred_from_age_nationality_or_negation():
+    from journey_engine.engine import JourneyIntelligenceEngine
+    extract = JourneyIntelligenceEngine.explicit_guest_requirements
+    assert {r["code"] for r in extract("Đoàn khách cao tuổi")} == {"OLDER_GROUP"}
+    assert extract("Khách Hàn Quốc, tour 3 ngày") == []
+    assert extract("Đoàn không cần xe lăn") == []
+    assert {r["code"] for r in extract("Khách không đi bộ nhiều")} == {"GENTLE_PACE"}
+    assert extract("Tour Huế – Hội An") == []
