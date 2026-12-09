@@ -573,6 +573,18 @@ def scoped_tour_weather(weather, days, start_date):
               and w.get("date") in allowed.get(name,set())
               and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
 
+def declared_tour_days(raw):
+    """Only read a duration from the preamble of a supplied day-by-day tour."""
+    normalized = normalize_tour_layout(raw)
+    first = DAY_MARKER.search(normalized)
+    if not first:
+        return None
+    preamble = normalized[:first.start()]
+    counts = {int(match["days"]) for match in DURATION.finditer(preamble)
+              if int(match["days"]) > 0}
+    return next(iter(counts)) if len(counts) == 1 else None
+
+
 def review_schedule(raw, days, start_date=None, route_provider=None):
     has_explicit_transport = bool(DAY_MARKER.search(raw or "")) and any(
         ev["modes"] for day in days for ev in events(day["text"])
@@ -646,6 +658,12 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                        "service_status":"NEEDS_CONFIRMATION"})
     source_day_numbers = [int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(raw))]
     processed_day_numbers = [d["day"] for d in days]
+    declared_days = declared_tour_days(raw)
+    if declared_days is not None and sorted(processed_day_numbers) != list(range(1, declared_days + 1)):
+        issue(None,"DECLARED_DURATION_REVIEW",
+              f"Chương trình ghi {declared_days} ngày nhưng mới tách được {len(processed_day_numbers)} mục ngày; cần đối chiếu số thứ tự và nội dung gốc, không tự bổ sung ngày thiếu.","HIGH")
+    if len(source_day_numbers) != len(set(source_day_numbers)):
+        issue(None,"DUPLICATE_DAY_REVIEW","Số thứ tự ngày bị lặp trong chương trình; cần xác nhận trước khi sử dụng lịch.","HIGH")
     if sorted(source_day_numbers) != sorted(processed_day_numbers):
         issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")
     if source_day_numbers and sorted(set(source_day_numbers)) != list(range(1,max(source_day_numbers)+1)):
@@ -657,7 +675,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
     for day in parsed:
         day["operational_profile"] = operational_day_profile(day, [i for i in issues if i["day"] == day["day"]])
-    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"days":parsed,"issues":issues,
+    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"declared_days":declared_days,"days":parsed,"issues":issues,
             "source_preserved":True,"status":"REVIEW_REQUIRED",
             "note":"Khung giờ là dữ kiện từ lữ hành, không phải giờ hoạt động đã kiểm chứng. Tuyến đường, phương tiện, dịch vụ và dự báo còn thiếu phải được xác nhận.",
             "tasks":["Xác nhận ngày đi, giờ đón/tiễn và danh sách đoàn","Xác nhận khách sạn, nhà hàng, vé và dịch vụ đã đặt",
@@ -674,7 +692,9 @@ def guide_decision_answer(result):
         return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
     issues=ops.get("issues") or []
     weather={row.get("day"):row for row in result.get("weather_impact") or [] if isinstance(row,dict)}
-    lines=[f"Chương trình gồm {len(days)} ngày. Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
+    incomplete = any(issue.get("code") in {"DECLARED_DURATION_REVIEW","DUPLICATE_DAY_REVIEW","DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW"} for issue in issues)
+    lines=[(f"Đã đọc được {len(days)} mục ngày; chưa xác nhận chương trình đầy đủ." if incomplete
+            else f"Chương trình gồm {len(days)} ngày.") + " Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
     if not ops.get("start_date"):
         lines.append("Cần xác nhận ngày khởi hành đầy đủ (bao gồm năm) trước khi sử dụng dự báo thời tiết.")
     no_forecast=[]
