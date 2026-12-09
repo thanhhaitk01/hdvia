@@ -499,3 +499,23 @@ def test_micro_guide_preparation_follows_selected_route():
     assert "Chủ đề chuẩn bị thuyết minh theo tuyến ưu tiên" not in micro_site_answer(base + " trong 30 phút")["answer"]
     unknown = micro_guide_preparation("Điểm khác", {"stops": ["Công trình mẫu"]})
     assert unknown[0]["status"] == "RESEARCH_REQUIRED" and unknown[0]["script"] is None
+
+
+def test_micro_guide_reference_facts_are_scoped_to_exact_stops():
+    from journey_engine.micro_site import micro_site_answer, micro_guide_preparation
+    base = "Lập tuyến đi bộ trong Đại Nội Huế"
+    for minutes in (60, 120):
+        result = micro_site_answer(f"{base} trong {minutes} phút")
+        record = result["micro_site"]
+        chosen = next(p for p in record["route_proposals"] if p["id"] == record["budget_review"]["preferred_id"])
+        rows = {row["stop"]: row for row in chosen["guide_preparation"]}
+        assert "1833" in rows["Ngọ Môn"]["reference_facts"][0]["text"]
+        assert "1805" in rows["Điện Thái Hòa"]["reference_facts"][0]["text"]
+        assert ("Thế Miếu" in rows) == (minutes == 120)
+        assert not rows["Hồ Thái Dịch và sân Đại Triều"]["reference_facts"]
+        assert all(fact["status"] == "REVIEWED_HISTORICAL_REFERENCE" and fact["url"].startswith("https://")
+                   and fact["locator"] for row in rows.values() for fact in row["reference_facts"])
+        assert all(row["status"] == "RESEARCH_REQUIRED" and row["script"] is None for row in rows.values())
+        assert "Tư liệu lịch sử tham khảo:" in result["answer"]
+    assert not micro_guide_preparation("Điểm khác", {"stops": ["Ngọ Môn"]})[0]["reference_facts"]
+    assert not micro_guide_preparation("Đại Nội Huế", {"stops": ["Ngọ Môn khác"]})[0]["reference_facts"]
