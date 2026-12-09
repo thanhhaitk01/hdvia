@@ -35,3 +35,40 @@ def test_suggestions_match_answer_subject_and_available_facet():
               "knowledge_evidence":[{"subject":"Hội An","claim_key":"HISTORY","fact":"Thương cảng cổ"}],
               "destination_context":[{"name":"Huế","food":"Bún bò"}]}
     assert relevant_suggestions(result, "Lịch sử Hội An") == ["Viết bài thuyết minh về lịch sử của Hội An"]
+
+
+def test_departure_followup_scopes_only_active_tour():
+    from datetime import date
+    from journey_operations import requested_departure
+    assert requested_departure("Hãy cho tôi thông tin về hành trình này nếu ngày mai xuất phát",date(2026,12,9))=="2026-12-10"
+    assert requested_departure("Xuất phát ngày 26/02/2027",date(2026,12,9))=="2027-02-26"
+    assert requested_departure("Ngày 2 đi đâu?",date(2026,12,9)) is None
+    ctx={"journey_id":5,"subjects":["Huế","Đà Nẵng"]}
+    assert contextualize("Nếu ngày mai xuất phát thì sao?",ctx)[1]
+    assert not contextualize("Ngày mai xuất phát đi Hà Nội",ctx,True)[1]
+
+def test_replan_departure_reuses_source_and_fresh_specialist():
+    from datetime import date
+    from chat_context import replan_departure
+    source="Ngày 1: Huế\nSáng: Đại Nội.\nChiều: Chùa Thiên Mụ.\nNgày 2: Đà Nẵng\nSáng: Nghỉ ngơi."
+    old={"title":"Tour","itinerary":source,"operations":{"kind":"SUPPLIED_TOUR","start_date":"2026-12-22","days":[{"day":1},{"day":2}]}}
+    calls=[]
+    def analyze(title,itinerary,*,start_date,quick_plan):
+        calls.append((title,itinerary,start_date,quick_plan))
+        return {"operations":{"kind":"SUPPLIED_TOUR","start_date":start_date,
+                "days":[{"day":1,"date":start_date,"places":["Huế"]},{"day":2,"date":"2026-12-11","places":["Đà Nẵng"]}]},
+                "weather_impact":[{"day":1,"forecast_dates":["2026-12-22"],"action":"OLD_FORECAST"}]},None
+    result,error=replan_departure("Nếu ngày mai xuất phát thì sao?",old,analyze,today=date(2026,12,9))
+    assert error is None and calls==[("Tour",source,"2026-12-10",True)]
+    assert result["itinerary"]==source and "10/12/2026" in result["answer"]
+    assert "OLD_FORECAST" not in result["answer"]
+    assert old["operations"]["start_date"]=="2026-12-22"
+    assert replan_departure("Ngày 2 đi đâu?",old,analyze,today=date(2026,12,9)) is None
+
+def test_replan_failure_never_reuses_old_forecast():
+    from datetime import date
+    from chat_context import replan_departure
+    old={"itinerary":"Ngày 1: Huế\nSáng: Đại Nội.\nChiều: Chùa Thiên Mụ.",
+         "operations":{"kind":"SUPPLIED_TOUR","start_date":"2026-12-22","days":[{"day":1}]}}
+    result,error=replan_departure("Khởi hành ngày mai",old,lambda *a,**kw:(None,"unavailable"),today=date(2026,12,9))
+    assert result is None and error

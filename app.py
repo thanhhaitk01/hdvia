@@ -1875,7 +1875,11 @@ def _ai_query_analyze(query, *, chat_context=None):
             remembered_journey = None
 
     if remembered_journey and not supplied:
-        from chat_context import operational_followup
+        from chat_context import operational_followup, replan_departure
+        replanned = replan_departure(q, remembered_journey, _safe_journey_analyze)
+        if replanned is not None:
+            result, error = replanned
+            return _attach_cns(result), error
         scoped_answer = operational_followup(q, remembered_journey)
         if scoped_answer:
             result = _merge_conversation_result(remembered_journey, scoped_answer)
@@ -2159,7 +2163,8 @@ def conversation_api():
                 c = db()
                 cur=c.execute(
                     "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
-                    (user["id"], result.get("title") or "Hành Trình AI", effective,
+                    (user["id"], result.get("title") or "Hành Trình AI",
+                     (result.get("itinerary") or effective) if (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR" else effective,
                      json.dumps(result, ensure_ascii=False), now())
                 )
                 c.commit()

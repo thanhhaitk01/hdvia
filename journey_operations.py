@@ -66,16 +66,40 @@ def supplied_tour(raw):
     return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450)
 
 
+def requested_departure(query, today=None):
+    """Explicit scenario only, independent of any date printed in a tour."""
+    today = today or datetime.now(timezone(timedelta(hours=7))).date()
+    text = " ".join(str(query or "").split())
+    action = r"(?:khởi hành|xuất phát|bắt đầu|ngày đi)"
+    relative = r"(ngày mai|hôm nay|mai)"
+    m = re.search(action + r"\s*(?:từ\s+|vào\s+)?"+relative+r"\b", text, re.I)
+    if not m:
+        m = re.search(r"\b"+relative+r"\s+"+action+r"\b", text, re.I)
+    if m:
+        return (today + timedelta(days=int(m[1].casefold() != "hôm nay"))).isoformat()
+    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text, re.I)
+    if m:
+        try:
+            return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
+        except ValueError:
+            return None
+    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{4}-\d{2}-\d{2})\b", text, re.I)
+    if m:
+        try:
+            return date.fromisoformat(m[1]).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
 def resolve_departure(raw, today=None):
     """Only explicit date/range or explicit departure-relative wording."""
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
     raw = raw or ""
     # Explicit user scenario overrides date printed in the original programme.
-    m = re.search(r"(?:khởi hành|bắt đầu|ngày đi)\s*(?:từ\s*)?(?:vào\s*)?(?:ngày\s*)?(mai|hôm nay)\b", raw, re.I)
-    if not m:
-        m = re.search(r"\b(mai|ngày mai|hôm nay)\s+(?:khởi hành|bắt đầu)\b", raw, re.I)
-    if m:
-        return (today + timedelta(days=int(m[1].lower() in {"mai","ngày mai"}))).isoformat()
+    explicit = requested_departure(raw, today)
+    if explicit:
+        return explicit
     m = re.search(r"(?:khởi hành|bắt đầu|ngày đi)\s*(?:ngày\s*)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})", raw, re.I)
     if not m:
         first = DAY.search(raw)

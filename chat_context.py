@@ -70,6 +70,9 @@ def contextualize(message, context, explicit_subject=False):
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
     names = context.get("subjects") or []
+    from journey_operations import requested_departure
+    if context.get("journey_id") and requested_departure(q) and not explicit_subject:
+        return q, True, ""
     if context.get("journey_id") and TOUR_REF.search(q):
         if DAY.search(q) and CHANGE.search(q):
             return q, True, ""
@@ -202,3 +205,30 @@ def operational_followup(query, journey):
     if re.search(r"\b(?:lịch trình|chương trình|khung giờ|đi đâu)\b", q):
         return {"intent": "ITINERARY", "answer": lead + "Theo chương trình gốc:\n" + (day.get("source_text") or "Chưa có nội dung.")}
     return None
+
+
+def replan_departure(query, journey, analyze, *, today=None):
+    """Recompute a scoped supplied tour; never reuse old forecast on failure.
+
+    The callback is the existing journey specialist, not a second planner.
+    Returns None for unrelated questions; otherwise (result, error).
+    """
+    from journey_operations import requested_departure, supplied_tour, guide_decision_answer
+    target = requested_departure(query, today)
+    ops = journey.get("operations") or {}
+    if not target or ops.get("kind") != "SUPPLIED_TOUR":
+        return None
+    original = journey.get("itinerary") or ""
+    if not supplied_tour(original):
+        return ({"ok":True,"intent":"ITINERARY","answer":"Chưa tìm thấy chương trình gốc để tính lại theo ngày khởi hành mới. Bạn hãy gửi lại chương trình tour.","places":[],"days":[],"data_status":"UNKNOWN","predicted_questions":[]}, None)
+    result, error = analyze(journey.get("title") or "Hành Trình AI", original, start_date=target, quick_plan=True)
+    if error or not isinstance(result,dict):
+        return (None, error or "Chưa thể cập nhật chương trình theo ngày khởi hành mới.")
+    updated_ops = result.get("operations") or {}
+    if updated_ops.get("start_date") != target or len(updated_ops.get("days") or []) != len(ops.get("days") or []):
+        return (None, "Chưa thể đối chiếu đủ ngày theo chương trình gốc.")
+    result["intent"]="ITINERARY"
+    result["itinerary"]=original
+    result["query"]=query
+    result["answer"]="Phương án nếu khởi hành ngày "+target[8:10]+"/"+target[5:7]+"/"+target[:4]+". Lịch gốc được giữ nguyên; ngày tham quan được tính lại.\n"+guide_decision_answer(result)
+    return result,None
