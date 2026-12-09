@@ -112,6 +112,12 @@ def test_natural_questions_without_staging_seed(monkeypatch):
         ("Lễ hội Tỉnh Tuyên Quang", "adm:08", "topic:19"),
         ("Ẩm thực Tỉnh Quảng Trị", "adm:44", "topic:26"),
     ]
+    # Inspect the isolated seed as an inventory only, never as answer evidence.
+    # A matching row is a review lead, not permission to publish it.
+    staged = json.loads(Path("data/staging/beta3/typed_knowledge_seed_v3.json")
+                        .read_text(encoding="utf8"))["records"]
+    staged_pairs = {(row.get("entity_id"), row.get("topic_id")) for row in staged
+                    if has_public_evidence(row)}
     metrics = dict(total=len(cases), identity=0, requested_facet=0,
                    verified_evidence=0, cross_subject=0, invalid_provenance=0)
     misses = []
@@ -144,7 +150,17 @@ def test_natural_questions_without_staging_seed(monkeypatch):
             metrics["verified_evidence"] += 1
         else:
             misses.append({"query": query, "entity_id": eid, "facet": facet, "stage": "evidence"})
+    review_pairs = {}
+    for miss in misses:
+        key = (miss["entity_id"], miss["facet"])
+        entry = review_pairs.setdefault(key, {
+            "entity_id": key[0], "facet": key[1], "queries": [],
+            "review_action": "REVIEW_EXISTING_STAGING" if key in staged_pairs else "FIND_AND_REVIEW_SOURCE",
+            "publication_policy": "REVIEW_REQUIRED",
+        })
+        entry["queries"].append(miss["query"])
     print("HDVIA_PRODUCTION_KNOWLEDGE_QA", json.dumps(
-        {"metrics": metrics, "misses": misses}, ensure_ascii=False))
+        {"metrics": metrics, "misses": misses,
+         "review_queue": list(review_pairs.values())}, ensure_ascii=False))
     assert metrics["cross_subject"] == 0
     assert metrics["invalid_provenance"] == 0
