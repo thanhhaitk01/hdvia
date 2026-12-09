@@ -10,6 +10,7 @@ on:
       - 'scripts/audit_recognition_knowledge.py'
       - 'knowledge_cognition.py'
       - 'continuous_learning_worker.py'
+      - 'journey_engine/micro_site*.py'
       - 'research_completion_ledger.py'
       - 'knowledge_gap_engine.py'
       - 'knowledge_synthesis.py'
@@ -61,8 +62,16 @@ jobs:
       - run: python -m pytest -q tests/test_recognition_knowledge_inventory.py
       - run: python -m pytest -q tests/test_beta3_port_foundation.py tests/test_destination_dossier_and_narration.py tests/test_admin_reorg_crosswalk.py tests/test_development_brain.py tests/test_language_interaction_engine.py tests/test_real_world_readiness.py tests/test_continuous_tourism_intelligence.py tests/test_100k_tourism_question_bank.py
       - name: Verify continuous learning task identity and refresh policy
-        run: python -m pytest -q tests/test_autonomous_intelligence_2_2.py -k continuous_learning
+        run: python -m pytest -q tests/test_autonomous_intelligence_2_2.py -k 'continuous_learning or completed_temporal_task'
       - run: python -m pytest -q tests/test_1_0_consolidation_boundaries.py tests/test_chat_context.py tests/test_published_cognition.py tests/test_internal_intelligence_access.py tests/test_user_tour_posters.py
+      - name: Inventory micro-site research requirements (read-only)
+        run: |
+          python -m journey_engine.micro_site_review > qa-results/micro-site-review-queue.json
+          python -c 'import json; r=json.load(open("qa-results/micro-site-review-queue.json")); assert r["task_count"] == len(r["tasks"]) == len({t["task_key"] for t in r["tasks"]}); assert all(t["publication_policy"] == "REVIEW_REQUIRED" for t in r["tasks"]); print("HDVIA_MICRO_SITE_REVIEW", json.dumps({k:r[k] for k in ("site_count","task_count","unresolved_labels","policy")}, ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-micro-site-review-queue
+          path: qa-results/micro-site-review-queue.json
       - name: Measure subject and facet coverage even when another test fails
         if: ${{ !cancelled() }}
         run: python -m pytest -q -s tests/test_preview_cognition_coverage.py
