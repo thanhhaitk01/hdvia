@@ -394,6 +394,34 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
 
 
 
+def transfer_continuity(segments):
+    """Review consecutive extracted legs, not a proof of a complete route.
+
+    Never bridge over an unresolved or optional leg. Different endpoint labels
+    may represent facilities in the same area, so request review rather than
+    asserting that a transfer is definitely missing.
+    """
+    result = []
+    for i, (previous, following) in enumerate(zip(segments, segments[1:])):
+        origin = previous.get("destination")
+        destination = following.get("origin")
+        row = {"from_segment": i, "to_segment": i + 1,
+               "previous_destination": origin, "next_origin": destination,
+               "connection_mode": None, "distance_km": None, "duration_minutes": None}
+        if any(leg.get("choice") or len(leg.get("modes", [])) != 1
+               or leg.get("status") == "CHOICE_OR_MODE_REQUIRED" for leg in (previous, following)):
+            row["status"] = "CHOICE_REVIEW"
+        elif (not origin or not destination or any(leg.get("status") == "ENDPOINTS_REQUIRED"
+                                                    for leg in (previous, following))):
+            row["status"] = "ENDPOINTS_REVIEW"
+        elif origin.casefold() == destination.casefold():
+            row["status"] = "ENDPOINT_LABEL_MATCH"
+        else:
+            row["status"] = "CONNECTION_REVIEW"
+        result.append(row)
+    return result
+
+
 # Operational intelligence: classify explicit activity evidence, not inferred
 # booking status or destination facts. No external calls or route-specific rules.
 _SERVICE_CHECKS = (
@@ -679,6 +707,14 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         if not rows:
             issue(n,"SCHEDULE_DETAIL","Chưa tách được khung giờ; cần đối chiếu chương trình gốc.")
         legs=transfer_segments(rows,d.get("places",[]),route_provider,route_budget,route_cache)
+        continuity = transfer_continuity(legs)
+        for connection in continuity:
+            if connection["status"] == "CONNECTION_REVIEW":
+                issue(n, "TRANSFER_CONNECTION_REVIEW",
+                      f"Cần đối chiếu chặng nối từ {connection['previous_destination']} đến {connection['next_origin']}: xác nhận điểm trung chuyển, phương tiện và thời gian; chưa khẳng định chương trình thiếu chặng.")
+            elif connection["status"] == "ENDPOINTS_REVIEW":
+                issue(n, "TRANSFER_ENDPOINTS_REVIEW",
+                      "Chưa đủ điểm đầu/cuối để đối chiếu tính liên tục giữa các chặng di chuyển.")
         for leg in legs:
             if (leg.get("duration_minutes") is not None and leg.get("start") and leg.get("end")):
                 a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
@@ -686,7 +722,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
         printed = calendar_headers(d["text"])
         date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
-        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,
+        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
