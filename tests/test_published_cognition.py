@@ -149,3 +149,20 @@ def test_reviewed_tourism_relations_share_evidence_contract(monkeypatch):
             assert reviewed_pair_links([dict(row, relation_links=[invalid])], "qa:a", "qa:b") == ([], 0)
         assert reviewed_pair_links([dict(row, status="CANDIDATE")], "qa:a", "qa:b") == ([], 0)
         assert reviewed_pair_links([dict(row, sources=[])], "qa:a", "qa:b") == ([], 0)
+
+
+def test_province_lookup_normalizes_unicode_and_spacing_without_folding_names():
+    import unicodedata
+    from province_data import PROVINCES_CURRENT, resolve_province
+    for province in PROVINCES_CURRENT:
+        name = province["name"]
+        assert resolve_province(name)["code"] == province["code"]
+        variant = unicodedata.normalize("NFD", "  ".join(name.upper().split()))
+        assert resolve_province("\t" + variant + "\n")["code"] == province["code"]
+        assert resolve_province(province["slug"])["code"] == province["code"]
+    assert resolve_province("   ") is None
+    assert resolve_province("Địa phương QA không tồn tại") is None
+    # Explicit old labels remain searchable for current administrative lookup,
+    # not proof that historical measurements share the current boundaries.
+    assert resolve_province(" Hà  Giang ")["code"] == resolve_province("Tỉnh Tuyên Quang")["code"]
+    assert resolve_province(" Quảng  Bình ")["code"] == resolve_province("Tỉnh Quảng Trị")["code"]
