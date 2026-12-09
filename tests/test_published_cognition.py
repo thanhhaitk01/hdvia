@@ -182,3 +182,19 @@ def test_display_preserves_distinct_event_years_and_removes_true_duplicates():
         assert answer.count("1902: Sự kiện minh họa") == 1
         assert "Nội dung đã trình bày ở mục Lịch sử." in answer
         assert "Văn hóa" in answer
+
+
+def test_public_answer_uses_direct_vietnamese_operational_wording():
+    from conversation_engine import _clean_user_answer
+    result = _clean_user_answer([
+        "HDVIA đã dùng dữ liệu thời tiết của chính hành trình để trả lời:",
+        "HDVIA đã tạo phương án dự phòng theo ngày trong phần Dự phòng của kết quả phân tích.",
+        "Huế: Có mưa nhẹ.",
+        "Chưa có đủ dữ liệu để xác nhận giờ mở cửa.",
+    ])
+    assert result == [
+        "Thời tiết theo hành trình:",
+        "Xem phương án dự phòng theo từng ngày ở phần Dự phòng.",
+        "Huế: Có mưa nhẹ.",
+        "Chưa có đủ dữ liệu để xác nhận giờ mở cửa.",
+    ]
