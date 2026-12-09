@@ -29,7 +29,7 @@ FACETS=(
  ("topic:12","Sự kiện lịch sử",("sự kiện lịch sử","mốc lịch sử"),"historical_events"),
  ("topic:13","Lịch sử cách mạng",("lịch sử cách mạng","cách mạng","kháng chiến"),"revolution_history"),
  ("topic:14","Hành chính",("địa giới","hành chính","sáp nhập"),"administration"),
- ("topic:15","Danh nhân",("danh nhân","nhân vật lịch sử","tiểu sử","cuộc đời","sự nghiệp"),"biography"),
+ ("topic:15","Danh nhân",("danh nhân","nhân vật lịch sử","nhân vật nổi tiếng","nhân vật tiêu biểu","tiểu sử","cuộc đời","sự nghiệp"),"biography"),
  ("topic:16","Di tích và di sản",("di tích","di sản lịch sử"),"heritage"),
  ("topic:17","Con người và đời sống",("con người","đời sống","người dân"),"people"),
  ("topic:18","Văn hóa",("văn hóa",),"culture"),
@@ -260,6 +260,18 @@ def plan_query(query, recognition, primary):
     # and mixed geographic comparisons separate.
     if subjects and all(e.get("entity_type")=="DYNASTY" for e in subjects) and facets==["topic:09"] and "topic:11" not in excluded:
         facets=["topic:11"]
+    # Short follow-ups acquire a specialist facet only after the exact
+    # subject has been resolved as food. They must not trigger a geographic
+    # overview or borrow generic culinary claims. Keep exclusion requests
+    # on the existing conservative path and distinguish name etymology.
+    if nongeo and all(e.get("entity_type") == "FOOD" for e in subjects) and not exclusion:
+        for term, facet in (("nguyên liệu", "topic:26/ingredients"),
+                            ("cách chế biến", "topic:26/food_preparation"),
+                            ("nguồn gốc", "topic:26/origin")):
+            if facet == "topic:26/origin" and "topic:10" in facets:
+                continue
+            if facet not in facets and _phrase(masked, term):
+                facets.append(facet)
     if nongeo and not facets:
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])
