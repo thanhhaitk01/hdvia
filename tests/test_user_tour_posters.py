@@ -398,3 +398,23 @@ def test_guest_accessibility_is_not_inferred_from_route_coordinates():
     assert "Ngày 1, cần kiểm tra khả năng tiếp cận: Huế, Đại Nội" in answer
     assert "Ngày 2, cần kiểm tra khả năng tiếp cận: chưa xác định điểm cụ thể" in answer
     assert "chưa có kết luận phù hợp" in answer
+
+
+def test_micro_site_reference_is_dated_and_exact():
+    import unicodedata
+    from journey_engine.micro_site import micro_site_reference
+    record = micro_site_reference(unicodedata.normalize("NFD", "  ĐẠI NỘI   HUẾ "))
+    assert record["status"] == "REVIEW_REQUIRED"
+    assert [r["as_of"] for r in record["references"]] == ["2019-09-12", "2020-09-09", "2025-09-21"]
+    assert record["references"][0]["entry"] == ["Ngọ Môn"]
+    assert record["references"][0]["exit"] == ["Hiển Nhơn"]
+    assert set(record["references"][1]["exit"]) == {"Hòa Bình", "Hiển Nhơn"}
+    assert record["references"][2]["entry"] == []
+    assert all(r["url"].startswith("https://tuongtac.hue.gov.vn/") and r["locator"] for r in record["references"])
+    assert all(record[k] is None for k in ("route", "distance_m", "duration_minutes", "opening_status", "wheelchair_access"))
+    record["references"][0]["entry"].clear()
+    assert micro_site_reference("Đại Nội Huế")["references"][0]["entry"] == ["Ngọ Môn"]
+    for label in ("Huế", "Đại Nội Huế – Hội An", "Đại Nội Huế giả định", ""):
+        unknown = micro_site_reference(label)
+        assert unknown["status"] == "INSUFFICIENT_DATA"
+        assert not unknown["references"] and unknown["route"] is None
