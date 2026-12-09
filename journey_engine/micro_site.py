@@ -53,6 +53,41 @@ _PROPOSAL_SOURCE = {
 }
 
 
+# Keep facility evidence separate from routing, and from current availability.
+_AMENITY_REFERENCES = {
+    "đại nội huế": [
+        {"kind": "PARKING", "label": "Eo Bầu Nam Thắng",
+         "text": "Phản hồi của đơn vị quản lý ngày 30/07/2025 nêu đây là nơi giữ xe phục vụ khách tham quan Đại Nội ban ngày.",
+         "as_of": "2025-07-30", "source": "Trung tâm Bảo tồn Di tích Cố đô Huế",
+         "url": "https://tuongtac.hue.gov.vn/phan-anh/de-nghi-bat-dan-den-chieu-sang-tai-eo-bau-nam-thang-a193072.html",
+         "locator": "Kết quả xử lý, ngày xử lý 30/07/2025",
+         "status": "DATED_OPERATOR_REFERENCE", "current_availability": None,
+         "wheelchair_access": None, "distance_m": None}
+    ]
+}
+_AMENITY_KINDS = (
+    ("PARKING", "Bãi xe và điểm đón trả khách"),
+    ("TOILET", "Nhà vệ sinh"),
+    ("REST", "Chỗ ngồi nghỉ và nơi tránh nắng mưa"),
+    ("ACCESSIBILITY", "Lối đi và tiện ích hỗ trợ tiếp cận"),
+    ("INTERNAL_TRANSPORT", "Phương tiện hỗ trợ di chuyển nội điểm"),
+)
+
+
+def micro_amenity_review(site):
+    """Do not infer facilities from a site type or historical mention."""
+    from copy import deepcopy
+    key = " ".join(unicodedata.normalize("NFC", str(site or "")).casefold().split())
+    references = _AMENITY_REFERENCES.get(key, [])
+    return [
+        {"kind": kind, "label": label,
+         "references": [deepcopy(row) for row in references if row["kind"] == kind],
+         "status": "REVIEW_REQUIRED", "current_availability": None,
+         "task": "Xác nhận vị trí, điều kiện sử dụng và tình trạng phục vụ với đơn vị quản lý."}
+        for kind, label in _AMENITY_KINDS
+    ]
+
+
 def micro_site_reference(site):
     """Return a fresh reference for one explicit site; do not match by substring."""
     from copy import deepcopy
@@ -60,10 +95,12 @@ def micro_site_reference(site):
     record = _SITE_REFERENCES.get(key)
     if not record:
         return {"site": site, "status": "INSUFFICIENT_DATA", "references": [],
-                "route": None, "distance_m": None, "duration_minutes": None, "route_proposals": []}
+                "route": None, "distance_m": None, "duration_minutes": None, "route_proposals": [],
+                "amenity_review": micro_amenity_review(site)}
     proposals = [{**deepcopy(p), **deepcopy(_PROPOSAL_SOURCE), "distance_m": None,
                   "opening_status": None, "wheelchair_access": None} for p in _ROUTE_PROPOSALS.get(key, [])]
     return {**deepcopy(record), "route_proposals": proposals, "status": "REVIEW_REQUIRED",
+            "amenity_review": micro_amenity_review(site),
             "reference_status": "DATED_OPERATOR_STATEMENTS",
             "route": None, "distance_m": None, "duration_minutes": None,
             "opening_status": None, "wheelchair_access": None,
@@ -227,6 +264,11 @@ def micro_site_answer(query):
             if not row["reference_facts"]:
                 lines.append("  Chưa có tư liệu lịch sử riêng đã đối chiếu.")
         lines.append("Chưa có bài thuyết minh đã duyệt và thời lượng dừng đã xác minh cho từng điểm.")
+    lines.append("Tiện ích cần xác nhận trước khi tham quan:")
+    for amenity in record["amenity_review"]:
+        lines.append("• " + amenity["label"] + ": chưa xác nhận tình trạng hiện hành.")
+        for reference in amenity["references"]:
+            lines.append("  Tham chiếu có ngày: " + reference["text"])
     lines.append("Trước khi chốt tuyến:")
     lines.extend("• " + item for item in record["checklist"])
     lines.append("Chưa đủ dữ liệu để tính quãng đường, thời lượng đi bộ hay khẳng định khả năng tiếp cận.")
