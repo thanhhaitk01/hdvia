@@ -45,7 +45,7 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require("fs");
-          const raw = process.env.HDVIA_REQUESTED_URL || "https://hdvia.vn";
+          const raw = process.env.HDVIA_REQUESTED_URL || "https://www.hdvia.vn";
           const url = new URL(raw);
           if (url.protocol !== "https:" || url.username || url.password || url.port ||
               url.pathname !== "/" || url.search || url.hash ||
