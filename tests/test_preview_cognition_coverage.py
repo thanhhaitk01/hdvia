@@ -9,7 +9,8 @@ from knowledge_cognition import BY_ID, plan_query, synthesize
 def test_staged_seed_requires_all_preview_gates(monkeypatch):
     published = json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
     approved = {r["knowledge_id"] for r in published["records"] if r.get("publication_status") == "APPROVED_FOR_PUBLICATION"}
-    assert len(approved) == 24
+    assert len(approved) == 29
+    assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= approved
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= approved
     assert {"typed-v3:food:bun-bo-hue:topic:26/origin","typed-v3:food:bun-bo-hue:topic:26/ingredients","typed-v3:food:bun-bo-hue:topic:26/food_preparation","typed-v3:person:nguyen-du:topic:15"} <= approved
     assert {"typed-v3:dynasty:nha-nguyen:topic:11","typed-v3:person:nguyen-trai:topic:15","typed-v3:event:giong-soc-son:topic:19","typed-v3:belief:tho-mau-tam-phu:topic:20"} <= approved
