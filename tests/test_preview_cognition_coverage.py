@@ -9,7 +9,8 @@ from knowledge_cognition import BY_ID, plan_query, synthesize
 def test_staged_seed_requires_all_preview_gates(monkeypatch):
     published = json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
     approved = {r["knowledge_id"] for r in published["records"] if r.get("publication_status") == "APPROVED_FOR_PUBLICATION"}
-    assert len(approved) == 11
+    assert len(approved) == 15
+    assert {"typed-v3:dynasty:nha-nguyen:topic:11","typed-v3:person:nguyen-trai:topic:15","typed-v3:event:giong-soc-son:topic:19","typed-v3:belief:tho-mau-tam-phu:topic:20"} <= approved
     for env, flag, enabled in [("production", "1", "1"), ("preview","0","1"),
                                ("preview","1","0"), ("preview","1","1")]:
         monkeypatch.setenv("VERCEL_ENV", env)
