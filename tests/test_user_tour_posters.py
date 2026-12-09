@@ -778,3 +778,19 @@ def test_multimodal_transfer_rejects_facility_alias_and_ambiguous_endpoints():
     prev = {**leg, "destination": "Điểm mẫu", "destination_entity_id": "qa:a"}
     nxt = {**leg, "origin": "Điểm mẫu", "origin_entity_id": "qa:b"}
     assert transfer_continuity([prev, nxt])[0]["status"] == "CONNECTION_REVIEW"
+
+
+def test_multimodal_facility_descriptor_is_not_a_vehicle():
+    from journey_operations import modes, transfer_segments, events
+    for label in ("ga đường sắt", "ga tàu hỏa", "nhà ga tàu lửa",
+                  "bến tàu cao tốc", "bến phà", "bến xe", "ga cáp treo"):
+        assert modes(label) == []
+        assert modes("Xe đón khách tại " + label) == ["ROAD"]
+    assert modes("Xe đưa khách đến ga đường sắt, sau đó đi tàu SE3") == ["RAIL", "ROAD"]
+    assert modes("Đến bến tàu cao tốc, sau đó đi tàu cao tốc") == ["SEA"]
+    assert modes("Đi cáp treo từ ga cáp treo") == ["CABLE"]
+    assert modes("Đi xe từ bến xe") == ["ROAD"]
+    assert transfer_segments(events("08:00: Đến bến tàu cao tốc"), []) == []
+    legs = transfer_segments(events("08:00: Xe đưa khách đến ga đường sắt"), [])
+    assert len(legs) == 1 and legs[0]["modes"] == ["ROAD"]
+    assert legs[0]["status"] == "ENDPOINTS_REQUIRED"
