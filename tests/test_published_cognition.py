@@ -198,3 +198,37 @@ def test_public_answer_uses_direct_vietnamese_operational_wording():
         "Huế: Có mưa nhẹ.",
         "Chưa có đủ dữ liệu để xác nhận giờ mở cửa.",
     ]
+
+
+def test_review_hold_survives_missing_candidate_id(tmp_path):
+    from knowledge_claims import requires_curator_review
+    from research_brain import ResearchBrain
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from internet_acquisition_pipeline import run
+    from types import SimpleNamespace
+    base = {"entity_id": "qa:entity", "entity": "Đối tượng thử nghiệm",
+            "question": "Nguồn gốc?", "domain": "CULTURE", "topic_id": "topic:10"}
+    evidence = {"status": "VERIFIED", "selected": {"value": "Dữ kiện mẫu"}}
+    collector = SimpleNamespace(collect=lambda task, limit: {"sources": [], "observations": []})
+    validator = SimpleNamespace(validate_observations=lambda observations: {})
+    assessor = SimpleNamespace(assess=lambda observations, domain: evidence)
+    promoter = KnowledgePromotionEngine(tmp_path)
+    for hold in ({"publication_policy": "REVIEW_REQUIRED"},
+                 {"publication_status": "REVIEW_REQUIRED"},
+                 {"identity_resolution_status": "UNRESOLVED"},
+                 {"candidate_status": "PENDING_ENTITY_RESOLUTION"},
+                 {"curator_approved_for_publication": False}):
+        task = ResearchBrain().plan([{**base, **hold}], max_tasks=1)[0]
+        assert requires_curator_review(task)
+        assert promoter.promote(task, evidence)["reason"] == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+        output = run(task, collector, validator, assessor, promoter)
+        assert output["promotion"]["reason"] == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+        assert output["state"] == "CANDIDATE_REVIEW"
+        assert not promoter.path.exists()
+    assert not requires_curator_review(base)
+    assert not requires_curator_review({**base, "candidate_id": "qa:entity",
+        "identity_resolution_status": "SAME_ENTITY_CONFIRMED",
+        "curator_approved_for_publication": True})
+    assert requires_curator_review({**base, "publication_policy": "REVIEW_REQUIRED",
+        "identity_resolution_status": "SAME_ENTITY_CONFIRMED",
+        "curator_approved_for_publication": True})
