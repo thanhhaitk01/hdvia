@@ -314,20 +314,38 @@ def valid_leg_geometry(geometry):
     return {"type": "LineString", "coordinates": clean}
 
 
+def ordered_transfer_clauses(activity):
+    """Split explicit consecutive mode statements, never alternative choices."""
+    clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+|;\s*", activity) if c.strip()]
+    if CHOICE.search(activity) or EXTRA.search(activity):
+        return clauses
+    out = []
+    for clause in clauses:
+        parts = [p.strip(" ,") for p in re.split(r"\s*,?\s+(?:sau đó|tiếp đó|rồi)\s+", clause, flags=re.I)]
+        if len(parts) > 1 and all(len(modes(p)) == 1 and TRANSFER.search(p) for p in parts):
+            out.extend(parts)
+        else:
+            out.append(clause)
+    return out
+
+
 def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
     """Extract source-backed legs, with bounded road routing when endpoints are explicit."""
     budget=budget if budget is not None else [4]
     cache=cache if cache is not None else {}
     segments=[]
-    for ev in rows:
-        clauses=[c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+|;\s*",ev["text"]) if c.strip()]
-        for clause in clauses:
+    for event_index, ev in enumerate(rows):
+        clauses = ordered_transfer_clauses(ev["text"])
+        transfer_clauses = [clause for clause in clauses if modes(clause) and TRANSFER.search(clause)]
+        for clause_index, clause in enumerate(transfer_clauses):
             mm=modes(clause)
             if not TRANSFER.search(clause) or not mm:
                 continue
             # The stated time belongs to the complete event, not individual legs.
             # Preserve it as a window, never as a measured travel duration.
-            row={"source_text":clause,"start":ev["start"],"end":ev["end"],"part":ev["part"],
+            row={"source_text":clause,"source_activity":ev["text"],"event_index":event_index,
+                 "segment_index":clause_index,"time_scope":"SHARED_EVENT_WINDOW" if len(transfer_clauses)>1 else "EVENT_WINDOW",
+                 "start":ev["start"],"end":ev["end"],"part":ev["part"],
                  "modes":mm,"mode_label":" / ".join(MODE_LABELS[k] for k in mm),
                  "choice":bool(ev["choice"] or ev["extra"]),"origin":None,"destination":None,
                  "distance_km":None,"duration_minutes":None,"status":"ENDPOINTS_REQUIRED"}
