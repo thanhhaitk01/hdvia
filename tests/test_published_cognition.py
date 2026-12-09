@@ -43,3 +43,17 @@ def test_published_path_has_no_empty_answer_override(monkeypatch):
     production(monkeypatch)
     engine=ConversationIntelligenceEngine()
     assert engine._published_cognition_answer("Tên địa điểm QA không xác định","GENERAL_QA",[],[]) is None
+
+
+def test_explicit_cultural_dimensions_are_preserved():
+    engine = ConversationIntelligenceEngine()
+    cases = [
+        ("Hà Giang có những dân tộc nào sinh sống và lễ hội nào đặc sắc?", "FESTIVAL", {"people", "festival"}),
+        ("Lễ hội và ẩm thực Huế", "FESTIVAL", {"festival", "food"}),
+        ("Những danh nhân và lễ hội Nghệ An", "PEOPLE", {"people", "festival"}),
+        ("Lịch sử và văn hóa Hội An", "HISTORY", {"history", "culture"}),
+    ]
+    for query, primary, expected in cases:
+        contract = engine._query_contract(query, primary, [])
+        assert expected <= set(contract["requested_dimensions"]), query
+    assert engine._query_contract("Giá vé Đại Nội Huế", "PRICE", [])["requested_dimensions"] == ["price"]
