@@ -17,7 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==15
+    assert len(rows)==19
+    assert {"typed-v3:food:bun-bo-hue:topic:26/origin","typed-v3:food:bun-bo-hue:topic:26/ingredients","typed-v3:food:bun-bo-hue:topic:26/food_preparation","typed-v3:person:nguyen-du:topic:15"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:dynasty:nha-nguyen:topic:11","typed-v3:person:nguyen-trai:topic:15","typed-v3:event:giong-soc-son:topic:19","typed-v3:belief:tho-mau-tam-phu:topic:20"} <= {r["knowledge_id"] for r in rows}
     ids={r["knowledge_id"] for r in load_typed_claims()}
     assert {r["knowledge_id"] for r in rows} <= ids
@@ -243,6 +244,24 @@ def test_reviewed_second_batch_answers_without_preview(monkeypatch):
         ("Tiểu sử Nguyễn Trãi", "person:nguyen-trai", "topic:15"),
         ("Lễ hội Gióng ở Sóc Sơn", "event:giong-soc-son", "topic:19"),
         ("Tín ngưỡng thờ Mẫu Tam phủ", "belief:tho-mau-tam-phu", "topic:20"),
+    ):
+        plan = plan_query(query, recognize(query), "GENERAL_QA")
+        assert plan is not None, query
+        answer = synthesize(plan)
+        assert any(e.get("entity_id") == eid and e.get("claim_key") == topic
+                   and e.get("status") == "VERIFIED" and e.get("claim_ids")
+                   for e in answer["knowledge_evidence"]), query
+
+
+def test_reviewed_third_batch_answers_without_preview(monkeypatch):
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    for query, eid, topic in (
+        ("Bún bò Huế có nguồn gốc từ đâu?", "food:bun-bo-hue", "topic:26/origin"),
+        ("Bun bo Hue co nguon goc tu dau?", "food:bun-bo-hue", "topic:26/origin"),
+        ("Nguyên liệu Bún bò Huế gồm những gì?", "food:bun-bo-hue", "topic:26/ingredients"),
+        ("Cách chế biến Bún bò Huế thế nào?", "food:bun-bo-hue", "topic:26/food_preparation"),
+        ("Cuộc đời Nguyễn Du", "person:nguyen-du", "topic:15"),
     ):
         plan = plan_query(query, recognize(query), "GENERAL_QA")
         assert plan is not None, query
