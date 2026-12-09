@@ -615,12 +615,13 @@
       "entity_id": "poi:thanh-toan-covered-bridge",
       "entity": "Cầu ngói Thanh Toàn",
       "topic_id": "topic:27",
-      "value": "Cầu ngói Thanh Toàn có kết cấu gỗ, mái che trên lối qua cầu, theo kiểu thượng gia hạ kiều. Hai bên có lan can và chỗ ngồi nghỉ. Công trình được xếp hạng di tích kiến trúc nghệ thuật quốc gia ngày 14/7/1990.",
+      "value": "Cầu ngói Thanh Toàn là cầu gỗ lợp ngói theo kiểu thượng gia hạ kiều: phần mái che và không gian nghỉ ở trên, lối qua cầu ở dưới. Hai bên lối đi có chỗ ngồi nghỉ. Công trình được xếp hạng di tích kiến trúc nghệ thuật quốc gia ngày 14/7/1990.",
       "status": "VERIFIED",
       "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
       "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
       "sources": [
-        "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html"
+        "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html",
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
       ],
       "provenance": [
         {
@@ -629,10 +630,17 @@
           "locator": "Trích đoạn được lập chỉ mục của bài Điểm du lịch Cầu ngói Thanh Toàn; kiến trúc và Quyết định 575/QĐ; trang trực tiếp không trả văn bản",
           "reviewed_on": "2026-12-09",
           "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Khám Phá Di Sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Mở đầu và mục Giá trị kiến trúc, nghệ thuật, đoạn mô tả mái ngói và chỗ nghỉ (dòng 47, 99–107)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Direct publisher text; supports wooden tiled bridge, architectural type and seating only, not designation date."
         }
       ],
       "updated_at": "2026-12-09",
-      "revision": 2,
+      "revision": 3,
       "publication_status": "APPROVED_FOR_PUBLICATION"
     },
     {
@@ -747,6 +755,41 @@
           "locator": "Bài ngày 10/4/2026, đoạn mô tả địa bàn, nguyên liệu, dòng 108–119",
           "reviewed_on": "2026-12-09",
           "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:31/population_total",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:31/population_total",
+      "value": 3497754,
+      "as_of": "2025",
+      "scope": "Ước tính dân số trung bình năm 2025 của tỉnh Nghệ An, đơn vị người; không phải dân số đếm tại thời điểm hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://datafiles.nghean.gov.vn/nan-ubnd/1/quantritintuc20261/NgheAn_01_KTXH_2025.pdf#page=102",
+        "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=102"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Nghệ An",
+          "url": "https://datafiles.nghean.gov.vn/nan-ubnd/1/quantritintuc20261/NgheAn_01_KTXH_2025.pdf#page=102",
+          "locator": "Trang in 103, biểu 39, dòng Dân số trung bình, cột Ước tính năm 2025, đơn vị người; ảnh bảng trực tiếp xác nhận 3.497.754",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Publisher PDF screenshot and extracted table agree."
+        },
+        {
+          "source": "Cục Thống kê",
+          "url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=102",
+          "locator": "Biểu 15, dòng Nghệ An, dân số trung bình 2025 (nghìn người): 3497,8",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Indexed publisher table confirms rounded magnitude; national PDF screenshot unavailable."
         }
       ],
       "updated_at": "2026-12-09",
