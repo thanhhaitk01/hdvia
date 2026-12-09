@@ -454,3 +454,28 @@ def test_micro_site_proposals_do_not_assert_live_route():
     proposals[0]["stops"].clear()
     assert micro_site_reference("Đại Nội Huế")["route_proposals"][0]["stops"]
     assert micro_site_reference("Huế")["route_proposals"] == []
+
+
+def test_micro_site_budget_selects_only_full_reference_range():
+    from journey_engine.micro_site import micro_site_answer, micro_site_reference
+    base = "Lập tuyến đi bộ trong Đại Nội Huế"
+    for suffix, minutes, preferred in (
+        (" trong 30 phút", 30, None),
+        (" trong 60 phút", 60, "hue-short-reference"),
+        (" với 90 phút", 90, "hue-short-reference"),
+        (" trong 1,5 giờ", 90, "hue-short-reference"),
+        (" trong 2 tiếng", 120, "hue-extended-reference"),
+    ):
+        result = micro_site_answer(base + suffix)
+        review = result["micro_site"]["budget_review"]
+        assert review["available_minutes"] == minutes
+        assert review["preferred_id"] == preferred
+        assert result["micro_site"]["route"] is None
+        assert result["micro_site"]["duration_minutes"] is None
+        assert "chưa tự phân bổ phút" in result["answer"]
+    partial = micro_site_answer(base + " trong 90 phút")["micro_site"]["budget_review"]
+    assert partial["options"][1]["fit"] == "REFERENCE_RANGE_PARTIAL"
+    assert micro_site_answer(base)["micro_site"]["budget_review"]["status"] == "BUDGET_NOT_STATED"
+    assert micro_site_answer(base + " trong 0 phút") is None
+    assert micro_site_answer(base + " trong 2 giờ và Hội An") is None
+    assert all(p["source_date"] == "2025-05-04" for p in micro_site_reference("Đại Nội Huế")["route_proposals"])
