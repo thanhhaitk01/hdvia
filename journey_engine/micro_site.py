@@ -133,20 +133,24 @@ def micro_guide_preparation(site, proposal):
     ]
 
 
-def choose_reference_budget(proposals, available_minutes):
+def choose_reference_budget(proposals, available_minutes, additional_reserve_minutes=0):
     """Compare published budgets only, not verified travel or visit duration."""
     if available_minutes is None:
         return {"status": "BUDGET_NOT_STATED", "available_minutes": None, "preferred_id": None, "options": []}
+    effective_minutes = available_minutes - additional_reserve_minutes
     options = []
     for proposal in proposals:
         low, high = proposal["budget_minutes"]
-        fit = ("REFERENCE_RANGE_WITHIN_BUDGET" if high <= available_minutes else
-               "REFERENCE_RANGE_PARTIAL" if low <= available_minutes else "REFERENCE_EXCEEDS_BUDGET")
+        fit = ("REFERENCE_RANGE_WITHIN_BUDGET" if high <= effective_minutes else
+               "REFERENCE_RANGE_PARTIAL" if low <= effective_minutes else "REFERENCE_EXCEEDS_BUDGET")
         options.append({"id": proposal["id"], "fit": fit})
-    fits = [p for p in proposals if p["budget_minutes"][1] <= available_minutes]
+    fits = [p for p in proposals if p["budget_minutes"][1] <= effective_minutes]
     preferred = max(fits, key=lambda p: p["budget_minutes"][1])["id"] if fits else None
     return {"status": "REVIEW_REQUIRED" if preferred else "NO_FULL_REFERENCE_RANGE",
-            "available_minutes": available_minutes, "preferred_id": preferred, "options": options}
+            "available_minutes": available_minutes, "preferred_id": preferred, "options": options,
+            "additional_reserve_minutes": additional_reserve_minutes,
+            "reference_budget_minutes": effective_minutes,
+            "unallocated_minutes": effective_minutes - max(p["budget_minutes"][1] for p in fits) if fits else None}
 
 
 def micro_site_answer(query):
@@ -159,6 +163,7 @@ def micro_site_answer(query):
         r"(?:tuyến đi bộ|lộ trình đi bộ|lịch trình tham quan|tuyến tham quan|lộ trình tham quan)"
         r"\s+(?:bên trong|trong|nội bộ)\s+(đại nội huế|đại nội)"
         r"(?:\s+(?:trong|với)\s+(\d{1,3}(?:[,.]\d{1,2})?)\s*(phút|giờ|tiếng))?"
+        r"(?:\s*,?\s+dành thêm\s+(\d{1,3})\s*phút\s+(nghỉ|tập trung đoàn|thuyết minh))?"
         r"(?:\s+(?:như thế nào|thế nào|ra sao))?", text)
     if not match:
         return None
@@ -169,7 +174,12 @@ def micro_site_answer(query):
         minutes = value * (1 if match[3] == "phút" else 60)
         if not 0 < minutes <= 1440:
             return None
-    budget_review = choose_reference_budget(record["route_proposals"], minutes)
+    reserve = int(match[4]) if match[4] else 0
+    if match[4] and (minutes is None or not 0 < reserve <= minutes):
+        return None
+    budget_review = choose_reference_budget(record["route_proposals"], minutes, reserve)
+    if match[5]:
+        budget_review["additional_reserve_purpose"] = match[5]
     record["budget_review"] = budget_review
     for proposal in record["route_proposals"]:
         proposal["guide_preparation"] = micro_guide_preparation(record["site"], proposal)
@@ -193,12 +203,15 @@ def micro_site_answer(query):
                      + " → ".join(proposal["stops"]) + ".")
     if minutes is not None:
         lines.append(f"Quỹ thời gian bạn nêu: {minutes:g} phút.")
+        if reserve:
+            lines.append(f"Dành riêng thêm {reserve} phút cho {match[5]} theo yêu cầu; còn {budget_review['reference_budget_minutes']:g} phút để đối chiếu tuyến tham khảo.")
         preferred = budget_review["preferred_id"]
         if preferred:
             selected = next(p for p in record["route_proposals"] if p["id"] == preferred)
             low, high = selected["budget_minutes"]
             label = str(low) if low == high else f"{low}–{high}"
             lines.append(f"Ưu tiên đối chiếu tuyến tham khảo {label} phút; đây chưa phải cam kết hoàn thành trong quỹ thời gian.")
+            lines.append(f"Phần thời gian chưa phân bổ khi lấy mức trên của tuyến tham khảo: {budget_review['unallocated_minutes']:g} phút; không phải thời gian nghỉ được bảo đảm.")
         else:
             lines.append("Chưa có tuyến tham khảo nào có toàn bộ khoảng thời gian nằm trong quỹ thời gian đã nêu; cần xác nhận hoặc rút gọn với đơn vị quản lý.")
         lines.append("Cần chừa thời gian thực tế cho nghỉ, tập trung đoàn và thuyết minh; chưa tự phân bổ phút cho từng điểm.")
