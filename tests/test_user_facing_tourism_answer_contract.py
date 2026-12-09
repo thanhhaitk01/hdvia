@@ -94,6 +94,14 @@ def test_short_location_question_does_not_become_a_data_status_message():
     assert re.search(r"bạc liêu", answer)
 
 
+def test_seasonal_visit_request_does_not_use_an_undated_itinerary_as_evidence():
+    result = ConversationIntelligenceEngine().answer("Điểm nào ở Quảng Ngãi nên tham quan vào tháng nào?")
+    assert result["intent"] == "TOURISM"
+    assert result["data_status"] == "UNKNOWN"
+    assert "thời điểm tham quan Quảng Ngãi" in result["answer"]
+    assert not result["knowledge_evidence"]
+
+
 def test_concept_question_does_not_retrieve_an_unrelated_destination():
     engine = ConversationIntelligenceEngine()
     result = engine.answer("Di sản là gì?")

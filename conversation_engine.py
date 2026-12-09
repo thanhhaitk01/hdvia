@@ -976,6 +976,14 @@ class ConversationIntelligenceEngine:
         scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
         if scoped_answer is not None:
             return scoped_answer
+        if (primary == "TOURISM" and places and
+                any(_has_term(qn, phrase) for phrase in ("thời điểm nào", "thời điểm tham quan", "mùa nào", "tháng nào"))):
+            names = ", ".join(place["name"] for place in places)
+            return {"ok": True, "intent": primary, "intents": intents, "places": places,
+                    "answer": f"Chưa có đủ dữ liệu đã kiểm chứng để đề xuất thời điểm tham quan {names}. "
+                              "Nếu đã có ngày dự kiến, bạn có thể kiểm tra dự báo và lịch hoạt động tại điểm.",
+                    "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
+                    "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
         if primary == "WEATHER":
             from journey_operations import requested_weather_date
             has_date, requested_date = requested_weather_date(query)
