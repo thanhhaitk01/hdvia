@@ -83,5 +83,46 @@ class CognitiveControlTests(unittest.TestCase):
             gateway.ask_cognitive.return_value["text"] = '{"order":["history"],"clarify":true,"fact":"fake"}'
             self.assertEqual(model_review(gateway, {"coverage_unknown":["history"]})["status"], "REJECTED")
 
+    def test_all_declared_routing_families_are_recognized(self):
+        import ast
+        from pathlib import Path
+        tree = ast.parse((Path(__file__).resolve().parents[1] / "conversation_engine.py").read_text(encoding="utf-8"))
+        scope = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_answer_scope")
+        mapping = next(node for node in ast.walk(scope) if isinstance(node, ast.Dict) and any(
+            isinstance(k, ast.Constant) and k.value == "WEATHER" for k in node.keys))
+        families = {k.value for k in mapping.keys if isinstance(k, ast.Constant)}
+        self.assertGreaterEqual(len(families), 34)
+        for family in families | {"GENERAL_QA", "SOVEREIGNTY", "KNOWLEDGE_GAP"}:
+            with self.subTest(family=family):
+                p = plan("", family, [], [])
+                self.assertTrue(p["primary"])
+                self.assertEqual(p["unmapped_intent_count"], 0)
+                self.assertIn(p["primary"], p["requested"])
+
+    def test_compound_service_does_not_drop_requested_dimensions(self):
+        p = plan("Khách sạn và vận chuyển", "SERVICE", ["ACCOMMODATION", "TRANSPORT"], [{"name":"Huế"}])
+        a = review(p, {"answer":"Thông tin lưu trú", "places":[{"name":"Huế"}],
+                       "knowledge_evidence":[{"status":"VERIFIED","subject":"Huế","claim_key":"ACCOMMODATION",
+                                              "source":"catalog","fact":"Thông tin lưu trú"}]})
+        self.assertEqual(a["coverage_present"], ["accommodation"])
+        self.assertEqual(a["coverage_unknown"], ["service", "transport"])
+
+    def test_current_events_not_equivalent_to_generic_status(self):
+        p = plan("Lễ hội sắp tới", "CURRENT_EVENTS", ["CURRENT_STATUS"], [])
+        self.assertEqual(p["requested"], ["current_events", "current"])
+
+    def test_unmapped_request_never_passes_silently(self):
+        p = plan("Yêu cầu mới", "NEW_INTENT", [], [])
+        a = review(p, {"answer":"Thông tin", "query_contract":{"requested_dimensions":["NEW_FACET"]}})
+        self.assertEqual(a["status"], "NEEDS_REVIEW")
+        self.assertEqual(a["unmapped_intent_count"], 2)
+
+    def test_unknown_source_and_unverified_media_do_not_count(self):
+        p = plan("Hình ảnh Huế", "MEDIA", [], [{"name":"Huế"}])
+        a = review(p, {"answer":"Hình ảnh", "places":[{"name":"Huế"}], "media":[{"url":"example"}],
+                       "knowledge_evidence":[{"status":"VERIFIED","subject":"Huế","claim_key":"MEDIA",
+                                              "source":"UNKNOWN","fact":"Ảnh"}]})
+        self.assertEqual(a["coverage_unknown"], ["media"])
+
 if __name__ == "__main__":
     unittest.main()
