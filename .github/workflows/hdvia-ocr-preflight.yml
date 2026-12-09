@@ -1,0 +1,30 @@
+name: HDVIA OCR Preflight
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'static/hdvia-ocr.js'
+      - 'scripts/prepare_ocr_assets.py'
+      - 'tests/test_ocr_candidate.cjs'
+      - 'tests/ocr_browser_smoke.py'
+      - '.github/workflows/hdvia-ocr-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --check static/hdvia-ocr.js && node --test tests/test_ocr_candidate.cjs
+      - run: python scripts/prepare_ocr_assets.py
+      - run: python -m pip install pillow playwright
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/ocr_browser_smoke.py
