@@ -118,6 +118,11 @@ def test_natural_questions_without_staging_seed(monkeypatch):
                         .read_text(encoding="utf8"))["records"]
     staged_pairs = {(row.get("entity_id"), row.get("topic_id")) for row in staged
                     if has_public_evidence(row)}
+    leads = json.loads(Path("data/staging/beta3/review_leads_2026-12-09.json")
+                       .read_text(encoding="utf8"))["records"]
+    lead_pairs = {(row["entity_id"], row["topic_id"]) for row in leads
+                  if row["status"] == "CANDIDATE"
+                  and row["publication_status"] == "REVIEW_REQUIRED"}
     metrics = dict(total=len(cases), identity=0, requested_facet=0,
                    verified_evidence=0, cross_subject=0, invalid_provenance=0)
     misses = []
@@ -155,7 +160,8 @@ def test_natural_questions_without_staging_seed(monkeypatch):
         key = (miss["entity_id"], miss["facet"])
         entry = review_pairs.setdefault(key, {
             "entity_id": key[0], "facet": key[1], "queries": [],
-            "review_action": "REVIEW_EXISTING_STAGING" if key in staged_pairs else "FIND_AND_REVIEW_SOURCE",
+            "review_action": ("REVIEW_EXISTING_STAGING" if key in staged_pairs else
+                              "REVIEW_SOURCE_LEAD" if key in lead_pairs else "FIND_AND_REVIEW_SOURCE"),
             "publication_policy": "REVIEW_REQUIRED",
         })
         entry["queries"].append(miss["query"])
@@ -164,3 +170,35 @@ def test_natural_questions_without_staging_seed(monkeypatch):
          "review_queue": list(review_pairs.values())}, ensure_ascii=False))
     assert metrics["cross_subject"] == 0
     assert metrics["invalid_provenance"] == 0
+
+def test_source_leads_remain_outside_runtime_knowledge(monkeypatch):
+    """Source leads are review inputs, never verified data by mere presence."""
+    from knowledge_claims import has_public_evidence, public_source_url, explicit_topic_id
+    path = Path("data/staging/beta3/review_leads_2026-12-09.json")
+    document = json.loads(path.read_text(encoding="utf8"))
+    assert document["publication_policy"] == "REVIEW_REQUIRED"
+    rows = document["records"]
+    assert len(rows) == 12
+    pairs = set()
+    for row in rows:
+        pair = (row["entity_id"], row["topic_id"])
+        assert pair not in pairs
+        pairs.add(pair)
+        assert pair[0] and explicit_topic_id(pair[1]) == pair[1]
+        assert row["status"] == "CANDIDATE"
+        assert row["publication_status"] == "REVIEW_REQUIRED"
+        assert row["proposed_value"].strip() and row["locator"].strip()
+        assert row["sources"] and all(public_source_url(url) for url in row["sources"])
+        assert not has_public_evidence(row)
+        if pair[1] == "topic:31/ethnic_composition":
+            assert row["as_of"] and row["scope"]
+    for env, flag in (("production", "0"), ("preview", "1")):
+        monkeypatch.setenv("VERCEL_ENV", env)
+        monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", flag)
+        monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", flag)
+        loaded = load_typed_claims()
+        for row in rows:
+            assert not any(claim.get("entity_id") == row["entity_id"]
+                           and claim.get("topic_id") == row["topic_id"]
+                           and claim.get("value") == row["proposed_value"]
+                           for claim in loaded), "Unreviewed source lead leaked into runtime"
