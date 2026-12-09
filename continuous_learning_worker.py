@@ -5,7 +5,7 @@ detect material changes/staleness, and rank bounded learning tasks. The worker
 never publishes external facts directly into verified knowledge.
 """
 from __future__ import annotations
-import json, os
+import json, os, hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
@@ -37,7 +37,7 @@ def _is_temporal_question(question):
 
 def _verified_current_for_task(task, root=None):
     """Suppress only exact static questions already promoted as VERIFIED."""
-    if _is_temporal_question(task.get("question")):
+    if _refreshable(task):
         return False
     path = (Path(root) if root is not None else BASE) / "data" / "warehouse" / "validated_knowledge.jsonl"
     question = str(task.get("question") or "").strip().casefold()
@@ -45,9 +45,17 @@ def _verified_current_for_task(task, root=None):
     if not question:
         return False
     return any(record.get("status") == "VERIFIED" and not record.get("valid_to")
+               and (not task.get("entity_id") or record.get("entity_id") == task["entity_id"])
+               and (not record.get("domain") or record.get("domain") == task.get("domain"))
                and str(record.get("question") or "").strip().casefold() == question
                and str(record.get("entity") or record.get("place") or "").strip().casefold() == entity
                for record in load_current_ledger(path))
+
+
+def _refreshable(task):
+    return (str(task.get("domain") or "").upper() in {"WEATHER", "TRAFFIC", "EVENT", "OPENING_HOURS", "PRICE", "CURRENT_STATUS"}
+            or _is_temporal_question(task.get("question"))
+            or bool(task.get("stale")))
 
 
 def run_once(records=None):
@@ -63,7 +71,10 @@ def run_once(records=None):
                     "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
-            if ledger.is_completed(task):
+            for key in ("entity_id", "candidate_id", "identity_resolution_status", "curator_approved_for_publication", "stale"):
+                if key in rec:
+                    task[key] = rec[key]
+            if not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
             if _verified_current_for_task(task):
@@ -82,17 +93,27 @@ def run_once(records=None):
                               "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5})
     ranked = priority.rank(tasks)
     cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
-    ranked = ranked[:cap]
+    unique = {}
     for task in ranked:
         task["task_key"] = _task_key(task)
+        unique.setdefault(task["task_key"], task)
+    ranked = list(unique.values())[:cap]
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY"}
     save(STATE, payload)
-    if ranked:
+    if ranked or CAND.exists():
         c=load(CAND,{"version":"1.0","items":[]})
-        existing = {str(item.get("task_key") or _task_key(item)): item for item in c.get("items", []) if isinstance(item, dict)}
+        existing = {}
+        for item in c.get("items", []):
+            if not isinstance(item, dict):
+                continue
+            if item.get("task_type") == "KNOWLEDGE_GAP" and not _refreshable(item):
+                if ledger.is_completed(item) or _verified_current_for_task(item):
+                    continue
+            key = _task_key(item)
+            existing[key] = {**item, "task_key": key}
         for task in ranked:
             existing[task["task_key"]] = task
         c["items"] = list(existing.values())[-5000:]
@@ -106,7 +127,11 @@ def _task_key(task):
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         return "refresh:" + str(task.get("knowledge_key", ""))
     if task.get("task_type") == "KNOWLEDGE_GAP":
-        return "gap:" + str(task.get("id") or "|".join([str(task.get("question", "")), str(task.get("place", "")), str(task.get("domain", "GENERAL"))]))
+        identity = [str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
+                    str(task.get("question") or ""), str(task.get("domain") or "GENERAL"),
+                    str(task.get("candidate_id") or ""), str(task.get("identity_resolution_status") or ""),
+                    bool(task.get("curator_approved_for_publication"))]
+        return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
 def main():
