@@ -665,3 +665,24 @@ def test_multimodal_explicit_service_mentions_and_mobility_aids():
     assert [leg["modes"] for leg in legs] == [["AIR"], ["SEA"]]
     assert all(leg["duration_minutes"] is None and leg["distance_km"] is None for leg in legs)
     assert all(leg["status"] == "ENDPOINTS_REQUIRED" for leg in legs)
+
+
+def test_multimodal_consecutive_clauses_keep_shared_event_window():
+    from journey_operations import events, transfer_segments
+    activity = "Xe từ Hà Nội đến Nội Bài, sau đó bay VN1641 từ Nội Bài đến Chu Lai, rồi tàu cao tốc từ Sa Kỳ đến Lý Sơn"
+    rows = events("07:00–14:00: " + activity)
+    legs = transfer_segments(rows, [])
+    assert [leg["modes"] for leg in legs] == [["ROAD"], ["AIR"], ["SEA"]]
+    assert [leg["segment_index"] for leg in legs] == [0, 1, 2]
+    assert all(leg["event_index"] == 0 and leg["source_activity"] == activity for leg in legs)
+    assert all(leg["time_scope"] == "SHARED_EVENT_WINDOW" for leg in legs)
+    assert all(leg["start"] == "07:00" and leg["end"] == "14:00" for leg in legs)
+    assert all(leg["duration_minutes"] is None and leg["distance_km"] is None for leg in legs)
+    assert all(leg["origin"] is None and leg["destination"] is None for leg in legs)
+    options = transfer_segments(events("08:00: Đi xe hoặc tàu cao tốc, sau đó tham quan"), [])
+    assert len(options) == 1 and options[0]["choice"]
+    assert options[0]["status"] == "CHOICE_OR_MODE_REQUIRED"
+    unresolved = transfer_segments(events("08:00: Xe đón đoàn, sau đó nghỉ ngơi"), [])
+    assert len(unresolved) == 1 and unresolved[0]["source_text"] == "Xe đón đoàn, sau đó nghỉ ngơi"
+    single = transfer_segments(events("08:00: Tàu SE3"), [])
+    assert single[0]["time_scope"] == "EVENT_WINDOW"
