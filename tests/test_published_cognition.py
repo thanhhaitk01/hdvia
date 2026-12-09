@@ -17,7 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==11
+    assert len(rows)==15
+    assert {"typed-v3:dynasty:nha-nguyen:topic:11","typed-v3:person:nguyen-trai:topic:15","typed-v3:event:giong-soc-son:topic:19","typed-v3:belief:tho-mau-tam-phu:topic:20"} <= {r["knowledge_id"] for r in rows}
     ids={r["knowledge_id"] for r in load_typed_claims()}
     assert {r["knowledge_id"] for r in rows} <= ids
     staged=json.loads((ROOT/"data/staging/beta3/typed_knowledge_seed_v3.json").read_text())["records"]
@@ -232,3 +233,20 @@ def test_review_hold_survives_missing_candidate_id(tmp_path):
     assert requires_curator_review({**base, "publication_policy": "REVIEW_REQUIRED",
         "identity_resolution_status": "SAME_ENTITY_CONFIRMED",
         "curator_approved_for_publication": True})
+
+
+def test_reviewed_second_batch_answers_without_preview(monkeypatch):
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    for query, eid, topic in (
+        ("Lịch sử Nhà Nguyễn", "dynasty:nha-nguyen", "topic:11"),
+        ("Tiểu sử Nguyễn Trãi", "person:nguyen-trai", "topic:15"),
+        ("Lễ hội Gióng ở Sóc Sơn", "event:giong-soc-son", "topic:19"),
+        ("Tín ngưỡng thờ Mẫu Tam phủ", "belief:tho-mau-tam-phu", "topic:20"),
+    ):
+        plan = plan_query(query, recognize(query), "GENERAL_QA")
+        assert plan is not None, query
+        answer = synthesize(plan)
+        assert any(e.get("entity_id") == eid and e.get("claim_key") == topic
+                   and e.get("status") == "VERIFIED" and e.get("claim_ids")
+                   for e in answer["knowledge_evidence"]), query
