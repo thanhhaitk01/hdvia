@@ -258,3 +258,25 @@ def test_lyson_dinner_is_not_assigned_to_previous_afternoon_slot():
     assert dinner["start"] is None and dinner["part"] is None
     assert any(r["part"] == "Chiều" and "Đà Nẵng" in r["text"]
                and "Ăn tối" not in r["text"] for r in rows)
+
+
+def test_supplied_tour_without_clock_times():
+    raw = """Hãy phân tích chương trình tour này
+Ngày 1: Huế
+Tham quan Đại Nội.
+Ăn tối tại nhà hàng.
+Ngày 2: Hội An
+Tham quan Phố cổ Hội An.
+Tự do nghỉ ngơi."""
+    assert supplied_tour(raw)
+    ops = review_schedule(raw, parsed(raw))
+    assert ops["kind"] == "SUPPLIED_TOUR"
+    assert [day["day"] for day in ops["days"]] == [1, 2]
+    assert all(event["start"] is None for day in ops["days"] for event in day["events"])
+    assert [event["text"] for event in ops["days"][0]["events"]] == ["Tham quan Đại Nội.", "Ăn tối tại nhà hàng."]
+    assert [event["text"] for event in ops["days"][1]["events"]] == ["Tham quan Phố cổ Hội An.", "Tự do nghỉ ngơi."]
+    assert resolve_departure(raw) is None
+    assert not supplied_tour("Ngày 1: Huế\nNgày 2: Đà Nẵng")
+    assert not supplied_tour("Lập tour Huế – Đà Nẵng 3 ngày 2 đêm")
+    assert not supplied_tour("Ngày 2 đi đâu?")
+    assert not supplied_tour("Lịch sử ngày 22/12/1944")
