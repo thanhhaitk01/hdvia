@@ -47,7 +47,7 @@ _PROPOSAL_SOURCE = {
     "url": "https://www.vietnamdrive.com/vn/kham-pha-dai-noi-hue/",
     "locator": "Hướng dẫn sơ đồ thứ tự các điểm tham quan trong Đại Nội; mục 1 tiếng và 1,5–2 tiếng; mục Thư Viện và Nhà Hát",
     "reviewed_on": "2026-12-09",
-    "source_date": None,
+    "source_date": "2025-05-04",
     "budget_scope": "SOURCE_PROPOSAL_INCLUDES_RETURN_TO_PARKING",
     "status": "EDITORIAL_REFERENCE_NOT_CONFIRMED",
 }
@@ -73,6 +73,22 @@ def micro_site_reference(site):
                           "Kiểm tra điều kiện tiếp cận với đơn vị quản lý trước khi chốt."]}
 
 
+def choose_reference_budget(proposals, available_minutes):
+    """Compare published budgets only, not verified travel or visit duration."""
+    if available_minutes is None:
+        return {"status": "BUDGET_NOT_STATED", "available_minutes": None, "preferred_id": None, "options": []}
+    options = []
+    for proposal in proposals:
+        low, high = proposal["budget_minutes"]
+        fit = ("REFERENCE_RANGE_WITHIN_BUDGET" if high <= available_minutes else
+               "REFERENCE_RANGE_PARTIAL" if low <= available_minutes else "REFERENCE_EXCEEDS_BUDGET")
+        options.append({"id": proposal["id"], "fit": fit})
+    fits = [p for p in proposals if p["budget_minutes"][1] <= available_minutes]
+    preferred = max(fits, key=lambda p: p["budget_minutes"][1])["id"] if fits else None
+    return {"status": "REVIEW_REQUIRED" if preferred else "NO_FULL_REFERENCE_RANGE",
+            "available_minutes": available_minutes, "preferred_id": preferred, "options": options}
+
+
 def micro_site_answer(query):
     """Recognize narrowly scoped, explicitly named internal sightseeing requests."""
     text = " ".join(unicodedata.normalize("NFC", str(query or "")).casefold().split()).rstrip(" .?!")
@@ -82,10 +98,19 @@ def micro_site_answer(query):
         r"(?:(?:hãy|vui lòng)\s+)?(?:(?:lập|gợi ý|cho tôi|cho mình|thiết kế)\s+)?"
         r"(?:tuyến đi bộ|lộ trình đi bộ|lịch trình tham quan|tuyến tham quan|lộ trình tham quan)"
         r"\s+(?:bên trong|trong|nội bộ)\s+(đại nội huế|đại nội)"
+        r"(?:\s+(?:trong|với)\s+(\d{1,3}(?:[,.]\d{1,2})?)\s*(phút|giờ|tiếng))?"
         r"(?:\s+(?:như thế nào|thế nào|ra sao))?", text)
     if not match:
         return None
     record = micro_site_reference("Đại Nội Huế")
+    minutes = None
+    if match[2]:
+        value = float(match[2].replace(",", "."))
+        minutes = value * (1 if match[3] == "phút" else 60)
+        if not 0 < minutes <= 1440:
+            return None
+    budget_review = choose_reference_budget(record["route_proposals"], minutes)
+    record["budget_review"] = budget_review
     lines = ["Tham quan nội điểm Đại Nội Huế — thông tin tham chiếu:",
              "Chưa có tuyến đi bộ hiện hành đã xác minh. Không dùng các công bố cũ để khẳng định cổng đang mở."]
     for row in record["references"]:
@@ -104,6 +129,17 @@ def micro_site_answer(query):
         budget = str(low) if low == high else f"{low}–{high}"
         lines.append(f"• Tuyến tham khảo ({budget} phút theo Vietnamdrive, gồm thời gian trở lại bãi xe): "
                      + " → ".join(proposal["stops"]) + ".")
+    if minutes is not None:
+        lines.append(f"Quỹ thời gian bạn nêu: {minutes:g} phút.")
+        preferred = budget_review["preferred_id"]
+        if preferred:
+            selected = next(p for p in record["route_proposals"] if p["id"] == preferred)
+            low, high = selected["budget_minutes"]
+            label = str(low) if low == high else f"{low}–{high}"
+            lines.append(f"Ưu tiên đối chiếu tuyến tham khảo {label} phút; đây chưa phải cam kết hoàn thành trong quỹ thời gian.")
+        else:
+            lines.append("Chưa có tuyến tham khảo nào có toàn bộ khoảng thời gian nằm trong quỹ thời gian đã nêu; cần xác nhận hoặc rút gọn với đơn vị quản lý.")
+        lines.append("Cần chừa thời gian thực tế cho nghỉ, tập trung đoàn và thuyết minh; chưa tự phân bổ phút cho từng điểm.")
     lines.append("Các tuyến trên là đề xuất tham khảo; chưa kiểm chứng lối nối, độ dài đường đi hoặc thời gian thực tế.")
     lines.append("Trước khi chốt tuyến:")
     lines.extend("• " + item for item in record["checklist"])
