@@ -34,6 +34,7 @@ QUERIES=[
 ]
 
 EXPECTED_ITINERARY = ("Huế", "Đà Nẵng", "Hội An")
+CONVERSATION_REPEATS = 20
 DYNAMIC_QUERY = "Thời tiết ở Huế hôm nay thế nào?"
 
 
@@ -137,7 +138,9 @@ def run():
         boot=time.perf_counter()-start
         # Each invocation gets its own SQLite database.
         hd.DB = str(Path(temp_dir) / "hdvia.db")
+        init_start = time.perf_counter()
         hd.init_db()
+        sqlite_init = time.perf_counter() - init_start
         c=hd.db()
         cur=c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,session_version) VALUES(?,?,?,?,?,?,?,?,?)",
                       ("Synthetic QA","","performance-qa@example.invalid","","USER","L1","ACTIVE",hd.now(),1))
@@ -161,13 +164,13 @@ def run():
                 r=cl.post("/api/v1/conversation",json={"message":q},headers={"X-CSRF-Token":token})
                 record_server_timing(r, timings)
                 return conversation_outcome(r, expected_stops=EXPECTED_ITINERARY if name == "itinerary" else ())
-        results={"cold_import_ms":round(boot*1000,2),"home_server":measure(lambda:get("/"),repeat=5,target=2),
+        results={"cold_import_ms":round(boot*1000,2),"sqlite_init_ms":round(sqlite_init*1000,2),"home_server":measure(lambda:get("/"),repeat=5,target=2),
                  "health_server":measure(lambda:get("/health"),repeat=5,target=2),
                  "intent_routing":{},"conversation":{}}
         for name,q,target in QUERIES:
             timings = {}
             results["intent_routing"][name]=measure(lambda:route(q),repeat=5,target=.5)
-            row=measure(lambda:conversation(name,q,timings),repeat=3,target=target)
+            row=measure(lambda:conversation(name,q,timings),repeat=CONVERSATION_REPEATS,target=target)
             row["server_timing"]={metric: stats(samples) for metric, samples in timings.items()}
             results["conversation"][name]=row
         # With forecast providers disabled, this measures the local fallback path.
@@ -185,7 +188,7 @@ def run():
         results["mode"]="ISOLATED_LOCAL_SERVER_RESPONSE_ONLY"
         results["limitations"]=["Network deliberately blocked; not live provider latency or verified factual accuracy",
             "Flask test client measures server handling, not browser paint, internet latency or Vercel cold start",
-            "Three samples per conversation category: p95 is descriptive, not a stable percentile estimate",
+            "Twenty samples per required conversation category; percentiles describe this local run",
             "First and subsequent samples share a process; no cache is explicitly flushed between categories",
             "HTTP OK and nonempty answer do not establish answer relevance or quality",
             "No real-user load, production database, OAuth or live AI calls"]

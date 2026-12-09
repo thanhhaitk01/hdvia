@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from evidence_engine import EvidenceEngine
 from knowledge_promotion_engine import KnowledgePromotionEngine
@@ -109,7 +110,7 @@ def test_self_qa_detects_duplicate_ids(tmp_path):
     import self_qa_engine as qa
     path=tmp_path/"data"/"warehouse"/"knowledge_events.jsonl"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"event_id":"evt:1"})+"\n"+json.dumps({"event_id":"evt:1"})+"\n")
+    path.write_text(json.dumps({"event_id":"evt:1","type":"CREATED"})+"\n"+json.dumps({"event_id":"evt:1","type":"UPDATED"})+"\n")
     original=qa.ROOT
     qa.ROOT=tmp_path
     try:
@@ -257,7 +258,7 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
     import self_qa_engine as qa
     path=tmp_path/"data"/"warehouse"/"research_completion_ledger.jsonl"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"completion_id":"rc:1"})+"\\n"+json.dumps({"completion_id":"rc:1"})+"\\n")
+    path.write_text(json.dumps({"completion_id":"rc:1","decision":"DONE"})+"\n"+json.dumps({"completion_id":"rc:1","decision":"RETRY"})+"\n")
     original=qa.ROOT
     qa.ROOT=tmp_path
     try:

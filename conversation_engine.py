@@ -408,6 +408,10 @@ class ConversationIntelligenceEngine:
         if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
             return "ITINERARY"
 
+        if (re.search(r"\bnếu\b[^.!?]{0,65}\b(?:mưa|bão)\b[^.!?]{0,25}\bthì\b", q)
+                and any(_has_term(q, marker) for marker in ("đi đâu", "làm gì", "đổi lịch", "phương án"))):
+            return "PLAN_B"
+
         # A request for multiple service categories must not collapse to lodging.
         service_groups = (("nhà hàng", "ăn uống"), ("lưu trú", "khách sạn", "homestay"), ("mua sắm", "quà lưu niệm"), ("dịch vụ hỗ trợ", "dịch vụ thiết yếu"))
         if sum(any(_has_term(q, m) for m in group) for group in service_groups) >= 2:
@@ -756,6 +760,10 @@ class ConversationIntelligenceEngine:
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
+        if (primary == "RELATIONSHIPS" and not any(e["entity_type"] == "PERSON" for e in entities)
+                and re.match(r"^vua\s+(?!nào\b|thời\b|trong\b)\w+\s+\w+\s+(?:có|đã|là|thuộc)\b", _norm(q))):
+            return response("Chưa xác định được nhân vật bạn hỏi. Bạn có thể bổ sung tên hoặc mốc thời gian để đối chiếu mối liên hệ?")
+
         # A preparation checklist can use sourced seasonal risks. Reports about
         # current conditions still require the live path.
         if (primary == "RISK" and len(places) == 1
@@ -790,6 +798,41 @@ class ConversationIntelligenceEngine:
             return None
         plan = plan_query(q, recognition, "GENERAL_QA" if mixed or compared else primary)
         multipart = plan and len({job["facet"] for job in plan["jobs"]}) > 1
+        if not plan and mixed and subjects and not non_geo and not compared:
+            # The typed planner can be empty for a name-only identity. Preserve
+            # all explicitly requested dimensions and use only reviewed, exact
+            # subject-and-domain records for the stable portions.
+            coverage, evidence, parts = [], [], []
+            for entity in subjects:
+                name = entity["name"]
+                for dimension in requested:
+                    domain = "GUIDE_SCRIPT" if dimension == "script" else dimension.upper()
+                    label = extra_dimensions.get(dimension, dimension)
+                    claims = [
+                        (claim, urls) for claim in exact_place_claims([name])
+                        if dimension not in operational_parts
+                        and claim.get("source_type") in {"curated_official_reference", "curated_publisher_reference"}
+                        and claim.get("domain") == domain
+                        and claim.get("entity_id") in (None, entity["entity_id"])
+                        and (urls := _published_source_urls(claim))
+                    ]
+                    coverage.append({"entity_id": entity["entity_id"], "subject": name,
+                                     "topic_id": dimension, "label": label,
+                                     "status": "AVAILABLE" if claims else "MISSING",
+                                     "fact_count": len(claims), "conflict_count": 0})
+                    if not claims:
+                        parts.append(f"{name} — chưa đủ dữ liệu đã kiểm chứng về {label}.")
+                    for claim, urls in claims:
+                        parts.append(claim["summary"])
+                        evidence.append({"subject": name, "claim_key": domain, "status": "VERIFIED",
+                                         "fact": claim["summary"], "source": claim["source"], "source_urls": urls})
+            return response(result={"answer": "\n".join(parts), "confidence": "MEDIUM" if evidence else "LOW",
+                                    "data_status": "PARTIAL" if evidence else "UNKNOWN",
+                                    "sources": list(dict.fromkeys(row["source"] for row in evidence)),
+                                    "knowledge_evidence": evidence,
+                                    "cognition": {"action": "LOOKUP", "complete": False,
+                                                  "coverage": coverage, "total": len(coverage)}},
+                            subjects=subjects)
         if not plan:
             if non_geo or compared:
                 return response("Chưa có đủ dữ kiện kiểm chứng về " + ", ".join(e["name"] for e in subjects) + ".",
@@ -952,7 +995,7 @@ class ConversationIntelligenceEngine:
                 "Điểm quan trọng là người dân địa phương không chỉ là đối tượng được giới thiệu mà còn tham gia vào việc tạo ra và hưởng lợi từ hoạt động du lịch."
             ),
         }
-        concept_key = _norm(q).rstrip("?")
+        concept_key = re.sub(r"\s+(?:là gì|nghĩa là gì|được hiểu là gì)$", "", _norm(q).rstrip("?").strip())
         if primary == "GENERAL_QA" and concept_key in concept_answers:
             lines.extend(concept_answers[concept_key])
             confidence="HIGH"; data_status="VERIFIED"; sources.append("HDVIA Concept Knowledge")
@@ -1055,8 +1098,11 @@ class ConversationIntelligenceEngine:
         if journey:
             if primary == "CURRENT_STATUS" and journey.get("weather"):
                 status_lines=[]
+                today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
                 for place, forecast in journey["weather"].items():
-                    first=next((d for d in forecast if isinstance(d,dict)), None)
+                    first = next((day for day in forecast if isinstance(day, dict)
+                                  and day.get("date") == today_vn
+                                  and type(day.get("code")) is int and day["code"] >= 0), None)
                     if not first:
                         continue
                     condition=first.get("condition") or "Chưa có dữ liệu"
@@ -1418,7 +1464,7 @@ class ConversationIntelligenceEngine:
                 "ARCHITECTURE": "kiến trúc",
                 "MEDIA": "hình ảnh và tư liệu truyền thông",
                 "RELATIONSHIPS": "mối liên hệ giữa địa điểm, nhân vật và sự kiện",
-                "CURRENT_STATUS": "tình trạng và thay đổi mới nhất",
+                "CURRENT_STATUS": "tình trạng hôm nay" if _has_term(q, "hôm nay") else "tình trạng và thay đổi mới nhất",
                 "RISK": "cảnh báo và rủi ro hiện tại",
             }
             place_name = places[0].get("name") or "địa điểm này"

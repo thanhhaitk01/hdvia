@@ -10,7 +10,7 @@ from entity_resolution import deduplicate_places, canonical_entity_name, canonic
 from entity_geography_guard import has_unqualified_person, non_geographic
 from knowledge_recognition import recognize
 from journey_operations import (
-    DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, modes,
+    DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure,
     review_schedule, scoped_tour_weather, supplied_tour,
 )
@@ -151,7 +151,20 @@ class JourneyIntelligenceEngine:
                 else:
                     d["places"]=self.detect_places(d["text"])
                     if supplied:
-                        d["places"]=ordered_activity_places(d["text"],d["places"])
+                        ordered = ordered_activity_places(d["text"], d["places"])
+                        labels = explicit_source_stop_labels(d["text"])
+                        seen = {canonical_place_key(p["name"]): p for p in ordered}
+                        for label in labels:
+                            key = canonical_place_key(label)
+                            if key not in seen and not has_unqualified_person(label) and not recognize(label)["ambiguities"]:
+                                seen[key] = {
+                                    "name": label, "lat": None, "lon": None, "route_ready": False,
+                                    "source": "source-program", "resolution_status": "UNRESOLVED",
+                                }
+                        d["places"] = list(seen.values())
+                        if len(labels) == 2:
+                            keys = [canonical_place_key(label) for label in labels]
+                            d["places"] = [seen[key] for key in dict.fromkeys(keys + list(seen)) if key in seen]
             d["places"]=[p for p in d["places"] if p.get("resolution_status") != "AMBIGUOUS"]
             d["time_windows"]=self.detect_time_windows(d["text"])
             d["activities"]=self.detect_activities(d["text"])

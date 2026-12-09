@@ -253,32 +253,37 @@ class OpenAPIAdapter:
             "sun": lambda: sun_times(lat, lon),
             "image": lambda: wikimedia_image_search(place),
         }
+        def timed_check(name, fn):
+            started = _time.perf_counter()
+            try:
+                result = fn()
+                result = result if isinstance(result, dict) else {}
+                ok = bool(result.get("ok"))
+                return {
+                    "status": "LIVE" if ok else "ERROR",
+                    "ok": ok,
+                    "provider": result.get("provider", name),
+                    "status_code": result.get("status_code"),
+                    "response_ms": round((_time.perf_counter() - started) * 1000, 1),
+                    "cache": result.get("cache"),
+                    "freshness": result.get("freshness"),
+                    "error": result.get("error"),
+                }
+            except Exception as exc:
+                return {
+                    "status": "ERROR",
+                    "ok": False,
+                    "provider": name,
+                    "status_code": None,
+                    "response_ms": round((_time.perf_counter() - started) * 1000, 1),
+                    "error": str(exc)[:300],
+                }
+
         out: Dict[str, Any] = {}
         with ThreadPoolExecutor(max_workers=len(checks)) as ex:
-            futures = {ex.submit(fn): name for name, fn in checks.items()}
+            futures = {ex.submit(timed_check, name, fn): name for name, fn in checks.items()}
             for future in as_completed(futures):
-                name = futures[future]
-                started = _time.perf_counter()
-                try:
-                    r = future.result()
-                    elapsed_ms = round((_time.perf_counter() - started) * 1000, 1)
-                    ok = bool(isinstance(r, dict) and r.get("ok"))
-                    out[name] = {
-                        "status": "LIVE" if ok else "ERROR",
-                        "ok": ok,
-                        "provider": r.get("provider", name) if isinstance(r, dict) else name,
-                        "status_code": r.get("status_code") if isinstance(r, dict) else None,
-                        "response_ms": elapsed_ms,
-                        "cache": r.get("cache") if isinstance(r, dict) else None,
-                        "freshness": r.get("freshness") if isinstance(r, dict) else None,
-                        "error": r.get("error") if isinstance(r, dict) else None,
-                    }
-                except Exception as exc:
-                    out[name] = {
-                        "status": "ERROR", "ok": False, "provider": name,
-                        "status_code": None, "response_ms": round((_time.perf_counter() - started) * 1000, 1),
-                        "error": str(exc)[:300],
-                    }
+                out[futures[future]] = future.result()
         live = sum(1 for v in out.values() if v.get("ok"))
         total = len(out)
         return {

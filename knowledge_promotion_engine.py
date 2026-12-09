@@ -6,6 +6,7 @@ from typing import Any, Dict
 import fcntl
 import hashlib
 import json
+import os
 
 from knowledge_claims import (citation_url, claim_revision, explicit_topic_id,
                               has_public_evidence, latest_claims, ledger_rows)
@@ -45,6 +46,11 @@ class KnowledgePromotionEngine:
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
         if evidence.get("status") != "VERIFIED":
             return {"promoted": False, "reason": "NOT_VERIFIED"}
+
+        # fcntl serializes writers only on one filesystem. A Vercel instance
+        # cannot acknowledge a durable publication using this local JSONL file.
+        if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") in {"production", "preview"}:
+            return {"promoted": False, "reason": "SERVERLESS_LEDGER_UNAVAILABLE"}
 
         selected = evidence.get("selected") or {}
         value = selected.get("value", selected.get("answer"))
@@ -93,6 +99,8 @@ class KnowledgePromotionEngine:
                 if fh.read(1) != b"\n":
                     fh.write(b"\n")
             fh.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
 
         return {
             "promoted": True,

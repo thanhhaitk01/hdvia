@@ -293,7 +293,12 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
             pair=_exact_pair(clause,places)
             if pair:
                 a,b=pair
-                row.update(origin=a["name"],destination=b["name"],status="MODE_OR_SERVICE_CONFIRM")
+                unresolved = any(p.get("resolution_status") == "UNRESOLVED" for p in pair)
+                row.update(origin=a["name"],destination=b["name"],
+                           status="ENDPOINTS_REQUIRED" if unresolved else "MODE_OR_SERVICE_CONFIRM")
+                if unresolved:
+                    segments.append(row)
+                    continue
                 if mm==["ROAD"] and not row["choice"]:
                     ac,bc=_coord(a),_coord(b)
                     if ac and bc:
@@ -461,7 +466,7 @@ def activity_mentions(text, places=()):
         name=p["name"]
         for alias in (name, *({"Bà Nà Hills":["Bà Nà"],"Hội An":["Phố cổ Hội An"],
                                 "Sơn Trà":["Bán đảo Sơn Trà"],"Chùa Linh Ứng Sơn Trà":["Chùa Linh Ứng"],"Đại Nội":["Đại Nội Huế"]}.get(name,[]))):
-            pool[normalize(alias)]={"label":alias,"resolved_name":name}
+            pool[normalize(alias)]={"label":alias,"resolved_name":None if p.get("resolution_status") == "UNRESOLVED" else name}
     for name in _SOURCE_LABELS:
         pool.setdefault(normalize(name),{"label":name,"resolved_name":None})
     # Bridge the complete name-observation catalog into source mention
@@ -489,6 +494,21 @@ def source_day_title(text):
         # Calendar header may be on two separate lines in a poster.
         return " – ".join(lines[:2])
     return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) else ""
+
+def explicit_source_stop_labels(text):
+    """Extract only standalone source headings and unambiguous transfer labels."""
+    heading = next((line.strip() for line in (text or "").splitlines() if line.strip()), "")
+    heading = re.sub(r"^\d{1,2}/\d{1,2}(?:/\d{4})?\s*[:–—-]\s*", "", heading)
+    heading = heading.rstrip(". ").strip()
+    label = r"[^\W\d_][\wÀ-ỹ]*(?:[ \t]+[\wÀ-ỹ]+){0,5}"
+    transfer = re.fullmatch(rf"(.+?)\s+từ\s+({label})\s+đến\s+({label})", heading, re.I)
+    if transfer and modes(transfer[1] + " từ") and not CHOICE.search(heading):
+        return list(transfer.groups()[1:])
+    if (not re.fullmatch(label, heading) or not heading.istitle()
+            or re.match(r"^(?:ăn|tự do|tham quan|nghỉ|khởi hành|tập trung|kết thúc|đón|tiễn)\b", heading, re.I)):
+        return []
+    return [heading]
+
 
 def ordered_activity_places(text, places):
     """Retain recognized entities; order by activity, header-only context last.

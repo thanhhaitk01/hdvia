@@ -22,7 +22,7 @@ DAY = re.compile(r"\bngày\s+([1-9]\d?)\b(?![-/]\d)", re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
 TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này)\b|" + DAY.pattern, re.I)
 HISTORY_REF = re.compile(r"\b(?:hình thành|ra đời|xây dựng)\s+(?:từ|vào)?\s*(?:bao giờ|khi nào|năm nào)\b", re.I)
-DAY_PLACE = re.compile(r"\bngày\s+[1-9]\d?\s+(?:ở|tại)\s+(.+?)(?=\s+(?:có mưa|mưa|thời tiết|gió|bão|thì|có gì|làm gì)\b|[?!.,]|$)", re.I)
+DAY_PLACE = re.compile(r"\bngày\s+[1-9]\d?\s+(?:ở|tại)\s+(.+?)(?=\s+(?:có mưa|mưa|thời tiết|gió|bão|nếu|khi|thì|có gì|làm gì)\b|[?!.,]|$)", re.I)
 
 def norm(value):
     return " ".join(unicodedata.normalize("NFC", str(value or "")).casefold().split())
