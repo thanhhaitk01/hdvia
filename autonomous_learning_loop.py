@@ -7,6 +7,8 @@ import unicodedata
 from intelligence_orchestrator import IntelligenceOrchestrator
 from entity_capability_engine import EntityCapabilityEngine
 import poi_review_queue
+import recognition_gap_queue
+from scripts.audit_recognition_knowledge import inventory
 BASE=Path(__file__).resolve().parent
 
 
@@ -186,16 +188,21 @@ def main():
         max_tasks=int(runtime.get("max_tasks_per_cycle", 10000)),
     )
     execution_cap=max(1,int(__import__("os").environ.get("HDVIA_RESEARCH_EXECUTION_CAP",str(runtime.get("execute_tasks_per_cycle",24)))))
+    # Reserve a bounded slice of the existing budget; no new paid provider.
+    gap_budget=execution_cap//4
+    gap_tasks,gap_rows,gap_prior=recognition_gap_queue.plan(BASE,inventory(),orch.completion_ledger,gap_budget)
     review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
     research=result["research"]
-    review_ids={t["task_id"] for t in review_tasks}
-    research["tasks"]=review_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in review_ids]
+    priority_tasks=gap_tasks+review_tasks
+    priority_ids={t["task_id"] for t in priority_tasks}
+    research["tasks"]=priority_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in priority_ids]
     result["execution"]=orch.execute_research_cycle(
         result,
         max_tasks=execution_cap,
         source_limit=int(__import__("os").environ.get("HDVIA_RESEARCH_SOURCE_LIMIT",str(runtime.get("source_limit_per_task",5))))
     )
     result["poi_review_queue"]=poi_review_queue.persist(BASE, review_rows, review_prior, review_tasks, result["execution"])
+    result["recognition_gap_queue"]=recognition_gap_queue.persist(BASE,gap_rows,gap_prior,gap_tasks,result["execution"])
     result["entities_scanned"]=len(entities)
     result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
     result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"

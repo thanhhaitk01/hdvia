@@ -135,7 +135,7 @@ test.describe('HDVIA authentication smoke', () => {
         }
       }
       await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
-        String(body.answer).trim(), { timeout: 5000 }
+        String(body.answer).replace(/\*\*([^*\n]+)\*\*/g, '$1').trim(), { timeout: 5000 }
       );
       const queryMs = Date.now() - queryStarted;
       console.log(JSON.stringify({ check: 'authenticated_conversation', category: sample.name, duration_ms: queryMs, target_ms: sample.target, target_met: queryMs <= sample.target }));
