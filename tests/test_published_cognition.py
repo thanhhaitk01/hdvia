@@ -166,3 +166,19 @@ def test_province_lookup_normalizes_unicode_and_spacing_without_folding_names():
     # not proof that historical measurements share the current boundaries.
     assert resolve_province(" Hà  Giang ")["code"] == resolve_province("Tỉnh Tuyên Quang")["code"]
     assert resolve_province(" Quảng  Bình ")["code"] == resolve_province("Tỉnh Quảng Trị")["code"]
+
+
+def test_display_preserves_distinct_event_years_and_removes_true_duplicates():
+    from knowledge_synthesis import render_sections
+    fact = {"value": "Sự kiện minh họa", "event_year": 1901}
+    later = dict(fact, event_year=1902)
+    first = {"entity_id": "qa:a", "subject": "Đối tượng A", "label": "Lịch sử",
+             "facet": "topic:09", "facts": [fact, dict(fact), later]}
+    second = {"entity_id": "qa:a", "subject": "Đối tượng A", "label": "Văn hóa",
+              "facet": "topic:18", "facts": [dict(fact)]}
+    for action in ("LOOKUP", "COMPARE"):
+        answer = "\n".join(render_sections({"action": action}, [first, second]))
+        assert answer.count("1901: Sự kiện minh họa") == 1
+        assert answer.count("1902: Sự kiện minh họa") == 1
+        assert "Nội dung đã trình bày ở mục Lịch sử." in answer
+        assert "Văn hóa" in answer
