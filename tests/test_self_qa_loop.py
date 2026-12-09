@@ -123,3 +123,25 @@ def test_evidence_layer_does_not_turn_unknown_into_pass():
     row = evaluate_case("Thời tiết Huế hôm nay?", "WEATHER", {"intent": "WEATHER", "answer": "Huế: chưa có đủ dữ liệu thời tiết."})
     assert not row["ok"]
     assert evidence_layer_summary([row])["DYNAMIC_OR_OPERATIONAL"] == {"evaluated": 1, "offline_pass": 0, "offline_unresolved": 1}
+
+
+def test_unknown_with_a_number_is_not_a_verified_answer():
+    row = evaluate_case("Thời tiết Huế hôm nay?", "WEATHER",
+        {"intent":"WEATHER", "data_status":"UNKNOWN", "places":[{"name":"Huế"}],
+         "answer":"Huế: chưa có đủ dữ liệu dự báo 7 ngày."})
+    assert not row["ok"]
+    assert "knowledge_gap_declared" in row["failures"]
+
+def test_general_guide_faq_uses_own_catalog_not_other_destinations(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","0")
+    engine=ConversationIntelligenceEngine()
+    q="Những câu hỏi du khách thường hỏi về Bà Nà Hills và cách HDV giải thích chính xác là gì?"
+    result=engine.answer(q,allow_inline_research=False)
+    assert result["intent"]=="GUIDE_SCRIPT"
+    assert "Gợi ý hỏi đáp" in result["answer"]
+    assert "Cáp treo" in result["answer"] or "cáp treo" in result["answer"]
+    assert len(result["knowledge_evidence"])>=2
+    assert all(e["subject"]=="Bà Nà Hills" for e in result["knowledge_evidence"])
+    assert not engine._guide_faq_from_catalog("Bà Nà Hills xây dựng năm nào?", "GUIDE_SCRIPT", [], result["places"])

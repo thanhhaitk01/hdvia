@@ -729,6 +729,53 @@ class ConversationIntelligenceEngine:
                 "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
                 "query_contract": self._query_contract(q, primary, public_places)}
 
+    def _guide_faq_from_catalog(self, q, primary, intents, places):
+        # A general FAQ is not a request for an exact statistic, date or
+        # historical person. Use only the resolved destination's own fields.
+        # Do not claim survey-backed frequency or invent a specific question's answer.
+        if primary != "GUIDE_SCRIPT" or len(places) != 1:
+            return None
+        place = places[0]
+        name = str(place.get("name") or "")
+        cat = place.get("catalog") or {}
+        if not name or _norm(cat.get("name") or "") != _norm(name):
+            return None
+        request = _norm(q).rstrip("?")
+        templates = (
+            "những câu hỏi du khách thường hỏi về {name} và cách hdv giải thích chính xác là gì",
+            "câu hỏi du khách thường hỏi về {name}",
+            "những câu hỏi thường gặp về {name} dành cho hdv",
+        )
+        if request not in {t.format(name=_norm(name)) for t in templates}:
+            return None
+        facts = []
+        for field, label, question in (
+            ("overview", "Tổng quan", "Điểm đến này có gì đặc biệt?"),
+            ("history", "Lịch sử", "Nơi đây có bối cảnh lịch sử như thế nào?"),
+            ("culture", "Văn hóa", "Khách nên tìm hiểu nét văn hóa nào?"),
+            ("food", "Ẩm thực", "Nên thưởng thức đặc sản gì?"),
+        ):
+            value = cat.get(field)
+            if isinstance(value, str) and value.strip():
+                facts.append((label, question, value.strip()))
+        if len(facts) < 2:
+            return None
+        lines = [f"Gợi ý hỏi đáp dành cho HDV khi giới thiệu {name}:"]
+        for _, question, value in facts:
+            lines.append(f"• {question}\n{value}")
+        lines.append("HDV nên điều chỉnh phần giới thiệu theo thời lượng tham quan và mối quan tâm của đoàn.")
+        return {"ok": True, "engine": self.VERSION, "query": q,
+                "intent": primary, "intents": intents, "places": places,
+                "answer": "\n".join(lines), "confidence": "MEDIUM", "data_status": "VERIFIED",
+                "sources": ["HDVIA Destination Catalog"],
+                "knowledge_evidence": [{"subject":name, "claim_key":label, "source":"HDVIA Destination Catalog",
+                                        "fact":value, "source_urls":cat.get("source_urls") or []}
+                                       for label, _, value in facts],
+                "predicted_questions": self.predict_questions(q, intents, places),
+                "routing": self._answer_scope(primary, places, q),
+                "query_contract": self._query_contract(q, primary, places),
+                "knowledge_enrichment": None, "self_healing": None}
+
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
@@ -770,6 +817,9 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        faq = self._guide_faq_from_catalog(q, primary, intents, places)
+        if faq is not None:
+            return faq
         if os.environ.get("VERCEL_ENV") == "production" and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1":
             try:
                 published = self._published_cognition_answer(q, primary, intents, places)

@@ -204,7 +204,12 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "chưa có danh sách",
     )
     has_numeric_or_live_evidence = bool(re.search(r"\d|km|°c|http", norm_answer))
-    if any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence:
+    # A number, URL or place name does not make an explicitly unknown
+    # answer complete. Preserve the stricter release gate for missing facts.
+    state = str(result.get("data_status") or "").upper()
+    if state in {"UNKNOWN", "CANDIDATE"} or (
+        any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence
+    ) or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer:
         failures.append("knowledge_gap_declared")
     if actual not in _domain_aliases(expected_domain):
         failures.append(f"intent:{actual or 'EMPTY'}")
