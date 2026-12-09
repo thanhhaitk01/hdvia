@@ -41,7 +41,8 @@ def modes(text):
     # A facility name is not evidence of riding its associated vehicle.
     # Mask only the facility descriptor, preserving independent mode mentions.
     activity = re.sub(
-        r"\b(?:ga|nhà ga)\s+(?:đường sắt|tàu hỏa|tàu hoả|tàu lửa)\b"
+        r"\bsân\s+bay\b"
+        r"|\b(?:ga|nhà ga)\s+(?:đường sắt|tàu hỏa|tàu hoả|tàu lửa)\b"
         r"|\bbến\s+(?:tàu cao tốc|tàu biển|phà|cano|ca nô|thuyền|đò|xe)\b"
         r"|\b(?:ga|trạm)\s+cáp treo\b",
         " ", text or "", flags=re.I)
