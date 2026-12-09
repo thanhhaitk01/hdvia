@@ -267,20 +267,32 @@ def _exact_pair(clause, places):
     # Also reject chains such as A – B – C, or a direction with a third place.
     before=clause[:m.start()].rstrip()
     after=clause[m.end():].lstrip()
-    if re.search(r"\b(?:sân bay|cảng|bến|ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
+    if re.search(r"\b(?:sân bay(?:\s+quốc tế)?|cảng(?:\s+biển)?|bến(?:\s+tàu|\s+xe|\s+phà)?|ga(?:\s+tàu|\s+đường sắt)?|nhà ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
         return None
     if re.match(r"^(?:→|->|–|—|-\s|đến\b)",after,re.I):
         return None
     if re.search(r"(?:→|->|–|—|-\s*)$",before):
         return None
-    lookup={p["name"].casefold():p for p in places if isinstance(p.get("name"),str)}
-    a,b=lookup.get(m[1].casefold()),lookup.get(m[2].casefold())
+    # Reject duplicate labels unless there is exactly one matching record.
+    # A same-name facility must not inherit the last row's coordinates.
+    candidates = [[p for p in places if isinstance(p.get("name"), str)
+                   and p["name"].casefold() == label.casefold()] for label in (m[1], m[2])]
+    if any(len(group) != 1 for group in candidates):
+        return None
+    a, b = (group[0] for group in candidates)
+    if any(p.get("resolution_status") == "AMBIGUOUS" for p in (a, b)):
+        return None
     if not a or not b or a["name"]==b["name"]:
         return None
     return a,b
 
 
 def _coord(p):
+    # A recognized label is not necessarily a routable point.
+    if p.get("route_ready") is False or p.get("resolution_status") in {
+        "UNRESOLVED", "AMBIGUOUS", "COORDINATES_REQUIRED"
+    }:
+        return None
     a,b=p.get("lat"),p.get("lon")
     if not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in (a,b)):
         return None
@@ -352,8 +364,9 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
             pair=_exact_pair(clause,places)
             if pair:
                 a,b=pair
-                unresolved = any(p.get("resolution_status") == "UNRESOLVED" for p in pair)
+                unresolved = any(p.get("resolution_status") in {"UNRESOLVED", "AMBIGUOUS"} for p in pair)
                 row.update(origin=a["name"],destination=b["name"],
+                           origin_entity_id=a.get("entity_id"), destination_entity_id=b.get("entity_id"),
                            status="ENDPOINTS_REQUIRED" if unresolved else "MODE_OR_SERVICE_CONFIRM")
                 if unresolved:
                     segments.append(row)
@@ -414,6 +427,9 @@ def transfer_continuity(segments):
         elif (not origin or not destination or any(leg.get("status") == "ENDPOINTS_REQUIRED"
                                                     for leg in (previous, following))):
             row["status"] = "ENDPOINTS_REVIEW"
+        elif (previous.get("destination_entity_id") and following.get("origin_entity_id")
+              and previous["destination_entity_id"] != following["origin_entity_id"]):
+            row["status"] = "CONNECTION_REVIEW"
         elif origin.casefold() == destination.casefold():
             row["status"] = "ENDPOINT_LABEL_MATCH"
         else:
