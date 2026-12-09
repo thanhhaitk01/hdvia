@@ -211,3 +211,50 @@ def test_duplicate_day_is_not_counted_as_complete_tour():
     assert [d["day"] for d in ops["days"]] == [1, 2, 3, 3]
     assert {"DUPLICATE_DAY_REVIEW", "DECLARED_DURATION_REVIEW"} <= {i["code"] for i in ops["issues"]}
     assert "chưa xác nhận chương trình đầy đủ" in guide_decision_answer({"operations": ops})
+
+
+def test_untimed_services_keep_source_and_do_not_inherit_previous_time():
+    from journey_operations import events, source_day_title
+    raw = """Ngày 1: Huế
+08:00–09:00: Tham quan Đại Nội
+  Ghi chú: mua vé tại quầy.
+Ăn trưa tại nhà hàng theo chương trình.
+Nhận phòng khách sạn.
+14:00: Tham quan Chùa Thiên Mụ
+Ăn tối tại nhà hàng.
+Ngày 2: Hội An
+09:00: Tham quan Phố cổ Hội An
+11:30: Dùng bữa."""
+    ops = review_schedule(raw, parsed(raw))
+    day = ops["days"][0]
+    rows = day["events"]
+    assert len(rows) == 5
+    assert rows[0]["start"] == "08:00" and rows[0]["end"] == "09:00"
+    assert "Ghi chú: mua vé tại quầy." in rows[0]["text"]
+    assert rows[1]["text"] == "Ăn trưa tại nhà hàng theo chương trình."
+    assert rows[2]["text"] == "Nhận phòng khách sạn."
+    assert rows[3]["start"] == "14:00"
+    assert rows[4]["text"] == "Ăn tối tại nhà hàng."
+    for idx in (1, 2, 4):
+        assert rows[idx]["start"] is None and rows[idx]["end"] is None
+    services = day["operational_profile"]["services"]
+    for idx, category in ((1, "Ăn uống"), (2, "Lưu trú"), (4, "Ăn uống")):
+        assert any(s["category"] == category and s["time"] is None
+                   and s["source_activity"] == rows[idx]["text"]
+                   and s["status"] == "NEEDS_CONFIRMATION" for s in services)
+    assert source_day_title("Ăn sáng tại khách sạn\n08:00: Tham quan") == ""
+    assert events("Ăn sáng tại khách sạn\n08:00: Tham quan")[0]["start"] is None
+    answer = guide_decision_answer({"operations": ops})
+    assert "• Ăn trưa tại nhà hàng theo chương trình." in answer
+    assert "• Ăn tối tại nhà hàng." in answer
+    assert "09:00: Ăn trưa" not in answer
+    assert "14:00: Ăn tối" not in answer
+
+
+def test_lyson_dinner_is_not_assigned_to_previous_afternoon_slot():
+    ops = review_schedule(LYSON, parsed(LYSON), resolve_departure(LYSON))
+    rows = ops["days"][2]["events"]
+    dinner = next(r for r in rows if r["text"].startswith("Ăn tối đi Hội An"))
+    assert dinner["start"] is None and dinner["part"] is None
+    assert any(r["part"] == "Chiều" and "Đà Nẵng" in r["text"]
+               and "Ăn tối" not in r["text"] for r in rows)
