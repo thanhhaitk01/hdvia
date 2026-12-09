@@ -87,12 +87,46 @@ _GUIDE_TOPICS = {
 }
 
 
+# Individual historical reference facts reviewed against the publisher text.
+# They are not published warehouse claims, current access facts or full scripts.
+_HUE_HERITAGE_URL = "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-quan-the-kien-truc-co-do-hue-2944"
+_HUE_GATE_URL = "https://visithue.vn/chiem-nguong-bon-cua-vao-hoang-thanh-hue/?pid=MjMzNzJ8Y3NkbGRs0"
+_GUIDE_FACTS = {
+    "đại nội huế": {
+        "Ngọ Môn": [
+            ("Ngọ Môn được dựng năm 1833, thời Minh Mạng; lầu Ngũ Phụng phía trên từng phục vụ nghi lễ cung đình.",
+             "Cục Di sản văn hóa", _HUE_HERITAGE_URL, "Đoạn Ngọ môn")],
+        "Điện Thái Hòa": [
+            ("Điện Thái Hòa khởi dựng năm 1805. Khu vực từ Ngọ Môn đến điện gắn với các đại lễ triều Nguyễn, trong đó có lễ đăng quang.",
+             "Cục Di sản văn hóa", _HUE_HERITAGE_URL, "Đoạn Điện Thái Hòa và khu vực cử hành đại lễ")],
+        "Thế Miếu": [
+            ("Thế Miếu thuộc nhóm công trình thờ tự vua chúa nhà Nguyễn trong Đại Nội.",
+             "Cục Di sản văn hóa", _HUE_HERITAGE_URL, "Khu vực các miếu thờ")],
+        "Cung Diên Thọ": [
+            ("Cung Diên Thọ cùng cung Trường Sanh thuộc khu sinh hoạt dành cho Hoàng thái hậu và Thái Hoàng thái hậu.",
+             "Cục Di sản văn hóa", _HUE_HERITAGE_URL, "Khu vực ăn ở của Hoàng thái hậu và Thái Hoàng thái hậu")],
+        "Khu Tử Cấm Thành (Thái Bình Lâu, Duyệt Thị Đường)": [
+            ("Tử Cấm Thành vốn là khu sinh hoạt riêng của nhà vua và hoàng gia. Đây là thông tin chung về khu vực, chưa phải tư liệu riêng của hai công trình.",
+             "Cục Di sản văn hóa", _HUE_HERITAGE_URL, "Khu vực Tử Cấm Thành")],
+        "Hiển Nhơn": [
+            ("Cửa Hiển Nhơn được xây dưới thời Gia Long năm 1805, có trang trí ghép sành được bổ sung vào năm 1833.",
+             "Cổng thông tin du lịch Huế", _HUE_GATE_URL, "Đoạn giới thiệu cửa Hiển Nhơn")],
+    }
+}
+
+
 def micro_guide_preparation(site, proposal):
     """Keep preparation topics in source order, without generating unsourced facts."""
     key = " ".join(unicodedata.normalize("NFC", str(site or "")).casefold().split())
     topics = _GUIDE_TOPICS.get(key, {})
+    facts = _GUIDE_FACTS.get(key, {})
     return [
         {"stop": stop, "topics": list(topics.get(stop, ["Xác minh tên, chức năng và nội dung thuyết minh"])),
+         "reference_facts": [
+             {"text": value, "source": source, "url": url, "locator": locator,
+              "reviewed_on": "2026-12-09", "status": "REVIEWED_HISTORICAL_REFERENCE"}
+             for value, source, url, locator in facts.get(stop, [])
+         ],
          "status": "RESEARCH_REQUIRED", "script": None, "dwell_minutes": None,
          "walking_minutes": None, "distance_m": None}
         for stop in proposal.get("stops", [])
@@ -175,6 +209,10 @@ def micro_site_answer(query):
         lines.append("Chủ đề chuẩn bị thuyết minh theo tuyến ưu tiên (cần kiểm chứng tư liệu):")
         for row in selected["guide_preparation"]:
             lines.append("• " + row["stop"] + ": " + "; ".join(row["topics"]) + ".")
+            for fact in row["reference_facts"]:
+                lines.append("  Tư liệu lịch sử tham khảo: " + fact["text"])
+            if not row["reference_facts"]:
+                lines.append("  Chưa có tư liệu lịch sử riêng đã đối chiếu.")
         lines.append("Chưa có bài thuyết minh đã duyệt và thời lượng dừng đã xác minh cho từng điểm.")
     lines.append("Trước khi chốt tuyến:")
     lines.extend("• " + item for item in record["checklist"])
