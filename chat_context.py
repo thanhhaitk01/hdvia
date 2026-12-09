@@ -17,7 +17,10 @@ FACETS = {"HISTORY": "lịch sử", "CULTURE": "văn hóa", "FOOD": "ẩm thực
 GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "chưa có dữ liệu",
         "chưa xác định được", "không đủ bằng chứng")
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
-FOLLOW = re.compile(r"^(?:còn\s+)?(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh)(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
+# Closed vocabulary: only complete, short facet requests inherit a prior subject.
+# Keep named entities and arbitrary sentences outside this matcher.
+_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
+FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
 DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
