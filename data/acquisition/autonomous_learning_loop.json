@@ -7,7 +7,7 @@
     "continuous": true
   },
   "questions": {
-    "generated": 11088
+    "generated": 11154
   },
   "research": {
     "generated": 300,
@@ -16,165 +16,165 @@
     "total_tasks": 318,
     "task_preview": [
       {
-        "task_id": "r:606819bd1f80712ebdc5",
-        "candidate_id": "poi-name-official-064-hang-lan-pan",
-        "entity_id": "poi-name-official-064-hang-lan-pan",
-        "entity": "Hang Lân Pán",
+        "task_id": "r:e5510c31c08c7e752479",
+        "candidate_id": "poi-name-official-070-vuon-quoc-gia-bidoup-nui-ba",
+        "entity_id": "poi-name-official-070-vuon-quoc-gia-bidoup-nui-ba",
+        "entity": "Vườn quốc gia Bidoup - Núi Bà",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Hang Lân Pán là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Vườn quốc gia Bidoup - Núi Bà là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:14b191f3c7e3072160a5",
-        "candidate_id": "poi-name:huyen-khong-son-thuong",
-        "entity_id": "poi-name:huyen-khong-son-thuong",
-        "entity": "Huyền Không Sơn Thượng",
+        "task_id": "r:dde90450a2183011da47",
+        "candidate_id": "poi-name:khu-du-lich-cai-chien",
+        "entity_id": "poi-name:khu-du-lich-cai-chien",
+        "entity": "Khu du lịch Cái Chiên",
         "domain": "GEOGRAPHY",
-        "question": "Huyền Không Sơn Thượng nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu du lịch Cái Chiên nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:d2d22771269313eea4ff",
-        "candidate_id": "poi-name:van-mieu-quoc-tu-giam",
-        "entity_id": "poi-name:van-mieu-quoc-tu-giam",
-        "entity": "Văn Miếu – Quốc Tử Giám",
+        "task_id": "r:1ab3b748a3faf383635f",
+        "candidate_id": "poi-name:vinh-long",
+        "entity_id": "poi-name:vinh-long",
+        "entity": "Vĩnh Long",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Văn Miếu – Quốc Tử Giám?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vĩnh Long?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:0591f746348c0c1f4d38",
-        "candidate_id": "poi-name-official-065-nui-ba-dang",
-        "entity_id": "poi-name-official-065-nui-ba-dang",
-        "entity": "Núi Ba Đăng",
+        "task_id": "r:628655778a8e4a677aad",
+        "candidate_id": "poi-name-official-071-nui-lang-biang",
+        "entity_id": "poi-name-official-071-nui-lang-biang",
+        "entity": "Núi Lang Biang",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Núi Ba Đăng là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Núi Lang Biang là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:b0f86fe8f7ceb1fc66f2",
-        "candidate_id": "poi-name:ien-bien-phu",
-        "entity_id": "poi-name:ien-bien-phu",
-        "entity": "Điện Biên Phủ",
+        "task_id": "r:4092e9d96a4de57b8d1c",
+        "candidate_id": "poi-name:khu-du-lich-cap-quoc-gia-tra-co-mong-cai",
+        "entity_id": "poi-name:khu-du-lich-cap-quoc-gia-tra-co-mong-cai",
+        "entity": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái",
         "domain": "GEOGRAPHY",
-        "question": "Điện Biên Phủ nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu Du lịch cấp quốc gia Trà Cổ Móng Cái nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:d98845a5b316921d2ed3",
-        "candidate_id": "poi-name:van-mieu-van-thanh-hue",
-        "entity_id": "poi-name:van-mieu-van-thanh-hue",
-        "entity": "Văn Miếu (Văn Thánh Huế)",
+        "task_id": "r:5412b36bf705a1bfa6da",
+        "candidate_id": "poi-name:vinh-nha-trang",
+        "entity_id": "poi-name:vinh-nha-trang",
+        "entity": "Vịnh Nha Trang",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Văn Miếu (Văn Thánh Huế)?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vịnh Nha Trang?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:2e03ea1fa27af2322cb6",
-        "candidate_id": "poi-name-official-066-nui-ky-lan",
-        "entity_id": "poi-name-official-066-nui-ky-lan",
-        "entity": "Núi Kỳ Lân",
+        "task_id": "r:4e1399bc8afe432e5e01",
+        "candidate_id": "poi-name-official-072-thung-lung-vang",
+        "entity_id": "poi-name-official-072-thung-lung-vang",
+        "entity": "Thung lũng Vàng",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Núi Kỳ Lân là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Thung lũng Vàng là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:cc200b77629c73c04648",
-        "candidate_id": "poi-name:khu-bao-ton-thien-nhien-pu-luong",
-        "entity_id": "poi-name:khu-bao-ton-thien-nhien-pu-luong",
-        "entity": "Khu bảo tồn thiên nhiên Pù Luông",
+        "task_id": "r:a8637d4c222bd39f487b",
+        "candidate_id": "poi-name:khu-du-lich-cap-tinh-dong-tu-thuc-xa-nga-thien-huyen-nga-son-tinh-thanh-hoa",
+        "entity_id": "poi-name:khu-du-lich-cap-tinh-dong-tu-thuc-xa-nga-thien-huyen-nga-son-tinh-thanh-hoa",
+        "entity": "Khu du lịch cấp tỉnh Động Từ Thức xã Nga Thiện, huyện Nga Sơn, tỉnh Thanh Hóa",
         "domain": "GEOGRAPHY",
-        "question": "Khu bảo tồn thiên nhiên Pù Luông nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu du lịch cấp tỉnh Động Từ Thức xã Nga Thiện, huyện Nga Sơn, tỉnh Thanh Hóa nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:a2a84576ce76e52b17db",
-        "candidate_id": "poi-name:vinh-ha-long",
-        "entity_id": "poi-name:vinh-ha-long",
-        "entity": "Vịnh Hạ Long",
+        "task_id": "r:0a2a2d65a47d9d840380",
+        "candidate_id": "poi-name:vo-mieu-vo-thanh-hue",
+        "entity_id": "poi-name:vo-mieu-vo-thanh-hue",
+        "entity": "Võ Miếu (Võ Thánh Huế)",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vịnh Hạ Long?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Võ Miếu (Võ Thánh Huế)?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:06108a7e4a7b1be3a9c6",
-        "candidate_id": "poi-name-official-067-nui-phuong-hoang",
-        "entity_id": "poi-name-official-067-nui-phuong-hoang",
-        "entity": "Núi Phượng Hoàng",
+        "task_id": "r:df0bed47f2f4433b997c",
+        "candidate_id": "poi-name-official-073-thac-ankroet",
+        "entity_id": "poi-name-official-073-thac-ankroet",
+        "entity": "Thác Ankroet",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Núi Phượng Hoàng là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Thác Ankroet là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:e31b55238611e51459eb",
-        "candidate_id": "poi-name:khu-bao-ton-thien-nhien-xuan-lien",
-        "entity_id": "poi-name:khu-bao-ton-thien-nhien-xuan-lien",
-        "entity": "Khu Bảo tồn thiên nhiên Xuân Liên",
+        "task_id": "r:919a0943f5b2578defb4",
+        "candidate_id": "poi-name:khu-du-lich-co-to",
+        "entity_id": "poi-name:khu-du-lich-co-to",
+        "entity": "Khu Du lịch Cô Tô",
         "domain": "GEOGRAPHY",
-        "question": "Khu Bảo tồn thiên nhiên Xuân Liên nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu Du lịch Cô Tô nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:06e3b801a6995592cb80",
-        "candidate_id": "poi-name:vinh-hy",
-        "entity_id": "poi-name:vinh-hy",
-        "entity": "Vĩnh Hy",
+        "task_id": "r:8adfaec3454ca2eb13d2",
+        "candidate_id": "poi-name:vung-tau",
+        "entity_id": "poi-name:vung-tau",
+        "entity": "Vũng Tàu",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vĩnh Hy?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vũng Tàu?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:3f4f4a02cde57d005053",
-        "candidate_id": "poi-name-official-068-nui-mat-quy",
-        "entity_id": "poi-name-official-068-nui-mat-quy",
-        "entity": "Núi Mặt Quỷ",
+        "task_id": "r:d99a94fd6357826337c3",
+        "candidate_id": "poi-name-official-074-lang-cu-lan",
+        "entity_id": "poi-name-official-074-lang-cu-lan",
+        "entity": "Làng Cù Lần",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Núi Mặt Quỷ là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Làng Cù Lần là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:3b45c576e21699dc0627",
-        "candidate_id": "poi-name:khu-di-tich-long-my",
-        "entity_id": "poi-name:khu-di-tich-long-my",
-        "entity": "Khu di tích Long Mỹ",
+        "task_id": "r:5ab3a6ec806fc7a52845",
+        "candidate_id": "poi-name:khu-du-lich-ham-ho",
+        "entity_id": "poi-name:khu-du-lich-ham-ho",
+        "entity": "Khu du lịch Hầm Hô",
         "domain": "GEOGRAPHY",
-        "question": "Khu di tích Long Mỹ nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu du lịch Hầm Hô nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:e6940b4af4e0c087a271",
-        "candidate_id": "poi-name:vinh-lan-ha",
-        "entity_id": "poi-name:vinh-lan-ha",
-        "entity": "Vịnh Lan Hạ",
+        "task_id": "r:b4807d083beb1a3e051e",
+        "candidate_id": "poi-name:vuon-quoc-gia-ben-en",
+        "entity_id": "poi-name:vuon-quoc-gia-ben-en",
+        "entity": "Vườn quốc gia Bến En",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vịnh Lan Hạ?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vườn quốc gia Bến En?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:909e5096e4b933f96996",
-        "candidate_id": "poi-name-official-069-lung-ngan",
-        "entity_id": "poi-name-official-069-lung-ngan",
-        "entity": "Lũng Ngần",
+        "task_id": "r:5ea4baeb34564912e6d7",
+        "candidate_id": "poi-name-official-075-zoodoo",
+        "entity_id": "poi-name-official-075-zoodoo",
+        "entity": "ZooDoo",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Lũng Ngần là gì?",
+        "question": "Tên chính thức, tên khác và loại thực thể của ZooDoo là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:d6230a5ec9070620fa7e",
-        "candidate_id": "poi-name:khu-di-tich-tong-bi-thu-tran-phu",
-        "entity_id": "poi-name:khu-di-tich-tong-bi-thu-tran-phu",
-        "entity": "Khu di tích Tổng Bí thư Trần Phú",
+        "task_id": "r:4af7cf93f4bf7825949f",
+        "candidate_id": "poi-name:khu-du-lich-ho-yen-trung",
+        "entity_id": "poi-name:khu-du-lich-ho-yen-trung",
+        "entity": "Khu du lịch Hồ Yên Trung",
         "domain": "GEOGRAPHY",
-        "question": "Khu di tích Tổng Bí thư Trần Phú nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Khu du lịch Hồ Yên Trung nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:5938c7de8c65741d6be4",
-        "candidate_id": "poi-name:vinh-linh",
-        "entity_id": "poi-name:vinh-linh",
-        "entity": "Vĩnh Linh",
+        "task_id": "r:fb8df05230ae64ddb8b0",
+        "candidate_id": "poi-name:vuon-quoc-gia-cat-ba",
+        "entity_id": "poi-name:vuon-quoc-gia-cat-ba",
+        "entity": "Vườn quốc gia Cát Bà",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vĩnh Linh?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vườn quốc gia Cát Bà?",
         "status": "QUEUED"
       },
       {
@@ -480,44 +480,44 @@
     "followup_questions": 72,
     "next_research_tasks": 72,
     "knowledge_sync_events": 0,
-    "evidence_records_written": 27,
+    "evidence_records_written": 22,
     "loop_state": "RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH",
     "internet_acquisition": "2.4.1_HARDENED"
   },
   "poi_review_queue": {
     "total_candidates": 446,
     "counts": {
-      "RESEARCH_IN_PROGRESS": 414,
-      "WAITING_RESEARCH": 31,
+      "RESEARCH_IN_PROGRESS": 432,
+      "WAITING_RESEARCH": 13,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "lane_counts": {
       "IDENTITY": {
-        "WAITING_RESEARCH": 307,
-        "EVIDENCE_COLLECTED": 131,
+        "WAITING_RESEARCH": 301,
+        "EVIDENCE_COLLECTED": 137,
         "RESEARCH_PENDING": 7,
         "HOLD_IDENTITY_REVIEW": 1
       },
       "ADMIN": {
-        "EVIDENCE_COLLECTED": 138,
-        "WAITING_RESEARCH": 307,
+        "EVIDENCE_COLLECTED": 144,
+        "WAITING_RESEARCH": 301,
         "HOLD_IDENTITY_REVIEW": 1
       },
       "INDEPENDENT": {
-        "WAITING_RESEARCH": 307,
-        "EVIDENCE_COLLECTED": 136,
+        "WAITING_RESEARCH": 301,
+        "EVIDENCE_COLLECTED": 142,
         "RESEARCH_PENDING": 2,
         "HOLD_IDENTITY_REVIEW": 1
       }
     },
     "cursors": {
-      "IDENTITY": "poi-name-official-069-lung-ngan",
-      "ADMIN": "poi-name:khu-di-tich-tong-bi-thu-tran-phu",
-      "INDEPENDENT": "poi-name:vinh-linh"
+      "IDENTITY": "poi-name-official-075-zoodoo",
+      "ADMIN": "poi-name:khu-du-lich-ho-yen-trung",
+      "INDEPENDENT": "poi-name:vuon-quoc-gia-cat-ba"
     },
     "next_lane": 0
   },
-  "entities_scanned": 504,
+  "entities_scanned": 507,
   "poi_candidates_loaded": 445,
   "candidate_research_scope": "ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
 }

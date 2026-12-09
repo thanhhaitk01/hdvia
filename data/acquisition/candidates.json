@@ -2464,7 +2464,23 @@
       "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long, miền Nam Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
       "confidence": "UNASSESSED",
       "content_digest": "3157f2702da12c92973fd330886101fa6984c3ae65bcea084e89aaf7b29ff11d"
+    },
+    {
+      "candidate_id": "acq:dfdb95bdcb8231707b27",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/H%C6%B0ng_Y%C3%AAn",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-09T05:35:04Z",
+      "target": "Hưng Yên",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Hưng Yên",
+      "content": "Hưng Yên là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Hưng Yên có diện tích là 2.514,81 km2 và dân số năm 2025 là 3.235.170 người. Về mặt hành chính, tỉnh này được chia thành 104 đơn vị hành chính cấp xã, gồm 11 phường và 93 xã, trung tâm hành chính - chính trị đặt tại phường Phố Hiến.",
+      "confidence": "UNASSESSED",
+      "content_digest": "dfdb95bdcb8231707b276911a5a084b9d0e7a4e9af87cebc1f8075df8ec95aeb"
     }
   ],
-  "updated_at": "2026-12-09T03:44:17Z"
+  "updated_at": "2026-12-09T05:35:46Z"
 }
