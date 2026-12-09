@@ -711,3 +711,35 @@ def test_multimodal_continuity_reviews_adjacent_endpoints():
     assert len(warnings) == 1 and "Chu Lai" in warnings[0] and "Sa Kỳ" in warnings[0]
     assert "chưa khẳng định chương trình thiếu chặng" in warnings[0]
     assert warnings[0] in guide_decision_answer({"operations": result})
+
+
+def test_multimodal_transfer_time_review_uses_only_independent_windows():
+    from journey_operations import transfer_segments, transfer_time_review, events
+    activity = "07:10–08:40: Bay VN1641\n13:00–13:45: Tàu cao tốc"
+    legs = transfer_segments(events(activity), [])
+    assert len(legs) == 2
+    review = transfer_time_review(legs)[0]
+    assert review["window_gap_minutes"] == 260
+    assert review["status"] == "WINDOW_GAP_ONLY"
+    assert review["required_transfer_minutes"] is None
+    assert review["check_in_deadline"] is None and review["feasibility"] == "UNCONFIRMED"
+    for next_leg, status, gap in (
+        ({**legs[1], "start": "08:30"}, "OVERLAPPING_WINDOWS", -10),
+        ({**legs[1], "start": "08:40"}, "NO_WINDOW_GAP", 0),
+        ({**legs[1], "start": None}, "TIME_REQUIRED", None),
+        ({**legs[1], "choice": True}, "CHOICE_REVIEW", None),
+        ({**legs[1], "time_scope": "SHARED_EVENT_WINDOW"}, "SHARED_OR_UNCLEAR_WINDOW", None),
+        ({**legs[1], "start": "23:30", "end": "01:00"}, "DATE_OR_TIME_RANGE_REVIEW", None),
+        ({**legs[1], "event_index": legs[0]["event_index"]}, "SHARED_OR_UNCLEAR_WINDOW", None),
+    ):
+        row = transfer_time_review([legs[0], next_leg])[0]
+        assert (row["status"], row["window_gap_minutes"]) == (status, gap)
+        assert row["feasibility"] == "UNCONFIRMED"
+    shared = transfer_segments(events("07:00–14:00: Xe đón đoàn, sau đó bay VN1641"), [])
+    assert transfer_time_review(shared)[0]["window_gap_minutes"] is None
+    raw = "Ngày 1\n" + activity
+    result = review_schedule(raw, [{"day": 1, "text": activity, "places": []}])
+    assert result["days"][0]["transfer_time_review"] == [review]
+    warning = next(i["message"] for i in result["issues"] if i["code"] == "TRANSFER_TIME_REVIEW")
+    assert "260 phút" in warning and "chưa kết luận kịp chuyến" in warning
+    assert warning in guide_decision_answer({"operations": result})
