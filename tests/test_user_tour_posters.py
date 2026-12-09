@@ -743,3 +743,38 @@ def test_multimodal_transfer_time_review_uses_only_independent_windows():
     warning = next(i["message"] for i in result["issues"] if i["code"] == "TRANSFER_TIME_REVIEW")
     assert "260 phút" in warning and "chưa kết luận kịp chuyến" in warning
     assert warning in guide_decision_answer({"operations": result})
+
+
+def test_multimodal_transfer_rejects_facility_alias_and_ambiguous_endpoints():
+    from journey_operations import transfer_segments, transfer_continuity, events
+    city = {"name": "Đà Nẵng", "lat": 16.05, "lon": 108.2}
+    other = {"name": "Hội An", "lat": 15.88, "lon": 108.33}
+    calls = []
+    def provider(key):
+        calls.append(key)
+        return {"ok": False}
+    for phrase in ("Xe từ sân bay Đà Nẵng đến Hội An",
+                   "Xe từ sân bay quốc tế Đà Nẵng đến Hội An",
+                   "Xe từ ga đường sắt Đà Nẵng đến Hội An"):
+        legs = transfer_segments(events("08:00: " + phrase), [city, other], provider)
+        assert len(legs) == 1 and legs[0]["origin"] is None
+        assert legs[0]["status"] == "ENDPOINTS_REQUIRED"
+    for places in ([city, {**city, "lat": 16.1}, other],
+                   [{**city, "resolution_status": "AMBIGUOUS"}, other]):
+        leg = transfer_segments(events("08:00: Xe từ Đà Nẵng đến Hội An"), places, provider)[0]
+        assert leg["status"] == "ENDPOINTS_REQUIRED"
+    for flag in ({"route_ready": False}, {"resolution_status": "COORDINATES_REQUIRED"}):
+        leg = transfer_segments(events("08:00: Xe từ Đà Nẵng đến Hội An"), [{**city, **flag}, other], provider)[0]
+        assert leg["status"] == "COORDINATES_REQUIRED"
+    assert not calls
+    # Synthetic coordinates and IDs exercise the facility contract, not real-world data.
+    airport = {"name": "Sân bay Đà Nẵng", "entity_id": "qa:airport",
+               "lat": 16.0, "lon": 108.0, "route_ready": True}
+    leg = transfer_segments(events("08:00: Xe từ Sân bay Đà Nẵng đến Hội An"),
+                            [airport, city, other], provider)[0]
+    assert leg["origin"] == airport["name"]
+    assert leg["origin_entity_id"] == "qa:airport"
+    assert calls == ["108.0,16.0;108.33,15.88"]
+    prev = {**leg, "destination": "Điểm mẫu", "destination_entity_id": "qa:a"}
+    nxt = {**leg, "origin": "Điểm mẫu", "origin_entity_id": "qa:b"}
+    assert transfer_continuity([prev, nxt])[0]["status"] == "CONNECTION_REVIEW"
