@@ -790,6 +790,12 @@ def test_multimodal_facility_descriptor_is_not_a_vehicle():
     assert modes("Đến bến tàu cao tốc, sau đó đi tàu cao tốc") == ["SEA"]
     assert modes("Đi cáp treo từ ga cáp treo") == ["CABLE"]
     assert modes("Đi xe từ bến xe") == ["ROAD"]
+    for label in ("sân bay Đà Nẵng", "sân bay Hà Nội", "sân bay quốc tế Đà Nẵng"):
+        assert modes(label) == []
+        assert modes("Xe đón khách tại " + label) == ["ROAD"]
+    assert modes("Bay Đà Nẵng – Hà Nội") == ["AIR"]
+    assert modes("Bay VN1641 từ sân bay Nội Bài") == ["AIR"]
+    assert modes("Xe đến sân bay Đà Nẵng, sau đó bay VN1641") == ["AIR", "ROAD"]
     assert transfer_segments(events("08:00: Đến bến tàu cao tốc"), []) == []
     legs = transfer_segments(events("08:00: Xe đưa khách đến ga đường sắt"), [])
     assert len(legs) == 1 and legs[0]["modes"] == ["ROAD"]
