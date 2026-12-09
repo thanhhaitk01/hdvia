@@ -186,3 +186,28 @@ def test_engine_ocr_day_parser_preserves_source_text(monkeypatch):
             assert label in row["text"], (prefix, label)
         assert not any(issue["code"] == "DAY_COVERAGE_REVIEW"
                        for issue in review_schedule(noisy, rows, resolve_departure(noisy))["issues"])
+
+
+def test_declared_duration_detects_missing_final_day():
+    from journey_operations import declared_tour_days
+    full = review_schedule(LYSON, parsed(LYSON), resolve_departure(LYSON))
+    assert full["declared_days"] == 4
+    assert not any(i["code"] == "DECLARED_DURATION_REVIEW" for i in full["issues"])
+    truncated = LYSON.split("Ngày 4", 1)[0].rstrip()
+    assert declared_tour_days(truncated) == 4
+    ops = review_schedule(truncated, parsed(truncated), resolve_departure(truncated))
+    assert [d["day"] for d in ops["days"]] == [1, 2, 3]
+    assert any(i["code"] == "DECLARED_DURATION_REVIEW" and i["severity"] == "HIGH" for i in ops["issues"])
+    answer = guide_decision_answer({"operations": ops})
+    assert "chưa xác nhận chương trình đầy đủ" in answer
+    assert "Chương trình gồm 3 ngày" not in answer
+    assert "không tự bổ sung ngày thiếu" in answer
+    assert declared_tour_days("Ngày 1: Huế\n08:00: Nghỉ 2 ngày\n09:00: Tham quan") is None
+
+
+def test_duplicate_day_is_not_counted_as_complete_tour():
+    duplicate = LYSON.replace("Ngày 4 Đà Nẵng", "Ngày 3 Đà Nẵng")
+    ops = review_schedule(duplicate, parsed(duplicate), resolve_departure(duplicate))
+    assert [d["day"] for d in ops["days"]] == [1, 2, 3, 3]
+    assert {"DUPLICATE_DAY_REVIEW", "DECLARED_DURATION_REVIEW"} <= {i["code"] for i in ops["issues"]}
+    assert "chưa xác nhận chương trình đầy đủ" in guide_decision_answer({"operations": ops})
