@@ -11,6 +11,7 @@ on:
       - 'knowledge_cognition.py'
       - 'continuous_learning_worker.py'
       - 'journey_engine/micro_site*.py'
+      - 'journey_engine/transport_site_review.py'
       - 'research_completion_ledger.py'
       - 'knowledge_gap_engine.py'
       - 'knowledge_synthesis.py'
@@ -72,6 +73,14 @@ jobs:
         with:
           name: hdvia-micro-site-review-queue
           path: qa-results/micro-site-review-queue.json
+      - name: Inventory transport facility review candidates (read-only)
+        run: |
+          python -m journey_engine.transport_site_review > qa-results/transport-site-review.json
+          python -c 'import json; r=json.load(open("qa-results/transport-site-review.json")); assert r["task_count"] == len(r["tasks"]) == len({t["task_key"] for t in r["tasks"]}); assert all(s["route_ready"] is False and s["lat"] is None and s["lon"] is None for s in r["sites"]); assert all(t["publication_policy"] == "REVIEW_REQUIRED" for t in r["tasks"]); print("HDVIA_TRANSPORT_SITE_REVIEW", json.dumps({k:r[k] for k in ("site_count","task_count","excluded","policy")}, ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-transport-site-review
+          path: qa-results/transport-site-review.json
       - name: Measure subject and facet coverage even when another test fails
         if: ${{ !cancelled() }}
         run: python -m pytest -q -s tests/test_preview_cognition_coverage.py
