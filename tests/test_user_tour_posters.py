@@ -327,3 +327,23 @@ def test_adaptive_tour_keeps_anchors_and_requires_confirmation():
     plain = engine.build_tour_intelligence("Tour mẫu", "Đoàn khách cao tuổi", days, places)
     assert plain["selected"] != "ADAPTIVE_PACE"
     assert engine.build_tour_intelligence("Tour mẫu", "Tour 3 ngày", days, places)["status"] == "READY"
+
+def test_guest_guidance_visible_in_tour_answer():
+    from journey_engine.engine import JourneyIntelligenceEngine
+    from journey_operations import guest_guidance_text, guide_decision_answer
+    engine = JourneyIntelligenceEngine()
+    raw = "Đoàn đi bộ ít, có khách dùng xe lăn."
+    requirements = engine.explicit_guest_requirements(raw)
+    result = {"pre_tour_brief": {"guest_requirements": requirements},
+              "tour_intelligence": {"selected": "ADAPTIVE_PACE"}}
+    text = guest_guidance_text(result)
+    assert "Chuẩn bị theo nhu cầu đoàn khách" in text
+    assert "chưa chốt giờ nghỉ" in text
+    assert all(r["task"] in text for r in requirements)
+    result["operations"] = {"days": [{"day": 1, "events": [], "source_heading": "Huế"}]}
+    result["tour_intelligence"]["selected"] = "NONE"
+    answer = guide_decision_answer(result)
+    assert all(r["task"] in answer for r in requirements)
+    assert "Chương trình gốc được giữ nguyên" in answer
+    assert guest_guidance_text({}) == ""
+    assert guest_guidance_text({"pre_tour_brief": {"guest_requirements": [{"status": "VERIFIED", "task": "Không phù hợp"}]}}) == ""
