@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-09T05:47:56Z",
+  "updated_at": "2026-12-09T06:56:03Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -6802,7 +6802,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:41:06Z"
+          "assessed_at": "2026-12-09T06:50:05Z"
         },
         {
           "score": 0.888,
@@ -6810,7 +6810,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:41:06Z"
+          "assessed_at": "2026-12-09T06:50:05Z"
         },
         {
           "score": 0.725,
@@ -6818,7 +6818,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:41:06Z"
+          "assessed_at": "2026-12-09T06:50:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -6829,7 +6829,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T00:41:06Z",
+      "acquired_at": "2026-12-09T06:50:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "nha trang": {
@@ -6839,9 +6839,18 @@
         "input": "Nha Trang",
         "normalized": "nha trang",
         "canonical_name": "Nha Trang",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q138640987",
+          "label": "Nha Trang",
+          "description": "Ward and capital of Khánh Hòa province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Nha Trang"
+          }
+        },
         "queries": [
           {
             "query": "Nha Trang",
@@ -6863,7 +6872,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 256589894,
+            "place_id": 259387762,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7081538,
@@ -6891,7 +6900,7 @@
             ]
           },
           {
-            "place_id": 345445948,
+            "place_id": 349001929,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19761182,
@@ -6924,7 +6933,7 @@
             ]
           },
           {
-            "place_id": 256595731,
+            "place_id": 259362832,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 849300601,
@@ -6956,7 +6965,7 @@
             ]
           },
           {
-            "place_id": 256583818,
+            "place_id": 259214914,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 16203649,
@@ -6985,7 +6994,7 @@
             ]
           },
           {
-            "place_id": 421192845,
+            "place_id": 420418083,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13955251794,
@@ -7018,58 +7027,68 @@
       "representative_image": {
         "ok": true,
         "name": "Nha Trang",
-        "image_url": "https://api.openverse.org/v1/images/63a69401-a4c5-4e45-b2c5-3b3ee7f9d321/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Nha_Trang%2C_Kh%C3%A1nh_H%C3%B2a.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Chụp cùng ba me trên Nhà thờ Núi Nha Trang dịp Noel năm 1980",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/7997148@N05/6297316780",
-        "entity_id": null,
+        "score": 100.0,
+        "title": "File:Nha Trang, Khánh Hòa.png",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Nha_Trang,_Khánh_Hòa.png",
+        "entity_id": "Q138640987",
         "evidence": {
           "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
             "license_metadata_present"
           ],
-          "title": "Chụp cùng ba me trên Nhà thờ Núi Nha Trang dịp Noel năm 1980"
+          "title": "File:Nha Trang, Khánh Hòa.png"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by-nc",
+          "source": "wikidata_p18",
+          "license": "CC BY 3.0",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-08T00:43:52Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T06:52:01Z"
         },
         {
-          "score": 0.675,
-          "status": "MEDIUM",
-          "source_score": 0.5,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-08T00:43:52Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T06:52:01Z"
+        },
+        {
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-09T06:52:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -7080,7 +7099,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T00:43:52Z",
+      "acquired_at": "2026-12-09T06:52:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đà lạt": {
@@ -7123,7 +7142,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258034303,
+            "place_id": 258664610,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19394120,
@@ -7152,7 +7171,7 @@
             ]
           },
           {
-            "place_id": 258009201,
+            "place_id": 258775439,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369486906,
@@ -7230,7 +7249,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:46:02Z"
+          "assessed_at": "2026-12-09T06:54:04Z"
         },
         {
           "score": 0.888,
@@ -7238,7 +7257,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:46:02Z"
+          "assessed_at": "2026-12-09T06:54:04Z"
         },
         {
           "score": 0.92,
@@ -7246,7 +7265,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T00:46:02Z"
+          "assessed_at": "2026-12-09T06:54:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -7257,7 +7276,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T00:46:02Z",
+      "acquired_at": "2026-12-09T06:54:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "tp. hồ chí minh": {
@@ -7288,7 +7307,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 259775396,
+            "place_id": 258852034,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1973756,
@@ -7316,23 +7335,64 @@
           }
         ]
       },
-      "representative_image": null,
-      "source_count": 1,
+      "representative_image": {
+        "ok": true,
+        "name": "TP. Hồ Chí Minh",
+        "image_url": "https://api.openverse.org/v1/images/07ea8caa-d19e-4e24-b79c-b4f50be2008e/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Bánh tráng nướng TP. Hồ Chí Minh - street food in Ho Chi Minh City, Vietnam",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=38876374",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Bánh tráng nướng TP. Hồ Chí Minh - street food in Ho Chi Minh City, Vietnam"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 8,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 2,
       "sources": [
-        "OpenStreetMap"
+        "OpenStreetMap",
+        "openverse"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.788,
+          "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-08T01:10:46Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-09T06:56:03Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-09T06:56:03Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -7340,7 +7400,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T01:10:46Z",
+      "acquired_at": "2026-12-09T06:56:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cần thơ": {
@@ -9616,17 +9676,17 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 4,
-    "next_cursor": 8,
+    "cursor": 8,
+    "next_cursor": 12,
     "targets": [
-      "Phong Nha – Kẻ Bàng",
-      "Quảng Bình",
-      "Huế",
-      "Đà Nẵng"
+      "Hội An",
+      "Nha Trang",
+      "Đà Lạt",
+      "TP. Hồ Chí Minh"
     ],
     "error_details": [],
     "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
-  "target_count": 55
+  "target_count": 56
 }

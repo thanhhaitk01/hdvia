@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "cursor": "gap:045c9c806d05de600aa5449a:culture",
+  "total": 1230,
+  "counts": {
+    "WAITING_RESEARCH": 1224,
+    "EVIDENCE_REVIEW_REQUIRED": 5,
+    "RETRY_REQUIRED": 1
+  },
+  "entries": {
+    "gap:011af9d920b5630374d09e43:culture": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:011af9d920b5630374d09e43:food": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:011af9d920b5630374d09e43:highlights": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:011af9d920b5630374d09e43:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:011af9d920b5630374d09e43:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:045c9c806d05de600aa5449a:culture": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    }
+  },
+  "policy": "Research only; identity and curator review required before publication."
+}
