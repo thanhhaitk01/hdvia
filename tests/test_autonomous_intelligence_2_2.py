@@ -471,3 +471,45 @@ def test_continuous_learning_transport_facility_inventory(tmp_path, monkeypatch)
                 {**report, "tasks": report["tasks"][1:], "task_count": 17}):
         with pytest.raises(ValueError):
             learning_batch(bad)
+
+def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypatch):
+    import json
+    import continuous_learning_worker as worker
+    from journey_engine.transport_site_review import registry_transport_inventory, learning_batch, FIELDS
+    from knowledge_claims import requires_curator_review
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "100")
+    report = registry_transport_inventory()
+    source_sites = [site for site in report["sites"] if site["candidate_id"].startswith("transport-lead:")]
+    assert len(source_sites) == 79
+    assert {site["facility_type_hint"] for site in source_sites} == {"AIRPORT", "RAIL_STATION", "WATER_TERMINAL", "BUS_TERMINAL"}
+    assert all(site["source_reference"]["url"].startswith("https://") and not site["route_ready"]
+               and site["lat"] is None and site["lon"] is None for site in source_sites)
+    expected = {"transport-review:" + t["task_key"] for t in report["tasks"]}
+    assert len(expected) == report["site_count"] * len(FIELDS)
+    offset, sizes = 0, []
+    while offset is not None:
+        batch = learning_batch(report, offset=offset)
+        outcome = worker.run_once(batch["records"])
+        assert outcome["task_count"] == batch["count"] <= 100
+        assert all(requires_curator_review(t) and t["entity_id"] is None for t in outcome["tasks"])
+        sizes.append(batch["count"])
+        offset = batch["next_offset"]
+    worker.run_once(learning_batch(report)["records"])
+    stored = worker.load(worker.CAND, {})["items"]
+    assert len(stored) == len(expected)
+    assert {t["candidate_id"] for t in stored} == expected
+    source_by_id = {s["candidate_id"]: s["source_reference"] for s in source_sites}
+    for task in stored:
+        assert requires_curator_review(task)
+        if task["site_key"] in source_by_id:
+            assert task["source_reference"] == source_by_id[task["site_key"]]
+    assert not (tmp_path / "data" / "warehouse" / "validated_knowledge.jsonl").exists()
+    print("HDVIA_TRANSPORT_BATCH_QA", json.dumps({
+        "source_leads": len(source_sites), "sites": report["site_count"],
+        "tasks": len(expected), "batch_sizes": sizes, "stored": len(stored),
+        "review_holds": sum(requires_curator_review(t) for t in stored),
+        "publication_writes": 0,
+    }))
