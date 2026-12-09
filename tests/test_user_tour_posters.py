@@ -432,3 +432,25 @@ def test_micro_site_answer_routes_only_explicit_internal_requests():
         assert result["micro_site"]["route"] is None
     for query in ("Lịch sử Đại Nội Huế", "Tuyến từ Huế đến Hội An", "Lập tuyến đi bộ trong Đại Nội Huế và Hội An", "Ngày 2: Đại Nội Huế", "Tuyến tham quan trong khu du lịch khác"):
         assert micro_site_answer(query) is None
+
+
+def test_micro_site_proposals_do_not_assert_live_route():
+    from journey_engine.micro_site import micro_site_reference, micro_site_answer
+    record = micro_site_reference("Đại Nội Huế")
+    proposals = record["route_proposals"]
+    assert [p["budget_minutes"] for p in proposals] == [[60, 60], [90, 120]]
+    assert all(p["stops"][0] == "Ngọ Môn" and p["stops"][-1] == "Hiển Nhơn" for p in proposals)
+    assert "Thế Miếu" not in proposals[0]["stops"] and "Thế Miếu" in proposals[1]["stops"]
+    assert all(p["status"] == "EDITORIAL_REFERENCE_NOT_CONFIRMED"
+               and p["budget_scope"] == "SOURCE_PROPOSAL_INCLUDES_RETURN_TO_PARKING"
+               and p["distance_m"] is None and p["opening_status"] is None
+               and p["wheelchair_access"] is None for p in proposals)
+    assert record["route"] is None and record["duration_minutes"] is None
+    answer = micro_site_answer("Lập tuyến đi bộ trong Đại Nội Huế")["answer"]
+    assert "60 phút theo Vietnamdrive" in answer
+    assert "90–120 phút theo Vietnamdrive" in answer
+    assert "gồm thời gian trở lại bãi xe" in answer
+    assert "chưa kiểm chứng lối nối" in answer
+    proposals[0]["stops"].clear()
+    assert micro_site_reference("Đại Nội Huế")["route_proposals"][0]["stops"]
+    assert micro_site_reference("Huế")["route_proposals"] == []
