@@ -3,6 +3,15 @@
   "policy": "Recognition-only names from QA cases and historical candidate names; no verified facts, locality or canonical publication. Keep existing ID references, including provisional legacy spelling; do not auto-promote names to claims.",
   "entities": [
     {
+      "id": "person:gia-long",
+      "name": "Gia Long",
+      "type": "PERSON",
+      "aliases": ["Vua Gia Long"],
+      "topics": ["topic:15"],
+      "status": "RECOGNITION_ONLY",
+      "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
+    },
+    {
       "id": "person:nguyen-du",
       "name": "Nguyễn Du",
       "type": "PERSON",

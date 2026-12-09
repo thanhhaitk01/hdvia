@@ -11,7 +11,7 @@ from oauth import init_oauth, provider_enabled
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
 from journey_workspace_view import workspace_view
-from journey_engine.engine import haversine_km, PLACE_CACHE
+from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
 from media_warehouse import license_reuse_allowed, pixel_verification_passes
@@ -1443,20 +1443,22 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
     try:
         title, itinerary = _normalize_journey_input(title, itinerary)
         result = engine.analyze(title, itinerary, start_date=start_date)
+        if not isinstance(result, dict):
+            raise RuntimeError("Journey engine returned an invalid result")
+        unresolved = {p.get("name") for p in result.get("places") or []
+                      if p.get("resolution_status") in {"UNRESOLVED", "AMBIGUOUS"}}
         # Resolve the live Journey result against the same eight-domain Data Core.
         # This is additive: existing Journey fields remain unchanged.
         result = data_core_bridge.enrich_journey(result)
         # 1.14.8: fuse bounded live API context into the same Journey response.
         # Provider failures are isolated; curated Journey output remains usable.
-        if quick_plan or (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
+        if quick_plan or unresolved or (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
             # Optional broad live enrichment must not block a compact itinerary.
             # Keep the core weather, route, risk and local knowledge result.
             result["live_data_fusion"] = {"enabled": False, "availability": "DEFERRED",
                                           "destinations": {}, "providers": {}}
         else:
             result = JOURNEY_DATA_FUSION.enrich_result(result)
-        if not isinstance(result, dict):
-            raise RuntimeError("Journey engine returned an invalid result")
         # Keep the response/template contract stable even if a provider returns partial data.
         result.setdefault("title", title)
         result.setdefault("days", [])
@@ -1471,7 +1473,8 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         result["places"] = deduplicate_places(result.get("places") or [])
         # Destination intelligence is now part of the Journey result contract.
         # Keep it here so HTML, API and future clients receive the same unified payload.
-        result["destination_context"] = _destination_context_for_places(result.get("places") or [], prefer_curated=True, allow_live_research=not quick_plan, defer_media=quick_plan)
+        identified_places = [p for p in result["places"] if p.get("name") not in unresolved]
+        result["destination_context"] = _destination_context_for_places(identified_places, prefer_curated=True, allow_live_research=not quick_plan, defer_media=quick_plan)
         # Deep World Research can resolve a newly typed point even when the local
         # Journey parser had no catalog/geocoder match. Promote those coordinates
         # into the live Journey result so weather and monitoring are still bound.
@@ -1509,7 +1512,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         try:
             _ji_candidates=[]
             _weather_map=result.get("weather") or {}
-            for _p in result.get("places") or []:
+            for _p in identified_places:
                 if not isinstance(_p, dict) or not _p.get("name"):
                     continue
                 _w=_weather_map.get(_p.get("name")) or []
@@ -1716,7 +1719,8 @@ def _merge_conversation_result(journey_result, conversation_result):
     merged = dict(journey_result or {})
     conv = dict(conversation_result or {})
     for key in ("ok", "engine", "query", "intent", "intents", "answer",
-                "confidence", "sources", "knowledge_evidence", "predicted_questions"):
+                "confidence", "data_status", "sources", "knowledge_evidence", "predicted_questions",
+                "cognition", "query_contract", "subjects"):
         if key in conv and conv[key] not in (None, ""):
             merged[key] = conv[key]
     intent_labels={
@@ -1770,29 +1774,6 @@ def _queue_knowledge_update(result):
         (q, " – ".join(place_names), str((result or {}).get("intent") or "GENERAL_QA"), "PENDING", now(), now())); c.commit(); c.close()
 
 
-def _compact_known_itinerary(query):
-    """Expand only unambiguous compact requests containing known route anchors."""
-    match = re.fullmatch(
-        r"(?:(?:cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+|(?:lập|tạo|gợi ý)\s+)?(?:lịch trình|hành trình|tour)\s+)?(.+?)\s+(\d{1,2})\s*ngày[.!?]?",
-        query.strip(), flags=re.I,
-    )
-    if not match:
-        return None
-    names = re.split(r"\s+(?:-|–|—|→|->)\s+|\s*(?:→|->|,|;)\s*", match.group(1))
-    count = int(match.group(2))
-    if not 2 <= count <= 5 or len(names) != count:
-        return None
-    resolved = []
-    for name in names:
-        known = PLACE_CACHE.get(name.strip().casefold())
-        if not known:
-            return None
-        resolved.append(known[0])
-    if len(set(resolved)) != count:
-        return None
-    return "\n".join(f"Ngày {index + 1}: {name}" for index, name in enumerate(resolved))
-
-
 @interactive_provider_budget
 @reuse_place_resolution
 def _ai_query_analyze(query, *, chat_context=None):
@@ -1808,14 +1789,12 @@ def _ai_query_analyze(query, *, chat_context=None):
     if not q:
         return None, "Hãy nhập địa điểm, câu hỏi hoặc lịch trình."
 
-    # Recognize a compact list of known route anchors before generic intent
-    # routing. A bare route plus duration is a valid planning request.
-    from journey_operations import supplied_tour, resolve_departure
+    from journey_operations import DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, explicit_tour_request, resolve_departure, supplied_tour
     supplied = supplied_tour(original_query)
-    compact = None if supplied else _compact_known_itinerary(q)
-    routing_query = ("Lập lịch trình " + q) if compact else q
+    explicit_tour = explicit_tour_request(original_query)
+    routing_query = ("Lập lịch trình " + q) if explicit_tour and not supplied else q
     intents = conversation_engine.detect_intents(routing_query)
-    primary_intent = "ITINERARY" if compact or supplied else conversation_engine._primary_intent(q, intents)
+    primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
     # Central nervous system gate: every user query is first interpreted and
     # routed through the 2.4 orchestrator before specialist paths execute.
@@ -1831,15 +1810,8 @@ def _ai_query_analyze(query, *, chat_context=None):
     except Exception as exc:
         cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
                "mandatory": False, "error": type(exc).__name__}
-    start_date = None
-    for _pat in (r"(?:khởi hành|khoi hanh|bắt đầu|bat dau|ngày đi|ngay di)\s*(?:ngày)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{4})",
-                  r"(?:từ|tu)\s*(\d{4}-\d{1,2}-\d{1,2})"):
-        _m = re.search(_pat, q, re.I)
-        if _m:
-            start_date = _m.group(1)
-            break
-    if supplied:
-        start_date = resolve_departure(original_query) or start_date
+    start_date = resolve_departure(original_query)
+    if supplied or explicit_tour:
         chat_context = {}
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
     def _attach_cns(payload):
@@ -1884,8 +1856,17 @@ def _ai_query_analyze(query, *, chat_context=None):
         except Exception:
             remembered_journey = None
 
+    if chat_context and chat_context.get("journey_id") and not remembered_journey:
+        return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Không tìm thấy hành trình đang mở. Bạn hãy mở lại chương trình hoặc gửi nội dung tour.", "places": [], "days": [], "data_status": "UNKNOWN"}), None
+
     if remembered_journey and not supplied:
-        from chat_context import operational_followup, replan_departure
+        from chat_context import operational_followup, replan_departure, tour_scope_clarification
+        if chat_context and chat_context.get("journey_id"):
+            clarification = tour_scope_clarification(q, remembered_journey, conversation_engine.recognition(q))
+            if clarification:
+                return _attach_cns({"ok": True, "intent": primary_intent, "answer": clarification,
+                                    "places": [], "days": [], "data_status": "UNKNOWN",
+                                    "_reuse_context_journey": True}), None
         replanned = replan_departure(q, remembered_journey, _safe_journey_analyze)
         if replanned is not None:
             result, error = replanned
@@ -1894,14 +1875,24 @@ def _ai_query_analyze(query, *, chat_context=None):
         if scoped_answer:
             result = _merge_conversation_result(remembered_journey, scoped_answer)
             result["query"] = q
+            if chat_context:
+                result["_reuse_context_journey"] = True
             return _attach_cns(result), None
         if mutation_like and (remembered_journey.get("operations") or {}).get("kind") == "SUPPLIED_TOUR":
             result = _merge_conversation_result(remembered_journey, {"intent": "ITINERARY",
                 "answer": "Chưa sửa chương trình gốc. Hãy xác nhận phương án thay đổi với điều hành trước khi lập lịch trình đề xuất riêng."})
             result["query"] = q
+            if chat_context:
+                result["_reuse_context_journey"] = True
             return _attach_cns(result), None
 
-    if primary_intent == "WEATHER" and places:
+    structured_tour = supplied or explicit_tour and bool(DAY_MARKER.search(original_query) or ROUTE_SEPARATOR.search(original_query))
+    if not (structured_tour or remembered_journey):
+        scoped_result = conversation_engine._identity_scoped_answer(q, primary_intent, intents, places)
+        if scoped_result is not None:
+            return _attach_cns(_journey_ui_labels(scoped_result)), None
+
+    if primary_intent == "WEATHER" and places and not remembered_journey:
         # Weather is a multi-destination request when the user names several places.
         # Preserve every resolved place instead of silently collapsing to places[0].
         weather_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
@@ -1948,16 +1939,18 @@ def _ai_query_analyze(query, *, chat_context=None):
         except Exception:
             pass
 
-    if journey_like and not places and not remembered_journey:
+    brief = DURATION.sub("", TOUR_REQUEST.sub("", original_query)).strip(" .,:;!?-")
+    has_tour_input = explicit_tour and bool(brief) and brief.casefold() != "mới"
+    if journey_like and not has_tour_input and not places and not remembered_journey:
         return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Bạn hãy gửi chương trình tour hoặc cho biết điểm xuất phát, điểm đến và ngày khởi hành để mình phân tích.", "places": [], "days": [], "data_status": "UNKNOWN", "confidence": "LOW", "predicted_questions": []}), None
-    if journey_like and not (not places and has_unqualified_person(q)) and not (chat_context is not None and remembered_journey):
+    if journey_like and not (not places and has_unqualified_person(q)) and not remembered_journey:
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
-        result, error = _safe_journey_analyze(title, compact or original_query, start_date=start_date, quick_plan=bool(compact))
+        result, error = _safe_journey_analyze(title, original_query, start_date=start_date, quick_plan=explicit_tour)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not bool(compact))
+                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not explicit_tour)
             )
-            if compact:
+            if explicit_tour:
                 result["query"] = q
                 result["recommendations"] = list(result.get("recommendations") or []) + [
                     "Đây là khung lịch trình đề xuất; kiểm tra lại giờ mở cửa, thời tiết và thời gian di chuyển trước khi đi."
@@ -1976,6 +1969,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         if not result.get("destination_context"):
             result["destination_context"] = _destination_context_for_places(result.get("places") or places)
         result["unified_intelligence"] = build_unified_view(result, q)
+        if chat_context:
+            result["_reuse_context_journey"] = True
         return _attach_cns(result), None
 
     # Stable knowledge questions do not need a synthetic itinerary or live weather.
@@ -2143,11 +2138,11 @@ def conversation_api():
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
         if context:
-            from knowledge_recognition import recognize
-            recognized = recognize(message)
+            recognized = conversation_engine.recognition(message)
             explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
-        from journey_operations import supplied_tour
-        effective, scoped, clarification = (message, False, "") if supplied_tour(message) else contextualize(message, context, explicit_subject)
+        from journey_operations import explicit_tour_request, supplied_tour
+        new_tour = supplied_tour(message) or explicit_tour_request(message)
+        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(message, context, explicit_subject)
         if clarification:
             return jsonify({"ok": True, "message": message, "answer": clarification,
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",
@@ -2166,15 +2161,16 @@ def conversation_api():
         result["predicted_questions"] = relevant_suggestions(result, effective)
         if isinstance(result.get("unified_intelligence"), dict):
             result["unified_intelligence"]["followups"] = result["predicted_questions"]
-        journey_id = None
-        # Persist itinerary-like outputs using the existing journey history store.
-        if result.get("days") or result.get("places"):
+        reuse_journey = result.pop("_reuse_context_journey", False)
+        journey_id = context.get("journey_id") if scoped and reuse_journey else None
+        # Persist new itinerary-like outputs, or reuse the authorized journey ID.
+        if not journey_id and (result.get("days") or result.get("places")):
             try:
                 c = db()
                 cur=c.execute(
                     "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
                     (user["id"], result.get("title") or "Hành Trình AI",
-                     (result.get("itinerary") or effective) if (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR" else effective,
+                     result.get("itinerary") or effective,
                      json.dumps(result, ensure_ascii=False), now())
                 )
                 c.commit()
@@ -2190,7 +2186,8 @@ def conversation_api():
         return jsonify({
             "ok": True,
             "message": message,
-            "context_token": issue_context(app.secret_key, user["id"], sv, result, journey_id),
+            "context_token": (body.get("context_token") if journey_id and reuse_journey else
+                              issue_context(app.secret_key, user["id"], sv, result, journey_id)),
             "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
             "predicted_questions": result.get("predicted_questions") or [],
             "result": result,

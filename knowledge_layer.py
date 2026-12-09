@@ -7,8 +7,10 @@ import json
 import os
 import re
 from functools import lru_cache
+from itertools import chain
 
 from destination_catalog import DESTINATIONS
+from knowledge_claims import claim_source_urls, has_public_evidence, latest_claims, ledger_rows
 from province_data import PROVINCES_CURRENT
 
 BASE = os.path.dirname(__file__)
@@ -23,10 +25,20 @@ TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_
 def _file_revision(path):
     """Metadata check only; no full-file read on a cache hit."""
     try:
-        st=os.stat(path)
-        return (str(path),st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        st = os.stat(path)
+        return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
     except OSError:
-        return (str(path),None)
+        return (str(path), None)
+
+
+@lru_cache(maxsize=1)
+def _read_ledger(revision):
+    try:
+        with open(revision[0], "rb") as stream:
+            return tuple(ledger_rows(stream))
+    except OSError:
+        return ()
+
 
 def load_typed_claims():
     # Owner-authorized isolated evaluation only. No staging publication or
@@ -36,37 +48,29 @@ def load_typed_claims():
             and os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW") == "1"
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
-    return _load_typed_claims_revision(_file_revision(seed),_file_revision(VERIFIED_KNOWLEDGE_FILE))
+    return _load_typed_claims_revision(_file_revision(seed), _file_revision(VERIFIED_KNOWLEDGE_FILE))
+
 
 @lru_cache(maxsize=1)
-def _load_typed_claims_revision(seed_revision,ledger_revision):
-    """Latest explicitly typed claims only; never infer topic IDs from text.
-
-    Older ledger entries remain available through the legacy reader. This
-    reader is the strict path for the 3.0 cognition planner.
-    """
-    latest={}
-    # Reviewed source-backed claims are shipped as a separate versioned seed.
-    # Later ledger revisions can replace/revoke the same ID; no fallback to
-    # an earlier verified revision if the latest record is revoked.
+def _current_public_claims(seed_revision, ledger_revision):
+    """Fold reviewed seed claims and ledger revisions before checking evidence."""
+    seed_rows = []
     try:
         with open(seed_revision[0], encoding="utf-8") as stream:
-            seed=json.load(stream)
-        for row in seed.get("records",[]):
-            if isinstance(row,dict) and row.get("knowledge_id"):
-                latest[row["knowledge_id"]]=row
-    except (OSError,ValueError,TypeError):
+            seed = json.load(stream)
+        if isinstance(seed, dict) and isinstance(seed.get("records"), list):
+            seed_rows = seed["records"]
+    except (OSError, ValueError):
         pass
-    try:
-        with open(ledger_revision[0], encoding="utf-8") as stream:
-            for line in stream:
-                try: row=json.loads(line)
-                except (ValueError, TypeError): continue
-                if isinstance(row,dict) and row.get("knowledge_id"):
-                    latest[row["knowledge_id"]]=row
-    except OSError:
-        pass
-    return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
+    ledger = _read_ledger(ledger_revision)
+    latest = latest_claims(chain(seed_rows, ledger))
+    ledger_rows_set = {id(row) for row in ledger}
+    return tuple((row, id(row) in ledger_rows_set) for row in latest.values() if has_public_evidence(row))
+
+
+@lru_cache(maxsize=1)
+def _load_typed_claims_revision(seed_revision, ledger_revision):
+    return tuple(row for row, _ in _current_public_claims(seed_revision, ledger_revision))
 
 # Preserve the existing test/admin cache-clear interface.
 load_typed_claims.cache_clear = _load_typed_claims_revision.cache_clear
@@ -99,63 +103,69 @@ def load_knowledge():
     return data
 
 
-@lru_cache(maxsize=1)
 def load_verified_knowledge():
-    """Load only source-backed claims explicitly promoted as VERIFIED.
+    """Load publishable current ledger claims for legacy search."""
+    return _load_verified_knowledge_revision(_public_revisions())
 
-    The append-only promotion ledger is the bridge from validated research
-    into visitor-facing retrieval. Candidates and editorial references remain
-    excluded from this index.
-    """
+
+def _public_revisions():
+    # The legacy search route never reads the optional preview seed.
+    return _file_revision(TYPED_SEED_FILE), _file_revision(VERIFIED_KNOWLEDGE_FILE)
+
+
+@lru_cache(maxsize=1)
+def _load_verified_knowledge_revision(revisions):
     rows = []
-    try:
-        with open(VERIFIED_KNOWLEDGE_FILE, "r", encoding="utf-8") as stream:
-            for line in stream:
-                if not line.strip():
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(record, dict) or str(record.get("status") or "").upper() != "VERIFIED":
-                    continue
-                value = str(record.get("value") or "").strip()
-                entity = str(record.get("entity") or record.get("place") or "").strip()
-                if not value or not entity:
-                    continue
-                question = str(record.get("question") or "").strip()
-                domain = str(record.get("domain") or "").strip()
-                rows.append({
-                    "id": record.get("knowledge_id") or record.get("record_id") or "",
-                    "destination": entity,
-                    "place": entity,
-                    "title": question or f"{entity} – {domain or 'tri thức đã xác minh'}",
-                    "category": domain,
-                    "topic": domain,
-                    "summary": value[:4000],
-                    "content": value[:12000],
-                    "keywords": [entity, domain, question],
-                    "source": "HDVIA Verified Knowledge Warehouse",
-                    "source_type": "verified_knowledge",
-                    "status": "VERIFIED",
-                    "updated_at": record.get("updated_at"),
-                    "provenance": record.get("provenance") or [],
-                    "sources": record.get("sources") or [],
-                })
-    except OSError:
-        return []
+    for record, from_ledger in _current_public_claims(*revisions):
+        if not from_ledger:
+            continue
+        value = record.get("value")
+        entity = str(record.get("entity") or record.get("place") or "").strip()
+        # Quantitative and structured facts need the typed path's unit and
+        # temporal checks before rendering.
+        if not isinstance(value, str) or not value.strip() or not entity or record["topic_id"].startswith("topic:31/"):
+            continue
+        question = str(record.get("question") or "").strip()
+        domain = str(record.get("domain") or "").strip()
+        rows.append({
+            "id": record["knowledge_id"],
+            "entity_id": record["entity_id"],
+            "topic_id": record["topic_id"],
+            "claim_ids": [record["knowledge_id"]],
+            "destination": entity,
+            "place": entity,
+            "title": question or f"{entity} – {domain or 'tri thức đã xác minh'}",
+            "category": domain,
+            "topic": domain,
+            "domain": domain,
+            "summary": value.strip()[:4000],
+            "content": value.strip()[:12000],
+            "keywords": [entity, domain, question],
+            "source": "HDVIA Verified Knowledge Warehouse",
+            "source_type": "verified_knowledge",
+            "status": "VERIFIED",
+            "updated_at": record.get("updated_at"),
+            "provenance": record.get("provenance") or [],
+            "sources": record.get("sources") or [],
+            "source_urls": claim_source_urls(record),
+        })
     return rows
 
 
+load_verified_knowledge.cache_clear = _load_verified_knowledge_revision.cache_clear
+load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_info
+
+
 @lru_cache(maxsize=1)
-def _knowledge_index():
+def _knowledge_index(revisions):
     """Pre-tokenize curated entries so repeated HDV questions stay fast.
 
     The index is deterministic and read-only; it changes retrieval performance,
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse() + load_verified_knowledge():
+    for item in chain(load_knowledge().get("entries", []), load_reference_warehouse(),
+                      _load_verified_knowledge_revision(revisions)):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -168,7 +178,7 @@ def _knowledge_index():
 
 
 @lru_cache(maxsize=4096)
-def _search_knowledge_cached(query_norm: str, limit: int, intent: str = ""): 
+def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions):
     """Rank evidence by semantic signals instead of raw token count.
 
     Signals: exact phrase, place/topic overlap, curated-source priority and
@@ -190,7 +200,7 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str = ""):
     }
     wanted = intent_map.get(intent, set())
     scored = []
-    for item, t in _knowledge_index():
+    for item, t in _knowledge_index(revisions):
         title = (item.get("title") or "").lower()
         dest = (item.get("destination") or item.get("place") or "").lower()
         topic = (item.get("category") or item.get("topic") or "").lower()
@@ -260,10 +270,10 @@ def catalog_entries(query=""):
     return out
 
 @lru_cache(maxsize=1024)
-def _exact_place_claims(names):
+def _exact_place_claims(names, revisions):
     """Return curated/verified claims for exact entities, independent of global top-k."""
     accepted = set(names)
-    return tuple(item for item, _ in _knowledge_index()
+    return tuple(item for item, _ in _knowledge_index(revisions)
                  if _norm(item.get("destination") or item.get("place") or "") in accepted
                  and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
                  and item.get("source_type") != "editorial_reference")
@@ -271,7 +281,7 @@ def _exact_place_claims(names):
 
 def exact_place_claims(names):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
-    return list(_exact_place_claims(normalized)) if normalized else []
+    return list(_exact_place_claims(normalized, _public_revisions())) if normalized else []
 
 
 def search_knowledge(query, limit=5, intent=None):
@@ -279,7 +289,7 @@ def search_knowledge(query, limit=5, intent=None):
     query_norm = _norm(query)
     if not query_norm:
         return []
-    result = list(_search_knowledge_cached(query_norm, limit, intent or ""))
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _public_revisions()))
     # Always retain a catalog/province identity hit when the place is known;
     # editorial references must not crowd out the authoritative coverage registry.
     catalog_hits = catalog_entries(query)

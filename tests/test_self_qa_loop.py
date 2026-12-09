@@ -132,6 +132,22 @@ def test_unknown_with_a_number_is_not_a_verified_answer():
     assert not row["ok"]
     assert "knowledge_gap_declared" in row["failures"]
 
+def test_reference_inscription_distinguishes_wrong_date_from_missing_evidence():
+    from self_qa_loop import evaluate_inscription
+
+    subject = "Phố cổ Hội An"
+    url = "https://whc.unesco.org/en/list/948"
+    correct = f"{subject} được ghi danh Di sản thế giới năm 1999."
+    wrong = correct.replace("1999", "1899")
+    evidence = {"subject": subject, "source_urls": [url + "/"], "fact": correct}
+    result = {"data_status": "VERIFIED", "answer": correct, "knowledge_evidence": [evidence]}
+
+    assert evaluate_inscription(result, subject, "1999", url) == "PASS"
+    assert evaluate_inscription({**result, "answer": wrong}, subject, "1999", url) == "FACT_MISMATCH"
+    assert evaluate_inscription({**result, "answer": "Chưa có dữ liệu."}, subject, "1999", url) == "INSUFFICIENT_DATA"
+    for rows in ([], [{**evidence, "subject": "Cố đô Huế"}], [{**evidence, "fact": wrong}]):
+        assert evaluate_inscription({**result, "knowledge_evidence": rows}, subject, "1999", url) == "EVIDENCE_GAP"
+
 def test_general_guide_faq_uses_own_catalog_not_other_destinations(monkeypatch):
     from conversation_engine import ConversationIntelligenceEngine
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")

@@ -3,8 +3,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
+import fcntl
 import hashlib
 import json
+
+from knowledge_claims import (citation_url, claim_revision, explicit_topic_id,
+                              has_public_evidence, latest_claims, ledger_rows)
 
 
 class KnowledgePromotionEngine:
@@ -22,10 +26,13 @@ class KnowledgePromotionEngine:
                 "entity_id",
                 "entity",
                 "question",
+                "domain",
+                "topic_id",
                 "value",
                 "status",
                 "confidence",
                 "evidence_grade",
+                "publication_status",
                 "sources",
                 "source_families",
                 "provenance",
@@ -34,26 +41,6 @@ class KnowledgePromotionEngine:
         return hashlib.sha256(
             json.dumps(stable, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()
-
-    def _latest_record(self, knowledge_id: str) -> Dict[str, Any] | None:
-        if not self.path.exists():
-            return None
-        latest = None
-        try:
-            with self.path.open("r", encoding="utf-8") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        row = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    if row.get("knowledge_id") == knowledge_id:
-                        latest = row
-        except OSError:
-            return None
-        return latest
 
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
         if evidence.get("status") != "VERIFIED":
@@ -72,25 +59,40 @@ class KnowledgePromotionEngine:
             "entity": task.get("entity"),
             "question": task.get("question"),
             "domain": task.get("domain"),
+            # Only an explicit reviewed scope can be used by public readers.
+            # Existing unspecialized research remains available for review.
+            "topic_id": explicit_topic_id(task.get("topic_id")),
             "value": value,
             "status": "VERIFIED",
             "confidence": evidence.get("confidence"),
             "evidence_grade": evidence.get("evidence_grade"),
-            "sources": [x.get("source") for x in ev if x.get("source")],
+            "sources": list(dict.fromkeys(citation_url(x) or x["source"]
+                                          for x in ev if isinstance(x, dict) and x.get("source"))),
             "source_families": evidence.get("source_family_names", []),
             "provenance": ev,
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
             "version": self.VERSION,
         }
+        record["publication_status"] = (
+            "APPROVED_FOR_PUBLICATION" if has_public_evidence(record) else "AWAITING_SCOPE_REVIEW"
+        )
 
-        previous = self._latest_record(kid)
-        if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
-            return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
-
-        record["revision"] = int(previous.get("revision", 0)) + 1 if previous else 1
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        with self.path.open("a+b") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            fh.seek(0)
+            previous = latest_claims(ledger_rows(fh)).get(kid)
+            if previous and previous.get("status") == "REVOKED":
+                return {"promoted": False, "reason": "REVOKED_REQUIRES_REVIEW", "record": previous}
+            if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
+                return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
+            record["revision"] = claim_revision(previous) + 1 if previous else 1
+            # A partial prior append must not swallow the next complete row.
+            if fh.tell():
+                fh.seek(-1, 2)
+                if fh.read(1) != b"\n":
+                    fh.write(b"\n")
+            fh.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
 
         return {
             "promoted": True,

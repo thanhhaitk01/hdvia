@@ -6,15 +6,19 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-DAY = re.compile(r"(?im)^\s*(?:ngày|day)\s*(\d{1,2})\s*[:\-–]?\s*")
+DAY = re.compile(r"(?im)^[ \t]*(?:ngày|day)[ \t]*(\d{1,3})(?![\d/])[ \t]*[:\-–]?[ \t]*")
+DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])[ \t]*(?:ngày|day)[ \t]*(\d{1,3})(?![\d/])[ \t]*[:\-–]?[ \t]*")
+DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
+TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
+ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
 PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
 MODE = {
-    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đi|về|hà nội|đà nẵng))\b",
+    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đến|đi|về|hà nội|đà nẵng)|flight)\b",
     "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
     "CABLE": r"\bcáp treo\b",
-    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt)\b",
+    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt|train)\b",
     "INLAND_WATER": r"\b(?:xuồng|ghe|thuyền|tàu trên sông|đò)\b",
     "ROAD": r"\b(?:xe|ô tô|đèo)\b",
 }
@@ -32,14 +36,17 @@ def modes(text):
 
 # A calendar-style poster can have no ordinal "Ngày 1" headings at all.
 # Match only full date heading lines, never dates in narrative/history prose.
-CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*(?:[:|–—-][ \t]*)?([^\n]*)$")
+CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*([:|–—-])?[ \t]*([^\n]*)$")
+PRINTED_DATE = re.compile(r"(?<![\d/])\d{1,2}/\d{1,2}(?:/\d{4})?(?![\d/])")
 WEEKDAYS = {"thứ hai":0,"thứ ba":1,"thứ tư":2,"thứ năm":3,"thứ sáu":4,"thứ bảy":5,"chủ nhật":6}
 
 def calendar_headers(raw):
     out=[]
     for m in CALENDAR_HEADING.finditer(raw or ""):
-        # Without a year or weekday, a bare day/month is too ambiguous.
-        if not m[3] and not m[4]:
+        # A bare day/month is a local heading; arbitrary following prose is not.
+        if not (m[3] or m[4] or m[5]) and m[6].strip():
+            continue
+        if re.match(r"^(?:/|\d|\s*\d{1,2}/)", m[6]):
             continue
         try:
             date(int(m[3] or 2000),int(m[2]),int(m[1]))
@@ -62,11 +69,26 @@ def normalize_tour_layout(raw):
 
 def supplied_tour(raw):
     """Avoid treating a simple historical question containing dates as a tour."""
+    calendar_count = len(calendar_headers(raw))
     raw = normalize_tour_layout(raw)
-    marks = list(DAY.finditer(raw))
+    marks = list(DAY_MARKER.finditer(raw))
     count = len({int(m[1]) for m in marks})
     slots = sum(bool(event_start(line)) for line in raw.splitlines())
-    return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450)
+    return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450) or calendar_count >= 2
+
+
+def explicit_tour_request(text):
+    """Recognize direct creation and self-contained layouts before chat follow-up."""
+    text = (text or "").strip()
+    duration = DURATION.search(text)
+    compact_route = duration and (
+        ROUTE_SEPARATOR.search(text) or re.fullmatch(r"[^,:;?]+(?:,\s*[^,:;?]+)+", text[:duration.start()].strip())
+    )
+    return bool(
+        TOUR_REQUEST.match(text)
+        or len({m[1] for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
+        or compact_route
+    )
 
 
 def requested_departure(query, today=None):
@@ -99,24 +121,30 @@ def resolve_departure(raw, today=None):
     """Only explicit date/range or explicit departure-relative wording."""
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
     raw = raw or ""
-    # Explicit user scenario overrides date printed in the original programme.
-    explicit = requested_departure(raw, today)
+    headers = calendar_headers(raw)
+    heading = DAY_MARKER.search(raw)
+    headings = [m.start() for m in [heading, *headers[:1]] if m]
+    head = raw[:min(headings)] if headings else raw
+    # A separate hypothetical line can override the source schedule.
+    scenario = next((line for line in reversed(raw.splitlines()) if re.match(r"^\s*nếu\b", line, re.I)), "")
+    explicit = requested_departure(scenario, today) or requested_departure(head, today)
     if explicit:
         return explicit
-    m = re.search(r"(?:khởi hành|bắt đầu|ngày đi)\s*(?:ngày\s*)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})", raw, re.I)
-    if not m:
-        first = DAY.search(raw)
-        head = raw[:first.start()] if first else raw[:300]
-        m = re.search(r"(\d{1,2})/(\d{1,2})\s*[-–—]\s*\d{1,2}/\d{1,2}/(\d{4})", head)
+    m = re.search(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*[-–—]\s*(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])", head)
     if m:
         try:
-            return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
+            last = date(int(m[6]), int(m[5]), int(m[4]))
+            first_month_day = int(m[2]), int(m[1])
+            first_year = int(m[3]) if m[3] else last.year - (first_month_day > (last.month, last.day))
+            first = date(first_year, *first_month_day)
+            return first.isoformat() if first <= last else None
         except ValueError:
             return None
-    headers=calendar_headers(raw)
-    if len(headers)>=2 and headers[0][3]:
+    anchor = next(((i, h) for i, h in enumerate(headers) if h[3]), None)
+    if len(headers) >= 2 and anchor:
         try:
-            first=date(int(headers[0][3]),int(headers[0][2]),int(headers[0][1]))
+            i, h = anchor
+            first = date(int(h[3]), int(h[2]), int(h[1])) - timedelta(days=i)
             for i,h in enumerate(headers):
                 expected=first+timedelta(days=i)
                 if (expected.day,expected.month)!=(int(h[1]),int(h[2])) or (h[3] and int(h[3])!=expected.year):
@@ -158,7 +186,7 @@ def events(text):
         elif bullet and line.strip():
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
-        elif active is None and re.match(r"^\s*(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng)\b",line,re.I):
+        elif active is None and re.match(r"^\s*(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc))\b",line,re.I):
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
         elif active is not None and line.strip():
@@ -500,7 +528,10 @@ def scoped_tour_weather(weather, days, start_date):
               and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
 
 def review_schedule(raw, days, start_date=None, route_provider=None):
-    if not supplied_tour(raw):
+    has_explicit_transport = bool(DAY_MARKER.search(raw or "")) and any(
+        ev["modes"] for day in days for ev in events(day["text"])
+    )
+    if not supplied_tour(raw) and not has_explicit_transport:
         return {}
     parsed=[]
     issues=[]
@@ -514,6 +545,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         for ev in rows:
             ev["source_mentions"]=activity_mentions(ev["text"],d.get("places",[]))
             ev["unresolved_mentions"]=[m["label"] for m in ev["source_mentions"] if not m["resolved_name"]]
+            ev["source_dates"]=PRINTED_DATE.findall(ev["text"])
         day_date=None
         if start_date:
             try: day_date=(date.fromisoformat(str(start_date))+timedelta(days=n-1)).isoformat()
@@ -559,12 +591,14 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                 a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
                 if b>a and leg["duration_minutes"]>b-a:
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
-        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,
+        printed = calendar_headers(d["text"])
+        date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
+        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
                        "service_status":"NEEDS_CONFIRMATION"})
-    source_day_numbers = [int(m[1]) for m in DAY.finditer(normalize_tour_layout(raw))]
+    source_day_numbers = [int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(raw))]
     processed_day_numbers = [d["day"] for d in days]
     if sorted(source_day_numbers) != sorted(processed_day_numbers):
         issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")

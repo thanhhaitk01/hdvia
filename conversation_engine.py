@@ -13,10 +13,12 @@ from copy import deepcopy
 from functools import wraps
 
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims
+from knowledge_claims import claim_source_urls, public_source_url
+from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
-from coverage_registry import CATEGORIES, resolve_known_place
+from coverage_registry import CATEGORIES
 from journey_engine.engine import haversine_km
 from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
 from entity_resolution import EntityResolver
@@ -192,6 +194,12 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
         if any(term in religion_text for term in ("tín ngưỡng", "tôn giáo", "thờ tự", "chùa", "đền")):
             return str(catalog.get("culture") or summary).strip()
     return ""
+
+
+def _published_source_urls(item):
+    if item.get("source_type") == "curated_official_reference":
+        return [url for url in item.get("source_urls") or [] if public_source_url(url)]
+    return claim_source_urls(item)
 
 
 def _clean_user_answer(lines: List[str]) -> List[str]:
@@ -507,63 +515,44 @@ class ConversationIntelligenceEngine:
             return result
         return deepcopy(cache[key])
 
-    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
-        q = _norm(query)
-        found=[]; seen=set()
-        # Longest-match registry covers all 34 current province records, tourism hubs
-        # and catalogued landmarks while preserving the distinction between a
-        # recognized name and a place for which detailed facts are actually curated.
-        # Candidate-only path; leave established production specialists unchanged.
-        if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW", "0") == "1":
-            from knowledge_recognition import recognize
-            recognized = recognize(query)
-            if recognized["ambiguities"] or recognized["unresolved_specific"]:
-                return []
-            if recognized["entities"] and not any(e.get("is_geographic") for e in recognized["entities"]):
-                return []
-        for item in resolve_known_place(q):
-            if non_geographic(item):
-                continue
-            key=_norm(item.get("name"))
-            if key in seen: continue
-            seen.add(key)
-            found.append(item)
+    def recognition(self, query: str) -> Dict[str, Any]:
+        cache = _place_resolution_cache.get()
+        if cache is None:
+            return recognize(query)
+        key = ("recognition", query)
+        if key not in cache:
+            cache[key] = recognize(query)
+        return cache[key]
 
-        # IMPORTANT: recognition must not stop at the curated registry boundary.
-        # If a legitimate tourism place is missing from the local registry, resolve
-        # it against Wikidata/Wikipedia so the answer layer can immediately acquire
-        # reference knowledge instead of replying only "đã nhận diện nhưng chưa có dữ liệu".
-        # A broad city match must not hide a more specific landmark in the
-        # user's question. For phrases such as "Nhà hát Lớn Hà Nội có gì",
-        # resolve the complete query against the external entity layer even when
-        # "Hà Nội" is already present in the local registry.
-        specific_place_markers = (
-            "nhà hát", "bảo tàng", "chùa", "đền", "nhà thờ", "cầu ",
-            "làng ", "hang ", "thác ", "núi ", "bãi biển", "vịnh ",
-            "phố cổ", "hoàng thành", "cố đô", "tháp ", "công viên",
-        )
-        should_resolve_specific = any(_has_term(q, marker) for marker in specific_place_markers)
+    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
+        recognition = self.recognition(query)
+        entities = recognition["entities"]
+        if (recognition["ambiguities"] or recognition["unresolved_specific"]
+                or any(not entity["is_geographic"] for entity in entities)):
+            return []
+        if entities:
+            return entities[:8]
+        # External resolution can help with a genuinely new name, but a broad
+        # provider hit or a substring match cannot become the resolved subject.
         allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
-        if allow_external_resolution and q and not has_unqualified_person(query) and (not found or should_resolve_specific):
-            try:
-                resolved = EntityResolver(OPEN_API_ADAPTER).resolve(query)
-                if resolved.get("confidence") in {"HIGH", "MEDIUM"} and resolved.get("wikidata"):
-                    name = str(resolved.get("canonical_name") or
-                               (resolved.get("wikidata") or {}).get("label") or "").strip()
-                    if name and not known_person_name(name) and not known_person_name(resolved['wikidata'].get('label')) and _norm(name) not in seen:
-                        found.insert(0, {
-                            "name": name,
-                            "canonical_name": name,
-                            "entity_type": "PLACE",
-                            "entity_resolution": resolved,
-                            "province": "",
-                            "region": "",
-                        })
-            except Exception:
-                # External resolution is additive; the normal registry path remains
-                # fully functional if the provider is unavailable.
-                pass
-        return found[:8]
+        if not query.strip() or not allow_external_resolution or has_unqualified_person(query):
+            return []
+        try:
+            result = EntityResolver(OPEN_API_ADAPTER).resolve(query)
+            if result.get("confidence") not in {"HIGH", "MEDIUM"} or not result.get("wikidata"):
+                return []
+            label = result["wikidata"].get("label") or ""
+            name = str(result.get("canonical_name") or label).strip()
+            query_words = " " + normalize_recognition(query) + " "
+            if (not name or known_person_name(name) or known_person_name(label)
+                    or not any(normalize_recognition(alias)
+                               and " " + normalize_recognition(alias) + " " in query_words
+                               for alias in (name, label))):
+                return []
+            return [{"name": name, "canonical_name": name, "entity_type": "PLACE",
+                     "entity_resolution": result, "province": "", "region": ""}]
+        except Exception:
+            return []
 
     def _query_contract(self, query: str, primary: str, places: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Convert a natural-language request into a small executable contract.
@@ -579,13 +568,16 @@ class ConversationIntelligenceEngine:
             "history": ("lịch sử", "triều đại", "vua", "chiến tranh"),
             "culture": ("văn hóa", "phong tục", "truyền thống", "di sản"),
             "food": ("ẩm thực", "đặc sản", "món ăn", "ăn gì"),
+            "architecture": ("kiến trúc",),
+            "price": ("giá vé", "giá bao nhiêu", "vé bao nhiêu"),
+            "opening_hours": ("giờ mở cửa", "giờ tham quan", "giờ đóng cửa"),
             "script": ("thuyết minh", "kịch bản", "nói với khách", "giới thiệu"),
             "risk": ("rủi ro", "cảnh báo", "nguy hiểm", "an toàn"),
             "plan_b": ("plan b", "nếu mưa", "phương án dự phòng", "thay thế"),
             "current": ("hôm nay", "hiện tại", "bây giờ", "đang diễn ra"),
         }
         for key, vals in markers.items():
-            if any(v in q for v in vals):
+            if any(_has_term(q, v) for v in vals):
                 requested.append(key)
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
@@ -708,7 +700,7 @@ class ConversationIntelligenceEngine:
         from knowledge_cognition import plan_query, synthesize, OPERATIONAL
         if primary in OPERATIONAL or primary in {"ADMIN", "GEOGRAPHY"} or len(q) > 2500:
             return None
-        recognition = recognize(q)
+        recognition = self.recognition(q)
         if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
             return None
         plan = plan_query(q, recognition, primary)
@@ -729,6 +721,77 @@ class ConversationIntelligenceEngine:
                 "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
                 "query_contract": self._query_contract(q, primary, public_places)}
 
+    def _identity_scoped_answer(self, q, primary, intents, places):
+        """Handle requests for which a legacy place summary cannot supply the answer."""
+        from knowledge_cognition import OPERATIONAL, plan_query, synthesize
+
+        recognition = self.recognition(q)
+        entities = recognition["entities"]
+        non_geo = [entity for entity in entities if not entity["is_geographic"]]
+        compared = recognition["purpose"] == "COMPARE"
+        extra_dimensions = {"price": "giá vé", "opening_hours": "giờ mở cửa"}
+        requested = self._query_contract(q, primary, places)["requested_dimensions"]
+        operational_parts = [dim for dim in extra_dimensions if dim in requested]
+        mixed = bool(operational_parts and set(requested) - set(operational_parts))
+
+        def response(answer=None, *, result=None, subjects=()):
+            if result is None:
+                result = {"answer": answer, "confidence": "LOW", "data_status": "UNKNOWN",
+                          "sources": [], "knowledge_evidence": []}
+            public_places = places if subjects else []
+            return {"ok": True, "engine": self.VERSION, "query": q,
+                    "intent": primary, "intents": intents, "places": public_places,
+                    "subjects": [{key: entity[key] for key in ("entity_id", "entity_type", "name")}
+                                 for entity in subjects], **result,
+                    "knowledge_enrichment": None, "self_healing": None, "predicted_questions": [],
+                    "routing": self._answer_scope(primary, public_places, q),
+                    "query_contract": self._query_contract(q, primary, public_places)}
+
+        if recognition["ambiguities"]:
+            names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
+                                       for candidate in item["candidates"]))[:6]
+            return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+        if recognition["unresolved_specific"]:
+            return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
+        if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
+            return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # Explicit lookup and comparison retain the recognized subject even when
+        # all exact evidence is missing. Operational questions need a place.
+        subjects = non_geo if non_geo and not compared else entities
+        if non_geo and primary in OPERATIONAL and not mixed and not compared:
+            return response("Yêu cầu này cần thông tin vận hành cho một địa điểm cụ thể. Bạn có thể bổ sung địa điểm?", subjects=subjects)
+        if non_geo and len(non_geo) == 1 and primary in {"GENERAL_QA", "HISTORY", "DESTINATION"}:
+            primary = {"PERSON": "PEOPLE", "FOOD": "FOOD"}.get(non_geo[0]["entity_type"], primary)
+
+        if compared and len(subjects) < 2:
+            return response("Bạn hãy cho biết hai đối tượng và tiêu chí cần so sánh.", subjects=subjects)
+        if not (non_geo or compared or mixed) and (primary in OPERATIONAL or primary == "GUIDE_SCRIPT" or len(requested) < 2):
+            return None
+        plan = plan_query(q, recognition, "GENERAL_QA" if mixed or compared else primary)
+        multipart = plan and len({job["facet"] for job in plan["jobs"]}) > 1
+        if not plan:
+            if non_geo or compared:
+                return response("Chưa có đủ dữ kiện kiểm chứng về " + ", ".join(e["name"] for e in subjects) + ".",
+                                subjects=subjects)
+            return None
+        if not (non_geo or compared or mixed or multipart):
+            return None
+        result = synthesize(plan)
+        if mixed:
+            names = ", ".join(entity["name"] for entity in subjects)
+            for dimension in operational_parts:
+                label = extra_dimensions[dimension]
+                result["answer"] += f"\n{names} — chưa đủ dữ liệu đã kiểm chứng về {label}."
+                result["cognition"]["coverage"].extend(
+                    {"entity_id": entity["entity_id"], "subject": entity["name"], "topic_id": dimension,
+                     "label": label, "status": "MISSING", "fact_count": 0, "conflict_count": 0}
+                    for entity in subjects)
+            result["cognition"]["total"] += len(subjects) * len(operational_parts)
+            result["cognition"]["complete"] = False
+            result["data_status"] = "PARTIAL" if result["knowledge_evidence"] else "UNKNOWN"
+        return response(result=result, subjects=subjects)
+
     def _guide_faq_from_catalog(self, q, primary, intents, places):
         # A general FAQ is not a request for an exact statistic, date or
         # historical person. Use only the resolved destination's own fields.
@@ -738,7 +801,7 @@ class ConversationIntelligenceEngine:
         place = places[0]
         name = str(place.get("name") or "")
         cat = place.get("catalog") or {}
-        if not name or _norm(cat.get("name") or "") != _norm(name):
+        if not name or not cat.get("name"):
             return None
         request = _norm(q).rstrip("?")
         templates = (
@@ -766,10 +829,10 @@ class ConversationIntelligenceEngine:
         lines.append("HDV nên điều chỉnh phần giới thiệu theo thời lượng tham quan và mối quan tâm của đoàn.")
         return {"ok": True, "engine": self.VERSION, "query": q,
                 "intent": primary, "intents": intents, "places": places,
-                "answer": "\n".join(lines), "confidence": "MEDIUM", "data_status": "VERIFIED",
+                "answer": "\n".join(lines), "confidence": "MEDIUM", "data_status": "REFERENCE",
                 "sources": ["HDVIA Destination Catalog"],
                 "knowledge_evidence": [{"subject":name, "claim_key":label, "source":"HDVIA Destination Catalog",
-                                        "fact":value, "source_urls":cat.get("source_urls") or []}
+                                        "fact":value, "status":"REFERENCE", "source_urls":[]}
                                        for label, _, value in facts],
                 "predicted_questions": self.predict_questions(q, intents, places),
                 "routing": self._answer_scope(primary, places, q),
@@ -817,6 +880,9 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
+        if scoped_answer is not None:
+            return scoped_answer
         faq = self._guide_faq_from_catalog(q, primary, intents, places)
         if faq is not None:
             return faq
@@ -1110,7 +1176,7 @@ class ConversationIntelligenceEngine:
             # question, not a request to recycle ordinary destination prose.
             hits=search_knowledge(q, limit=6)
             if places:
-                place_names={_norm(p.get("name")) for p in places}
+                place_names={_norm(name) for p in places for name in (p.get("name"), (p.get("catalog") or {}).get("name")) if name}
                 hits=[h for h in hits if _norm(h.get("destination")) in place_names]
             if hits and places:
                 # Keep publisher identity and URLs in internal provenance only.
@@ -1155,15 +1221,18 @@ class ConversationIntelligenceEngine:
             d=places[0]["catalog"]
             detail=_knowledge_fact_for_domain({"catalog": d, "summary": d.get("overview", "")}, primary)
             if detail:
-                lines.append(f"Thông tin theo chủ đề tại {d['name']}: {detail}")
-                confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
+                lines.append(f"Thông tin theo chủ đề tại {places[0]['name']}: {detail}")
+                confidence="MEDIUM"; data_status="REFERENCE"; sources.append("HDVIA Destination Catalog")
 
-        hits=search_knowledge(q, limit=12, intent=primary)
+        display_names = {_norm(name): place["name"] for place in places
+                         for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name}
+        place_names = list(dict.fromkeys(name for place in places
+                                        for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name))
+        hits=search_knowledge(q, limit=12, intent=primary) if places else []
         if places:
             # A globally ranked top-k list can omit locally available verified claims.
             # Supplement with exact-entity matches before filtering and synthesis.
-            exact_names = [p.get("name") for p in places if p.get("name")]
-            hits = exact_place_claims(exact_names) + hits
+            hits = exact_place_claims(place_names) + hits
             _seen_ids = set()
             _unique_hits = []
             for hit in hits:
@@ -1176,18 +1245,23 @@ class ConversationIntelligenceEngine:
             hits = _unique_hits
         if places:
             seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
-            for place in places:
-                for catalog_hit in catalog_entries(str(place.get("name") or "")):
+            for name in place_names:
+                for catalog_hit in catalog_entries(name):
                     hit_id = str(catalog_hit.get("id") or "")
                     if hit_id and hit_id not in seen_hit_ids:
                         hits.append(catalog_hit)
                         seen_hit_ids.add(hit_id)
+        # Ledger claims require exact topic and validity matching in typed cognition.
+        hits = [hit for hit in hits if hit.get("source_type") != "verified_knowledge"]
         if places:
-            place_names={_norm(p.get("name")) for p in places}
+            place_names={_norm(name) for name in place_names}
+            place_ids={p.get("entity_id") for p in places if p.get("entity_id")}
             # Match evidence to the resolved entity itself. A parent city's prose
             # may mention a landmark in passing; that mention is not a landmark
             # knowledge record and must not answer the landmark query.
             def _hit_matches_resolved_place(hit):
+                if hit.get("entity_id"):
+                    return hit["entity_id"] in place_ids
                 for field in ("destination", "place"):
                     if _norm(hit.get(field, "")) in place_names:
                         return True
@@ -1258,6 +1332,7 @@ class ConversationIntelligenceEngine:
                         "DESTINATION": "Tổng quan điểm đến",
                     }.get(primary, "Thông tin theo chủ đề")
                     subject = str(item.get("destination") or catalog.get("name") or item.get("place") or "").strip()
+                    subject = display_names.get(_norm(subject), subject)
                     title = str(item.get("title") or subject or "Thông tin đã kiểm chứng").strip()
                     if subject and _norm(subject) not in _norm(title):
                         title = f"{subject} – {title}"
@@ -1270,7 +1345,7 @@ class ConversationIntelligenceEngine:
                 sources.append(src)
             if used_verified:
                 confidence = "HIGH" if any(self._source_class(item) == "CURATED_CATALOG" for item in used_verified) else ("MEDIUM" if len(used_verified) >= 2 else "LOW")
-                data_status = "VERIFIED"
+                data_status = "VERIFIED" if all(_published_source_urls(item) for item in used_verified) else "REFERENCE"
 
         if pending_domain_boundary and not used_verified:
             lines.extend(pending_domain_boundary)
@@ -1311,12 +1386,12 @@ class ConversationIntelligenceEngine:
                 else:
                     detail=d.get('overview','')
                 if detail:
-                    lines.append(f"{d.get('name', place.get('name'))}: {detail}")
+                    lines.append(f"{place.get('name') or d.get('name')}: {detail}")
                     if d.get('highlights') and primary in ("GUIDE_SCRIPT", "DESTINATION"):
                         lines.append("  Điểm nổi bật: " + ", ".join(d['highlights'][:4]) + ".")
                     answered += 1
             if answered:
-                confidence="MEDIUM"; data_status="VERIFIED"; sources.append("HDVIA Destination Catalog")
+                confidence="MEDIUM"; data_status="REFERENCE"; sources.append("HDVIA Destination Catalog")
 
         if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
             labels = {
@@ -1364,17 +1439,17 @@ class ConversationIntelligenceEngine:
                 enrichment = None
 
         knowledge_evidence = []
-        for item in hits:
-            if not isinstance(item, dict) or self._source_class(item) not in ("CURATED_CATALOG", "VERIFIED_SOURCE"):
-                continue
+        for item in used_verified:
             catalog = item.get("catalog") or {}
             fact = _knowledge_fact_for_domain(item, primary)
             if fact:
+                urls = _published_source_urls(item)
                 knowledge_evidence.append({
-                    "subject": (item.get("destination") or (places[0].get("name") if places else "")),
+                    "subject": display_names.get(_norm(item.get("destination")), item.get("destination") or ""),
                     "claim_key": primary,
                     "source": item.get("source") or item.get("title") or "UNKNOWN",
-                    "source_urls": item.get("source_urls") or ([item["source_url"]] if item.get("source_url") else []),
+                    "status": "VERIFIED" if urls else "REFERENCE",
+                    "source_urls": urls,
                     "fact": str(fact)[:1200],
                     "updated_at": item.get("updated_at"),
                     "published_at": item.get("published_at"),

@@ -7,6 +7,7 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
+from knowledge_claims import claim_source_urls, has_public_evidence
 from knowledge_recognition import normalize
 
 VERSION="3.0-synthesis-1"
@@ -51,7 +52,7 @@ def collect_facet(rows, value_for_row, facet):
         event_year=next(iter(years)) if len(years)==1 else None
         facts.append({"slot":slot,"value":value,"event_year":event_year,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
-                      "source_urls":list(dict.fromkeys(s for r in records for s in (r.get("sources") or []) if isinstance(s,str) and s.startswith("https://"))),
+                      "source_urls":list(dict.fromkeys(url for r in records for url in claim_source_urls(r))),
                       "source":"HDVIA Verified Knowledge Warehouse"})
     # Chronology is based only on explicitly reviewed event years, not
     # guessed from years appearing inside unrelated prose.
@@ -98,15 +99,12 @@ def reviewed_pair_links(rows, left, right, year=None):
     groups=defaultdict(list)
     for row in rows:
         source=row.get("entity_id")
-        if source not in {left,right} or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if source not in {left,right} or not has_public_evidence(row):
             continue
         if year and str(row.get("event_year") or "")!=year:
             continue
         value=row.get("value")
-        if not isinstance(value,str) or not row.get("knowledge_id"):
-            continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(value,str):
             continue
         for link in row.get("relation_links") or []:
             if not isinstance(link,dict): continue
@@ -127,7 +125,7 @@ def reviewed_pair_links(rows, left, right, year=None):
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
                       "topic_id":first["topic_id"],"fact":excerpt,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,conflicts
 
 
@@ -158,9 +156,7 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
             return {"state":"CONFLICT","text":""}
         if not all(r.get("human_approved") is True and r.get("knowledge_id") and
                    r.get("comparison_scope_id") and r.get("unit")=="person" and
-                   any(isinstance(p,dict) and p.get("locator") and
-                       isinstance(p.get("url"),str) and p["url"].startswith("https://") and
-                       p["url"] in (r.get("sources") or []) for p in (r.get("provenance") or []))
+                   claim_source_urls(r)
                    for r in rows):
             return {"state":"REVIEW_REQUIRED","text":""}
         value,as_of,scope,scope_id,unit=next(iter(signatures))
@@ -197,12 +193,9 @@ def collect_explanation(rows, entity_id, request_key):
     """Match the exact reviewed phenomenon, never infer causation from chronology."""
     groups=defaultdict(list)
     for row in rows:
-        if row.get("entity_id")!=entity_id or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if row.get("entity_id")!=entity_id or not has_public_evidence(row):
             continue
-        if not row.get("knowledge_id") or not isinstance(row.get("value"),str):
-            continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(row.get("value"),str):
             continue
         for note in row.get("explanation_annotations") or []:
             if not isinstance(note,dict): continue
@@ -225,5 +218,5 @@ def collect_explanation(rows, entity_id, request_key):
         facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,0

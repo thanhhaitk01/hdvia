@@ -18,17 +18,18 @@ GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "ch�
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
 FOLLOW = re.compile(r"^(?:còn\s+)?(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh)(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
-DAY = re.compile(r"\bngày\s+([1-9]\d?)\b", re.I)
+DAY = re.compile(r"\bngày\s+([1-9]\d?)\b(?![-/]\d)", re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
-TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này|ngày\s+[1-9]\d?)\b", re.I)
+TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này)\b|" + DAY.pattern, re.I)
 HISTORY_REF = re.compile(r"\b(?:hình thành|ra đời|xây dựng)\s+(?:từ|vào)?\s*(?:bao giờ|khi nào|năm nào)\b", re.I)
+DAY_PLACE = re.compile(r"\bngày\s+[1-9]\d?\s+(?:ở|tại)\s+(.+?)(?=\s+(?:có mưa|mưa|thời tiết|gió|bão|thì|có gì|làm gì)\b|[?!.,]|$)", re.I)
 
 def norm(value):
     return " ".join(unicodedata.normalize("NFC", str(value or "")).casefold().split())
 
 def subject_names(result):
     names = []
-    for row in result.get("places") or []:
+    for row in result.get("subjects") or result.get("places") or []:
         if isinstance(row, dict):
             name = " ".join(str(row.get("name") or "").split())[:160]
             if name and name not in names:
@@ -51,8 +52,20 @@ def read_context(secret, token, uid, session_version):
         return {}
 
 def issue_context(secret, uid, session_version, result, journey_id=None):
+    refs = []
+    for row in result.get("subjects") or result.get("places") or []:
+        if not isinstance(row, dict):
+            continue
+        eid, kind, name = (row.get(key) for key in ("entity_id", "entity_type", "name"))
+        if all(isinstance(value, str) and value.strip() for value in (eid, kind, name)):
+            ref = {"entity_id": eid[:160], "entity_type": kind[:40], "name": name[:160]}
+            if ref not in refs:
+                refs.append(ref)
+        if len(refs) == 4:
+            break
     value = {"uid": str(uid), "sv": str(session_version),
              "subjects": subject_names(result),
+             "subject_refs": refs,
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
                  {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else None}
@@ -74,11 +87,8 @@ def contextualize(message, context, explicit_subject=False):
     if context.get("journey_id") and requested_departure(q) and not explicit_subject:
         return q, True, ""
     if context.get("journey_id") and TOUR_REF.search(q):
-        if DAY.search(q) and CHANGE.search(q):
-            return q, True, ""
-        if not explicit_subject:
-            return q, True, ""
-    if TOUR_REF.search(q) and not context.get("journey_id") and not explicit_subject:
+        return q, True, ""
+    if TOUR_REF.search(q) and not context.get("journey_id"):
         return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để mình phân tích chính xác."
     if explicit_subject:
         return q, False, ""
@@ -99,6 +109,29 @@ def contextualize(message, context, explicit_subject=False):
     if HISTORY_REF.search(q) and "lịch sử" not in norm(q):
         q = "Lịch sử: " + q
     return q, False, ""
+
+
+def tour_scope_clarification(query, journey, recognition):
+    """Validate day/place references against the authorized stored snapshot."""
+    days = journey.get("days") or []
+    ops_days = (journey.get("operations") or {}).get("days") or []
+    day_numbers = set(map(int, DAY.findall(query)))
+    if day_numbers - {row.get("day") for row in [*days, *ops_days]}:
+        return "Ngày bạn hỏi không có trong hành trình đang mở. Bạn muốn hỏi ngày nào của hành trình?"
+    # A new stop in an explicit change is a proposed edit. The existing
+    # supplied-tour policy still decides whether the original can be changed.
+    if day_numbers and CHANGE.search(query) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", query, re.I):
+        return ""
+    names = {norm(name) for row in [*days, *ops_days]
+             if not day_numbers or row.get("day") in day_numbers
+             for name in row.get("places") or [] if isinstance(name, str)}
+    mentioned = {norm(entity["name"]) for entity in recognition["entities"]}
+    literal = DAY_PLACE.search(query)
+    if literal and not mentioned:
+        mentioned.add(norm(literal.group(1)))
+    if recognition["ambiguities"] or recognition["unresolved_specific"] or mentioned - names:
+        return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào hay lập một hành trình mới?"
+    return ""
 
 def relevant_suggestions(result, query):
     """Generate specific next actions from the answer's actual available data.
@@ -160,17 +193,18 @@ def relevant_suggestions(result, query):
 def operational_followup(query, journey):
     """Answer bounded day-specific queries from the scoped, saved tour snapshot."""
     ops = journey.get("operations") or {}
-    if ops.get("kind") != "SUPPLIED_TOUR":
-        return None
+    supplied = ops.get("kind") == "SUPPLIED_TOUR"
     q = norm(query)
     refs = DAY.findall(q)
     # Keep supplied programmes immutable, even if asked to change a point.
-    if refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
+    if supplied and refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
         return {"intent": "ITINERARY", "answer": "Đây là chương trình do lữ hành cung cấp. HDVIA giữ nguyên bản gốc; cần xác nhận nội dung thay đổi và các dịch vụ liên quan với điều hành trước khi lập bản đề xuất riêng."}
     if len(refs) != 1:
         return None
     n = int(refs[0])
-    days = ops.get("days") or []
+    days = (ops.get("days") if supplied else journey.get("days")) or []
+    if not days:
+        return None
     day = next((d for d in days if d.get("day") == n), None)
     if day is None:
         return {"intent": "ITINERARY", "answer": f"Không tìm thấy ngày {n} trong chương trình đang mở. Các ngày đã nhận diện: " + ", ".join(str(d.get("day")) for d in days) + "."}
@@ -192,7 +226,7 @@ def operational_followup(query, journey):
             lines.append(a["trigger"] + ". B: " + a["plan_b"] + " C: " + a["plan_c"])
         if not profile.get("alternatives"):
             lines.append("Thống nhất phương án thay thế với điều hành; chưa xác nhận điểm hoặc dịch vụ thay thế.")
-        return {"intent": "PLAN_B", "answer": lead + "\n".join(lines)}
+        return {"intent": "PLAN_B", "data_status": "REFERENCE", "answer": lead + "\n".join(lines)}
     if re.search(r"\b(?:dịch vụ|xác nhận|kiểm tra|cần chuẩn bị|tác nghiệp)\b", q):
         lines = [s["category"] + ": " + s["task"] for s in profile.get("services", [])]
         lines += [i["message"] for i in issues]
@@ -203,7 +237,8 @@ def operational_followup(query, journey):
             lines.append(site["name"] + ": " + ("; ".join(t["topic"] + ": " + t["text"] for t in site.get("topics", [])) or "Chưa có tư liệu đúng điểm."))
         return {"intent": "ITINERARY", "answer": lead + "Tư liệu biên tập từ hồ sơ đã lưu.\n" + "\n".join(lines or ["Chưa có tư liệu đúng điểm."])}
     if re.search(r"\b(?:lịch trình|chương trình|khung giờ|đi đâu)\b", q):
-        return {"intent": "ITINERARY", "answer": lead + "Theo chương trình gốc:\n" + (day.get("source_text") or "Chưa có nội dung.")}
+        text = day.get("source_text") if supplied else " → ".join(day.get("places") or [])
+        return {"intent": "ITINERARY", "answer": lead + "\n" + (text or "Chưa có nội dung.")}
     return None
 
 

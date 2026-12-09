@@ -6,7 +6,7 @@ import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
 from collections import defaultdict
-from coverage_registry import RECOGNIZED_PLACES
+from coverage_registry import LINH_UNG_NAMES, RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
 ROOT=Path(__file__).resolve().parent
@@ -91,6 +91,12 @@ def build_index():
     # bare province names retain legacy destination semantics.
     for p in PROVINCES_CURRENT:
         row={"entity_id":"adm:"+str(p["code"]),"name":p["name"],"entity_type":"PROVINCE","kind":"administrative","province":p["name"],"admin_unit":p["name"],"admin_type":p["type"],"region":p.get("region"),"recognition_status":"ADMIN_REFERENCE","is_geographic":True}
+        # A catalog can explicitly register a full official name as its own
+        # alias. Preserve that tourism profile without assigning its ID to the
+        # administrative unit or borrowing a catalog from a subordinate city.
+        catalog_alias = RECOGNIZED_PLACES.get(normalize(p["name"])) or {}
+        if catalog_alias.get("catalog") and catalog_alias.get("admin_unit") == p["name"]:
+            row["catalog"] = catalog_alias["catalog"]
         _add(index,p["name"],row)
     units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
     for u in units:
@@ -120,6 +126,10 @@ def build_index():
     for full in ("Phường Sơn Trà","Bán đảo Sơn Trà"):
         for row in index[False].get(normalize(full),{}).values():
             _add(index,"Sơn Trà",row)
+    for full in LINH_UNG_NAMES:
+        for row in index[False].get(normalize(full),{}).values():
+            for alias in ("Linh Ứng", "Chùa Linh Ứng"):
+                _add(index,alias,row)
     # First-token index; bounded span walk, exact matches before accent folding.
     starts={}
     for folded,rows in index.items():
@@ -154,7 +164,15 @@ def recognize(query):
         # never select a candidate arbitrarily.
         if len(rows)>1:
             remaining=" "+" ".join(words[:i]+words[i+n:])+" "
-            scoped=[r for r in rows if r.get("province") and " "+normalize(r["province"].removeprefix("Tỉnh ").removeprefix("Thành phố "))+" " in remaining]
+            mention=" "+" ".join(words[i:i+n])+" "
+            def matches_scope(row):
+                province=re.sub(r"(?i)^(?:tỉnh|thành phố)\s+", "", row.get("province") or "")
+                qualifier=normalize(row.get("name")).replace(mention.strip(), "", 1).strip()
+                if not qualifier or qualifier==normalize(row.get("name")):
+                    qualifier=""
+                return ((province and " "+normalize(province)+" " in remaining)
+                        or (qualifier and " "+qualifier+" " in remaining))
+            scoped=[r for r in rows if matches_scope(r)]
             if len(scoped)==1: rows=scoped
         if len(rows)>1:
             ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})

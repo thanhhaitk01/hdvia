@@ -22,12 +22,15 @@ def test_verified_knowledge_ledger_is_loaded_but_candidates_are_excluded(monkeyp
     rows = [
         {
             "knowledge_id": "k:people-danang",
+            "entity_id": "dst:da-nang",
             "entity": "Đà Nẵng",
             "domain": "PEOPLE",
+            "topic_id": "topic:17",
             "question": "Cộng đồng nào gắn với Đà Nẵng?",
             "value": "Cộng đồng cư dân ven biển gắn với hoạt động đánh bắt và dịch vụ hàng hải.",
             "status": "VERIFIED",
-            "sources": ["source-a", "source-b"],
+            "sources": ["https://example.invalid/people"],
+            "provenance": [{"source": "QA", "url": "https://example.invalid/people", "locator": "Section 1"}],
         },
         {
             "knowledge_id": "k:candidate-danang",

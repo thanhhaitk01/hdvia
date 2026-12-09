@@ -91,10 +91,6 @@ _LANDMARK_ALIASES = {
     "bà nà": "Bà Nà Hills",
     "ba na": "Bà Nà Hills",
     "bana": "Bà Nà Hills",
-    "linh ứng": "Chùa Linh Ứng Sơn Trà",
-    "linh ung": "Chùa Linh Ứng Sơn Trà",
-    "chùa linh ứng": "Chùa Linh Ứng Sơn Trà",
-    "chua linh ung": "Chùa Linh Ứng Sơn Trà",
 }
 for _alias, _canonical in _LANDMARK_ALIASES.items():
     _a = _norm(_alias); _c = _norm(_canonical)
@@ -103,6 +99,13 @@ for _alias, _canonical in _LANDMARK_ALIASES.items():
     }))
     RECOGNIZED_PLACES[_c] = _item
     RECOGNIZED_PLACES[_a] = dict(_item)
+
+# Name-only aliases shared by multiple sites cannot pick a single registry row.
+LINH_UNG_NAMES = ("Chùa Linh Ứng Sơn Trà", "Chùa Linh Ứng Bà Nà", "Chùa Linh Ứng Ngũ Hành Sơn")
+for _name in LINH_UNG_NAMES:
+    RECOGNIZED_PLACES.setdefault(_norm(_name), {
+        "name": _name, "province": "Đà Nẵng", "region": "Miền Trung", "kind": "landmark",
+    })
 
 _FIRST_TOKEN_INDEX = {}
 for _key in RECOGNIZED_PLACES:

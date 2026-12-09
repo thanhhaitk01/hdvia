@@ -38,8 +38,9 @@ jobs:
           HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
         run: |
           python - <<'PY'
+          import json
           import os
-          from self_qa_loop import SelfQALoop
+          from self_qa_loop import REPORT_PATH, SelfQALoop
           loop = SelfQALoop()
           entities = [
               {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
@@ -54,7 +55,11 @@ jobs:
           report = loop.run_many(
               entities,
               limit=int(os.getenv("SELF_QA_LIMIT", "300")),
+              save_report=False,
           )
+          report["reference_checks"] = loop.run_reference_checks()
+          REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+          REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print("SELF_QA_REPORT", report)
           PY
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu

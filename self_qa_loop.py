@@ -96,11 +96,48 @@ STYLE_BY_DOMAIN = {
     "GENERAL_QA": {"concept": True},
 }
 
+# Expected inscription dates independently checked in the UNESCO World
+# Heritage Centre's "Date of Inscription" field. This is a fixed reference
+# sample separate from the generated question budget and coverage threshold.
+UNESCO_INSCRIPTION_CASES = (
+    ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948"),
+    ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678"),
+)
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 def _norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip().casefold())
+
+
+def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str) -> str:
+    """Check only a named site's World Heritage inscription year."""
+    subject = _norm(subject)
+
+    def inscription_years(text):
+        years = set()
+        for raw_sentence in re.split(r"[.!?\n]", str(text or "")):
+            sentence = _norm(raw_sentence)
+            if (subject in sentence and "di sản thế giới" in sentence
+                    and re.search(r"\b(?:ghi danh|ghi vào|công nhận)\b", sentence)):
+                years.update(re.findall(r"\b[12]\d{3}\b", sentence))
+        return years
+
+    answer_years = inscription_years(result.get("answer"))
+    if not answer_years:
+        return "INSUFFICIENT_DATA"
+    if answer_years != {year}:
+        return "FACT_MISMATCH"
+    if result.get("data_status") != "VERIFIED":
+        return "EVIDENCE_GAP"
+    for row in result.get("knowledge_evidence") or []:
+        if not isinstance(row, dict) or _norm(row.get("subject")) != subject:
+            continue
+        urls = {url.rstrip("/") for url in row.get("source_urls") or [] if isinstance(url, str)}
+        if source_url in urls and inscription_years(row.get("fact")) == {year}:
+            return "PASS"
+    return "EVIDENCE_GAP"
 
 def _domain_aliases(domain: str) -> set[str]:
     d = str(domain or "").upper()
@@ -292,6 +329,19 @@ class SelfQALoop:
     def generate(self, entity: Dict[str, Any], *, limit: int = 100,
                  domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
         return self.brain.generate(entity, domains=domains, limit=limit)
+
+    def run_reference_checks(self) -> Dict[str, Any]:
+        rows = []
+        for subject, year, source_url in UNESCO_INSCRIPTION_CASES:
+            query = f"{subject} được UNESCO ghi danh Di sản thế giới năm nào?"
+            result = self.engine.answer(query, allow_inline_research=False)
+            rows.append({
+                "question": query,
+                "source_url": source_url,
+                "expected_inscription_year": year,
+                "status": evaluate_inscription(result, subject, year, source_url),
+            })
+        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows))}
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,

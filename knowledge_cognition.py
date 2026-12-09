@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from functools import lru_cache
+from knowledge_claims import has_public_evidence
 from knowledge_recognition import normalize, taxonomy, deep_facets
 from knowledge_layer import load_typed_claims
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, VERSION as SYNTHESIS_VERSION
@@ -339,9 +340,7 @@ def plan_query(query, recognition, primary):
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
-    if row.get("status")!="VERIFIED" or not row.get("sources"): return ""
-    if not any(isinstance(p,dict) and p.get("source") for p in row.get("provenance") or []): return ""
-    if row.get("valid_to"): return ""  # expired or bounded claims need temporal policy before use
+    if not has_public_evidence(row): return ""
     if year:
         parent=job["facet"].split("/",1)[0]
         if parent in _HISTORICAL_PARENTS:
@@ -500,7 +499,7 @@ def _synthesize_pair(plan):
         lines.append(subject+": "+excerpt.rstrip(".")+".")
         evidence.append({**link,"subject":subject,"claim_key":link["topic_id"],
                          "source":"HDVIA Verified Knowledge Warehouse","confidence":"MEDIUM",
-                         "claim_slot":link["relation_type"],"event_year":None})
+                         "claim_slot":link["relation_type"],"event_year":None,"status":"VERIFIED"})
     if not links or conflicts:
         lines.append("Hiện chưa có đủ dữ kiện đã kiểm chứng về mối liên hệ trực tiếp được hỏi.")
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
@@ -524,7 +523,7 @@ def _synthesize_explanation(plan):
     facts,conflicts=([],0) if plan.get("year") or plan.get("time_unresolved") else collect_explanation(rows,eid,plan["analysis_key"])
     lines=[subject["name"]+": "+f["label"]+" — "+f["fact"] for f in facts]
     evidence=[{**f,"subject":subject["name"],"source":"HDVIA Verified Knowledge Warehouse",
-               "confidence":"MEDIUM","event_year":None} for f in facts]
+               "confidence":"MEDIUM","event_year":None,"status":"VERIFIED"} for f in facts]
     if evidence:
         lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
     else:
@@ -562,16 +561,23 @@ def synthesize(plan):
                 facts=[{"slot":"catalog","value":value,"event_year":None,"claim_ids":[],"source_urls":[],"source":"HDVIA Destination Catalog"}]
         if plan["action"]=="GUIDE_SCRIPT":
             facts=[fact for fact in facts if _guide_fact(fact)]
-        state="PARTIAL_CONFLICT" if facts and conflicts else "CONFLICT" if conflicts else "AVAILABLE" if facts else "MISSING"
+        supported = any(fact["source_urls"] for fact in facts)
+        if conflicts:
+            state = "PARTIAL_CONFLICT" if facts else "CONFLICT"
+        elif supported:
+            state = "AVAILABLE"
+        else:
+            state = "REFERENCE" if facts else "MISSING"
         conflict_count+=len(conflicts)
         coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state,
                          "fact_count":len(facts),"conflict_count":len(conflicts)})
         sections.append({"entity_id":entity["entity_id"],"subject":entity["name"],"label":label,"facet":facet,"facts":facts})
-        if facts and not conflicts: fulfilled+=1
+        if supported and not conflicts: fulfilled+=1
         for fact in facts:
             evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":fact["source"],
                              "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
-                             "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"]})
+                             "claim_ids":fact["claim_ids"],"source_urls":fact["source_urls"],"event_year":fact["event_year"],
+                             "status":"VERIFIED" if fact["source_urls"] else "REFERENCE"})
         if not facts or conflicts:
             missing.append((entity["entity_id"],entity["name"],label+(" (dữ liệu chưa thống nhất)" if conflicts else "")))
     comparison=None
@@ -603,8 +609,14 @@ def synthesize(plan):
     complete=fulfilled==total and total>0 and not script
     if comparison and comparison["state"] not in {"NOT_APPLICABLE","COMPARABLE"}:
         complete=False
+    if complete:
+        data_status = "VERIFIED"
+    elif any(item["status"] == "VERIFIED" for item in evidence):
+        data_status = "PARTIAL"
+    else:
+        data_status = "REFERENCE" if evidence else "UNKNOWN"
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
-            "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN",
+            "data_status":data_status,
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":plan["action"],"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",

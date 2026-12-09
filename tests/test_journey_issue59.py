@@ -1,0 +1,140 @@
+import hashlib
+import hmac
+import socket
+
+import pytest
+
+
+@pytest.fixture
+def journey_client(monkeypatch, tmp_path):
+    def no_network(*_args, **_kwargs):
+        raise OSError("Outbound network disabled for Journey regression")
+
+    for name in ("connect", "connect_ex", "sendto"):
+        monkeypatch.setattr(socket.socket, name, no_network)
+    monkeypatch.setattr(socket, "getaddrinfo", no_network)
+    import app as hd
+    import knowledge_self_healing
+    from journey_engine.engine import OPEN_API_ADAPTER
+
+    monkeypatch.setattr(hd, "DB", str(tmp_path / "journey-59.db"))
+    monkeypatch.setattr(knowledge_self_healing, "CACHE", tmp_path / "knowledge-reference-cache.json")
+    monkeypatch.setattr(hd.engine, "weather_provider", lambda _place: [])
+    monkeypatch.setattr(hd.engine, "geocoder", hd.engine._persistent_coordinate)
+    monkeypatch.setattr(hd.engine, "_open_api_geocoder", hd.engine._persistent_coordinate)
+    routes = []
+
+    def route(coords):
+        routes.append(coords)
+        return {"ok": False, "provider": "osrm", "freshness": {"state": "ERROR"}}
+
+    monkeypatch.setattr(OPEN_API_ADAPTER, "route", route)
+    hd.init_db()
+    db = hd.db()
+    uid = db.execute(
+        "INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,session_version) VALUES(?,?,?,?,?,?,?,?,?)",
+        ("QA", "", "journey-59@example.invalid", "", "USER", "L1", "ACTIVE", hd.now(), 1),
+    ).lastrowid
+    db.commit()
+    db.close()
+    secret = hd.app.secret_key.encode()
+    token = hmac.new(secret, f"hdvia-csrf:{uid}".encode(), hashlib.sha256).hexdigest()
+    with hd.app.test_client() as client:
+        with client.session_transaction() as session:
+            session.update(uid=uid, session_version=1)
+
+        def send(message):
+            routes.clear()
+            response = client.post("/api/v1/conversation", json={"message": message}, headers={"X-CSRF-Token": token})
+            assert response.status_code == 200, response.get_json()
+            return response.get_json()["result"]
+
+        yield send, routes
+
+
+@pytest.mark.parametrize(("query", "stops", "day_count"), [
+    ("Hà Nội - Ninh Bình - Vinh - Huế - Đà Nẵng - Quy Nhơn - Nha Trang 7 ngày",
+     ["Hà Nội", "Ninh Bình", "Vinh", "Huế", "Đà Nẵng", "Quy Nhơn", "Nha Trang"], 7),
+    ("Bản Giốc - Hà Nội 2 ngày", ["Bản Giốc", "Hà Nội"], 2),
+    ("Buôn Ma Thuột - Pleiku - Đà Lạt 2 ngày", ["Buôn Ma Thuột", "Pleiku", "Đà Lạt"], 2),
+    ("Cần Thơ - Mỹ Tho - Châu Đốc 1 ngày", ["Cần Thơ", "Mỹ Tho", "Châu Đốc"], 1),
+    ("Hà Nội - Điểm QA Chưa Rõ - Huế 2N1Đ", ["Hà Nội", "Điểm QA Chưa Rõ", "Huế"], 2),
+])
+def test_compact_itinerary_preserves_explicit_route_and_duration(journey_client, query, stops, day_count):
+    send, _ = journey_client
+    result = send(query)
+    days = result["days"]
+    assert result["itinerary"] == query
+    assert len(days) == day_count
+    assert [name for day in days for name in day["places"]] == stops
+    assert [stop["input_label"] for stop in result["route_stops"]] == stops
+    assert [stop["position"] for stop in result["route_stops"]] == sorted(stop["position"] for stop in result["route_stops"])
+    assert all(day["day_assignment"] == "PROPOSAL" for day in days)
+    for candidate in result["tour_intelligence"]["candidates"]:
+        assert [row["anchors"] for row in candidate["daily_plan"]] == [day["places"] for day in days]
+    if "Điểm QA Chưa Rõ" in stops:
+        unresolved = result["route_stops"][1]
+        assert unresolved["resolution_status"] == "UNRESOLVED"
+        assert unresolved["lat"] is None and unresolved["lon"] is None
+        assert days[0]["distance_km"] is None
+
+
+def test_inline_day_brief_and_more_days_than_stops(journey_client):
+    send, _ = journey_client
+    query = "Lập hành trình 3 ngày: Ngày 1 Huế; Ngày 2 Đà Nẵng; Ngày 3 Hội An"
+    result = send(query)
+    assert result["itinerary"] == query
+    assert [day["places"] for day in result["days"]] == [["Huế"], ["Đà Nẵng"], ["Hội An"]]
+    assert [day["places"] for day in send("Lập tour Huế 3 ngày")["days"]] == [["Huế"], ["Huế"], ["Huế"]]
+    days = send("Huế - Đà Nẵng 4 ngày")["days"]
+    assert [day["places"] for day in days] == [["Huế"], [], [], ["Đà Nẵng"]]
+
+
+def test_request_beyond_limit_keeps_source_and_consistent_proposals(journey_client):
+    send, _ = journey_client
+    query = "Huế - Đà Nẵng 15 ngày"
+    result = send(query)
+    assert result["itinerary"] == query
+    assert result["requested_days"] == 15 and result["day_limit"] == 14
+    assert len(result["days"]) == 14
+    assert any(flag["code"] == "TOO_MANY_DAYS" for flag in result["quality"]["flags"])
+    assert all(row["days"] == len(row["daily_plan"]) == 14 for row in result["tour_intelligence"]["candidates"])
+
+
+def test_tour_range_crosses_year_without_promoting_event_date(journey_client):
+    send, _ = journey_client
+    cross_year = "30/12 - 02/01/2027\nNgày 1: Huế\n08:00: Tham quan.\nNgày 2: Đà Nẵng\n09:00: Tham quan."
+    result = send(cross_year)
+    assert result["itinerary"] == cross_year and result["start_date"] == "2026-12-30"
+    assert result["operations"]["days"][1]["date"] == "2026-12-31"
+    event_date = "Ngày 1: Huế\n08:00: Tham quan.\nNgày 2: Đà Nẵng\n09:00: Khởi hành ngày 22/12/2027 đi Hội An."
+    result = send(event_date)
+    assert result["start_date"] is None
+    event = result["operations"]["days"][1]["events"][0]
+    assert "22/12/2027" in event["text"] and event["source_dates"] == ["22/12/2027"] and event["start"] == "09:00"
+
+
+def test_yearless_date_headings_keep_printed_dates_without_forecast_mapping(journey_client):
+    send, _ = journey_client
+    raw = "22/12\n08:00: Tham quan Huế.\n23/12\n09:00: Tham quan Đà Nẵng."
+    result = send(raw)
+    assert result["itinerary"] == raw and result["start_date"] is None
+    assert [day["source_date"] for day in result["operations"]["days"]] == ["22/12", "23/12"]
+    assert [day["date"] for day in result["operations"]["days"]] == [None, None]
+    assert all(day["forecast_dates"] == [] for day in result["weather_impact"])
+
+
+@pytest.mark.parametrize(("activity", "mode"), [
+    ("Bay từ Hà Nội đến Phú Quốc", "AIR"),
+    ("Đi tàu hỏa từ Huế đến Đà Nẵng", "RAIL"),
+])
+def test_nonroad_activity_never_requests_or_estimates_a_road_route(journey_client, activity, mode):
+    send, routes = journey_client
+    result = send("Lập hành trình 1 ngày: Ngày 1: " + activity)
+    day = result["days"][0]
+    assert day["estimated_drive_minutes"] is None
+    assert day["distance_km"] is None
+    assert not routes
+    leg = result["operations"]["days"][0]["transfer_segments"][0]
+    assert leg["modes"] == [mode] and leg["origin"] and leg["destination"]
+    assert leg["status"] == "MODE_OR_SERVICE_CONFIRM"

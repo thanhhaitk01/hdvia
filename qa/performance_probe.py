@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import socket
 import statistics
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -30,6 +31,46 @@ QUERIES=[
     ("guide_script","Viết bài thuyết minh về Văn Miếu Quốc Tử Giám",10.0),
     ("itinerary","Lập hành trình 3 ngày: Ngày 1 Huế; Ngày 2 Đà Nẵng; Ngày 3 Hội An",15.0),
 ]
+
+EXPECTED_ITINERARY = ("Huế", "Đà Nẵng", "Hội An")
+DYNAMIC_QUERY = "Thời tiết ở Huế hôm nay thế nào?"
+
+
+def conversation_outcome(response, *, expected_stops=()):
+    if response.status_code != 200:
+        return f"HTTP_{response.status_code}"
+    body = response.get_json(silent=True)
+    if not isinstance(body, dict) or body.get("ok") is not True or not str(body.get("answer") or "").strip():
+        return "INVALID_RESPONSE"
+    if body.get("error"):
+        return "DEGRADED"
+    result = body.get("result")
+    if not isinstance(result, dict) or not result:
+        return "EMPTY_RESULT"
+    if result.get("central_nervous_system", {}).get("stage") == "CNS_DEGRADED":
+        return "DEGRADED"
+    if result.get("journey_intelligence_24", {}).get("status") == "DEGRADED":
+        return "DEGRADED"
+    if expected_stops:
+        days = result.get("days") or []
+        if len(days) != len(expected_stops) or any(
+            day.get("day") != number or stop not in (day.get("places") or [])
+            for number, (day, stop) in enumerate(zip(days, expected_stops), 1)
+        ):
+            return "INCOMPLETE_ITINERARY"
+    return "OK"
+
+
+def required_conversation_failures(result):
+    failures = {}
+    for name, _, _ in QUERIES:
+        row = result["conversation"].get(name, {})
+        outcomes = row.get("outcomes", {})
+        if not row.get("n") or outcomes != {"OK": row["n"]}:
+            failures[name] = outcomes
+    return failures
+
+
 def stats(times):
     ordered=sorted(times)
     if not ordered:return {}
@@ -48,8 +89,22 @@ def measure(fn,repeat=3,target=None):
             outcomes["ERROR"]+=1;errors[type(exc).__name__]+=1
         times.append(time.perf_counter()-start)
     return {**stats(times),"outcomes":dict(outcomes),"error_types":dict(errors),
+            "first_sample_ms":round(times[0]*1000,2),
+            "subsequent_samples":stats(times[1:]),
             "target_ms":None if target is None else target*1000,
             "target_met":None if target is None else (outcomes["OK"]==repeat and max(times)<=target)}
+
+
+def record_server_timing(response, metrics):
+    for header in response.headers.getlist("Server-Timing"):
+        for field in header.split(","):
+            name, sep, milliseconds = field.strip().partition(";dur=")
+            if sep and name in {"app", "db_connect", "ai"}:
+                try:
+                    metrics.setdefault(name, []).append(float(milliseconds) / 1000)
+                except ValueError:
+                    continue
+
 
 def run():
     assert os.getenv("GITHUB_ACTIONS")=="true","CI only"
@@ -57,13 +112,15 @@ def run():
     for k in ("VERCEL","NEON_DATABASE_URL","NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED","DATABASE_URL","POSTGRES_URL","POSTGRES_PRISMA_URL","SUPABASE_DB_URL","GEMINI_API_KEY","OPENAI_API_KEY","HDVIA_OPENAI_COMPAT_API_KEY","OPENROUTER_API_KEY","GROQ_API_KEY","CLOUDFLARE_AI_TOKEN"):
         assert not os.getenv(k),f"unexpected live configuration: {k}"
     # Network guard covers DNS, TCP and UDP. Never target hdvia.vn or any provider.
-    with patch.object(socket.socket,"connect",deny),patch.object(socket.socket,"connect_ex",deny),patch.object(socket.socket,"sendto",deny),patch.object(socket,"getaddrinfo",deny):
+    with tempfile.TemporaryDirectory(prefix="hdvia-performance-") as temp_dir, \
+         patch.object(socket.socket,"connect",deny),patch.object(socket.socket,"connect_ex",deny), \
+         patch.object(socket.socket,"sendto",deny),patch.object(socket,"getaddrinfo",deny):
         start=time.perf_counter()
         import app as hd
         import conversation_engine
         boot=time.perf_counter()-start
-        # Use only the fresh CI runner's local test database, no external connection.
-        assert str(hd.DB).startswith("/tmp/hdvia/")
+        # Each invocation gets its own SQLite database.
+        hd.DB = str(Path(temp_dir) / "hdvia.db")
         hd.init_db()
         c=hd.db()
         cur=c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,session_version) VALUES(?,?,?,?,?,?,?,?,?)",
@@ -83,24 +140,25 @@ def run():
             return "OK" if engine.detect_intents(q) else "EMPTY_INTENT"
         import hashlib,hmac
         token=hmac.new(hd.app.secret_key.encode(),f"hdvia-csrf:{uid}".encode(),hashlib.sha256).hexdigest()
-        def conversation(q):
+        def conversation(name, q, timings):
             with client() as cl:
                 r=cl.post("/api/v1/conversation",json={"message":q},headers={"X-CSRF-Token":token})
-                if r.status_code!=200:return "HTTP_"+str(r.status_code)
-                body=r.get_json(silent=True) or {}
-                if body.get("ok") is not True or not str(body.get("answer") or "").strip():return "INVALID_RESPONSE"
-                if body.get("error"):return "DEGRADED"
-                result=body.get("result") or {}
-                if not isinstance(result,dict) or not result:return "EMPTY_RESULT"
-                if result.get("central_nervous_system",{}).get("stage")=="CNS_DEGRADED":return "DEGRADED"
-                if result.get("journey_intelligence_24",{}).get("status")=="DEGRADED":return "DEGRADED"
-                return "OK"
+                record_server_timing(r, timings)
+                return conversation_outcome(r, expected_stops=EXPECTED_ITINERARY if name == "itinerary" else ())
         results={"cold_import_ms":round(boot*1000,2),"home_server":measure(lambda:get("/"),repeat=5,target=2),
                  "health_server":measure(lambda:get("/health"),repeat=5,target=2),
                  "intent_routing":{},"conversation":{}}
         for name,q,target in QUERIES:
+            timings = {}
             results["intent_routing"][name]=measure(lambda:route(q),repeat=5,target=.5)
-            results["conversation"][name]=measure(lambda:conversation(q),repeat=3,target=target)
+            row=measure(lambda:conversation(name,q,timings),repeat=3,target=target)
+            row["server_timing"]={metric: stats(samples) for metric, samples in timings.items()}
+            results["conversation"][name]=row
+        # With forecast providers disabled, this measures the local fallback path.
+        timings = {}
+        dynamic = measure(lambda: conversation("weather", DYNAMIC_QUERY, timings), repeat=3)
+        dynamic["server_timing"] = {metric: stats(samples) for metric, samples in timings.items()}
+        results["dynamic_fallback"] = {"weather": dynamic}
         # Small controlled parallel smoke: five synthetic sessions, not a load test against public site.
         def timed_get(_):
             t=time.perf_counter();status=get("/");return time.perf_counter()-t,status
@@ -112,14 +170,22 @@ def run():
         results["limitations"]=["Network deliberately blocked; not live provider latency or verified factual accuracy",
             "Flask test client measures server handling, not browser paint, internet latency or Vercel cold start",
             "Three samples per conversation category: p95 is descriptive, not a stable percentile estimate",
+            "First and subsequent samples share a process; no cache is explicitly flushed between categories",
             "HTTP OK and nonempty answer do not establish answer relevance or quality",
             "No real-user load, production database, OAuth or live AI calls"]
         results["formal_acceptance"]="LOCKED"
         results["target_sha"]=os.environ.get("GITHUB_SHA")
+        results["required_conversation_failures"]=required_conversation_failures(results)
         return results
 
-if __name__=="__main__":
+def main():
     result=run()
     p=Path("performance-evidence");p.mkdir(exist_ok=True)
     (p/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     print(json.dumps(result,ensure_ascii=False))
+    if result["required_conversation_failures"]:
+        raise SystemExit("Required conversation probe returned unusable results")
+
+
+if __name__=="__main__":
+    main()
