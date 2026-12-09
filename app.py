@@ -158,6 +158,9 @@ def _response_hardening(response):
         response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace(
             "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';")
         response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
+    # Worker scripts have their own CSP; the page policy alone is insufficient.
+    if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'"
     if request.path == "/journey" and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
         response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"
     return response

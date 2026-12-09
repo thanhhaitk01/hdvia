@@ -1,7 +1,7 @@
 /* HDVIA OCR candidate: same-origin resources; documents stay in browser. */
 (function(root) {
   "use strict";
-  const BASE="/static/ocr/v1/";
+  const BASE=root.location ? new URL("/static/ocr/v1/",root.location.origin).href : "/static/ocr/v1/";
   const LIMIT=Object.freeze({bytes:4*1024*1024,sourcePixels:32000000,rasterPixels:3000000,side:2400,scanPages:5,chars:19000,timeoutMs:90000});
   const error=message=>new Error(message);
   const kind={"image/jpeg":true,"image/png":true,"image/webp":true};
@@ -75,16 +75,33 @@
     const r=await j.wait(worker.recognize(c));const confidence=r?.data?.confidence;
     return {text:checkedText(r?.data?.text,page),confidence:Number.isFinite(confidence)?confidence:null};
   }
+  async function decodeImage(file,j){
+    if(typeof root.createImageBitmap==="function"){
+      try{return await j.wait(root.createImageBitmap(file).then(b=>{j.add(()=>b.close());return b;}));}
+      catch(_){/* iOS and embedded WebKit can reject bitmap decoding. */}
+    }
+    return j.wait(new Promise((resolve,reject)=>{
+      const reader=new FileReader(),img=new Image();
+      j.add(()=>{reader.onload=null;reader.onerror=null;img.onload=null;img.onerror=null;img.removeAttribute("src");if(reader.readyState===1)reader.abort();});
+      reader.onerror=()=>reject(error("Không thể đọc ảnh."));
+      img.onerror=()=>reject(error("Không thể giải mã ảnh."));
+      img.onload=()=>resolve(img);
+      reader.onload=()=>{img.src=String(reader.result);};
+      reader.readAsDataURL(file);
+    }));
+  }
   async function readImage(file,progress){
     validate(file,false);const j=job();
     try{
       imageDimensions(await j.wait(file.arrayBuffer()),file.type);
-      if(typeof root.createImageBitmap!=="function")throw error("Trình duyệt chưa hỗ trợ OCR ảnh.");
-      const bitmap=await j.wait(root.createImageBitmap(file).then(b=>{j.add(()=>b.close());return b;}));
-      if(bitmap.width*bitmap.height>LIMIT.sourcePixels)throw error("Ảnh quá lớn.");
-      const size=rasterSize(bitmap.width,bitmap.height),{c,ctx}=canvas(size.width,size.height);
+      const bitmap=await decodeImage(file,j);
+      const width=bitmap.naturalWidth||bitmap.width,height=bitmap.naturalHeight||bitmap.height;
+      if(width*height>LIMIT.sourcePixels)throw error("Ảnh quá lớn.");
+      const size=rasterSize(width,height),{c,ctx}=canvas(size.width,size.height);
       j.add(()=>{c.width=1;c.height=1;});ctx.drawImage(bitmap,0,0,c.width,c.height);
-      return await recognize(j,await newWorker(j,progress),c);
+      const worker=await newWorker(j,progress);
+      await j.wait(worker.setParameters({tessedit_pageseg_mode:"3"}));
+      return await recognize(j,worker,c);
     }finally{j.close();}
   }
   async function readPdf(file,progress){

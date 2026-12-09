@@ -624,7 +624,7 @@
           message = (typedMessage || "Hãy tóm tắt và giải thích nội dung tài liệu này.") + "\n\n" + extracted;
           if (message.length > 20000) throw new Error("Nội dung quá dài. Hãy chia nhỏ tài liệu.");
         } catch (_) {
-          showDocumentStatus("Chưa đọc được tệp. Hãy thử lại, chọn ảnh rõ hơn hoặc tài liệu có văn bản.");
+          showDocumentStatus("Chưa xử lý được tệp. Ảnh và câu hỏi vẫn được giữ lại để bạn gửi lại.");
           busy = false; if (photoRemove) photoRemove.disabled = false; updateSend(); return;
         }
         if (photoRemove) photoRemove.disabled = false;

@@ -1356,7 +1356,7 @@ class ConversationIntelligenceEngine:
                 if enrichment and enrichment.get("ok"):
                     candidate = enrichment.get("candidate") or {}
                     if str(candidate.get("content") or "").strip():
-                        lines.append("Có thêm dữ liệu tham khảo, nhưng chưa đủ điều kiện để khẳng định là thông tin đã được xác minh.")
+                        # Candidate metadata remains internal; no workflow narration in the answer.
                         sources.append("HDVIA AI Connect – Candidate")
                         data_status = "CANDIDATE"
                         confidence = "MEDIUM"

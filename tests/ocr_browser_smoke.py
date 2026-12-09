@@ -14,7 +14,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(b'<html><head><script src="/static/hdvia-ocr.js"></script></head><body>OCR QA</body></html>');return
         super().do_GET()
     def end_headers(self):
-        self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'")
+        if self.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
+            policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'"
+        elif self.path == "/":
+            policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'"
+        else:
+            policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; object-src 'none'"
+        self.send_header("Content-Security-Policy",policy)
         super().end_headers()
 
 def make_image(text):
@@ -31,6 +37,13 @@ try:
         one=make_image("Ngày 1: Huế\n08:00 Visit the museum")
         two=make_image("Ngày 2: Hội An\n09:00 Walking tour")
         one.save(base/"tour.png");one.save(base/"tour.pdf",save_all=True,append_images=[two])
+        one.save(base/"tour.jpeg",quality=92)
+        poster=Image.new("RGB",(1400,850),"white")
+        draw=ImageDraw.Draw(poster)
+        font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",42)
+        draw.multiline_text((40,65),"22/12 (Thứ Ba)\nHUẾ\n\n23/12 (Thứ Tư)\nĐÀ NẴNG",font=font,fill="black",spacing=34)
+        draw.multiline_text((540,65),"14:30 Quốc Học Huế\n15:40 Đầm Chuồn\n\n08:15 Đại Nội\n10:35 Chùa Thiên Mụ",font=font,fill="black",spacing=34)
+        poster.save(base/"poster.jpeg",quality=93)
         for browser_type in (p.chromium,p.webkit):
             browser=browser_type.launch()
             try:
@@ -46,6 +59,16 @@ try:
                     assert "Huế" in text and "08:00" in text and "museum" in text.lower(),(browser_type.name,filename,text)
                     if method=="readPdf":assert "Hội An" in text and "09:00" in text and text.index("Huế")<text.index("Hội An"),text
                     print(browser_type.name,filename,"PASS",result["confidence"])
+                # Exercise the exact fallback used when an iPhone rejects bitmap decoding.
+                page.evaluate("window.createImageBitmap = () => Promise.reject(new Error('simulated decode failure'))")
+                for filename in ("tour.jpeg","poster.jpeg"):
+                    result=page.evaluate("""async ({bytes,name})=>window.HDVIAOCR.readImage(new File([new Uint8Array(bytes)],name,{type:'image/jpeg'}))""",{"bytes":list((base/filename).read_bytes()),"name":filename})
+                    recognized=result["text"]
+                    if filename=="tour.jpeg":
+                        assert "Huế" in recognized and "08:00" in recognized,recognized
+                    else:
+                        assert "14:30" in recognized and "10:35" in recognized and "Đại Nội" in recognized,recognized
+                    print(browser_type.name,filename,"FALLBACK PASS",result["confidence"])
                 assert not external,external
             finally:browser.close()
 finally:server.shutdown()
