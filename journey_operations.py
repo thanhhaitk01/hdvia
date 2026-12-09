@@ -6,9 +6,14 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-ORDINAL_DAY_NUMBER = r"(0?[1-9]|[1-9]\d{1,2})(?!\w|[ \t]*(?:[./-][ \t]*\d|tháng\b))"
-DAY = re.compile(r"(?im)^[ \t]*(?:ngày|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:\-–]?[ \t]*")
-DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])[ \t]*(?:ngày|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:\-–]?[ \t]*")
+# OCR may remove Vietnamese accents and retain list bullets. Share the
+# exact day-heading grammar across detection, parsing and coverage checks.
+# Preserve the original body text and never treat calendar dates as ordinals.
+ORDINAL_DAY_NUMBER = r"(0?[1-9]|[1-9]\d{1,2})(?!\w|[ \t]*(?:[./-][ \t]*\d|(?:tháng|thang)\b))"
+DAY_PREFIX = r"[ \t]*(?:[•●▪◦][ \t]*)?(?:ngày|ngay|day)[ \t]*"
+DAY_SUFFIX = r"[ \t]*[:：\-–—]?[ \t]*"
+DAY = re.compile(r"(?im)^" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
+DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
 DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
 TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
 ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
