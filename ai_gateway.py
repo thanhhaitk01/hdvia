@@ -30,7 +30,7 @@ class AIProvider:
             "capabilities": ["generate", "classify", "knowledge_review", "image_verification"],
         }
 
-    def generate(self, prompt: str, *, system: str = "", temperature: float = 0.2) -> Dict[str, Any]:
+    def generate(self, prompt: str, *, system: str = "", temperature: float = 0.2, max_output_tokens: Optional[int] = None, request_timeout: Optional[float] = None) -> Dict[str, Any]:
         key = os.environ.get(self.api_key_env, "").strip()
         if not self.enabled or not key:
             return {"ok": False, "status": "NOT_CONFIGURED", "provider": self.name}
@@ -44,11 +44,22 @@ class AIProvider:
         else:
             url = self.base_url.rstrip("/") + "/chat/completions"
             body = {"model": model, "messages": ([{"role":"system","content":system}] if system else []) + [{"role":"user","content":prompt}], "temperature": temperature}
+        if max_output_tokens is not None:
+            limit = max(1, min(512, int(max_output_tokens)))
+            if self.name == "gemini":
+                body["generationConfig"]["maxOutputTokens"] = limit
+            else:
+                body["max_tokens"] = limit
         req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode(),
                                      headers={"Content-Type":"application/json","Accept":"application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data=json.loads(resp.read().decode("utf-8", "replace"))
+            from provider_budget import bounded_timeout
+            timeout = bounded_timeout(min(self.timeout, request_timeout)) if request_timeout is not None else self.timeout
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read(65537) if max_output_tokens is not None else resp.read()
+                if max_output_tokens is not None and len(raw) > 65536:
+                    return {"ok": False, "status": "RESPONSE_TOO_LARGE", "provider": self.name}
+                data=json.loads(raw.decode("utf-8", "replace"))
             text=self._extract(data)
             return {"ok": True, "provider": self.name, "model": model, "text": text, "raw": data}
         except urllib.error.HTTPError as exc:
@@ -125,6 +136,30 @@ class AIGateway:
             if result.get("ok"):
                 return {"ok": True, "result": result, "attempts": attempts}
         return {"ok": False, "status": "NO_VISION_PROVIDER_AVAILABLE", "attempts": attempts}
+
+    def ask_cognitive(self, prompt: str, *, system: str, provider: str) -> Dict[str, Any]:
+        """One explicitly selected provider, no retries, bounded input/output.
+
+        Caller must enforce consent and budget policy. No raw provider response
+        or network error text leaves this method.
+        """
+        p = self.providers.get(provider)
+        if not p or not p.enabled or not os.environ.get(p.api_key_env, "").strip():
+            return {"ok": False, "status": "NOT_CONFIGURED", "attempted": False}
+        if not os.environ.get(p.model_env, "").strip():
+            return {"ok": False, "status": "MODEL_NOT_EXPLICITLY_CONFIGURED", "attempted": False}
+        try:
+            from provider_budget import can_wait
+            if not can_wait(3.0):
+                return {"ok": False, "status": "TIME_BUDGET", "attempted": False}
+            result = p.generate(str(prompt)[:2500], system=str(system)[:1500],
+                                temperature=0.0, max_output_tokens=256, request_timeout=3.0)
+            value = result.get("text")
+            if result.get("ok") and isinstance(value, str) and 0 < len(value) <= 4096:
+                return {"ok": True, "text": value, "attempted": True}
+            return {"ok": False, "status": "PROVIDER_UNAVAILABLE_OR_INVALID", "attempted": True}
+        except Exception:
+            return {"ok": False, "status": "PROVIDER_UNAVAILABLE_OR_INVALID", "attempted": True}
 
     def ask(self, prompt: str, *, system: str = "", providers: Optional[Iterable[str]] = None) -> Dict[str, Any]:
         # Bound external calls so a malformed client request cannot consume
