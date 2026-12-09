@@ -114,3 +114,38 @@ def test_famous_people_question_selects_biography_facet():
     assert "topic:15" in _facets("nhân vật nổi tiếng trong lịch sử")
     assert "topic:15" in _facets("những nhân vật tiêu biểu")
     assert "topic:15" not in _facets("địa điểm nổi tiếng")
+
+
+def test_reviewed_tourism_relations_share_evidence_contract(monkeypatch):
+    from knowledge_synthesis import reviewed_pair_links
+    from cognitive_evidence_bridge import typed_review
+    url = "https://example.invalid/fixture"
+    for kind, topic in (
+        ("PERSON_BIRTHPLACE", "topic:15"),
+        ("PERSON_HOMETOWN", "topic:15"),
+        ("PERSON_MEMORIAL_SITE", "topic:15"),
+        ("FOOD_ORIGIN_PLACE", "topic:26/origin"),
+        ("FESTIVAL_COMMUNITY", "topic:19"),
+        ("FESTIVAL_LOCATION", "topic:19"),
+    ):
+        a = {"entity_id": "qa:a", "name": "Đối tượng A"}
+        b = {"entity_id": "qa:b", "name": "Đối tượng B"}
+        link = {"target_entity_id": "qa:b", "relation_type": kind,
+                "review_status": "ANNOTATED_EXISTING_REVIEWED_CLAIM",
+                "excerpt": "Dữ kiện quan hệ mẫu"}
+        row = {"entity_id": "qa:a", "topic_id": topic, "knowledge_id": "qa:claim",
+               "status": "VERIFIED", "value": "Dữ kiện quan hệ mẫu",
+               "sources": [url], "provenance": [{"source": "QA", "url": url, "locator": "p1"}],
+               "relation_links": [link]}
+        facts, conflicts = reviewed_pair_links([row], "qa:a", "qa:b")
+        assert len(facts) == 1 and conflicts == 0 and facts[0]["relation_type"] == kind
+        monkeypatch.setattr("knowledge_cognition._typed_index", lambda: (
+            {"qa:a"}, {("qa:a", topic): (row,)}))
+        output = synthesize({"action": "RELATION", "pair_subjects": [a, b]})
+        assert typed_review(output)["matrix"][0]["state"] == "PARTIAL_TRACEABLE"
+        assert not output["cognition"]["complete"]
+        for invalid in (dict(link, target_entity_id="qa:c"), dict(link, excerpt="Không có trong nguồn"),
+                        dict(link, review_status="CANDIDATE"), dict(link, relation_type="UNREVIEWED_KIND")):
+            assert reviewed_pair_links([dict(row, relation_links=[invalid])], "qa:a", "qa:b") == ([], 0)
+        assert reviewed_pair_links([dict(row, status="CANDIDATE")], "qa:a", "qa:b") == ([], 0)
+        assert reviewed_pair_links([dict(row, sources=[])], "qa:a", "qa:b") == ([], 0)
