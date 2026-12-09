@@ -1,4 +1,5 @@
 """Dated, exact-site references for internal sightseeing; not live routing."""
+import re
 import unicodedata
 
 # Only reviewed site-specific evidence; no inferred links, distances or opening status.
@@ -43,3 +44,38 @@ def micro_site_reference(site):
                           "Đối chiếu biển chỉ dẫn, công trình đóng cửa và tuyến được phép.",
                           "Xác nhận quãng đi bộ, thời lượng, chỗ nghỉ và nhà vệ sinh.",
                           "Kiểm tra điều kiện tiếp cận với đơn vị quản lý trước khi chốt."]}
+
+
+def micro_site_answer(query):
+    """Recognize narrowly scoped, explicitly named internal sightseeing requests."""
+    text = " ".join(unicodedata.normalize("NFC", str(query or "")).casefold().split()).rstrip(" .?!")
+    # Do not intercept regional routes, historical questions, multi-site queries,
+    # or requests to mutate an existing multi-day itinerary.
+    match = re.fullmatch(
+        r"(?:(?:hãy|vui lòng)\s+)?(?:(?:lập|gợi ý|cho tôi|cho mình|thiết kế)\s+)?"
+        r"(?:tuyến đi bộ|lộ trình đi bộ|lịch trình tham quan|tuyến tham quan|lộ trình tham quan)"
+        r"\s+(?:bên trong|trong|nội bộ)\s+(đại nội huế|đại nội)"
+        r"(?:\s+(?:như thế nào|thế nào|ra sao))?", text)
+    if not match:
+        return None
+    record = micro_site_reference("Đại Nội Huế")
+    lines = ["Tham quan nội điểm Đại Nội Huế — thông tin tham chiếu:",
+             "Chưa có tuyến đi bộ hiện hành đã xác minh. Không dùng các công bố cũ để khẳng định cổng đang mở."]
+    for row in record["references"]:
+        details = []
+        if row["entry"]:
+            details.append("cổng vào được nêu: " + ", ".join(row["entry"]))
+        if row["exit"]:
+            details.append("lối ra được nêu: " + ", ".join(row["exit"]))
+        if row["mentioned_areas"]:
+            details.append("khu vực được nhắc đến: " + ", ".join(row["mentioned_areas"]))
+        if row.get("note"):
+            details.append(row["note"])
+        lines.append(f"• {row['as_of']}: " + "; ".join(details) + ".")
+    lines.append("Trước khi chốt tuyến:")
+    lines.extend("• " + item for item in record["checklist"])
+    lines.append("Chưa đủ dữ liệu để tính quãng đường, thời lượng đi bộ hay khẳng định khả năng tiếp cận.")
+    return {"ok": True, "intent": "ROUTE", "answer": "\n".join(lines),
+            "query": query, "days": [], "places": [], "data_status": "UNKNOWN",
+            "confidence": "LOW", "micro_site": record,
+            "predicted_questions": ["Cần kiểm tra gì trước khi tham quan Đại Nội Huế?"]}
