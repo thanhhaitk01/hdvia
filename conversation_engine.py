@@ -581,6 +581,8 @@ class ConversationIntelligenceEngine:
             "distance": ("khoảng cách", "quãng đường", "bao lâu", "di chuyển"),
             "history": ("lịch sử", "triều đại", "vua", "chiến tranh"),
             "culture": ("văn hóa", "phong tục", "truyền thống", "di sản"),
+            "people": ("dân tộc", "dân số", "dân cư", "danh nhân", "nhân vật lịch sử"),
+            "festival": ("lễ hội", "ngày hội", "festival"),
             "food": ("ẩm thực", "đặc sản", "món ăn", "ăn gì"),
             "architecture": ("kiến trúc",),
             "price": ("giá vé", "giá bao nhiêu", "vé bao nhiêu"),
