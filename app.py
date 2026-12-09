@@ -1962,6 +1962,10 @@ def _ai_query_analyze(query, *, chat_context=None):
                 result["recommendations"] = list(result.get("recommendations") or []) + [
                     "Đây là khung lịch trình đề xuất; kiểm tra lại giờ mở cửa, thời tiết và thời gian di chuyển trước khi đi."
                 ]
+                from journey_operations import guest_guidance_text
+                guidance = guest_guidance_text(result)
+                if guidance:
+                    result["answer"] = "\n\n".join(filter(None, [result.get("answer"), guidance]))
             # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
 
