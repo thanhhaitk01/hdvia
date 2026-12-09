@@ -186,6 +186,9 @@ def resolve_departure(raw, today=None):
 # A poster may use "14:30 Quốc Học" rather than "14:30: Quốc Học".
 LOOSE_SLOT = re.compile(r"^[ \t]*" + CLOCK + r"(?:[ \t]*[-–—][ \t]*" + CLOCK + r")?[ \t]+(?=\S)", re.I)
 BULLET = re.compile(r"^[ \t]*[•●▪◦][ \t]*")
+# Explicit activity leads can start an untimed event, even after a timed one.
+# Indented continuation lines remain attached to their preceding event.
+UNTIMED_ACTIVITY = re.compile(r"^(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|out phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc)|ăn\s+(?:sáng|trưa|tối)|dùng\s+bữa|tham quan|tự do|nghỉ ngơi|mua sắm)\b", re.I)
 def event_start(line):
     line=BULLET.sub("",line)
     return SLOT.match(line) or LOOSE_SLOT.match(line) or PART.match(line)
@@ -212,7 +215,7 @@ def events(text):
         elif bullet and line.strip():
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
-        elif active is None and re.match(r"^\s*(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc))\b",line,re.I):
+        elif UNTIMED_ACTIVITY.match(line) or (active is None and UNTIMED_ACTIVITY.match(line.lstrip())):
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
         elif active is not None and line.strip():
@@ -409,12 +412,14 @@ def operational_day_profile(day, issues):
                 checks.append({"category": label, "time": ev["start"] or ev["part"],
                                "status": "NEEDS_CONFIRMATION",
                                "optional": bool(ev["choice"] or ev["extra"]),
+                               "source_activity": activity,
                                "task": task})
         for mode in ev["modes"]:
             if mode in _MODE_CHECKS:
                 checks.append({"category": MODE_LABELS[mode], "time": ev["start"] or ev["part"],
                                "status": "NEEDS_CONFIRMATION",
                                "optional": bool(ev["choice"] or ev["extra"]),
+                               "source_activity": activity,
                                "task": _MODE_CHECKS[mode][0]})
     alternatives = [
         {"trigger": MODE_LABELS[m] + ": nếu dịch vụ hoặc điều kiện thực tế thay đổi",
@@ -519,7 +524,7 @@ def source_day_title(text):
     if len(lines)>1 and re.match(r"^\d{1,2}/\d{1,2}",lines[0]) and not event_start(lines[1]) and not BULLET.match(lines[1]):
         # Calendar header may be on two separate lines in a poster.
         return " – ".join(lines[:2])
-    return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) else ""
+    return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) and not UNTIMED_ACTIVITY.match(lines[0]) else ""
 
 def explicit_source_stop_labels(text):
     """Extract only standalone source headings and unambiguous transfer labels."""
