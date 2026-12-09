@@ -86,3 +86,31 @@ def test_demographic_composition_uses_dated_exact_evidence(monkeypatch):
     assert result["data_status"] == "PARTIAL" and not result["cognition"]["complete"]
     assert {c["topic_id"]: c["status"] for c in result["cognition"]["coverage"]} == {facet: "AVAILABLE", "topic:19": "MISSING"}
     assert "2019" in result["answer"] and "Lễ hội" in result["answer"]
+
+
+def test_food_short_facets_keep_exact_subject_scope(monkeypatch):
+    monkeypatch.setattr("knowledge_cognition._typed_index", lambda: (set(), {}))
+    for query, expected in [
+        ("Nguyên liệu Bún bò Huế", {"topic:26/ingredients"}),
+        ("Cách chế biến Bún bò Huế", {"topic:26/food_preparation"}),
+        ("Nguồn gốc Bún bò Huế", {"topic:26/origin"}),
+        ("Nguyên liệu và cách chế biến Bún bò Huế",
+         {"topic:26/ingredients", "topic:26/food_preparation"}),
+    ]:
+        recognized = recognize(query)
+        plan = plan_query(query, recognized, "FOOD")
+        assert plan is not None, query
+        assert {job["facet"] for job in plan["jobs"]} == expected, query
+        assert all(job["entity"]["entity_type"] == "FOOD" for job in plan["jobs"])
+        assert all(job["strict"] for job in plan["jobs"])
+    query = "Nguồn gốc tên gọi Bún bò Huế"
+    plan = plan_query(query, recognize(query), "FOOD")
+    assert "topic:10" in plan["topics"]
+    assert "topic:26/origin" not in plan["topics"]
+
+
+def test_famous_people_question_selects_biography_facet():
+    from knowledge_cognition import _facets
+    assert "topic:15" in _facets("nhân vật nổi tiếng trong lịch sử")
+    assert "topic:15" in _facets("những nhân vật tiêu biểu")
+    assert "topic:15" not in _facets("địa điểm nổi tiếng")
