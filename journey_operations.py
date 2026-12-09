@@ -80,7 +80,18 @@ def supplied_tour(raw):
     marks = list(DAY_MARKER.finditer(raw))
     count = len({int(m[1]) for m in marks})
     slots = sum(bool(event_start(line)) for line in raw.splitlines())
-    return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450) or calendar_count >= 2
+    if (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450) or calendar_count >= 2:
+        return True
+    # A supplied programme can omit clock times entirely. Require actual
+    # activity statements in at least two distinct day blocks, rather than
+    # interpreting a bare list of destination headings as a supplied tour.
+    activity_days = set()
+    for i, mark in enumerate(marks):
+        end = marks[i+1].start() if i+1 < len(marks) else len(raw)
+        if any(event_start(line) or UNTIMED_ACTIVITY.match(BULLET.sub("", line).strip())
+               for line in raw[mark.end():end].splitlines()):
+            activity_days.add(int(mark[1]))
+    return len(activity_days) >= 2
 
 
 def explicit_tour_request(text):
