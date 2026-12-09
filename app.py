@@ -1912,7 +1912,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         if result is not None:
             ops = result.get("operations") or {}
             result["intent"] = "ITINERARY"
-            result["answer"] = f"Đã đọc chương trình {len(ops.get('days', []))} ngày. Có {len(ops.get('issues', []))} mục cần rà soát. Xem hồ sơ tác nghiệp bên dưới; chưa tự thay đổi chương trình gốc."
+            from journey_operations import guide_decision_answer
+            result["answer"] = guide_decision_answer(result)
             result["query"] = original_query
         return _attach_cns(result), error
 

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place
 from entity_resolution import deduplicate_places, canonical_entity_name
 from entity_geography_guard import has_unqualified_person, non_geographic
-from journey_operations import supplied_tour, resolve_departure, review_schedule
+from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -80,7 +80,7 @@ class JourneyIntelligenceEngine:
         - ngày đầu Đà Nẵng; ngày hôm sau Hội An
         The parser preserves free-form text instead of forcing a rigid template.
         """
-        raw = (raw or "").replace("\r", "\n").strip()
+        raw = normalize_tour_layout(raw).strip()
         if not raw:
             return []
         marker = re.compile(r"(?i)(?:^|[\n;|,])\s*(ngày|day)\s*(\d+)\s*[:\-]?\s*")

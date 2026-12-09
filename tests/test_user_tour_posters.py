@@ -1,0 +1,105 @@
+"""Transcriptions of the two user-supplied itinerary posters, not OCR acceptance."""
+from journey_operations import supplied_tour, resolve_departure, review_schedule, guide_decision_answer, normalize_tour_layout, DAY
+
+HUE = """22/12 (Thứ Ba)
+| HUẾ
+• Đón sân bay Phú Bài → khách sạn tại Huế
+• 14:30 Quốc Học Huế
+• 15:40–17:30 Phá Tam Giang (Đầm Chuồn)
+• Tối: ăn tối, cafe ngắm cầu Trường Tiền
+23/12 (Thứ Tư)
+| HUẾ → ĐÀ NẴNG
+• 08:15–10:15 Đại Nội Huế
+• 10:35–11:15 Chùa Thiên Mụ
+• 12:00 ăn trưa tại Huế
+• 13:50–14:20 Làng hương Thủy Xuân
+• 14:40–15:40 Lăng Minh Mạng
+• 15:40–18:10 di chuyển về khách sạn tại Đà Nẵng
+24/12 (Thứ Năm)
+| ĐÀ NẴNG
+• Sáng: nghỉ ngơi / biển Mỹ Khê
+• Chiều: Cầu Tình Yêu – Cá chép hóa rồng
+• Tối: ăn hải sản, ngắm sông Hàn
+25/12 (Thứ Sáu)
+| ĐÀ NẴNG → HỘI AN
+• Sáng: nghỉ ngơi
+• 14:30–16:15 Rừng dừa Bảy Mẫu
+• 16:45–20:00 Phố cổ Hội An, ăn tối
+• Tối về lại Đà Nẵng
+26/12 (Thứ Bảy)
+| ĐÀ NẴNG
+• Sáng: Chùa Linh Ứng – bán đảo Sơn Trà
+• Chiều: nghỉ ngơi
+• 21:00 xem cầu Rồng phun lửa
+27/12 (Chủ Nhật)
+| ĐÀ NẴNG
+• Sáng: Chợ Cồn
+• Trưa/chiều: ra sân bay Đà Nẵng"""
+
+LYSON = """CHƯƠNG TRÌNH DU LỊCH LÝ SƠN – ĐÀ NẴNG
+Thời gian: 04 ngày 03 đêm | 26/02 – 01/03/2027
+Ngày 1 Hà Nội – Chu Lai – Sa Kỳ – Đảo Lý Sơn
+04h15: Hà Nội - Nội Bài.
+07h10 – 08h40: Bay Hà Nội – Chu Lai, chuyến VN1641 (Vietnam Airlines).
+08h40 - 10h30: Chu Lai - cảng Sa Kỳ ăn trưa
+13h00 – 13h45: Tàu cao tốc Sa Kỳ – Lý Sơn.
+Chiều: Hải đội Hoàng Sa, Chùa Hang, Hang Câu,Cổng Tò Vò
+Tối: Ăn tối, ngủ Lý Sơn.
+Ngày 2 Đảo Bé – Đảo Lớn – Đà Nẵng
+Sáng: Ăn sáng, cano đi đảo Bé
+10h30: out phòng, ăn trưa.
+14h00 – 14h45: Tàu cao tốc Lý Sơn – Sa Kỳ.
+Chiều: Sa Kỳ - Đà Nẵng.
+Tối: Ăn tối, ngủ Đà Nẵng.
+Ngày 3 Khám phá Đà Nẵng – Phố cổ Hội An
+Sáng: Ăn sáng lựa chọn: Bà Nà hoặc Tắm Khoáng Thần Tài, ăn trưa.
+Chiều: Đà Nẵng
+Ăn tối đi Hội An, ngủ Đà Nẵng.
+Ngày 4 Đà Nẵng – Hà Nội
+Sáng: Ăn sáng, Citytour
+Trưa: out phòng, ăn trưa.
+Chiều: Bay Đà Nẵng – Nội Bài, xe đón về HN."""
+
+def parsed(raw):
+    normalized=normalize_tour_layout(raw)
+    marks=list(DAY.finditer(normalized))
+    return [{"day":int(m[1]),"text":normalized[m.end():marks[i+1].start() if i+1<len(marks) else len(normalized)],"places":[]} for i,m in enumerate(marks)]
+
+def test_six_calendar_days_are_preserved_without_guessing_year():
+    assert supplied_tour(HUE)
+    assert resolve_departure(HUE) is None
+    days=parsed(HUE)
+    assert [d["day"] for d in days]==list(range(1,7))
+    result=review_schedule(HUE,days)
+    assert len(result["days"])==6
+    assert any(e["start"]=="14:30" and "Quốc Học" in e["text"] for e in result["days"][0]["events"])
+    assert any(e["start"]=="15:40" and e["end"]=="17:30" for e in result["days"][0]["events"])
+    assert any("Đón sân bay Phú Bài" in e["text"] for e in result["days"][0]["events"])
+    assert any(e["start"]=="21:00" for e in result["days"][4]["events"])
+    assert any(i["code"]=="DEPARTURE_REQUIRED" for i in result["issues"])
+    assert not any(i["code"]=="DAY_COVERAGE_REVIEW" for i in result["issues"])
+    assert normalize_tour_layout("Lịch sử ngày 22/12/1944")=="Lịch sử ngày 22/12/1944"
+
+def test_four_day_island_tour_keeps_modes_choices_and_dates():
+    assert supplied_tour(LYSON)
+    assert resolve_departure(LYSON)=="2027-02-26"
+    ops=review_schedule(LYSON,parsed(LYSON),"2027-02-26")
+    assert [d["date"] for d in ops["days"]]==["2027-02-26","2027-02-27","2027-02-28","2027-03-01"]
+    assert {"AIR","SEA"} <= set(ops["days"][0]["modes"])
+    assert "SEA" in ops["days"][1]["modes"]
+    assert any(i["day"]==3 and i["code"]=="CHOICE_CONFIRM" for i in ops["issues"])
+    assert any(i["day"]==4 and i["code"]=="RETURN_CONFIRM" for i in ops["issues"])
+    text=guide_decision_answer({"operations":ops,"weather_impact":[{"day":1,"forecast_dates":["2026-12-09"],"action":"QA_WRONG_DATE"}]})
+    assert "QA_WRONG_DATE" not in text
+    assert "Dự phòng" in text and "ngày tham quan" in text
+    assert "Ngày 4" in text and "2027-03-01" in text
+
+def test_engine_parser_keeps_calendar_days(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    engine=JourneyIntelligenceEngine()
+    monkeypatch.setattr(engine,"detect_places",lambda text:[])
+    rows=engine.parse_days(HUE)
+    assert len(rows)==6
+    assert "Đại Nội Huế" in rows[1]["text"]
+    assert "Rừng dừa Bảy Mẫu" in rows[3]["text"]
+    assert "Chợ Cồn" in rows[5]["text"]

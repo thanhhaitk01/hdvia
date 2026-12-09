@@ -27,12 +27,42 @@ def modes(text):
     return [k for k, pattern in MODE.items() if re.search(pattern, text or "", re.I)]
 
 
+# A calendar-style poster can have no ordinal "Ngày 1" headings at all.
+# Match only full date heading lines, never dates in narrative/history prose.
+CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*(?:[:|–—-][ \t]*)?([^\n]*)$")
+WEEKDAYS = {"thứ hai":0,"thứ ba":1,"thứ tư":2,"thứ năm":3,"thứ sáu":4,"thứ bảy":5,"chủ nhật":6}
+
+def calendar_headers(raw):
+    out=[]
+    for m in CALENDAR_HEADING.finditer(raw or ""):
+        # Without a year or weekday, a bare day/month is too ambiguous.
+        if not m[3] and not m[4]:
+            continue
+        try:
+            date(int(m[3] or 2000),int(m[2]),int(m[1]))
+        except ValueError:
+            continue
+        out.append(m)
+    return out
+
+def normalize_tour_layout(raw):
+    """Preserve text; convert supported calendar headings to ordinal day markers.
+    Unknown year remains unknown. Original text is retained separately by caller.
+    """
+    raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
+    marks=calendar_headers(raw)
+    if len(marks)>=2 and not any(re.match(r"(?i)^[ \t]*(?:ngày|day)[ \t]+\d{1,2}(?![\d/])(?:[ \t:–-]|$)", line) for line in raw.splitlines()):
+        for i,m in reversed(list(enumerate(marks,1))):
+            # Keep date and weekday as literal source text, not a guessed year.
+            raw=raw[:m.start()]+f"Ngày {i}: {m.group(0).strip()}"+raw[m.end():]
+    return raw
+
 def supplied_tour(raw):
     """Avoid treating a simple historical question containing dates as a tour."""
-    raw = raw or ""
+    raw = normalize_tour_layout(raw)
     marks = list(DAY.finditer(raw))
     count = len({int(m[1]) for m in marks})
-    slots = sum(bool(SLOT.match(line) or PART.match(line)) for line in raw.splitlines())
+    slots = sum(bool(event_start(line)) for line in raw.splitlines())
     return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450)
 
 
@@ -56,15 +86,37 @@ def resolve_departure(raw, today=None):
             return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
         except ValueError:
             return None
+    headers=calendar_headers(raw)
+    if len(headers)>=2 and headers[0][3]:
+        try:
+            first=date(int(headers[0][3]),int(headers[0][2]),int(headers[0][1]))
+            for i,h in enumerate(headers):
+                expected=first+timedelta(days=i)
+                if (expected.day,expected.month)!=(int(h[1]),int(h[2])) or (h[3] and int(h[3])!=expected.year):
+                    return None
+                if h[4] and WEEKDAYS.get(" ".join(h[4].lower().split()))!=expected.weekday():
+                    return None
+            return first.isoformat()
+        except ValueError:
+            pass
     return None
 
+
+# A poster may use "14:30 Quốc Học" rather than "14:30: Quốc Học".
+LOOSE_SLOT = re.compile(r"^[ \t]*" + CLOCK + r"(?:[ \t]*[-–—][ \t]*" + CLOCK + r")?[ \t]+(?=\S)", re.I)
+BULLET = re.compile(r"^[ \t]*[•●▪◦][ \t]*")
+def event_start(line):
+    line=BULLET.sub("",line)
+    return SLOT.match(line) or LOOSE_SLOT.match(line) or PART.match(line)
 
 def events(text):
     """Keep exact stated time and associated original multiline activity text."""
     rows=[]
     active=None
     for line in (text or "").splitlines():
-        m=SLOT.match(line)
+        bullet=bool(BULLET.match(line))
+        line=BULLET.sub("",line)
+        m=SLOT.match(line) or LOOSE_SLOT.match(line)
         part=PART.match(line)
         if m or part:
             if m:
@@ -75,6 +127,9 @@ def events(text):
                 active={"start":start,"end":end,"part":None,"start_min":a,"end_min":b,"text":line[m.end():].strip()}
             else:
                 active={"start":None,"end":None,"part":part[1],"start_min":None,"end_min":None,"text":line[part.end():].strip()}
+            rows.append(active)
+        elif bullet and line.strip():
+            active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
         elif active is not None and line.strip():
             # Do not include page-heading repetitions in the event description.
@@ -366,14 +421,17 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
                        "service_status":"NEEDS_CONFIRMATION"})
-    source_day_numbers = [int(m[1]) for m in DAY.finditer(raw)]
+    source_day_numbers = [int(m[1]) for m in DAY.finditer(normalize_tour_layout(raw))]
     processed_day_numbers = [d["day"] for d in days]
     if sorted(source_day_numbers) != sorted(processed_day_numbers):
         issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")
     if source_day_numbers and sorted(set(source_day_numbers)) != list(range(1,max(source_day_numbers)+1)):
         issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
     if not start_date:
-        issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
+        if calendar_headers(raw):
+            issue(None,"DEPARTURE_REQUIRED","Chương trình có ngày/tháng nhưng chưa xác nhận năm hoặc ngày khởi hành. Chưa thể gán dự báo theo ngày tour.")
+        else:
+            issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
     for day in parsed:
         day["operational_profile"] = operational_day_profile(day, [i for i in issues if i["day"] == day["day"]])
     return {"kind":"SUPPLIED_TOUR","start_date":start_date,"days":parsed,"issues":issues,
@@ -382,3 +440,45 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             "tasks":["Xác nhận ngày đi, giờ đón/tiễn và danh sách đoàn","Xác nhận khách sạn, nhà hàng, vé và dịch vụ đã đặt",
                      "Đối chiếu giờ hoạt động, thời gian từng chặng và phương án thay thế",
                      "Chuẩn bị thuyết minh trên tuyến và tại từng điểm đã nhận diện"]}
+
+
+def guide_decision_answer(result):
+    """Practical tour response from existing specialist results, without a new
+    provider, invented distance, or claim that the supplied tour is feasible."""
+    ops=result.get("operations") or {}
+    days=ops.get("days") or []
+    if not days:
+        return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
+    issues=ops.get("issues") or []
+    weather={row.get("day"):row for row in result.get("weather_impact") or [] if isinstance(row,dict)}
+    lines=[f"Chương trình gồm {len(days)} ngày. Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
+    if not ops.get("start_date"):
+        lines.append("Cần xác nhận ngày khởi hành đầy đủ (bao gồm năm) trước khi sử dụng dự báo thời tiết.")
+    for day in days:
+        n=day["day"]
+        names=day.get("places") or []
+        lead=f"Ngày {n}"+(f" ({day['date']})" if day.get("date") else "")
+        if names:
+            lead+=" – "+ " → ".join(names[:8])
+        lines.append(lead)
+        warnings=[i["message"] for i in issues if i.get("day")==n and i.get("message")]
+        for warning in dict.fromkeys(warnings):
+            lines.append("• "+warning)
+        forecast=weather.get(n,{})
+        if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []):
+            # Only report an action when the specialist actually has same-day
+            # forecast data; it is not a confirmation of service availability.
+            if forecast.get("action"):
+                lines.append("• Thời tiết theo ngày: "+forecast["action"])
+        else:
+            lines.append("• Chưa có dự báo xác nhận đúng ngày tham quan.")
+        profile=day.get("operational_profile") or {}
+        for alternative in (profile.get("alternatives") or [])[:3]:
+            lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
+        if not warnings and not profile.get("alternatives"):
+            lines.append("• Xác nhận giờ tham quan và dịch vụ theo chương trình trước khi khởi hành.")
+    for issue in issues:
+        if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
+            lines.append("• "+issue["message"])
+    lines.append("Chương trình gốc được giữ nguyên. Xem chi tiết lịch theo ngày, dịch vụ và tư liệu thuyết minh bên dưới.")
+    return "\n".join(lines)
