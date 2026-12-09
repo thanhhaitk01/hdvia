@@ -1,7 +1,8 @@
 """HDVIA cognitive control: bounded planning and evidence-coverage review.
 
-A model may propose a plan, never a fact or a permission. This module does not
-call providers, persist queries or promote knowledge. Coverage is NOT truth.
+A model may propose a plan, never a fact or a permission. The optional preview
+review sends only allowlisted metadata. No query persistence or knowledge promotion.
+Coverage is NOT truth.
 """
 from __future__ import annotations
 import json
@@ -9,7 +10,7 @@ import re
 import math
 import os
 
-VERSION = "1.1"
+VERSION = "1.2"
 DIMENSIONS = {
     "weather": ("weather", "weather_impact"),
     "distance": ("route", "routes", "route_segments", "transfer_segments"),
@@ -20,9 +21,15 @@ DIMENSIONS = {
     "architecture": (), "nature": (), "people": (), "economy": (),
     "festival": (), "admin": (), "opening_hours": (), "price": (),
     "itinerary": ("days",), "route": ("route", "routes", "route_segments"),
+    # A domain is recognized even when there is no trusted evidence for it.
+    # Do not use truthy generic service/media fields as verified coverage.
+    "tourist_profile": (), "shopping": (), "sustainability": (),
+    "accommodation": (), "accessibility": (), "entry": (), "service": (),
+    "tourism_management": (), "transport": (), "relationships": (), "media": (),
+    "current_events": (), "general_qa": (), "knowledge_gap": (), "sovereignty": (),
 }
 ALIASES = {"guide_script": "script", "current_status": "current",
-           "current_events": "current", "tourism": "destination",
+           "tourism": "destination",
            "plan_b": "plan_b", "food": "food"}
 UNTRUSTED = {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CANDIDATE_REVIEW",
              "DISCOVERY", "NOT_CONFIGURED"}
@@ -53,12 +60,14 @@ def plan(query, primary, intents, places):
     q = str(query or "")
     subjects = _unique(str(p.get("name") or "").strip()[:160]
                        for p in _rows(places) if isinstance(p, dict))[:32]
-    requested = _unique([_dimension(primary)] +
-                        [_dimension(i) for i in _rows(intents)])
+    raw_intents = [primary] + _rows(intents)
+    requested = _unique(_dimension(i) for i in raw_intents)
+    unmapped = len({str(i).strip().casefold() for i in raw_intents if str(i or "").strip() and not _dimension(i)})
     # Distinguish requested day labels from duration; a day number is not a date.
     days = sorted({int(v) for v in re.findall(r"(?<!\w)ngày\s+([1-9]\d?)\b", q, re.I)})
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "day_refs": days,
+            "unmapped_intent_count": unmapped,
             "strategy": "SPECIALIST_EVIDENCE_FIRST",
             "model_mode": "NOT_REQUESTED"}
 
@@ -106,8 +115,10 @@ def review(baseline, result):
     """Inspect actual specialist output. Missing support is never called false."""
     result = _dict(result)
     contract = _dict(result.get("query_contract"))
+    contract_intents = _rows(contract.get("requested_dimensions"))
     requested = _unique(baseline.get("requested", []) +
-                        [_dimension(x) for x in _rows(contract.get("requested_dimensions"))])
+                        [_dimension(x) for x in contract_intents])
+    unmapped = baseline.get("unmapped_intent_count", 0) + len({str(x).strip().casefold() for x in contract_intents if str(x or "").strip() and not _dimension(x)})
     evidence = _rows(result.get("knowledge_evidence"))
     supported = {}
     known = set(baseline.get("subjects", []))
@@ -116,7 +127,8 @@ def review(baseline, result):
             continue
         # Explicit VERIFIED status and a source are required for this audit.
         if (str(row.get("status") or "").upper() == "VERIFIED"
-                and row.get("source") and row.get("fact") and not _has_gap(row["fact"])):
+                and str(row.get("source") or "").strip().upper() not in {"", "UNKNOWN", "UNVERIFIED", "NONE"}
+                and isinstance(row.get("fact"), str) and row["fact"].strip() and not _has_gap(row["fact"])):
             dim = _dimension(row.get("claim_key") or row.get("domain"))
             if dim:
                 subject = str(row.get("subject") or "").strip()
@@ -135,10 +147,11 @@ def review(baseline, result):
     explicit_gap = status in UNTRUSTED or _has_gap(result.get("answer"))
     answer_empty = not str(result.get("answer") or "").strip()
     # A populated weather object or route alone is not proof of freshness/accuracy.
-    needs_review = bool(missing or missing_subjects or explicit_gap or answer_empty)
+    needs_review = bool(missing or missing_subjects or unmapped or not requested or explicit_gap or answer_empty)
     return {"version": VERSION, "status": "NEEDS_REVIEW" if needs_review else "COVERAGE_PRESENT",
             "requested": requested, "coverage_present": present, "coverage_unknown": missing,
-            "missing_subject_count": missing_subjects, "explicit_gap": explicit_gap,
+            "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
+            "explicit_gap": explicit_gap,
             "answer_empty": answer_empty, "verified_truth": False,
             "next_action": "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
             "provider_calls": 0}
