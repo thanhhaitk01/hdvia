@@ -9,8 +9,9 @@ import json
 import re
 import math
 import os
+from cognitive_evidence_bridge import typed_review
 
-VERSION = "1.2"
+VERSION = "1.3"
 DIMENSIONS = {
     "weather": ("weather", "weather_impact"),
     "distance": ("route", "routes", "route_segments", "transfer_segments"),
@@ -195,6 +196,19 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
+    typed = typed_review(result)
+    if typed["status"] != "NOT_APPLICABLE":
+        # Public response contains only aggregate diagnostic counts, never
+        # learning records or raw user text. Candidates are not persisted here.
+        audit["typed_review"] = {"status": typed["status"],
+            "scope_count": len(typed["matrix"]),
+            "traceable_count": sum(row["state"] == "TRACEABLE" for row in typed["matrix"]),
+            "conflict_count": sum(row["state"] == "CONFLICT" for row in typed["matrix"]),
+            "learning_candidate_count": len(typed["learning_candidates"]),
+            "verified_truth": False}
+        if typed["status"] == "NEEDS_REVIEW":
+            audit["status"] = "NEEDS_REVIEW"
+            audit["next_action"] = "CHECK_MISSING_EVIDENCE"
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["provider_calls"] = advisory["provider_calls"]
