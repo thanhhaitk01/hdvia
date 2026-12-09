@@ -120,8 +120,16 @@ def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkey
     assert place["lat"] is None and place["lon"] is None
     assert place["route_ready"] is False
     assert r["geocode_provider_status"][place["name"]]["state"] == "ERROR"
-    assert r["days"][0]["distance_km"] == 0
-    assert r["route_provider_status"] == {}
+    # Missing coordinates are unknown, not a measured zero-length trip.
+    day = r["days"][0]
+    assert day["distance_km"] is None
+    assert day["estimated_drive_minutes"] is None
+    assert day["routing_confidence"] == "UNKNOWN"
+    assert day["routing_source"] == "unavailable"
+    assert day["route_geometry"] is None
+    assert r["route_provider_status"][day["day"]]["state"] == "ERROR"
+    assert r["feasibility"]["unknown_routing_days"] >= 1
+    assert "chưa đủ dữ liệu" in r["journey_memory"]["summary"]
     assert r["external_data_state"] == "MIXED_DEGRADED"
 
 
@@ -146,7 +154,14 @@ def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypat
     r=e.analyze("Tour", "Ngày 1: Điểm Có Tọa Độ → Điểm Không Có Tọa Độ")
     names={p["name"] for p in r["places"]}
     assert "Điểm Có Tọa Độ" in names
-    assert r["days"][0]["routing_confidence"] == "ESTIMATE" or r["route_provider_status"] == {}
+    day = r["days"][0]
+    if any(p.get("lat") is None or p.get("lon") is None for p in r["places"]):
+        assert day["distance_km"] is None
+        assert day["estimated_drive_minutes"] is None
+        assert day["routing_confidence"] == "UNKNOWN"
+        assert day["route_geometry"] is None
+    else:
+        assert day["routing_confidence"] in {"ESTIMATE", "LIVE"}
 
 
 def test_cache_coalesces_concurrent_success_without_sharing_mutable_data(monkeypatch):
