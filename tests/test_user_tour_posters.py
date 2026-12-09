@@ -375,3 +375,26 @@ def test_guest_pace_review_keeps_unknown_and_partial_estimates():
     assert "0 phút" not in answer.replace("180 phút", "")
     assert guest_pace_review([], route) == []
     assert guest_pace_review([{"code": "OLDER_GROUP"}], route) == []
+
+def test_guest_accessibility_is_not_inferred_from_route_coordinates():
+    from journey_operations import guest_accessibility_review, guest_guidance_text
+    req = [{"code": "WHEELCHAIR_ACCESS", "status": "NEEDS_CONFIRMATION", "task": "Xác nhận lối vào."}]
+    route = [{"day": 1, "places": ["Huế", "Đại Nội", "Đại Nội"], "routing_confidence": "LIVE"},
+             {"day": 2, "places": []}]
+    review = guest_accessibility_review(req, route)
+    assert [p["label"] for p in review[0]["points"]] == ["Huế", "Đại Nội"]
+    assert all(p["status"] == "ACCESS_UNCONFIRMED" for p in review[0]["points"])
+    assert review[1]["points"] == []
+    assert all(row["status"] == "REVIEW_REQUIRED" and len(row["checks"]) == 4 for row in review)
+    operations = {"kind": "SUPPLIED_TOUR", "days": [{"day": 3, "places": ["Hội An"], "events": [
+        {"source_mentions": [{"label": "Điểm chưa rõ", "resolved_name": None},
+                             {"label": "Phố cổ Hội An", "resolved_name": "Phố cổ Hội An"}]}]}]}
+    supplied = guest_accessibility_review(req, route, operations)
+    assert supplied[0]["day"] == 3
+    assert supplied[0]["points"][0] == {"label": "Điểm chưa rõ", "status": "IDENTITY_UNCONFIRMED"}
+    assert supplied[0]["points"][1]["status"] == "ACCESS_UNCONFIRMED"
+    assert guest_accessibility_review([{"code": "OLDER_GROUP"}], route) == []
+    answer = guest_guidance_text({"pre_tour_brief": {"guest_requirements": req, "guest_accessibility_review": review}})
+    assert "Ngày 1, cần kiểm tra khả năng tiếp cận: Huế, Đại Nội" in answer
+    assert "Ngày 2, cần kiểm tra khả năng tiếp cận: chưa xác định điểm cụ thể" in answer
+    assert "chưa có kết luận phù hợp" in answer
