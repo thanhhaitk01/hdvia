@@ -17,7 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==29
+    assert len(rows)==30
+    assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:food:bun-bo-hue:topic:26/origin","typed-v3:food:bun-bo-hue:topic:26/ingredients","typed-v3:food:bun-bo-hue:topic:26/food_preparation","typed-v3:person:nguyen-du:topic:15"} <= {r["knowledge_id"] for r in rows}
@@ -307,3 +308,20 @@ def test_reviewed_fifth_batch_answers_without_preview(monkeypatch):
         assert any(e.get("entity_id") == eid and e.get("claim_key") == topic
                    and e.get("status") == "VERIFIED" and e.get("claim_ids")
                    for e in answer["knowledge_evidence"]), query
+
+
+def test_reviewed_population_estimate_and_bridge_reference(monkeypatch):
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    rows = json.loads((ROOT / "data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
+    population = next(r for r in rows if r["knowledge_id"] == "typed-v3:adm:40:topic:31/population_total")
+    assert population["value"] == 3497754 and population["as_of"] == "2025"
+    assert "Ước tính" in population["scope"]
+    query = "Dân số Tỉnh Nghệ An"
+    plan = plan_query(query, recognize(query), "GENERAL_QA")
+    assert plan is not None
+    answer = synthesize(plan)
+    assert any(e.get("entity_id") == "adm:40" and e.get("claim_key") == "topic:31/population_total" and e.get("status") == "VERIFIED" and e.get("claim_ids") for e in answer["knowledge_evidence"])
+    bridge = next(r for r in rows if r["knowledge_id"] == "typed-v3:poi:thanh-toan-covered-bridge:topic:27")
+    from qa.release_reference_cases import BRIDGE_SOURCE
+    assert BRIDGE_SOURCE in bridge["sources"] and "cầu gỗ lợp ngói" in bridge["value"]
