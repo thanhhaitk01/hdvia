@@ -7,7 +7,7 @@
     "continuous": true
   },
   "questions": {
-    "generated": 11154
+    "generated": 11176
   },
   "research": {
     "generated": 300,
@@ -16,219 +16,219 @@
     "total_tasks": 324,
     "task_preview": [
       {
-        "task_id": "r:42f7d53cd3765d576848",
-        "candidate_id": "gap:011af9d920b5630374d09e43",
-        "entity_id": "gap:011af9d920b5630374d09e43",
-        "entity": "Thành phố Huế",
-        "domain": "CULTURE",
-        "question": "Đặc điểm văn hóa của Thành phố Huế (Thành phố Huế) là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:cbf8a6c460781bfe833d",
-        "candidate_id": "gap:011af9d920b5630374d09e43",
-        "entity_id": "gap:011af9d920b5630374d09e43",
-        "entity": "Thành phố Huế",
-        "domain": "FOOD",
-        "question": "Đặc sản có nguồn xác nhận gắn trực tiếp với Thành phố Huế (Thành phố Huế) là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:1da1786b65d2037e1889",
-        "candidate_id": "gap:011af9d920b5630374d09e43",
-        "entity_id": "gap:011af9d920b5630374d09e43",
-        "entity": "Thành phố Huế",
-        "domain": "TOURISM",
-        "question": "Những điểm tham quan tiêu biểu tại Thành phố Huế (Thành phố Huế) là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:54f834a0742cc65ecffa",
-        "candidate_id": "gap:011af9d920b5630374d09e43",
-        "entity_id": "gap:011af9d920b5630374d09e43",
-        "entity": "Thành phố Huế",
-        "domain": "HISTORY",
-        "question": "Lịch sử và mốc tiêu biểu của Thành phố Huế (Thành phố Huế) là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:ac6945095afc7c6ea523",
-        "candidate_id": "gap:011af9d920b5630374d09e43",
-        "entity_id": "gap:011af9d920b5630374d09e43",
-        "entity": "Thành phố Huế",
-        "domain": "GENERAL",
-        "question": "Đặc điểm chính của Thành phố Huế (Thành phố Huế) là gì?",
-        "status": "QUEUED"
-      },
-      {
-        "task_id": "r:5e209a6e7575346c567a",
+        "task_id": "r:8b0e2b6007ba195b0593",
         "candidate_id": "gap:045c9c806d05de600aa5449a",
         "entity_id": "gap:045c9c806d05de600aa5449a",
         "entity": "Sìn Hồ",
+        "domain": "FOOD",
+        "question": "Đặc sản có nguồn xác nhận gắn trực tiếp với Sìn Hồ (Tỉnh Lai Châu) là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:758c0b0ce139176b21ad",
+        "candidate_id": "gap:045c9c806d05de600aa5449a",
+        "entity_id": "gap:045c9c806d05de600aa5449a",
+        "entity": "Sìn Hồ",
+        "domain": "TOURISM",
+        "question": "Những điểm tham quan tiêu biểu tại Sìn Hồ (Tỉnh Lai Châu) là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:f6971fad5d88d34f244b",
+        "candidate_id": "gap:045c9c806d05de600aa5449a",
+        "entity_id": "gap:045c9c806d05de600aa5449a",
+        "entity": "Sìn Hồ",
+        "domain": "HISTORY",
+        "question": "Lịch sử và mốc tiêu biểu của Sìn Hồ (Tỉnh Lai Châu) là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:b6f934c7c4c224817ccf",
+        "candidate_id": "gap:045c9c806d05de600aa5449a",
+        "entity_id": "gap:045c9c806d05de600aa5449a",
+        "entity": "Sìn Hồ",
+        "domain": "GENERAL",
+        "question": "Đặc điểm chính của Sìn Hồ (Tỉnh Lai Châu) là gì?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:1f32622ad384b6f16704",
+        "candidate_id": "gap:04a511a3a37217a0d7af6876",
+        "entity_id": "gap:04a511a3a37217a0d7af6876",
+        "entity": "Lăng Khải Định",
         "domain": "CULTURE",
-        "question": "Đặc điểm văn hóa của Sìn Hồ (Tỉnh Lai Châu) là gì?",
+        "question": "Đặc điểm văn hóa của Lăng Khải Định (Thành phố Huế) là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:3475e10387afbde44108",
-        "candidate_id": "poi-name-official-076-ma-rung-lu-quan-2",
-        "entity_id": "poi-name-official-076-ma-rung-lu-quan-2",
-        "entity": "Ma rừng lữ quán 2",
-        "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Ma rừng lữ quán 2 là gì?",
+        "task_id": "r:2186021da9fea6cb673e",
+        "candidate_id": "gap:04a511a3a37217a0d7af6876",
+        "entity_id": "gap:04a511a3a37217a0d7af6876",
+        "entity": "Lăng Khải Định",
+        "domain": "HISTORY",
+        "question": "Lịch sử và mốc tiêu biểu của Lăng Khải Định (Thành phố Huế) là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:d2b3adc4c6ea575d2cd5",
-        "candidate_id": "poi-name:khu-du-lich-quan-lan-minh-chau",
-        "entity_id": "poi-name:khu-du-lich-quan-lan-minh-chau",
-        "entity": "Khu Du lịch Quan Lạn Minh Châu",
+        "task_id": "r:263ec6d4cafb0ca24006",
+        "candidate_id": "poi-name:ai-noi",
+        "entity_id": "poi-name:ai-noi",
+        "entity": "Đại Nội",
         "domain": "GEOGRAPHY",
-        "question": "Khu Du lịch Quan Lạn Minh Châu nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Đại Nội là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:dbc46a934ce837eb1e4d",
-        "candidate_id": "poi-name:vuon-quoc-gia-phong-nha-ke-bang",
-        "entity_id": "poi-name:vuon-quoc-gia-phong-nha-ke-bang",
-        "entity": "Vườn quốc gia Phong Nha – Kẻ Bàng",
+        "task_id": "r:92f5e81f29b7418f789f",
+        "candidate_id": "poi-name:kim-lien",
+        "entity_id": "poi-name:kim-lien",
+        "entity": "Kim Liên",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vườn quốc gia Phong Nha – Kẻ Bàng?",
+        "question": "Kim Liên nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:e5a9b38ae1476b7891d2",
-        "candidate_id": "poi-name-official-077-laan",
-        "entity_id": "poi-name-official-077-laan",
-        "entity": "LAAN",
+        "task_id": "r:a00b4819424bc7791f31",
+        "candidate_id": "poi-name-official-002-001-o-quy-ho",
+        "entity_id": "poi-name-official-002-001-o-quy-ho",
+        "entity": "Ô Quy Hồ",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của LAAN là gì?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Ô Quy Hồ?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:6766c83a9a09b273dedd",
-        "candidate_id": "poi-name:khu-du-lich-sinh-thai-dao-vien-son",
-        "entity_id": "poi-name:khu-du-lich-sinh-thai-dao-vien-son",
-        "entity": "Khu du lịch sinh thái Đào Viên Sơn",
+        "task_id": "r:b701a53ce0c1ad0941ce",
+        "candidate_id": "poi-name:am-thuc-mien-tay",
+        "entity_id": "poi-name:am-thuc-mien-tay",
+        "entity": "Ẩm thực miền Tây",
         "domain": "GEOGRAPHY",
-        "question": "Khu du lịch sinh thái Đào Viên Sơn nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Ẩm thực miền Tây là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:8367c622c7c1539ec332",
-        "candidate_id": "poi-name:vuon-quoc-gia-phuoc-binh",
-        "entity_id": "poi-name:vuon-quoc-gia-phuoc-binh",
-        "entity": "Vườn quốc gia Phước Bình",
+        "task_id": "r:7ee279175a8f58e06707",
+        "candidate_id": "poi-name:kinh-do-hoa-lu",
+        "entity_id": "poi-name:kinh-do-hoa-lu",
+        "entity": "Kinh đô Hoa Lư",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Vườn quốc gia Phước Bình?",
+        "question": "Kinh đô Hoa Lư nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:92c4457d2d4ce0a1b145",
-        "candidate_id": "poi-name-official-078-da-lat-tien-canh",
-        "entity_id": "poi-name-official-078-da-lat-tien-canh",
-        "entity": "Đà Lạt Tiên cảnh",
+        "task_id": "r:9533b721017e1854ec94",
+        "candidate_id": "poi-name-official-002-002-dien-bien-phu-pa-khoang",
+        "entity_id": "poi-name-official-002-002-dien-bien-phu-pa-khoang",
+        "entity": "Điện Biên Phủ - Pá Khoang",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Đà Lạt Tiên cảnh là gì?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Điện Biên Phủ - Pá Khoang?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:6569b2d59c1ff25bf978",
-        "candidate_id": "poi-name:khu-du-lich-sinh-thai-phuong-hoang",
-        "entity_id": "poi-name:khu-du-lich-sinh-thai-phuong-hoang",
-        "entity": "Khu du lịch sinh thái Phượng Hoàng",
+        "task_id": "r:6e869b0dc2e39d685d34",
+        "candidate_id": "poi-name:ao-cat-ba",
+        "entity_id": "poi-name:ao-cat-ba",
+        "entity": "Đảo Cát Bà",
         "domain": "GEOGRAPHY",
-        "question": "Khu du lịch sinh thái Phượng Hoàng nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Đảo Cát Bà là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:9ad9bf54b2e4ec45dce1",
-        "candidate_id": "poi-name:y-ty",
-        "entity_id": "poi-name:y-ty",
-        "entity": "Y Tý",
+        "task_id": "r:e47040ea65aa347c346d",
+        "candidate_id": "poi-name:kon-tum",
+        "entity_id": "poi-name:kon-tum",
+        "entity": "Kon Tum",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Y Tý?",
+        "question": "Kon Tum nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:9071d0d5eac04efac20c",
-        "candidate_id": "poi-name-official-079-pini",
-        "entity_id": "poi-name-official-079-pini",
-        "entity": "PiNi",
+        "task_id": "r:558fdf1ce90c52075dff",
+        "candidate_id": "poi-name-official-002-003-ho-son-la",
+        "entity_id": "poi-name-official-002-003-ho-son-la",
+        "entity": "Hồ Sơn La",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của PiNi là gì?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Hồ Sơn La?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:9e3547c072cb504f6c18",
-        "candidate_id": "poi-name:khu-du-lich-tam-dao",
-        "entity_id": "poi-name:khu-du-lich-tam-dao",
-        "entity": "Khu du lịch Tam Đảo",
+        "task_id": "r:1b5fa313dac137bf8888",
+        "candidate_id": "poi-name:ao-ti-top",
+        "entity_id": "poi-name:ao-ti-top",
+        "entity": "Đảo Ti Tốp",
         "domain": "GEOGRAPHY",
-        "question": "Khu du lịch Tam Đảo nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Đảo Ti Tốp là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:578d200b4645b34a3242",
-        "candidate_id": "poi-name:yen-tu",
-        "entity_id": "poi-name:yen-tu",
-        "entity": "Yên Tử",
+        "task_id": "r:aee84f73a8ae60ed3cf3",
+        "candidate_id": "poi-name:ky-co",
+        "entity_id": "poi-name:ky-co",
+        "entity": "Kỳ Co",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Yên Tử?",
+        "question": "Kỳ Co nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:a1e8cf009308e9eea24b",
-        "candidate_id": "poi-name:a-lat",
-        "entity_id": "poi-name:a-lat",
-        "entity": "Đà Lạt",
+        "task_id": "r:569fe73900a27ad6c90a",
+        "candidate_id": "poi-name-official-002-004-cao-nguyen-sin-ho",
+        "entity_id": "poi-name-official-002-004-cao-nguyen-sin-ho",
+        "entity": "Cao nguyên Sìn Hồ",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Đà Lạt là gì?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Cao nguyên Sìn Hồ?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:b8f00d628f590c1b8a8f",
-        "candidate_id": "poi-name:khu-du-lich-thac-bao-dai",
-        "entity_id": "poi-name:khu-du-lich-thac-bao-dai",
-        "entity": "Khu du lịch Thác Bảo Đại",
+        "task_id": "r:9abcf97fe5b63d04c413",
+        "candidate_id": "poi-name:atk-inh-hoa",
+        "entity_id": "poi-name:atk-inh-hoa",
+        "entity": "ATK Định Hóa",
         "domain": "GEOGRAPHY",
-        "question": "Khu du lịch Thác Bảo Đại nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của ATK Định Hóa là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:6c20d7d0ca9be817cdf8",
-        "candidate_id": "poi-name:yok-on",
-        "entity_id": "poi-name:yok-on",
-        "entity": "Yok Đôn",
+        "task_id": "r:ed3cbcd84acb62b4cb4a",
+        "candidate_id": "poi-name:lam-kinh",
+        "entity_id": "poi-name:lam-kinh",
+        "entity": "Lam Kinh",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Yok Đôn?",
+        "question": "Lam Kinh nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:6d9d4272af4e15f2c8f9",
-        "candidate_id": "poi-name:a-nang",
-        "entity_id": "poi-name:a-nang",
-        "entity": "Đà Nẵng",
+        "task_id": "r:736a7a04aad967f031a5",
+        "candidate_id": "poi-name-official-002-005-thac-ba",
+        "entity_id": "poi-name-official-002-005-thac-ba",
+        "entity": "Thác Bà",
         "domain": "GEOGRAPHY",
-        "question": "Tên chính thức, tên khác và loại thực thể của Đà Nẵng là gì?",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Thác Bà?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:52652e4a456545d6ba46",
-        "candidate_id": "poi-name:khu-du-lich-va-san-golf-tam-dao",
-        "entity_id": "poi-name:khu-du-lich-va-san-golf-tam-dao",
-        "entity": "Khu du lịch và sân golf Tam Đảo",
+        "task_id": "r:577872004e91f9f264e3",
+        "candidate_id": "poi-name:ba-inh",
+        "entity_id": "poi-name:ba-inh",
+        "entity": "Ba Đình",
         "domain": "GEOGRAPHY",
-        "question": "Khu du lịch và sân golf Tam Đảo nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "question": "Tên chính thức, tên khác và loại thực thể của Ba Đình là gì?",
         "status": "QUEUED"
       },
       {
-        "task_id": "r:0b39a19ae7b20137809e",
-        "candidate_id": "poi-name-official-001-khu-du-lich-ho-da-teh",
-        "entity_id": "poi-name-official-001-khu-du-lich-ho-da-teh",
-        "entity": "Khu du lịch Hồ Đạ Tẻh",
+        "task_id": "r:a7567e6cd060c6ddcebc",
+        "candidate_id": "poi-name:lang-cam-ne",
+        "entity_id": "poi-name:lang-cam-ne",
+        "entity": "Làng Cẩm Nê",
         "domain": "GEOGRAPHY",
-        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Khu du lịch Hồ Đạ Tẻh?",
+        "question": "Làng Cẩm Nê nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "status": "QUEUED"
+      },
+      {
+        "task_id": "r:8c7f590899286a21614d",
+        "candidate_id": "poi-name-official-002-006-cong-vien-dia-chat-toan-cau-non-nuoc-cao-bang",
+        "entity_id": "poi-name-official-002-006-cong-vien-dia-chat-toan-cau-non-nuoc-cao-bang",
+        "entity": "Công viên Địa chất toàn cầu Non nước Cao Bằng",
+        "domain": "GEOGRAPHY",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Công viên Địa chất toàn cầu Non nước Cao Bằng?",
         "status": "QUEUED"
       },
       {
@@ -473,14 +473,14 @@
     "ok": true,
     "executed_tasks": 24,
     "skipped_completed_tasks": 0,
-    "remembered_claims": 23,
+    "remembered_claims": 22,
     "verified_claims": 0,
-    "candidate_claims": 23,
+    "candidate_claims": 22,
     "promoted_claims": 0,
-    "followup_questions": 72,
-    "next_research_tasks": 72,
+    "followup_questions": 69,
+    "next_research_tasks": 69,
     "knowledge_sync_events": 0,
-    "evidence_records_written": 32,
+    "evidence_records_written": 41,
     "loop_state": "RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH",
     "internet_acquisition": "2.4.1_HARDENED"
   },
@@ -492,40 +492,40 @@
     },
     "lane_counts": {
       "IDENTITY": {
-        "WAITING_RESEARCH": 295,
-        "EVIDENCE_COLLECTED": 143,
+        "EVIDENCE_COLLECTED": 149,
+        "WAITING_RESEARCH": 289,
         "RESEARCH_PENDING": 7,
         "HOLD_IDENTITY_REVIEW": 1
       },
       "ADMIN": {
-        "EVIDENCE_COLLECTED": 150,
-        "WAITING_RESEARCH": 295,
+        "EVIDENCE_COLLECTED": 156,
+        "WAITING_RESEARCH": 289,
         "HOLD_IDENTITY_REVIEW": 1
       },
       "INDEPENDENT": {
-        "WAITING_RESEARCH": 295,
-        "EVIDENCE_COLLECTED": 148,
+        "WAITING_RESEARCH": 289,
+        "EVIDENCE_COLLECTED": 154,
         "RESEARCH_PENDING": 2,
         "HOLD_IDENTITY_REVIEW": 1
       }
     },
     "cursors": {
-      "IDENTITY": "poi-name:a-nang",
-      "ADMIN": "poi-name:khu-du-lich-va-san-golf-tam-dao",
-      "INDEPENDENT": "poi-name-official-001-khu-du-lich-ho-da-teh"
+      "IDENTITY": "poi-name:ba-inh",
+      "ADMIN": "poi-name:lang-cam-ne",
+      "INDEPENDENT": "poi-name-official-002-006-cong-vien-dia-chat-toan-cau-non-nuoc-cao-bang"
     },
     "next_lane": 0
   },
   "recognition_gap_queue": {
     "total": 1230,
     "counts": {
-      "WAITING_RESEARCH": 1224,
-      "EVIDENCE_REVIEW_REQUIRED": 5,
-      "RETRY_REQUIRED": 1
+      "WAITING_RESEARCH": 1218,
+      "EVIDENCE_REVIEW_REQUIRED": 9,
+      "RETRY_REQUIRED": 3
     },
     "attempted_this_cycle": 6
   },
-  "entities_scanned": 507,
+  "entities_scanned": 508,
   "poi_candidates_loaded": 445,
   "candidate_research_scope": "ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
 }
