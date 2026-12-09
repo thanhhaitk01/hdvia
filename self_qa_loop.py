@@ -178,6 +178,25 @@ def evidence_layer(query: str, domain: str) -> str:
     return "STABLE_KNOWLEDGE"
 
 
+def research_tasks(failures):
+    """Group synthetic QA gaps for internal review; never publish facts or
+    treat user conversation text as a research prompt."""
+    tasks={}
+    for row in failures:
+        subject=str(row.get("entity_name") or "").strip()
+        domain=str(row.get("expected_domain") or "").strip()
+        layer=str(row.get("evidence_layer") or "")
+        if not subject or not domain or layer not in {"STABLE_KNOWLEDGE","DYNAMIC_OR_OPERATIONAL","MEDIA_REVIEW"}:
+            continue
+        key=(subject,domain,layer)
+        task=tasks.setdefault(key,{"subject":subject,"domain":domain,"evidence_layer":layer,
+            "status":"REVIEW_REQUIRED","failure_count":0,"questions":[]})
+        task["failure_count"]+=1
+        question=str(row.get("query") or "").strip()
+        if question and question not in task["questions"] and len(task["questions"])<10:
+            task["questions"].append(question)
+    return sorted(tasks.values(),key=lambda t:(0 if t["evidence_layer"]=="STABLE_KNOWLEDGE" else 1,-t["failure_count"],t["subject"],t["domain"]))
+
 def evidence_layer_summary(rows):
     summary = {}
     for row in rows:
@@ -410,6 +429,7 @@ class SelfQALoop:
                 for report in reports
             ],
             "failures": failures,
+            "research_tasks": research_tasks(failures),
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),
             "next_questions": next_questions[:50],

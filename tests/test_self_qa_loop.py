@@ -145,3 +145,19 @@ def test_general_guide_faq_uses_own_catalog_not_other_destinations(monkeypatch):
     assert len(result["knowledge_evidence"])>=2
     assert all(e["subject"]=="Bà Nà Hills" for e in result["knowledge_evidence"])
     assert not engine._guide_faq_from_catalog("Bà Nà Hills xây dựng năm nào?", "GUIDE_SCRIPT", [], result["places"])
+
+
+def test_research_tasks_are_grouped_without_publishing_answers():
+    from self_qa_loop import research_tasks
+    rows=[{"entity_name":"Huế","expected_domain":"HISTORY","evidence_layer":"STABLE_KNOWLEDGE","query":"Mốc lịch sử?","answer":"UNVERIFIED"}]*2
+    tasks=research_tasks(rows)
+    assert len(tasks)==1 and tasks[0]["failure_count"]==2
+    assert tasks[0]["questions"]==["Mốc lịch sử?"]
+    assert tasks[0]["status"]=="REVIEW_REQUIRED"
+    assert "answer" not in tasks[0]
+
+def test_reviewed_milestones_have_exact_entity_and_public_source():
+    from knowledge_layer import exact_place_claims
+    for subject in ("Hội An","Huế","Hà Nội","Hạ Long","Quảng Ngãi","Thành phố Hồ Chí Minh"):
+        hits=[h for h in exact_place_claims([subject]) if h.get("claim_scope")=="HISTORICAL_MILESTONE"]
+        assert hits and all(h["destination"]==subject and h["source_urls"] and h["domain"]=="HISTORY" for h in hits)

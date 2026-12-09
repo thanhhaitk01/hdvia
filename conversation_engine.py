@@ -1212,8 +1212,24 @@ class ConversationIntelligenceEngine:
         verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
         reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
         used_verified = []
-        if verified and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA") and not _requires_verified_detail(q, primary):
-            for item in verified:
+        # An open request for examples of historical people or milestones
+        # can be answered by explicitly reviewed milestones, not generic
+        # catalog prose. Specific dates, people, counts and causes stay strict.
+        broad_history = (primary == "HISTORY" and len(places)==1 and
+            _norm(q) in {
+                _norm("Những nhân vật hoặc sự kiện lịch sử nào gắn với " + places[0]["name"]),
+                _norm("Các sự kiện lịch sử tiêu biểu của " + places[0]["name"]),
+                _norm("Các mốc lịch sử tiêu biểu của " + places[0]["name"]),
+            })
+        eligible = verified
+        if _requires_verified_detail(q, primary):
+            eligible = [item for item in verified if broad_history
+                        and item.get("source_type")=="curated_official_reference"
+                        and item.get("domain")=="HISTORY"
+                        and item.get("claim_scope")=="HISTORICAL_MILESTONE"
+                        and item.get("source_urls")]
+        if eligible and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA"):
+            for item in eligible:
                 catalog = item.get("catalog") or {}
                 if primary == "GUIDE_SCRIPT":
                     script = _compose_guide_script(

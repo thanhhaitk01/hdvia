@@ -1557,6 +1557,376 @@
         "checked_at": "2026-12-07",
         "independent_multi_source": false
       }
+    },
+    {
+      "id": "qn-history-sa-huynh",
+      "destination": "Quảng Ngãi",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Dấu tích Sa Huỳnh và Chăm Pa",
+      "summary": "Các di chỉ Xóm Ốc và Suối Chình trên Lý Sơn lưu dấu các lớp văn hóa cổ. Khu vực đầm An Khê ở Sa Huỳnh có di tích khảo cổ mộ chum, giúp tìm hiểu cư dân cổ và giao thương ven biển.",
+      "content": "Các di chỉ Xóm Ốc và Suối Chình trên Lý Sơn lưu dấu các lớp văn hóa cổ. Khu vực đầm An Khê ở Sa Huỳnh có di tích khảo cổ mộ chum, giúp tìm hiểu cư dân cổ và giao thương ven biển.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Dấu tích Sa Huỳnh và Chăm Pa"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+      "source_urls": [
+        "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "REGIONAL_HERITAGE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "qn-history-hoang-sa",
+      "destination": "Quảng Ngãi",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Dấu ấn lịch sử đội Hoàng Sa – Bắc Hải",
+      "summary": "Lý Sơn gắn với lịch sử đội Hoàng Sa – Bắc Hải và hoạt động thực thi nhiệm vụ của triều đình nhà Nguyễn trên biển qua nhiều thế kỷ. Đây là một chủ đề lịch sử tiêu biểu của vùng biển đảo Quảng Ngãi.",
+      "content": "Lý Sơn gắn với lịch sử đội Hoàng Sa – Bắc Hải và hoạt động thực thi nhiệm vụ của triều đình nhà Nguyễn trên biển qua nhiều thế kỷ. Đây là một chủ đề lịch sử tiêu biểu của vùng biển đảo Quảng Ngãi.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Dấu ấn lịch sử đội Hoàng Sa – Bắc Hải"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+      "source_urls": [
+        "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "qn-culture-goco",
+      "destination": "Quảng Ngãi",
+      "domain": "CULTURE",
+      "category": "Văn hóa",
+      "title": "Di sản và nghề truyền thống ven biển",
+      "summary": "Ở làng Gò Cỏ, vùng Sa Huỳnh, các trải nghiệm văn hóa cộng đồng gắn với hát bài chòi, nghề gốm, nghề muối và di sản khảo cổ. Lý Sơn có lễ khao lề thế lính Hoàng Sa và đua thuyền tứ linh.",
+      "content": "Ở làng Gò Cỏ, vùng Sa Huỳnh, các trải nghiệm văn hóa cộng đồng gắn với hát bài chòi, nghề gốm, nghề muối và di sản khảo cổ. Lý Sơn có lễ khao lề thế lính Hoàng Sa và đua thuyền tứ linh.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Di sản và nghề truyền thống ven biển"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+      "source_urls": [
+        "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "REGIONAL_HERITAGE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "qn-food-products",
+      "destination": "Quảng Ngãi",
+      "domain": "FOOD",
+      "category": "Ẩm thực",
+      "title": "Đặc sản vùng Quảng Ngãi ven biển và miền núi",
+      "summary": "Các sản vật truyền thống gồm hành tỏi Lý Sơn, quế Trà Bồng, mạch nha Đức Phổ và rong biển. Có thể giới thiệu các sản phẩm theo vùng xuất xứ, thay vì coi tất cả là đặc sản riêng của một điểm tham quan.",
+      "content": "Các sản vật truyền thống gồm hành tỏi Lý Sơn, quế Trà Bồng, mạch nha Đức Phổ và rong biển. Có thể giới thiệu các sản phẩm theo vùng xuất xứ, thay vì coi tất cả là đặc sản riêng của một điểm tham quan.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Đặc sản vùng Quảng Ngãi ven biển và miền núi"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://sct.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/tin-khuyen-cong-va-xuc-tien-thuong-mai/trung-bay-chuyen-de-di-san-tu-nhung-con-tau-co-va-gian-hang-quang-ba-san-pham-ocop-san-pham-dac-trung-cua-tinh-quang-nga.html",
+      "source_urls": [
+        "https://sct.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/tin-khuyen-cong-va-xuc-tien-thuong-mai/trung-bay-chuyen-de-di-san-tu-nhung-con-tau-co-va-gian-hang-quang-ba-san-pham-ocop-san-pham-dac-trung-cua-tinh-quang-nga.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "REGIONAL_HERITAGE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://sct.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/tin-khuyen-cong-va-xuc-tien-thuong-mai/trung-bay-chuyen-de-di-san-tu-nhung-con-tau-co-va-gian-hang-quang-ba-san-pham-ocop-san-pham-dac-trung-cua-tinh-quang-nga.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "qn-tourism-heritage",
+      "destination": "Quảng Ngãi",
+      "domain": "TOURISM",
+      "category": "Trải nghiệm",
+      "title": "Trải nghiệm di sản và cảnh quan",
+      "summary": "Có thể chọn tuyến biển đảo Lý Sơn với Hang Câu, Thới Lới và Cổng Tò Vò; hoặc tuyến Sa Huỳnh với đầm An Khê và làng Gò Cỏ để tìm hiểu khảo cổ, nghề truyền thống và cảnh quan. Cần xác nhận dịch vụ, thời tiết và vận tải trước khi đi.",
+      "content": "Có thể chọn tuyến biển đảo Lý Sơn với Hang Câu, Thới Lới và Cổng Tò Vò; hoặc tuyến Sa Huỳnh với đầm An Khê và làng Gò Cỏ để tìm hiểu khảo cổ, nghề truyền thống và cảnh quan. Cần xác nhận dịch vụ, thời tiết và vận tải trước khi đi.",
+      "keywords": [
+        "Quảng Ngãi",
+        "Trải nghiệm di sản và cảnh quan"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+      "source_urls": [
+        "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "REGIONAL_HERITAGE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://sovhttdl.quangngai.gov.vn/hoat-dong-van-hoa-van-nghe/dau-an-tu-phat-trien-du-lich-cong-dong.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hoi-an-inscription",
+      "destination": "Hội An",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Mốc ghi danh di sản Hội An",
+      "summary": "Năm 1999, đô thị cổ Hội An được ghi vào Danh mục Di sản thế giới UNESCO, ghi nhận giá trị của một thương cảng châu Á được bảo tồn với các lớp giao lưu văn hóa.",
+      "content": "Năm 1999, đô thị cổ Hội An được ghi vào Danh mục Di sản thế giới UNESCO, ghi nhận giá trị của một thương cảng châu Á được bảo tồn với các lớp giao lưu văn hóa.",
+      "keywords": [
+        "Hội An",
+        "Mốc ghi danh di sản Hội An"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/948",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hue-nguyen-capital",
+      "destination": "Huế",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Huế trở thành kinh đô",
+      "summary": "Năm 1802, Huế trở thành kinh đô của Việt Nam thống nhất dưới triều Nguyễn. Thành phố giữ vai trò trung tâm chính trị, văn hóa và tôn giáo của triều đại này đến năm 1945.",
+      "content": "Năm 1802, Huế trở thành kinh đô của Việt Nam thống nhất dưới triều Nguyễn. Thành phố giữ vai trò trung tâm chính trị, văn hóa và tôn giáo của triều đại này đến năm 1945.",
+      "keywords": [
+        "Huế",
+        "Huế trở thành kinh đô"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/678",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hanoi-ly-citadel",
+      "destination": "Hà Nội",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Hoàng thành Thăng Long thời Lý",
+      "summary": "Hoàng thành Thăng Long được xây dựng từ thế kỷ XI dưới triều Lý, đánh dấu một giai đoạn quan trọng của nền độc lập Đại Việt.",
+      "content": "Hoàng thành Thăng Long được xây dựng từ thế kỷ XI dưới triều Lý, đánh dấu một giai đoạn quan trọng của nền độc lập Đại Việt.",
+      "keywords": [
+        "Hà Nội",
+        "Hoàng thành Thăng Long thời Lý"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/1328",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/1328"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/1328",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "halong-world-heritage",
+      "destination": "Hạ Long",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Mốc ghi danh vịnh Hạ Long",
+      "summary": "Vịnh Hạ Long lần đầu được ghi vào Danh mục Di sản thế giới UNESCO năm 1994; đây là một mốc quan trọng trong lịch sử bảo tồn và giới thiệu di sản vịnh.",
+      "content": "Vịnh Hạ Long lần đầu được ghi vào Danh mục Di sản thế giới UNESCO năm 1994; đây là một mốc quan trọng trong lịch sử bảo tồn và giới thiệu di sản vịnh.",
+      "keywords": [
+        "Hạ Long",
+        "Mốc ghi danh vịnh Hạ Long"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/decisions/?id_decision=3196",
+      "source_urls": [
+        "https://whc.unesco.org/en/decisions/?id_decision=3196"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/decisions/?id_decision=3196",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hcm-gia-dinh-1698",
+      "destination": "Thành phố Hồ Chí Minh",
+      "domain": "HISTORY",
+      "category": "Lịch sử",
+      "title": "Mốc hình thành Sài Gòn – Gia Định",
+      "summary": "Năm 1698, Nguyễn Hữu Cảnh lập phủ Gia Định và tổ chức đơn vị hành chính ở vùng Sài Gòn. Đây là một mốc lịch sử hình thành đô thị Sài Gòn – Gia Định.",
+      "content": "Năm 1698, Nguyễn Hữu Cảnh lập phủ Gia Định và tổ chức đơn vị hành chính ở vùng Sài Gòn. Đây là một mốc lịch sử hình thành đô thị Sài Gòn – Gia Định.",
+      "keywords": [
+        "Thành phố Hồ Chí Minh",
+        "Mốc hình thành Sài Gòn – Gia Định"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://www.qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+      "source_urls": [
+        "https://www.qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "HISTORICAL_MILESTONE",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-09",
+      "provenance": [
+        {
+          "url": "https://www.qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+          "accessed_at": "2026-12-09",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "scope": "Dữ kiện ổn định, chỉ về địa danh/vùng được nêu; không xác nhận lịch, giá, địa giới hiện hành hay hoạt động trực tiếp."
+        }
+      ],
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-09",
+        "independent_multi_source": false
+      }
     }
   ],
   "pending_review_entries": [

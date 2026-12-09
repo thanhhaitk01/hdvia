@@ -3,7 +3,7 @@ name: HDVIA Continuous Self-QA
 on:
   push:
     branches: [main]
-    paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
+    paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/knowledge_base.json', 'tests/test_self_qa_loop.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
   workflow_dispatch:
     inputs:
       limit:
