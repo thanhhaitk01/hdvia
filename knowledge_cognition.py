@@ -372,6 +372,13 @@ def _typed_value(row, job, year):
                     display=str(value)
                 return f"Khoảng {display} người (mốc {as_of}; phạm vi: {scope})."
             return f"{value:,}".replace(",",".")+f" dân tộc (mốc {as_of}; phạm vi: {scope})."
+        # Ethnic composition is a reviewed descriptive record, not a count.
+        # Retain the survey period and geographic scope; do not infer or
+        # calculate percentages from prose or reuse a different geography.
+        if job["facet"] == "topic:31/ethnic_composition":
+            if isinstance(value, str) and value.strip():
+                return f"{value.strip()} (mốc {as_of}; phạm vi: {scope})."
+            return ""
         return ""  # no unsupported numeric schema conversion
     return value.strip() if isinstance(value,str) and value.strip() else ""
 
