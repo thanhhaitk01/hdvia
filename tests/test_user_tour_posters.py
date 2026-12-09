@@ -144,3 +144,29 @@ def test_existing_dai_noi_identity_resolves_full_source_label():
     from journey_operations import activity_mentions
     result=activity_mentions("Đại Nội Huế",[{"name":"Đại Nội"}])
     assert result==[{"label":"Đại Nội Huế","resolved_name":"Đại Nội"}]
+
+
+def test_ocr_header_variants_preserve_four_day_tour():
+    """Synthetic OCR-text mutations; not evidence of real image OCR accuracy."""
+    import re
+    from journey_operations import explicit_tour_request
+
+    for prefix in ("Ngay ", "• Ngày ", "● NGAY "):
+        noisy = re.sub(r"(?m)^Ngày (?=\d)", prefix, LYSON)
+        message = "Hãy phân tích chương trình tour này\n\n" + noisy
+        assert supplied_tour(message), prefix
+        assert explicit_tour_request(message), prefix
+        days = parsed(message)
+        assert [d["day"] for d in days] == [1, 2, 3, 4], prefix
+        assert "VN1641" in days[0]["text"]
+        assert "cano đi đảo Bé" in days[1]["text"]
+        assert "Bà Nà hoặc Tắm Khoáng Thần Tài" in days[2]["text"]
+        assert "Nội Bài" in days[3]["text"]
+        assert resolve_departure(noisy) == "2027-02-26"
+
+
+def test_ocr_normalization_does_not_turn_calendar_date_into_tour_day():
+    for raw in ("Lịch sử ngày 22/12/1944", "Ngay 22/12/1944", "• Ngày 2 tháng 9 năm 1945"):
+        assert not supplied_tour(raw)
+        assert not parsed(raw)
+        assert normalize_tour_layout(raw) == raw
