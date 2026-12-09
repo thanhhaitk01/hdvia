@@ -978,6 +978,7 @@ def community_profile(user_id):
     return render_template("community_profile.html", member=row, viewer=viewer)
 
 @app.route("/api/hdvia/intelligence/health", methods=["GET"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_intelligence_health():
     base = hdvia2_intelligence.health()
     c = db()
@@ -996,6 +997,7 @@ def hdvia_intelligence_health():
     return jsonify(base)
 
 @app.route("/api/hdvia/intelligence/learning-loop", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_learning_loop():
     payload = request.get_json(silent=True) or {}
     entities = payload.get("entities") or payload.get("itinerary") or []
@@ -1007,6 +1009,7 @@ def hdvia_learning_loop():
     return jsonify(result)
 
 @app.route("/api/hdvia/intelligence/capability", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_intelligence_capability():
     payload = request.get_json(silent=True) or {}
     entity = str(payload.get("entity") or payload.get("name") or "").strip()
@@ -1017,6 +1020,7 @@ def hdvia_intelligence_capability():
     return jsonify({"ok": True, "version": HDVIA_RELEASE_VERSION, **cap})
 
 @app.route("/api/hdvia/intelligence/entity-context", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_entity_context():
     payload=request.get_json(silent=True) or {}
     entity=str(payload.get("entity") or payload.get("name") or "").strip()
@@ -1026,17 +1030,20 @@ def hdvia_entity_context():
     return jsonify({"ok":True,"version":HDVIA_RELEASE_VERSION,"context":ctx,"temporal":temporal})
 
 @app.route("/api/hdvia/intelligence/relationships", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_relationships():
     payload=request.get_json(silent=True) or {}
     entities=payload.get("entities") if isinstance(payload.get("entities"),list) else []
     return jsonify({"ok":True,"version":HDVIA_RELEASE_VERSION,"relationships":RelationshipIntelligenceEngine().infer(entities,str(payload.get("question") or ""))})
 
 @app.route("/api/hdvia/intelligence/analyze", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_intelligence_analyze():
     payload = request.get_json(silent=True) or {}
     return jsonify(hdvia2_intelligence.analyze(payload))
 
 @app.route("/api/hdvia/intelligence/unified", methods=["POST"])
+@role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_intelligence_unified():
     payload=request.get_json(silent=True) or {}
     query=str(payload.get("query") or payload.get("question") or "").strip()

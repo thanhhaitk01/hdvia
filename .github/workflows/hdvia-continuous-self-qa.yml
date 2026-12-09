@@ -3,7 +3,7 @@ name: HDVIA Continuous Self-QA
 on:
   push:
     branches: [main]
-    paths: ['conversation_engine.py', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
+    paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
   workflow_dispatch:
     inputs:
       limit:
@@ -29,6 +29,11 @@ jobs:
         continue-on-error: true
         env:
           SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
+          VERCEL_ENV: "production"
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
           HDVIA_AUTO_ENTITY_RESOLVE: "0"
           HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
         run: |
