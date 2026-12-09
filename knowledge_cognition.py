@@ -219,6 +219,25 @@ def plan_query(query, recognition, primary):
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
     if script: action="GUIDE_SCRIPT"
     analysis_key=explanation_request(masked) if action=="LOOKUP" and len(subjects)==1 and not excluded else None
+    # Narrow paraphrase resolution: only for the same recognized entity and
+    # an already annotated, verified explanation. Preserve exact legacy keys,
+    # operational routing, exclusions and all temporal constraints.
+    if (not analysis_key and action=="LOOKUP" and len(subjects)==1
+            and not excluded and not exclusion and not year and not time_unresolved):
+        from cognitive_evidence_bridge import normalized, reviewed_explanation_key
+        clean=" ".join(w for w in normalized(masked).split() if w!="zzsubjectboundaryzz")
+        if clean.startswith(("vi sao ", "tai sao ", "nguyen nhan nao khien ")):
+            eid=subjects[0]["entity_id"]
+            _,idx=_typed_index()
+            records=[r for (subject_id,_),values in idx.items() if subject_id==eid for r in values]
+            keys={k for r in records for note in (r.get("explanation_annotations") or [])
+                  if isinstance(note,dict) and isinstance(note.get("request_keys"),list)
+                  for k in note["request_keys"] if isinstance(k,str)}
+            candidate=reviewed_explanation_key(clean,keys)
+            if candidate:
+                facts,conflicts=collect_explanation(records,eid,candidate)
+                if facts and not conflicts:
+                    analysis_key=candidate
     if analysis_key:
         return {"version":VERSION,"action":"EXPLAIN","topics":[],"excluded_topics":[],
                 "duration_minutes":None,"scope_mode":"SINGLE_EXPLANATION","jobs":[],
