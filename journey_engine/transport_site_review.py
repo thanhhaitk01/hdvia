@@ -80,5 +80,67 @@ def registry_transport_inventory():
     return inventory_from_candidates(payload["candidates"])
 
 
+def learning_batch(report, *, offset=0, limit=100):
+    """Prepare bounded review-only observations; no provider calls or writes."""
+    if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError("Invalid transport research batch bounds")
+    if report.get("policy") != "READ_ONLY_NO_ROUTING_OR_PUBLICATION":
+        raise ValueError("Expected a read-only transport inventory")
+    sites, tasks = report.get("sites"), report.get("tasks")
+    if (not isinstance(sites, list) or not isinstance(tasks, list)
+            or report.get("site_count") != len(sites) or report.get("task_count") != len(tasks)
+            or offset > len(tasks)):
+        raise ValueError("Invalid transport inventory")
+    by_id = {}
+    for site in sites:
+        if not isinstance(site, dict):
+            raise ValueError("Invalid transport site")
+        cid = site.get("candidate_id")
+        if (not isinstance(cid, str) or not cid.strip() or cid in by_id
+                or not facility_type_hint(site.get("label"))
+                or facility_type_hint(site["label"]) != site.get("facility_type_hint")
+                or site.get("status") != "REVIEW_REQUIRED"
+                or site.get("publication_policy") != "REVIEW_REQUIRED"
+                or site.get("route_ready") is not False
+                or any(site.get(k) is not None for k in ("entity_id", "lat", "lon"))):
+            raise ValueError("Invalid transport site or review boundary")
+        by_id[cid] = site
+    fields = dict(FIELDS)
+    keys = set()
+    for task in tasks:
+        if not isinstance(task, dict):
+            raise ValueError("Invalid transport task")
+        cid, field = task.get("candidate_id"), task.get("field")
+        site = by_id.get(cid)
+        if (site is None or field not in fields or task.get("label") != site["label"]
+                or task.get("question") != fields[field]
+                or task.get("task_key") != cid + ":" + field or task["task_key"] in keys
+                or task.get("status") != "REVIEW_REQUIRED"
+                or task.get("publication_policy") != "REVIEW_REQUIRED"
+                or not isinstance(task.get("required_evidence"), list)
+                or not task["required_evidence"]):
+            raise ValueError("Invalid transport research task")
+        keys.add(task["task_key"])
+    if len(keys) != len(by_id) * len(FIELDS):
+        raise ValueError("Incomplete transport research inventory")
+    records = []
+    for task in tasks[offset:offset + limit]:
+        site = by_id[task["candidate_id"]]
+        records.append({
+            "entity": site["label"], "place": site["label"], "entity_id": None,
+            "candidate_id": "transport-review:" + task["task_key"],
+            "candidate_status": "CANDIDATE", "identity_resolution_status": "PENDING_REVIEW",
+            "curator_approved_for_publication": False, "publication_policy": "REVIEW_REQUIRED",
+            "site_key": site["candidate_id"], "research_field": task["field"],
+            "domain": "TRANSPORT_SITE_REVIEW", "question": site["label"] + ": " + task["question"],
+            "preferred_sources": ["Đơn vị vận hành cơ sở vận chuyển", "Cơ quan quản lý giao thông"],
+            "required_evidence": list(task["required_evidence"]),
+        })
+    end = offset + len(records)
+    return {"offset": offset, "count": len(records), "total": len(tasks),
+            "next_offset": end if end < len(tasks) else None, "records": records,
+            "policy": "REVIEW_ONLY_NO_ACQUISITION"}
+
+
 if __name__ == "__main__":
     print(json.dumps(registry_transport_inventory(), ensure_ascii=False, indent=2))
