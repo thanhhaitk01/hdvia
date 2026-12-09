@@ -1822,6 +1822,12 @@ def _ai_query_analyze(query, *, chat_context=None):
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
     def _attach_cns(payload):
         if isinstance(payload, dict):
+            try:
+                from cognitive_control import attach as attach_cognitive_control
+                attach_cognitive_control(cns, q, primary_intent, intents, places, payload)
+            except Exception:
+                # Observation only: never break an otherwise valid specialist response.
+                cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
     journey_like = primary_intent in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
