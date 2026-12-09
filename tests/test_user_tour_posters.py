@@ -519,3 +519,36 @@ def test_micro_guide_reference_facts_are_scoped_to_exact_stops():
         assert "Tư liệu lịch sử tham khảo:" in result["answer"]
     assert not micro_guide_preparation("Điểm khác", {"stops": ["Ngọ Môn"]})[0]["reference_facts"]
     assert not micro_guide_preparation("Đại Nội Huế", {"stops": ["Ngọ Môn khác"]})[0]["reference_facts"]
+
+
+def test_micro_site_budget_reserves_explicit_additional_time():
+    from journey_engine.micro_site import micro_site_answer
+    base = "Lập tuyến đi bộ trong Đại Nội Huế"
+    for minutes, reserve, purpose, preferred, unallocated in (
+        (120, 15, "nghỉ", "hue-short-reference", 45),
+        (150, 20, "thuyết minh", "hue-extended-reference", 10),
+        (90, 30, "tập trung đoàn", "hue-short-reference", 0),
+        (60, 15, "nghỉ", None, None),
+        (60, 60, "nghỉ", None, None),
+    ):
+        result = micro_site_answer(f"{base} trong {minutes} phút, dành thêm {reserve} phút {purpose}")
+        record = result["micro_site"]
+        review = record["budget_review"]
+        assert review["available_minutes"] == minutes
+        assert review["additional_reserve_minutes"] == reserve
+        assert review["additional_reserve_purpose"] == purpose
+        assert review["reference_budget_minutes"] == minutes - reserve
+        assert review["preferred_id"] == preferred
+        assert review["unallocated_minutes"] == unallocated
+        assert record["route"] is None and record["duration_minutes"] is None
+        assert f"Dành riêng thêm {reserve} phút" in result["answer"]
+        if preferred:
+            assert "không phải thời gian nghỉ được bảo đảm" in result["answer"]
+        else:
+            assert "Chưa có tuyến tham khảo nào" in result["answer"]
+    assert micro_site_answer(base + " trong 60 phút, dành thêm 61 phút nghỉ") is None
+    assert micro_site_answer(base + " dành thêm 15 phút nghỉ") is None
+    assert micro_site_answer(base + " trong 60 phút, dành thêm 0 phút nghỉ") is None
+    plain = micro_site_answer(base + " trong 2 giờ")["micro_site"]["budget_review"]
+    assert plain["preferred_id"] == "hue-extended-reference"
+    assert plain["additional_reserve_minutes"] == 0 and plain["unallocated_minutes"] == 0
