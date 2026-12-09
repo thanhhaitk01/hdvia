@@ -347,3 +347,31 @@ def test_guest_guidance_visible_in_tour_answer():
     assert "Chương trình gốc được giữ nguyên" in answer
     assert guest_guidance_text({}) == ""
     assert guest_guidance_text({"pre_tour_brief": {"guest_requirements": [{"status": "VERIFIED", "task": "Không phù hợp"}]}}) == ""
+
+
+def test_guest_pace_review_keeps_unknown_and_partial_estimates():
+    from journey_operations import guest_pace_review, guest_guidance_text
+    requirements = [{"code": "GENTLE_PACE", "status": "NEEDS_CONFIRMATION", "task": "Bố trí thời gian nghỉ."}]
+    route = [{"day": 1, "estimated_drive_minutes": 260, "routing_confidence": "ESTIMATE"},
+             {"day": 2, "estimated_drive_minutes": 0, "routing_confidence": "UNKNOWN"},
+             {"day": 3, "estimated_drive_minutes": 90, "routing_confidence": "LIVE", "interday_transfer_unknown": True}]
+    rows = guest_pace_review(requirements, route)
+    assert [r["road_minutes_estimate"] for r in rows] == [260, None, None]
+    assert [r["long_road_day"] for r in rows] == [True, False, False]
+    assert all(r["rest_schedule"] == "NEEDS_CONFIRMATION" for r in rows)
+    operations = {"kind": "SUPPLIED_TOUR", "days": [
+        {"day": 1, "transfer_segments": [
+            {"modes": ["ROAD"], "duration_minutes": 180, "status": "ROAD_ESTIMATE_AVAILABLE"},
+            {"modes": ["ROAD"], "duration_minutes": 300, "status": "CHOICE_OR_MODE_REQUIRED", "choice": True},
+            {"modes": ["SEA"], "duration_minutes": None}]},
+        {"day": 2, "transfer_segments": [{"modes": ["ROAD"], "duration_minutes": None}]}
+    ]}
+    partial = guest_pace_review(requirements, route, operations)
+    assert [r["road_minutes_estimate"] for r in partial] == [180, None]
+    assert partial[0]["coverage"] == "PARTIAL_ROAD_ESTIMATE"
+    answer = guest_guidance_text({"pre_tour_brief": {"guest_requirements": requirements, "guest_pace_review": partial}})
+    assert "180 phút ước tính" in answer and "chưa phải tổng thời gian di chuyển" in answer
+    assert "chưa đủ dữ liệu thời lượng đường bộ" in answer
+    assert "0 phút" not in answer.replace("180 phút", "")
+    assert guest_pace_review([], route) == []
+    assert guest_pace_review([{"code": "OLDER_GROUP"}], route) == []
