@@ -1,11 +1,14 @@
 import unittest
-from cognitive_control import plan, review, validate_model_plan, attach
+from cognitive_control import plan, review, validate_model_plan, attach, model_review
+from unittest.mock import Mock, patch
+import os
+import json
 
 class CognitiveControlTests(unittest.TestCase):
     def test_compound_request_keeps_both_dimensions(self):
         p = plan("Thời tiết và khoảng cách ngày 2", "WEATHER", ["ROUTE", "WEATHER"], [{"name": "Huế"}])
         self.assertEqual(p["day_refs"], [2])
-        a = review(p, {"weather": {"Huế": {}}, "places": [{"name": "Huế"}], "answer": "Dự báo"})
+        a = review(p, {"weather": {"Huế": [{"rain": 0}]}, "places": [{"name": "Huế"}], "answer": "Dự báo"})
         self.assertEqual(a["coverage_present"], ["weather"])
         self.assertEqual(a["coverage_unknown"], ["route"])
         self.assertFalse(a["verified_truth"])
@@ -20,7 +23,7 @@ class CognitiveControlTests(unittest.TestCase):
     def test_verified_evidence_coverage_not_truth(self):
         p = plan("Lịch sử Huế", "HISTORY", [], [{"name": "Huế"}])
         a = review(p, {"answer": "Thông tin", "places": [{"name": "Huế"}],
-                       "knowledge_evidence": [{"status": "VERIFIED", "source": "catalog", "fact": "x", "claim_key": "HISTORY"}]})
+                       "knowledge_evidence": [{"status": "VERIFIED", "subject": "Huế", "source": "catalog", "fact": "x", "claim_key": "HISTORY"}]})
         self.assertEqual(a["status"], "COVERAGE_PRESENT")
         self.assertFalse(a["verified_truth"])
 
@@ -35,6 +38,50 @@ class CognitiveControlTests(unittest.TestCase):
         cns = attach({}, "Tour 1 ngày", "ITINERARY", [], [], result)
         self.assertEqual(result["answer"], "Giữ nguyên")
         self.assertEqual(cns["cognitive_control"]["provider_calls"], 0)
+
+    def test_empty_weather_and_unknown_route_are_not_coverage(self):
+        p = plan("Thời tiết và tuyến", "WEATHER", ["ROUTE"], [{"name": "Huế"}])
+        a = review(p, {"weather": {"Huế": [{"rain": None, "code": -1}]},
+                       "days": [{"distance_km": None, "routing_confidence": "UNKNOWN"}],
+                       "places": [{"name": "Huế"}], "answer": "Dự báo"})
+        self.assertEqual(a["coverage_unknown"], ["weather", "route"])
+
+    def test_evidence_for_wrong_subject_does_not_cover_request(self):
+        p = plan("Lịch sử Huế và Hội An", "HISTORY", [], [{"name":"Huế"},{"name":"Hội An"}])
+        a = review(p, {"places": [{"name":"Huế"},{"name":"Hội An"}], "answer":"Thông tin",
+                      "knowledge_evidence":[{"status":"VERIFIED","source":"catalog",
+                      "subject":"Huế","claim_key":"HISTORY","fact":"x"}]})
+        self.assertEqual(a["coverage_unknown"], ["history"])
+
+    def test_production_never_calls_preview_model(self):
+        gateway = Mock()
+        with patch.dict(os.environ, {"VERCEL_ENV":"production","HDVIA_COGNITIVE_PREVIEW":"1",
+                                      "HDVIA_COGNITIVE_BUDGET_APPROVED":"1","HDVIA_COGNITIVE_PROVIDER":"gemini"}, clear=True):
+            self.assertEqual(model_review(gateway, {"coverage_unknown":["history"]})["status"], "DISABLED")
+        gateway.ask_cognitive.assert_not_called()
+
+    def test_preview_requires_budget_approval(self):
+        gateway = Mock()
+        with patch.dict(os.environ, {"VERCEL_ENV":"preview","HDVIA_COGNITIVE_PREVIEW":"1",
+                                      "HDVIA_COGNITIVE_PROVIDER":"gemini"}, clear=True):
+            self.assertEqual(model_review(gateway, {"coverage_unknown":["history"]})["provider_calls"], 0)
+        gateway.ask_cognitive.assert_not_called()
+
+    def test_preview_sends_only_allowlisted_metadata_and_rejects_bad_output(self):
+        gateway = Mock()
+        gateway.ask_cognitive.return_value = {"ok":True,"attempted":True,
+                                            "text":'{"order":["history"],"clarify":true}'}
+        env = {"VERCEL_ENV":"preview","HDVIA_COGNITIVE_PREVIEW":"1",
+               "HDVIA_COGNITIVE_BUDGET_APPROVED":"1","HDVIA_COGNITIVE_PROVIDER":"gemini"}
+        with patch.dict(os.environ, env, clear=True):
+            result = model_review(gateway, {"coverage_unknown":["history"],"query":"private",
+                                            "subjects":["private"],"evidence":"private"})
+            self.assertEqual(result["status"], "ADVISORY_ONLY")
+            prompt = json.loads(gateway.ask_cognitive.call_args.args[0])
+            self.assertEqual(set(prompt), {"missing_dimensions","missing_subject_count","explicit_gap"})
+            self.assertNotIn("private", str(prompt))
+            gateway.ask_cognitive.return_value["text"] = '{"order":["history"],"clarify":true,"fact":"fake"}'
+            self.assertEqual(model_review(gateway, {"coverage_unknown":["history"]})["status"], "REJECTED")
 
 if __name__ == "__main__":
     unittest.main()
