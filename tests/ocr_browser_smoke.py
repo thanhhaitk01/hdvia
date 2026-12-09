@@ -59,8 +59,9 @@ try:
                     assert "Huế" in text and "08:00" in text and "museum" in text.lower(),(browser_type.name,filename,text)
                     if method=="readPdf":assert "Hội An" in text and "09:00" in text and text.index("Huế")<text.index("Hội An"),text
                     print(browser_type.name,filename,"PASS",result["confidence"])
-                # Exercise the exact fallback used when an iPhone rejects bitmap decoding.
-                page.evaluate("window.createImageBitmap = () => Promise.reject(new Error('simulated decode failure'))")
+                # JPEG and multi-column poster with the same browser-native
+                # HTML image decode path used on phones. No global API mocking.
+                # The OCR implementation itself no longer requires createImageBitmap.
                 for filename in ("tour.jpeg","poster.jpeg"):
                     result=page.evaluate("""async ({bytes,name})=>window.HDVIAOCR.readImage(new File([new Uint8Array(bytes)],name,{type:'image/jpeg'}))""",{"bytes":list((base/filename).read_bytes()),"name":filename})
                     recognized=result["text"]

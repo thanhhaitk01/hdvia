@@ -6,6 +6,7 @@ curated facts to answer detailed questions about it.
 """
 from province_data import PROVINCES_CURRENT
 from functools import lru_cache
+import re
 from destination_catalog import DESTINATIONS
 
 CATEGORIES = [
@@ -114,14 +115,17 @@ def resolve_known_place(query):
     q = _norm(query)
     hits=[]; seen=set()
     # Restrict substring checks to names whose first token is actually present.
-    tokens=set(q.split())
+    tokens=set(q.split()) | set(re.findall(r"\w+", q))
     candidate_keys=[]
     for token in tokens:
         candidate_keys.extend(_FIRST_TOKEN_INDEX.get(token, ()))
     matches = []
     for key in set(candidate_keys):
-        if key and key in q and key not in seen:
-            matches.append((q.find(key), -len(key), key))
+        # A complete name must not match a substring of another word.
+        if key and key not in seen:
+            occurrence = re.search(r"(?<!\w)" + re.escape(key) + r"(?!\w)", q)
+            if occurrence:
+                matches.append((occurrence.start(), -len(key), key))
     for _, _, key in sorted(matches):
         if key in seen:
             continue

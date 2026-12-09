@@ -72,14 +72,18 @@
     return j.wait(engine.createWorker(["vie","eng"],1,{workerPath:BASE+"worker.min.js",corePath:BASE+"core/",langPath:BASE+"lang/",workerBlobURL:false,cacheMethod:"none",logger:m=>{if(m.status==="recognizing text"&&typeof m.progress==="number")progress?.(Math.round(m.progress*100));}}).then(w=>{j.add(()=>w.terminate());return w;}));
   }
   async function recognize(j,worker,c,page){
-    const r=await j.wait(worker.recognize(c));const confidence=r?.data?.confidence;
+    // Encode explicitly before invoking OCR. Avoid relying on the library's
+    // canvas conversion callback, which cannot reject all encoding failures.
+    const blob=await j.wait(new Promise((resolve,reject)=>{
+      try{c.toBlob(b=>b&&b.size?resolve(b):reject(error("Không thể chuyển đổi ảnh.")),"image/png");}
+      catch(e){reject(e);}
+    }));
+    const r=await j.wait(worker.recognize(blob));const confidence=r?.data?.confidence;
     return {text:checkedText(r?.data?.text,page),confidence:Number.isFinite(confidence)?confidence:null};
   }
   async function decodeImage(file,j){
-    if(typeof root.createImageBitmap==="function"){
-      try{return await j.wait(root.createImageBitmap(file).then(b=>{j.add(()=>b.close());return b;}));}
-      catch(_){/* iOS and embedded WebKit can reject bitmap decoding. */}
-    }
+    // One browser-native decode path for JPEG, PNG and WebP, including iOS.
+    // Header dimensions are checked before decoding; no external image request.
     return j.wait(new Promise((resolve,reject)=>{
       const reader=new FileReader(),img=new Image();
       j.add(()=>{reader.onload=null;reader.onerror=null;img.onload=null;img.onerror=null;img.removeAttribute("src");if(reader.readyState===1)reader.abort();});

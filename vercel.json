@@ -69,5 +69,5 @@
       ]
     }
   ],
-  "buildCommand": "python3 scripts/prepare_ocr_assets.py && mkdir -p public/static/ocr && cp -R static/ocr/v1 public/static/ocr/"
+  "buildCommand": "python3 scripts/audit_recognition_knowledge.py --check && python3 scripts/prepare_ocr_assets.py && mkdir -p public/static/ocr && cp -R static/ocr/v1 public/static/ocr/"
 }
