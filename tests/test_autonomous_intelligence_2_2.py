@@ -305,3 +305,34 @@ def test_completed_temporal_task_remains_refreshable(tmp_path, monkeypatch):
     ResearchCompletionLedger(tmp_path).mark(task, {"decision": "DONE"}, {"status": "VERIFIED"})
     result = worker.run_once([task])
     assert result["task_count"] == 1 and result["skipped_completed_tasks"] == 0
+
+def test_continuous_learning_preserves_explicit_review_holds(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    from knowledge_claims import requires_curator_review
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "20")
+    base = {"entity_id": "qa:site", "entity": "Điểm mẫu",
+            "question": "Danh mục công trình thành phần?", "domain": "GENERAL"}
+    ResearchCompletionLedger(tmp_path).mark(base, {"decision": "DONE"}, {"status": "VERIFIED"})
+    held = [{**base, marker: value} for marker, value in (
+        ("publication_policy", "REVIEW_REQUIRED"),
+        ("publication_status", "REVIEW_REQUIRED"),
+        ("candidate_status", "CANDIDATE"),
+        ("curator_approved_for_publication", False),
+    )]
+    result = worker.run_once([base, *held])
+    assert result["skipped_completed_tasks"] == 1
+    assert len(result["tasks"]) == len(held)
+    assert all(requires_curator_review(t) for t in result["tasks"])
+    assert len({t["task_key"] for t in result["tasks"]}) == len(held)
+    stored = worker.load(worker.CAND, {})["items"]
+    assert all(requires_curator_review(t) for t in stored)
+    assert len(worker.run_once(held)["tasks"]) == len(held)
+    refresh = {"task_type": "KNOWLEDGE_REFRESH", "knowledge_key": "qa:site"}
+    marked_refresh = worker._carry_review_fields(dict(refresh), held[0])
+    assert requires_curator_review(marked_refresh)
+    assert worker._task_key(marked_refresh) != worker._task_key(refresh)
+    assert result["policy"] == "CANDIDATE_ONLY"
