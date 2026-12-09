@@ -344,36 +344,6 @@
     card.appendChild(timeline);
     root.appendChild(card);
   }
-  function renderEvidence(result, root) {
-    const evidence = Array.isArray(result.knowledge_evidence) ? result.knowledge_evidence : [];
-    const sources = Array.isArray(result.sources) ? result.sources : [];
-    const visibleSources = sources.filter(function (source) {
-      const label = String(source || "").trim();
-      return label && !/^HDVIA\\s/i.test(label);
-    });
-    if (!evidence.length && !visibleSources.length) return;
-    const section = make("section", "journey-integrated-section journey-evidence-section");
-    section.appendChild(make("div", "eyebrow cyan", "Nguồn tham chiếu và căn cứ"));
-    section.appendChild(make("p", "journey-evidence-note", "Các căn cứ dưới đây giúp đối chiếu thông tin; tài liệu tham khảo không tự động đồng nghĩa với dữ liệu đã xác minh."));
-    if (visibleSources.length) {
-      const list = make("ul", "journey-evidence-sources");
-      visibleSources.slice(0, 6).forEach(function (source) {
-        list.appendChild(make("li", "", source));
-      });
-      section.appendChild(list);
-    }
-    evidence.slice(0, 8).forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      const card = make("article", "journey-evidence-item");
-      const heading = [item.subject, item.claim_key].filter(Boolean).join(" · ");
-      if (heading) card.appendChild(make("strong", "", heading));
-      if (item.fact) card.appendChild(make("p", "", item.fact));
-      const metadata = [item.source, item.confidence ? "Độ tin cậy: " + item.confidence : "", item.updated_at ? "Cập nhật: " + item.updated_at : ""].filter(Boolean);
-      if (metadata.length) card.appendChild(make("small", "", metadata.join(" · ")));
-      section.appendChild(card);
-    });
-    root.appendChild(section);
-  }
   function renderStructuredResult(result) {
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
@@ -384,7 +354,6 @@
       root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
       renderItinerary(result, root);
     } else renderKnowledge(result, root);
-    renderEvidence(result, root);
     return root;
   }
   function renderOperations(result) {

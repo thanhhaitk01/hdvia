@@ -548,8 +548,9 @@ class JourneyChatContractTests(unittest.TestCase):
         self.assertIn("journey-briefing-section", script)
         self.assertIn("journey-risk-list", script)
         self.assertIn("journey-backup-list", script)
-        self.assertIn("function renderEvidence(result, root)", script)
-        self.assertIn("Nguồn tham chiếu và căn cứ", script)
+        self.assertNotIn("function renderEvidence(result, root)", script)
+        self.assertNotIn("Nguồn tham chiếu và căn cứ", script)
+        self.assertIn("journey-image-source", script)  # preserve licensed-media attribution
 
     def test_relevant_sections_are_not_hidden_by_keyword_matching(self):
         root = Path(__file__).resolve().parents[1]
