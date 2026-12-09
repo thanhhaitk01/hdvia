@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FACILITY_PREFIXES = (
     ("AIRPORT", r"(?:cảng hàng không|sân bay)(?:\s+quốc tế)?"),
     ("RAIL_STATION", r"(?:nhà ga đường sắt|ga đường sắt|ga tàu hỏa|ga tàu hoả|ga)"),
-    ("WATER_TERMINAL", r"(?:cảng biển|cảng tàu khách|cảng|bến tàu cao tốc|bến tàu|bến phà)"),
+    ("WATER_TERMINAL", r"(?:cảng biển|cảng tàu khách|cảng|bến cảng|bến tàu cao tốc|bến tàu|bến phà)"),
     ("BUS_TERMINAL", r"bến xe"),
 )
 FIELDS = (
@@ -55,6 +55,7 @@ def inventory_from_candidates(candidates):
             continue
         observation = {"candidate_id": cid, "label": label, "facility_type_hint": hint,
                        "source_files": list(row.get("source_files") or []),
+                       "source_reference": dict(row["source_reference"]) if isinstance(row.get("source_reference"), dict) else None,
                        "status": "REVIEW_REQUIRED", "publication_policy": "REVIEW_REQUIRED",
                        "entity_id": None, "lat": None, "lon": None, "route_ready": False}
         if cid in observations and observations[cid] != observation:
@@ -77,7 +78,20 @@ def inventory_from_candidates(candidates):
 def registry_transport_inventory():
     path = ROOT / "data" / "warehouse" / "poi_name_candidates_v1.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
-    return inventory_from_candidates(payload["candidates"])
+    staging = ROOT / "data" / "staging" / "beta3" / "transport_source_leads_2026-12-09.json"
+    leads = json.loads(staging.read_text(encoding="utf-8"))
+    if leads.get("policy") != "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION":
+        raise ValueError("Invalid transport source-lead policy")
+    for lead in leads["candidates"]:
+        reference = lead.get("source_reference") or {}
+        if (lead.get("publication_status") != "NOT_PUBLISHED"
+                or lead.get("identity_resolution_status") != "UNRESOLVED"
+                or lead.get("route_ready") is not False
+                or any(lead.get(k) is not None for k in ("entity_id", "lat", "lon"))
+                or not all(reference.get(k) for k in ("source", "url", "locator", "evidence_status"))
+                or not reference["url"].startswith("https://")):
+            raise ValueError("Invalid held transport source lead")
+    return inventory_from_candidates([*payload["candidates"], *leads["candidates"]])
 
 
 def learning_batch(report, *, offset=0, limit=100):
@@ -135,6 +149,7 @@ def learning_batch(report, *, offset=0, limit=100):
             "domain": "TRANSPORT_SITE_REVIEW", "question": site["label"] + ": " + task["question"],
             "preferred_sources": ["Đơn vị vận hành cơ sở vận chuyển", "Cơ quan quản lý giao thông"],
             "required_evidence": list(task["required_evidence"]),
+            "source_reference": site.get("source_reference"),
         })
     end = offset + len(records)
     return {"offset": offset, "count": len(records), "total": len(tasks),
