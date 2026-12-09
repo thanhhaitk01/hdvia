@@ -609,6 +609,149 @@
       "updated_at": "2026-12-09",
       "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:thanh-toan-covered-bridge:topic:27",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "entity": "Cầu ngói Thanh Toàn",
+      "topic_id": "topic:27",
+      "value": "Cầu ngói Thanh Toàn có kết cấu gỗ, mái che trên lối qua cầu, theo kiểu thượng gia hạ kiều. Hai bên có lan can và chỗ ngồi nghỉ. Công trình được xếp hạng di tích kiến trúc nghệ thuật quốc gia ngày 14/7/1990.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Du lịch Huế",
+          "url": "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html",
+          "locator": "Trích đoạn được lập chỉ mục của bài Điểm du lịch Cầu ngói Thanh Toàn; kiến trúc và Quyết định 575/QĐ; trang trực tiếp không trả văn bản",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:cu-chi:topic:09",
+      "entity_id": "poi:local:cu-chi",
+      "entity": "Địa đạo Củ Chi",
+      "topic_id": "topic:09",
+      "value": "Địa đạo Củ Chi là di tích gắn với lịch sử hai cuộc kháng chiến chống Pháp và chống Mỹ. Ngày 23/12/2015, di tích được xếp hạng quốc gia đặc biệt theo Quyết định 2367/QĐ-TTg. Hiện có giá trị giáo dục lịch sử và tưởng niệm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-dia-dao-cu-chi-1490",
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-dia-dao-cu-chi-1490",
+          "locator": "Trích đoạn giá trị lịch sử, giáo dục và quyết định xếp hạng",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "Mục 72; số và ngày quyết định",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:31/ethnic_composition",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:31/ethnic_composition",
+      "value": "Theo thông tin của Giám đốc Sở Dân tộc và Tôn giáo Nghệ An công bố ngày 23/7/2026, tỉnh có hơn 548 nghìn người dân tộc thiểu số thuộc 49 dân tộc. Năm dân tộc sinh sống thành cộng đồng được nêu là Thái, Thổ, Khơ Mú, Mông và Ơ Đu; đây không phải danh sách đầy đủ mọi dân tộc trong tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://bdttg.gov.vn/doi-song-dan-toc-tin-nguong-ton-giao/nghe-an-tang-cuong-quan-ly-nha-nuoc-ve-dan-toc-tin-nguong-ton-giao.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Bộ Dân tộc và Tôn giáo",
+          "url": "https://bdttg.gov.vn/doi-song-dan-toc-tin-nguong-ton-giao/nghe-an-tang-cuong-quan-ly-nha-nuoc-ve-dan-toc-tin-nguong-ton-giao.htm",
+          "locator": "Phỏng vấn ngày 23/7/2026, câu trả lời đầu tiên, dòng 6–7",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "as_of": "2026-07-23",
+      "scope": "Tỉnh Nghệ An; thông tin công bố về tình hình 6 tháng đầu năm 2026, không phải tổng điều tra dân số",
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:19",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:19",
+      "value": "Trong phạm vi tỉnh Tuyên Quang sau sắp xếp năm 2025, có các lễ hội đã được ghi danh quốc gia năm 2018 như lễ hội Đình Thọ Vực (địa bàn Tuyên Quang cũ) và lễ hội Nàng Hai của người Tày Ngạn (địa bàn Hà Giang cũ). Đây là các ví dụ từ danh mục lịch sử, không phải danh sách đầy đủ hay lịch tổ chức hiện hành.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Mục 258 và 262, Quyết định 3609/QĐ-BVHTTDL ngày 27/9/2018",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:26",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:26",
+      "value": "Cháo cá vạc giường, còn gọi là cháo bột cá lóc, là một đặc sản vùng Hải Lăng, Quảng Trị. Món dùng sợi bột gạo, cá lóc và gia vị đặc trưng là củ nén. Đây là một ví dụ ẩm thực địa phương, không phải danh mục đầy đủ đặc sản toàn tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1647938231538/1775794386699"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa, Thể thao và Du lịch Quảng Trị",
+          "url": "https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1647938231538/1775794386699",
+          "locator": "Bài ngày 10/4/2026, đoạn mô tả địa bàn, nguyên liệu, dòng 108–119",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
