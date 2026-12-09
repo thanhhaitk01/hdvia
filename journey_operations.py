@@ -729,6 +729,34 @@ def guest_pace_review(requirements, route, operations=None):
     return review
 
 
+def guest_accessibility_review(requirements, route, operations=None):
+    """Build point-specific verification tasks, not accessibility assertions."""
+    if not any(r.get("code") in {"WHEELCHAIR_ACCESS","GENTLE_PACE"} for r in requirements):
+        return []
+    supplied = (operations or {}).get("kind") == "SUPPLIED_TOUR"
+    rows = (operations or {}).get("days", []) if supplied else route
+    review = []
+    for day in rows:
+        labels = {}
+        if supplied:
+            for event in day.get("events", []):
+                for mention in event.get("source_mentions", []):
+                    name = mention.get("resolved_name") or mention.get("label")
+                    if isinstance(name, str) and name.strip():
+                        labels.setdefault(name, "IDENTITY_UNCONFIRMED" if not mention.get("resolved_name") else "ACCESS_UNCONFIRMED")
+        # A route anchor can be a city rather than a facility; never infer
+        # that its amenities apply to every attraction in that city.
+        for name in day.get("places", []):
+            if isinstance(name, str) and name.strip():
+                labels.setdefault(name, "ACCESS_UNCONFIRMED")
+        review.append({"day":day["day"],"status":"REVIEW_REQUIRED",
+                       "points":[{"label":name,"status":status} for name,status in labels.items()],
+                       "checks":["Lối vào và lối đi thực tế","Bậc cấp, độ dốc và quãng đi bộ",
+                                 "Chỗ nghỉ, nhà vệ sinh phù hợp","Điểm đón/trả và phương tiện hỗ trợ"],
+                       "task":"Xác nhận cơ sở hoặc điểm tham quan cụ thể và điều kiện tiếp cận với đơn vị phục vụ; chưa có kết luận phù hợp."})
+    return review
+
+
 def guest_guidance_text(result):
     """Expose only stated guest needs and conditional preparation tasks."""
     requirements = (result.get("pre_tour_brief") or {}).get("guest_requirements") or []
@@ -750,6 +778,9 @@ def guest_guidance_text(result):
         else:
             label = f"{minutes:g} phút đường bộ ước tính, chưa gồm các hoạt động và thời gian nghỉ"
         lines.append(f"• Ngày {row['day']}: {label}. {row['task']}")
+    for row in (result.get("pre_tour_brief") or {}).get("guest_accessibility_review") or []:
+        labels = ", ".join(point["label"] for point in row["points"]) or "chưa xác định điểm cụ thể"
+        lines.append(f"• Ngày {row['day']}, cần kiểm tra khả năng tiếp cận: {labels}. {row['task']}")
     return "\n".join(lines)
 
 
