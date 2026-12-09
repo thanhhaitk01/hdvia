@@ -336,3 +336,40 @@ def test_continuous_learning_preserves_explicit_review_holds(tmp_path, monkeypat
     assert requires_curator_review(marked_refresh)
     assert worker._task_key(marked_refresh) != worker._task_key(refresh)
     assert result["policy"] == "CANDIDATE_ONLY"
+
+
+def test_continuous_learning_accepts_micro_site_review_batch_in_isolation(tmp_path, monkeypatch):
+    import pytest
+    import continuous_learning_worker as worker
+    from journey_engine.micro_site_review import build_review_queue, learning_batch
+    from knowledge_claims import requires_curator_review
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path / "candidates.json")
+    monkeypatch.setenv("HDVIA_LEARNING_TASK_CAP", "100")
+    report = build_review_queue(["Đại Nội Huế", "Phố cổ Hội An"])
+    assert report["task_count"] == 16
+    first = learning_batch(report, limit=10)
+    last = learning_batch(report, offset=first["next_offset"], limit=10)
+    assert first["count"] == 10 and last["count"] == 6 and last["next_offset"] is None
+    records = first["records"] + last["records"]
+    assert len({r["candidate_id"] for r in records}) == 16
+    assert all(requires_curator_review(r) for r in records)
+    assert all(r["question"].startswith(r["entity"] + ": ") and r["required_evidence"] for r in records)
+    assert all("value" not in r and "sources" not in r for r in records)
+    result = worker.run_once(records)
+    assert result["task_count"] == 16
+    assert result["policy"] == "CANDIDATE_ONLY"
+    assert all(requires_curator_review(t) and t["research_field"] and t["site_key"]
+               and t["preferred_sources"] and t["required_evidence"] for t in result["tasks"])
+    assert {t["candidate_id"] for t in worker.load(worker.CAND, {})["items"]} == {r["candidate_id"] for r in records}
+    assert not (tmp_path / "data" / "warehouse" / "validated_knowledge.jsonl").exists()
+    assert learning_batch(report, offset=16)["records"] == []
+    for kwargs in ({"offset": -1}, {"offset": 17}, {"limit": 0}, {"limit": 101}):
+        with pytest.raises(ValueError):
+            learning_batch(report, **kwargs)
+    for bad in ({**report, "policy": "AUTO_PUBLISH"},
+                {**report, "tasks": [{**report["tasks"][0], "publication_policy": "APPROVED"}] + report["tasks"][1:]},
+                {**report, "tasks": [report["tasks"][0]] + report["tasks"][:-1]}):
+        with pytest.raises(ValueError):
+            learning_batch(bad)
