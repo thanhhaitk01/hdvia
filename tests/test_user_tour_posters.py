@@ -166,7 +166,23 @@ def test_ocr_header_variants_preserve_four_day_tour():
 
 
 def test_ocr_normalization_does_not_turn_calendar_date_into_tour_day():
-    for raw in ("Lịch sử ngày 22/12/1944", "Ngay 22/12/1944", "• Ngày 2 tháng 9 năm 1945"):
+    for raw in ("Lịch sử ngày 22/12/1944", "Ngay 22/12/1944", "• Ngày 2 tháng 9 năm 1945", "● NGAY 2 thang 9 nam 1945", "Ngày 12-12-2026", "Ngay 22.12.1944"):
         assert not supplied_tour(raw)
         assert not parsed(raw)
         assert normalize_tour_layout(raw) == raw
+
+
+def test_engine_ocr_day_parser_preserves_source_text(monkeypatch):
+    import re
+    from journey_engine.engine import JourneyIntelligenceEngine
+    engine = JourneyIntelligenceEngine()
+    monkeypatch.setattr(engine, "detect_places", lambda text: [])
+    for prefix in ("Ngay ", "• Ngày ", "● NGAY ", "▪ ngày "):
+        noisy = re.sub(r"(?m)^Ngày (?=\d)", prefix, LYSON)
+        rows = engine.parse_days("Hãy phân tích tour này\n\n" + noisy)
+        assert [row["day"] for row in rows] == [1, 2, 3, 4], prefix
+        assert all(row["day_assignment"] == "SUPPLIED" for row in rows)
+        for label, row in zip(("VN1641", "cano đi đảo Bé", "Bà Nà hoặc Tắm Khoáng Thần Tài", "Nội Bài"), rows):
+            assert label in row["text"], (prefix, label)
+        assert not any(issue["code"] == "DAY_COVERAGE_REVIEW"
+                       for issue in review_schedule(noisy, rows, resolve_departure(noisy))["issues"])
