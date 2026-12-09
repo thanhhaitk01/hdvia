@@ -699,6 +699,36 @@ class ConversationIntelligenceEngine:
             return unknown("HDVIA đã nhận diện đối tượng nhưng chưa đủ thông tin đã kiểm chứng để trả lời.")
         return None
 
+    def _published_cognition_answer(self, q, primary, intents, places):
+        """Use exact approved evidence without enabling the isolated preview.
+        Operational specialists and unsupported legacy questions stay on their
+        current route. No staging seed, network call or model cost is introduced.
+        """
+        from knowledge_recognition import recognize
+        from knowledge_cognition import plan_query, synthesize, OPERATIONAL
+        if primary in OPERATIONAL or primary in {"ADMIN", "GEOGRAPHY"} or len(q) > 2500:
+            return None
+        recognition = recognize(q)
+        if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
+            return None
+        plan = plan_query(q, recognition, primary)
+        if not plan:
+            return None
+        result = synthesize(plan)
+        evidence = result.get("knowledge_evidence") or []
+        # Do not replace a useful legacy response with an empty typed response.
+        # Require exact published warehouse evidence, not a name match alone.
+        if not any(isinstance(row, dict) and row.get("claim_ids") and row.get("source_urls")
+                   and row.get("source") == "HDVIA Verified Knowledge Warehouse" for row in evidence):
+            return None
+        non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
+        public_places = [] if non_geo else places
+        return {"ok": True, "engine": self.VERSION, "query": q, "intent": primary,
+                "intents": intents, "places": public_places, **result,
+                "knowledge_enrichment": None, "self_healing": None,
+                "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
+                "query_contract": self._query_contract(q, primary, public_places)}
+
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
@@ -740,6 +770,14 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        if os.environ.get("VERCEL_ENV") == "production" and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1":
+            try:
+                published = self._published_cognition_answer(q, primary, intents, places)
+                if published is not None:
+                    return published
+            except Exception:
+                # A local data/index failure must not break the established answer path.
+                pass
         if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW", "0") == "1":
             preview = self._beta3_candidate_answer(q, primary, intents, places)
             if preview is not None:

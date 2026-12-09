@@ -17,7 +17,7 @@ WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_
 VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
 
 TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
-# Port candidate only: the old typed seed is deliberately not installed before evidence review.
+# Production seed contains individually reviewed, explicitly published claims only.
 
 
 def _file_revision(path):

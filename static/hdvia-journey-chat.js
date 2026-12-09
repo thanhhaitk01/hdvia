@@ -680,7 +680,7 @@
           : error.name === "SessionExpired"
             ? "Phiên đăng nhập đã hết hiệu lực. Câu hỏi vẫn còn trong ô nhập; vui lòng đăng nhập lại trước khi gửi."
             : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để bạn có thể thử lại.";
-        if (!input.value) { input.value = typedMessage; if(file){busy=false;stageAttachment(file);} input.dispatchEvent(new Event("input")); }
+        if (!input.value) { if(file){input.value=typedMessage;busy=false;stageAttachment(file);} else {input.value = message;} input.dispatchEvent(new Event("input")); }
       } finally {
         clearTimeout(timeout);
         busy = false;

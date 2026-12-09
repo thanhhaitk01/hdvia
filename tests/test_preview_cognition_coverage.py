@@ -7,6 +7,9 @@ from knowledge_recognition import recognize
 from knowledge_cognition import BY_ID, plan_query, synthesize
 
 def test_staged_seed_requires_all_preview_gates(monkeypatch):
+    published = json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
+    approved = {r["knowledge_id"] for r in published["records"] if r.get("publication_status") == "APPROVED_FOR_PUBLICATION"}
+    assert len(approved) == 11
     for env, flag, enabled in [("production", "1", "1"), ("preview","0","1"),
                                ("preview","1","0"), ("preview","1","1")]:
         monkeypatch.setenv("VERCEL_ENV", env)
@@ -18,7 +21,8 @@ def test_staged_seed_requires_all_preview_gates(monkeypatch):
         if (env,flag,enabled) == ("preview","1","1"):
             assert len(ids & staged) >= 500
         else:
-            assert not (ids & staged), "staging claim leaked outside isolated preview"
+            assert not (ids & (staged - approved)), "unpublished staging claim leaked outside isolated preview"
+            assert approved <= ids, "approved production batch missing"
 
 def test_one_hundred_subject_facet_queries(monkeypatch):
     monkeypatch.setenv("VERCEL_ENV","preview")

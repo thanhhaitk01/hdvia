@@ -1,0 +1,281 @@
+{
+  "version": "1.0-published-typed-001",
+  "policy": "Explicitly reviewed individual claims only. Staging not automatically published. Source attribution retained.",
+  "records": [
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:overview",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "overview",
+      "value": "Phố cổ Hội An là một đô thị thương cảng lịch sử được bảo tồn, ghi danh Di sản thế giới năm 1999. Giá trị nổi bật nằm ở cảnh quan đô thị và sự giao lưu văn hóa qua hoạt động thương mại.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; brief synthesis, paragraphs on trading port, cultural fusion and street plan; inscription details",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:09",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:09",
+      "value": "Từ thế kỷ XV đến XIX, phố cổ Hội An phát triển như một thương cảng trao đổi hàng hóa với nhiều khu vực châu Á và thế giới. Sự suy giảm thương mại vào cuối thế kỷ XIX góp phần giữ lại cấu trúc phố cổ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; brief synthesis, paragraphs on trading port, cultural fusion and street plan; inscription details",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:18",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:18",
+      "value": "Các lớp ảnh hưởng bản địa, Hoa, Nhật và về sau là châu Âu cùng tạo nên bản sắc đô thị Hội An. Giá trị văn hóa được thể hiện qua kiến trúc và di sản sinh hoạt của cộng đồng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; brief synthesis, paragraphs on trading port, cultural fusion and street plan; inscription details",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:a88e364283ff0feb5bd6:topic:27",
+      "entity_id": "rec:a88e364283ff0feb5bd6",
+      "entity": "Phố cổ Hội An",
+      "topic_id": "topic:27",
+      "value": "Nhà phố truyền thống có khung gỗ, mái ngói và bố cục liên hệ với sông. Các trục phố song song và vuông góc bờ sông phản ánh nhu cầu giao thương của thương cảng xưa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Outstanding Universal Value; brief synthesis, paragraphs on trading port, cultural fusion and street plan; inscription details",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:09",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:09",
+      "value": "Thánh địa Mỹ Sơn ghi dấu lịch sử vương quốc Chăm Pa. Hệ thống đền tháp được hình thành và phát triển trong khoảng mười thế kỷ, phản ánh đời sống tôn giáo và chính trị của vương quốc.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; brief synthesis on ten centuries, Hinduism, fired brick and cultural interchange",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:27",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:27",
+      "value": "Đền tháp Mỹ Sơn sử dụng gạch nung, bộ phận bằng đá và các phù điêu sa thạch. Bố cục cùng biểu tượng kiến trúc liên hệ với núi Meru trong quan niệm Hindu, thể hiện kỹ nghệ và tư duy tạo hình Chăm Pa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; brief synthesis on ten centuries, Hinduism, fired brick and cultural interchange",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:18",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:18",
+      "value": "Mỹ Sơn thể hiện quá trình tiếp nhận nghệ thuật và tư tưởng Hindu từ tiểu lục địa Ấn Độ rồi phát triển thành những biểu đạt văn hóa riêng trong xã hội Chăm Pa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; brief synthesis on ten centuries, Hinduism, fired brick and cultural interchange",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:my-son:topic:20",
+      "entity_id": "dst:my-son",
+      "entity": "Mỹ Sơn",
+      "topic_id": "topic:20",
+      "value": "Nhiều công trình tại Mỹ Sơn gắn với tín ngưỡng Hindu, đặc biệt là thần Shiva. Hồ sơ di sản cũng ghi nhận ảnh hưởng của Phật giáo trong lịch sử văn hóa Chăm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Outstanding Universal Value; brief synthesis on ten centuries, Hinduism, fired brick and cultural interchange",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:overview",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "overview",
+      "value": "Quần thể danh thắng Tràng An là di sản hỗn hợp văn hóa và thiên nhiên tại Ninh Bình, bao gồm cảnh quan núi đá vôi, thung lũng, hang động và các khu vực gắn với lịch sử Hoa Lư.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; brief synthesis on mixed heritage, karst and archaeological occupation",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:02",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "topic:02",
+      "value": "Tràng An có địa hình karst đá vôi nhiệt đới với tháp, nón đá và các vùng trũng nối nhau bằng hệ thống hang và dòng nước ngầm; một số đoạn có thể đi bằng thuyền nhỏ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; brief synthesis on mixed heritage, karst and archaeological occupation",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:31276d8c0860d96fe2e0:topic:09",
+      "entity_id": "rec:31276d8c0860d96fe2e0",
+      "entity": "Tràng An",
+      "topic_id": "topic:09",
+      "value": "Các nghiên cứu khảo cổ ở hang động Tràng An cho thấy dấu vết hoạt động của con người kéo dài hơn 30.000 năm, ghi nhận cách cư dân thích nghi khi điều kiện môi trường thay đổi.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/1438/"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/1438/",
+          "locator": "Outstanding Universal Value; brief synthesis on mixed heritage, karst and archaeological occupation",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Individually cross-checked stable factual paraphrase; not a whole-subject verification"
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    }
+  ]
+}
