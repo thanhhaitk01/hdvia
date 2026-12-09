@@ -1,0 +1,148 @@
+import json
+from datetime import date
+
+import pytest
+
+from test_conversation_issue59 import chat
+
+
+@pytest.mark.parametrize("literal", ["12/12/2027", "12-12-2027", "12.12.2027", "12 / 12 / 2027", "12 tháng 12"])
+def test_calendar_dates_are_not_day_ordinals(literal):
+    from chat_context import DAY, contextualize
+    from journey_operations import DAY_MARKER
+    question = f"Ngày {literal} thời tiết Huế thế nào?"
+    assert not DAY.search(question)
+    assert not DAY_MARKER.search(question)
+    assert contextualize(question, {"journey_id": 1}, explicit_subject=True) == (question, False, "")
+
+
+def test_signed_tour_keeps_day_pairs_and_only_programs_are_saved(chat):
+    hd, user = chat
+    uid, post = user("release-day-scope")
+    tour = post("Hội An - Huế 2 ngày")
+    jid = tour["workspace"]["journey_id"]
+    token = tour["context_token"]
+    assert jid
+    for query in ("Thời tiết Đà Nẵng - Huế 3 ngày tới", "Hội An, Huế 3 ngày tới có mưa không?",
+                  "Ngày 12.12.2027 ở Huế thời tiết thế nào?", "Lịch sử Cố đô Huế",
+                  "Thoi tiet Da Nang - Hue 3 ngay toi", "So sánh Hội An - Huế trong 2 ngày tới"):
+        answer = post(query, token)
+        assert answer["workspace"]["journey_id"] is None
+        assert answer["result"]["intent"] != "ITINERARY"
+        if "12.12.2027" in query:
+            assert answer["result"]["data_status"] == "UNKNOWN"
+            assert "12/12/2027" in answer["answer"]
+    swapped = post("Ngày 1 ở Huế và ngày 2 ở Hội An có mưa?", token)
+    assert "chưa khớp" in swapped["answer"]
+    assert swapped["workspace"]["journey_id"] == jid
+    follow = post("Ngày 02 tại Huế nếu mưa thì sao?", token)
+    assert follow["workspace"]["journey_id"] == jid
+    assert follow["result"]["intent"] == "PLAN_B"
+    db = hd.db()
+    try:
+        assert db.execute("SELECT count(*) FROM journeys WHERE user_id=?", (uid,)).fetchone()[0] == 1
+    finally:
+        db.close()
+
+
+def test_date_headings_cross_year_without_editing_source():
+    from journey_operations import normalize_tour_layout, resolve_departure
+    original = "31.12.2027: Huế\n08:00: Đi bộ.\n01-01-2028: Hội An\n09:00: Tham quan."
+    assert resolve_departure(original, today=date(2026, 12, 9)) == "2027-12-31"
+    assert normalize_tour_layout(original).endswith("Ngày 2: 01-01-2028: Hội An\n09:00: Tham quan.")
+
+
+def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
+    from self_qa_loop import SelfQALoop, release_gate_failures
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    ref = SelfQALoop().run_reference_checks()
+    assert ref["outcomes"] == {"PASS": 3}
+    qa = {"target_sha": "candidate", "questions_evaluated": 300, "passed": 210, "reference_checks": ref}
+    assert release_gate_failures(qa, "candidate") == []
+    assert release_gate_failures(qa, "different") == ["SHA_MISMATCH"]
+    for status in ("FACT_MISMATCH", "EVIDENCE_GAP", "INSUFFICIENT_DATA"):
+        modified = {"cases": [{**ref["cases"][0], "status": status}, *ref["cases"][1:]]}
+        assert release_gate_failures({**qa, "reference_checks": modified}, "candidate") == ["unesco-948:" + status]
+    assert release_gate_failures({**qa, "reference_checks": {"cases": []}}, "candidate") == ["REFERENCE_SET_INVALID"]
+    assert release_gate_failures({**qa, "passed": 209}, "candidate") == ["QUESTION_GATE"]
+
+
+def test_failed_ledger_read_does_not_republish_seed(monkeypatch, tmp_path):
+    import knowledge_layer as layer
+    from test_knowledge_publication_regressions import reviewed_claim
+    seed, ledger = tmp_path / "seed.json", tmp_path / "ledger.jsonl"
+    seed.write_text(json.dumps({"records": [reviewed_claim()]}))
+    ledger.write_text("")
+    monkeypatch.setattr(layer, "TYPED_SEED_FILE", seed)
+    monkeypatch.setattr(layer, "VERIFIED_KNOWLEDGE_FILE", ledger)
+    assert layer.load_typed_claims()
+    ledger.write_text(json.dumps({"knowledge_id": "qa:withdrawal", "revision": 2, "status": "REVOKED"}) + "\n")
+    original_open = open
+
+    def open_or_fail(path, *args, **kwargs):
+        if str(path) == str(ledger):
+            raise PermissionError("local QA fixture")
+        return original_open(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(layer, "open", open_or_fail, raising=False)
+        assert not layer.load_typed_claims()
+        assert not layer.load_verified_knowledge()
+    layer._read_ledger.cache_clear()
+    layer._current_public_claims.cache_clear()
+    layer.load_typed_claims.cache_clear()
+    assert not layer.load_typed_claims()
+
+
+def test_revoked_citation_cannot_be_replayed_by_an_older_provenance():
+    from knowledge_claims import has_public_evidence
+    from test_knowledge_publication_regressions import reviewed_claim
+    row = reviewed_claim()
+    good = {**row["provenance"][0], "revision": 1, "status": "VERIFIED"}
+    assert has_public_evidence({**row, "provenance": [good]})
+    for status in ("REVOKED", "REFERENCE", "PENDING_REVIEW"):
+        assert not has_public_evidence({**row, "provenance": [{**good, "status": status, "revision": 2}, good]})
+
+
+def test_no_accidentally_inherited_context_or_geocoded_typo(chat):
+    _, user = chat
+    _, post = user("independent-typo")
+    known = post("Kien truc Cau ngoi Thanh Toan co gi noi bat?")
+    assert [place["name"] for place in known["result"]["places"]] == ["Cầu ngói Thanh Toàn"]
+    unknown = post("Điểm Huezzzx nằm ở đâu?", known["context_token"])
+    assert not unknown["result"]["places"]
+    assert unknown["predicted_questions"] == []
+    dish = post("Bun bo Hue la mon gi?", unknown["context_token"])
+    assert not dish["result"]["places"]
+    assert any(row["entity_type"] == "FOOD" for row in dish["result"]["subjects"])
+
+
+def test_database_timings_are_numeric_and_query_contents_are_not_reported(chat):
+    hd, _ = chat
+    with hd.app.test_request_context():
+        from flask import request
+        request.environ["hdvia.performance"] = {"start": hd.time.perf_counter(),
+                                                "db_connect_ms": 0.0, "db_connect_count": 0}
+        db = hd.db()
+        try:
+            db.execute("SELECT 1")
+        finally:
+            db.close()
+        response = hd._response_hardening(hd.app.response_class())
+        header = response.headers["Server-Timing"]
+        assert "db_connect;dur=" in header and "db_sql;dur=" in header
+        assert "SELECT" not in header
+
+def test_absolute_forecast_selects_exact_calendar_day():
+    from datetime import datetime, timedelta, timezone
+    from conversation_engine import ConversationIntelligenceEngine
+    today = datetime.now(timezone(timedelta(hours=7))).date()
+    tomorrow = today + timedelta(days=1)
+    result = ConversationIntelligenceEngine().answer(
+        f"Thời tiết ở Huế ngày {tomorrow:%d.%m.%Y} thế nào?",
+        journey={"weather": {"Huế": [
+            {"date": today.isoformat(), "code": 0, "condition": "Trời quang"},
+            {"date": tomorrow.isoformat(), "code": 61, "condition": "Mưa nhẹ"},
+        ]}}, allow_inline_research=False)
+    assert result["data_status"] == "LIVE"
+    assert "Mưa nhẹ" in result["answer"] and "Trời quang" not in result["answer"]

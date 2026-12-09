@@ -139,6 +139,8 @@ def _response_hardening(response):
         metrics = [f"app;dur={(time.perf_counter() - timing['start']) * 1000:.1f}"]
         if timing["db_connect_count"]:
             metrics.append(f"db_connect;dur={timing['db_connect_ms']:.1f}")
+        if "db_sql_ms" in timing:
+            metrics.append(f"db_sql;dur={timing['db_sql_ms']:.1f}")
         if "ai_ms" in timing:
             metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
         response.headers.add("Server-Timing", ", ".join(metrics))
@@ -175,15 +177,19 @@ PERMISSIONS={
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def db():
+    timing = request.environ.get("hdvia.performance") if has_request_context() else None
     started = time.perf_counter()
     try:
-        return persistent_db_connect(DB)
+        connection = persistent_db_connect(DB)
     finally:
-        if has_request_context():
-            timing = request.environ.get('hdvia.performance')
-            if timing is not None:
-                timing['db_connect_ms'] += (time.perf_counter() - started) * 1000
-                timing['db_connect_count'] += 1
+        if timing is not None:
+            timing["db_connect_ms"] += (time.perf_counter() - started) * 1000
+            timing["db_connect_count"] += 1
+    if timing is not None and hasattr(connection, "observe_sql"):
+        def observe(milliseconds):
+            timing["db_sql_ms"] = timing.get("db_sql_ms", 0.0) + milliseconds
+        connection.observe_sql = observe
+    return connection
 
 def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
@@ -1825,7 +1831,8 @@ def _ai_query_analyze(query, *, chat_context=None):
             payload["central_nervous_system"] = cns
         return payload
     journey_like = primary_intent in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
-    mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(re.search(r"\bngày\s*\d+\b", q.lower()))
+    from chat_context import DAY as tour_day
+    mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
 
     # Journey Memory: when a follow-up omits the place name (e.g.
     # "Ngày 2 mưa thì làm sao?"), reuse the latest saved journey as context.
@@ -1903,7 +1910,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date, quick_plan=True)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(q, journey=result, allow_inline_research=False)
+                result, conversation_engine.answer(original_query, journey=result, allow_inline_research=False)
             )
             result["intent"] = "WEATHER"
             if not result.get("destination_context") and places:
@@ -2124,7 +2131,10 @@ def conversation_api():
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "Yêu cầu không hợp lệ."}), 400
-    message = str(body.get("message") or "").strip()[:50000]
+    raw_message = body.get("message")
+    message = raw_message.strip() if isinstance(raw_message, str) else ""
+    if len(message) > 50000 or "\x00" in message:
+        return jsonify({"ok": False, "error": "Nội dung vượt giới hạn hoặc chứa ký tự không hợp lệ."}), 400
     if not message:
         return jsonify({"ok": False, "error": "Bạn hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
     try:
@@ -2164,7 +2174,9 @@ def conversation_api():
         reuse_journey = result.pop("_reuse_context_journey", False)
         journey_id = context.get("journey_id") if scoped and reuse_journey else None
         # Persist new itinerary-like outputs, or reuse the authorized journey ID.
-        if not journey_id and (result.get("days") or result.get("places")):
+        persist_program = (new_tour or result.get("intent") == "ITINERARY"
+                           or bool(result.get("mutation")))
+        if not journey_id and persist_program and result.get("days") and result.get("places"):
             try:
                 c = db()
                 cur=c.execute(

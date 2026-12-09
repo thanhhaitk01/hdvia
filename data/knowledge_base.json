@@ -2192,6 +2192,93 @@
           "reviewed_on": "2026-12-09"
         }
       ]
+    },
+    {
+      "id": "unesco-inscription-948",
+      "destination": "Hội An",
+      "heritage_subject": "Phố cổ Hội An",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Phố cổ Hội An",
+      "summary": "Phố cổ Hội An được ghi danh Di sản thế giới năm 1999.",
+      "content": "Phố cổ Hội An được ghi danh Di sản thế giới năm 1999.",
+      "keywords": [
+        "Phố cổ Hội An",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "unesco-inscription-678",
+      "destination": "Huế",
+      "heritage_subject": "Quần thể di tích Cố đô Huế",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Quần thể di tích Cố đô Huế",
+      "summary": "Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới năm 1993.",
+      "content": "Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới năm 1993.",
+      "keywords": [
+        "Quần thể di tích Cố đô Huế",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "unesco-inscription-949",
+      "destination": "Mỹ Sơn",
+      "heritage_subject": "Thánh địa Mỹ Sơn",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Thánh địa Mỹ Sơn",
+      "summary": "Thánh địa Mỹ Sơn được ghi danh Di sản thế giới năm 1999.",
+      "content": "Thánh địa Mỹ Sơn được ghi danh Di sản thế giới năm 1999.",
+      "keywords": [
+        "Thánh địa Mỹ Sơn",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/949",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
     }
   ],
   "pending_review_entries": [

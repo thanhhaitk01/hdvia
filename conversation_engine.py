@@ -361,10 +361,12 @@ class ConversationIntelligenceEngine:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
         scores: Dict[str, int] = {}
+        if q.startswith(("thoi tiet ", "du bao ")):
+            scores["WEATHER"] = 8
         for intent, terms in INTENTS.items():
             score = sum(1 + (1 if len(term.split()) > 1 else 0) for term in terms if _has_term(q, term))
             if score:
-                scores[intent] = score
+                scores[intent] = scores.get(intent, 0) + score
         boosts = {
             "ITINERARY": ("lập lịch trình", "lập hành trình", "phân tích hành trình", "phân tích lịch trình", "tối ưu hành trình", "kiểm tra hành trình"),
             "ROUTE": ("mất bao lâu", "bao lâu để đi", "khoảng cách", "quãng đường", "đi từ"),
@@ -383,7 +385,7 @@ class ConversationIntelligenceEngine:
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
         place_count = len(self.resolve_places(query))
-        if duration_match and place_count >= 2:
+        if duration_match and place_count >= 2 and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
         if not scores:
@@ -411,6 +413,10 @@ class ConversationIntelligenceEngine:
         if (re.search(r"\bnếu\b[^.!?]{0,65}\b(?:mưa|bão)\b[^.!?]{0,25}\bthì\b", q)
                 and any(_has_term(q, marker) for marker in ("đi đâu", "làm gì", "đổi lịch", "phương án"))):
             return "PLAN_B"
+
+        if re.fullmatch(r".{1,90} (?:ở đâu|o dau)", q) and not any(
+                intent in intents for intent in ("FOOD", "SERVICE", "ACCOMMODATION", "ROUTE")):
+            return "GEOGRAPHY"
 
         # A request for multiple service categories must not collapse to lodging.
         service_groups = (("nhà hàng", "ăn uống"), ("lưu trú", "khách sạn", "homestay"), ("mua sắm", "quà lưu niệm"), ("dịch vụ hỗ trợ", "dịch vụ thiết yếu"))
@@ -760,6 +766,26 @@ class ConversationIntelligenceEngine:
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
+        # The date of inscription belongs to a listed property, not to its
+        # containing city or every historical event in its profile.
+        normalized = _norm(q)
+        registration_query = re.search(
+            r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
+                r"\b(?:năm nào|khi nào)\b", normalized)
+        if len(places) == 1 and _has_term(normalized, "unesco") and registration_query:
+            for claim in exact_place_claims([places[0]["name"], (places[0].get("catalog") or {}).get("name")]):
+                subject = claim.get("heritage_subject")
+                if (claim.get("domain") != "HERITAGE_INSCRIPTION" or not subject
+                        or not _has_term(normalized, _norm(subject))):
+                    continue
+                urls = _published_source_urls(claim)
+                if urls:
+                    return response(result={"answer": claim["summary"], "confidence": "HIGH",
+                                            "data_status": "VERIFIED", "sources": [claim["source"]],
+                                            "knowledge_evidence": [{"subject": subject, "status": "VERIFIED",
+                                                                    "claim_key": claim["domain"], "fact": claim["summary"],
+                                                                    "source_urls": urls}]}, subjects=entities)
+
         if (primary == "RELATIONSHIPS" and not any(e["entity_type"] == "PERSON" for e in entities)
                 and re.match(r"^vua\s+(?!nào\b|thời\b|trong\b)\w+\s+\w+\s+(?:có|đã|là|thuộc)\b", _norm(q))):
             return response("Chưa xác định được nhân vật bạn hỏi. Bạn có thể bổ sung tên hoặc mốc thời gian để đối chiếu mối liên hệ?")
@@ -946,6 +972,32 @@ class ConversationIntelligenceEngine:
         scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
         if scoped_answer is not None:
             return scoped_answer
+        if primary == "WEATHER":
+            from journey_operations import requested_weather_date
+            has_date, requested_date = requested_weather_date(query)
+            if has_date:
+                forecast = (journey or {}).get("weather") or {}
+                today_vn = datetime.now(timezone(timedelta(hours=7))).date()
+                rows = []
+                if requested_date and today_vn.isoformat() <= requested_date <= (today_vn + timedelta(days=6)).isoformat():
+                    for name, values in forecast.items():
+                        point = next((item for item in values if isinstance(item, dict)
+                                      and item.get("date") == requested_date
+                                      and type(item.get("code")) is int and item["code"] >= 0), None)
+                        if point and point.get("condition"):
+                            rows.append(f"{name}: {point['condition']}.")
+                display_date = f"{requested_date[8:10]}/{requested_date[5:7]}/{requested_date[:4]}" if requested_date else ""
+                if rows:
+                    answer = f"Dự báo ngày {display_date}. " + " ".join(rows)
+                elif display_date:
+                    answer = f"Chưa có dữ liệu dự báo phù hợp cho ngày {display_date}."
+                else:
+                    answer = "Hãy xác nhận một ngày cụ thể với ngày, tháng và năm để kiểm tra dự báo."
+                return {"ok": True, "intent": primary, "intents": intents, "places": places,
+                        "answer": answer, "data_status": "LIVE" if rows else "UNKNOWN",
+                        "confidence": "MEDIUM" if rows else "LOW",
+                        "sources": ["Journey Intelligence / Weather"] if rows else [],
+                        "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
         faq = self._guide_faq_from_catalog(q, primary, intents, places)
         if faq is not None:
             return faq

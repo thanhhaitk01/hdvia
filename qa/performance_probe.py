@@ -116,7 +116,7 @@ def record_server_timing(response, metrics):
     for header in response.headers.getlist("Server-Timing"):
         for field in header.split(","):
             name, sep, milliseconds = field.strip().partition(";dur=")
-            if sep and name in {"app", "db_connect", "ai"}:
+            if sep and name in {"app", "db_connect", "db_sql", "ai"}:
                 try:
                     metrics.setdefault(name, []).append(float(milliseconds) / 1000)
                 except ValueError:

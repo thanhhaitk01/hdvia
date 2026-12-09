@@ -99,10 +99,41 @@ STYLE_BY_DOMAIN = {
 # Expected inscription dates independently checked in the UNESCO World
 # Heritage Centre's "Date of Inscription" field. This is a fixed reference
 # sample separate from the generated question budget and coverage threshold.
-UNESCO_INSCRIPTION_CASES = (
-    ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948"),
-    ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678"),
-)
+UNESCO_INSCRIPTION_CASES = {
+    "unesco-948": ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948",
+                   "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"),
+    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678",
+                   "Năm nào UNESCO ghi danh Quần thể di tích Cố đô Huế vào danh sách Di sản thế giới?"),
+    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", "https://whc.unesco.org/en/list/949",
+                   "Thánh địa Mỹ Sơn được UNESCO công nhận là Di sản thế giới từ năm nào?"),
+}
+
+
+def release_gate_failures(report, expected_sha):
+    """A report passes only with a complete reference set from the target SHA."""
+    failures = []
+    if not expected_sha or report.get("target_sha") != expected_sha:
+        failures.append("SHA_MISMATCH")
+    evaluated, passed = report.get("questions_evaluated"), report.get("passed")
+    if evaluated != 300 or type(passed) is not int or not 210 <= passed <= 300:
+        failures.append("QUESTION_GATE")
+    references = report.get("reference_checks") or {}
+    rows = references.get("cases")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return failures + ["REFERENCE_SET_INVALID"]
+    expected = set(UNESCO_INSCRIPTION_CASES)
+    case_ids = [row.get("case_id") for row in rows]
+    if any(not isinstance(case, str) for case in case_ids) or set(case_ids) != expected or len(case_ids) != len(expected):
+        return failures + ["REFERENCE_SET_INVALID"]
+    for row in rows:
+        case = row["case_id"]
+        _, year, url, question = UNESCO_INSCRIPTION_CASES[case]
+        if (row.get("question"), row.get("source_url"), row.get("expected_inscription_year")) != (question, url, year):
+            failures.append(f"{case}:REFERENCE_METADATA_INVALID")
+        elif row.get("status") != "PASS":
+            failures.append(f"{case}:{row.get('status') or 'MISSING_STATUS'}")
+    return failures
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -358,13 +389,18 @@ class SelfQALoop:
 
     def run_reference_checks(self) -> Dict[str, Any]:
         rows = []
-        for subject, year, source_url in UNESCO_INSCRIPTION_CASES:
-            query = f"{subject} được UNESCO ghi danh Di sản thế giới năm nào?"
+        for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
             result = self.engine.answer(query, allow_inline_research=False)
             rows.append({
+                "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
+                "observed_answer": str(result.get("answer") or "")[:600],
+                "evidence_urls": list(dict.fromkeys(
+                    url for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)
+                    for url in row.get("source_urls") or [] if isinstance(url, str)
+                ))[:8],
                 "status": evaluate_inscription(result, subject, year, source_url),
             })
         return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows))}

@@ -58,6 +58,12 @@ def public_source_url(value):
 def citation_url(evidence):
     if not isinstance(evidence, dict) or not evidence.get("source") or not evidence.get("locator"):
         return None
+    if evidence.get("status") not in (None, "VERIFIED") or evidence.get("valid_to"):
+        return None
+    if evidence.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION"):
+        return None
+    if "revision" in evidence and (type(evidence["revision"]) is not int or evidence["revision"] < 1):
+        return None
     url = evidence.get("url") or evidence.get("source_url")
     return url if public_source_url(url) else None
 
@@ -68,8 +74,20 @@ def claim_source_urls(row):
     provenance = row.get("provenance")
     if not isinstance(sources, list) or not isinstance(provenance, list):
         return []
-    cited = {citation_url(item) for item in provenance if isinstance(item, dict)
-             and all(item.get(key) in (None, row.get(key)) for key in ("entity_id", "topic_id"))} - {None}
+    latest = {}
+    for item in provenance:
+        if not isinstance(item, dict) or not all(item.get(key) in (None, row.get(key))
+                                                 for key in ("entity_id", "topic_id")):
+            continue
+        url = item.get("url") or item.get("source_url")
+        if not public_source_url(url):
+            continue
+        previous = latest.get(url)
+        if (previous is None or claim_revision(item) > claim_revision(previous)
+                or (claim_revision(item) == claim_revision(previous) and not citation_url(item))
+                or (item.get("status") == "REVOKED" and "revision" not in item)):
+            latest[url] = item
+    cited = {url for url, item in latest.items() if citation_url(item)}
     return list(dict.fromkeys(url for url in sources if isinstance(url, str) and url in cited))
 
 

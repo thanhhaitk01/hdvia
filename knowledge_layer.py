@@ -16,7 +16,8 @@ from province_data import PROVINCES_CURRENT
 BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
-VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
+PACKAGED_LEDGER = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
+VERIFIED_KNOWLEDGE_FILE = PACKAGED_LEDGER
 
 TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
 # Production seed contains individually reviewed, explicitly published claims only.
@@ -27,8 +28,10 @@ def _file_revision(path):
     try:
         st = os.stat(path)
         return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    except FileNotFoundError:
+        return (str(path), "MISSING")
     except OSError:
-        return (str(path), None)
+        return (str(path), "UNAVAILABLE")
 
 
 @lru_cache(maxsize=1)
@@ -36,8 +39,12 @@ def _read_ledger(revision):
     try:
         with open(revision[0], "rb") as stream:
             return tuple(ledger_rows(stream))
+    except FileNotFoundError:
+        # Only local callers with an explicitly optional custom ledger may use
+        # a seed before that ledger is first created.
+        return () if revision[1] == "MISSING" and revision[0] != PACKAGED_LEDGER and not os.environ.get("VERCEL") else None
     except OSError:
-        return ()
+        return None
 
 
 def load_typed_claims():
@@ -63,6 +70,8 @@ def _current_public_claims(seed_revision, ledger_revision):
     except (OSError, ValueError):
         pass
     ledger = _read_ledger(ledger_revision)
+    if ledger is None:
+        return ()  # Unavailable ledger may hide withdrawals from the seed.
     latest = latest_claims(chain(seed_rows, ledger))
     ledger_rows_set = {id(row) for row in ledger}
     return tuple((row, id(row) in ledger_rows_set) for row in latest.values() if has_public_evidence(row))

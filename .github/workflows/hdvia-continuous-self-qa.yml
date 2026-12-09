@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/knowledge_base.json', 'tests/test_self_qa_loop.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       limit:
@@ -26,7 +28,6 @@ jobs:
         run: pip install -r requirements.txt
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
-        continue-on-error: true
         env:
           SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
           VERCEL_ENV: "production"
@@ -57,6 +58,7 @@ jobs:
               limit=int(os.getenv("SELF_QA_LIMIT", "300")),
               save_report=False,
           )
+          report["target_sha"] = os.environ["GITHUB_SHA"]
           report["reference_checks"] = loop.run_reference_checks()
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -78,30 +80,19 @@ jobs:
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()
-        env:
-          SELF_QA_MIN_PASS_RATE: "0.70"
         run: |
           python - <<'PY'
           import json
           import os
-          from pathlib import Path
-          path = Path("data/self_qa/latest_report.json")
-          if not path.exists():
+          from self_qa_loop import REPORT_PATH, release_gate_failures
+
+          if not REPORT_PATH.is_file():
               raise SystemExit("Self-QA report was not generated.")
-          report = json.loads(path.read_text(encoding="utf-8"))
-          evaluated = int(report.get("questions_evaluated", 0))
-          rate = float(report.get("pass_rate", 0))
-          minimum = float(os.getenv("SELF_QA_MIN_PASS_RATE", "0.70"))
-          print({
-              "questions_evaluated": evaluated,
-              "pass_rate": rate,
-              "minimum_pass_rate": minimum,
-              "quality_score": report.get("quality_score"),
-          })
-          if evaluated <= 0 or rate < minimum:
-              raise SystemExit(
-                  f"Self-QA quality gate failed: pass_rate={rate:.2%}, required={minimum:.2%}"
-              )
+          report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
+          failures = release_gate_failures(report, os.environ["GITHUB_SHA"])
+          if failures:
+              raise SystemExit("Self-QA release gate failed: " + ", ".join(failures))
+          print("Self-QA release gate passed: 210/300 minimum and every reference case passed.")
           PY
 
       - name: Kiểm thử nền tảng điều phối 27–28

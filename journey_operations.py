@@ -6,8 +6,9 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-DAY = re.compile(r"(?im)^[ \t]*(?:ngày|day)[ \t]*(\d{1,3})(?![\d/])[ \t]*[:\-–]?[ \t]*")
-DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])[ \t]*(?:ngày|day)[ \t]*(\d{1,3})(?![\d/])[ \t]*[:\-–]?[ \t]*")
+ORDINAL_DAY_NUMBER = r"(0?[1-9]|[1-9]\d{1,2})(?!\w|[ \t]*(?:[./-][ \t]*\d|tháng\b))"
+DAY = re.compile(r"(?im)^[ \t]*(?:ngày|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:\-–]?[ \t]*")
+DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])[ \t]*(?:ngày|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:\-–]?[ \t]*")
 DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
 TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
 ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
@@ -36,8 +37,8 @@ def modes(text):
 
 # A calendar-style poster can have no ordinal "Ngày 1" headings at all.
 # Match only full date heading lines, never dates in narrative/history prose.
-CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*([:|–—-])?[ \t]*([^\n]*)$")
-PRINTED_DATE = re.compile(r"(?<![\d/])\d{1,2}/\d{1,2}(?:/\d{4})?(?![\d/])")
+CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})[ \t]*[./-][ \t]*(\d{1,2})(?:[ \t]*[./-][ \t]*(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*([:|–—-])?[ \t]*([^\n]*)$")
+PRINTED_DATE = re.compile(r"(?<![\d/])\d{1,2}[ \t]*[./-][ \t]*\d{1,2}(?:[ \t]*[./-][ \t]*\d{4})?(?![\d/])")
 WEEKDAYS = {"thứ hai":0,"thứ ba":1,"thứ tư":2,"thứ năm":3,"thứ sáu":4,"thứ bảy":5,"chủ nhật":6}
 
 def calendar_headers(raw):
@@ -61,7 +62,7 @@ def normalize_tour_layout(raw):
     """
     raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
     marks=calendar_headers(raw)
-    if len(marks)>=2 and not any(re.match(r"(?i)^[ \t]*(?:ngày|day)[ \t]+\d{1,2}(?![\d/])(?:[ \t:–-]|$)", line) for line in raw.splitlines()):
+    if len(marks)>=2 and not DAY.search(raw):
         for i,m in reversed(list(enumerate(marks,1))):
             # Keep date and weekday as literal source text, not a guessed year.
             raw=raw[:m.start()]+f"Ngày {i}: {m.group(0).strip()}"+raw[m.end():]
@@ -81,14 +82,34 @@ def explicit_tour_request(text):
     """Recognize direct creation and self-contained layouts before chat follow-up."""
     text = (text or "").strip()
     duration = DURATION.search(text)
-    compact_route = duration and (
+    tail_is_duration = duration and not text[duration.end():].strip(" .!")
+    # A range of forecast/comparison days is not an instruction to create a trip.
+    non_tour_lead = re.match(r"^(?:thời tiết|thoi tiet|dự báo|du bao|so sánh|so sanh|khoảng cách|khoang cach)\b", text, re.I)
+    compact_route = tail_is_duration and not non_tour_lead and (
         ROUTE_SEPARATOR.search(text) or re.fullmatch(r"[^,:;?]+(?:,\s*[^,:;?]+)+", text[:duration.start()].strip())
     )
     return bool(
         TOUR_REQUEST.match(text)
-        or len({m[1] for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
+        or len({int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
         or compact_route
     )
+
+
+def requested_weather_date(text):
+    """Distinguish one absolute calendar date from a relative forecast window."""
+    dates = re.findall(
+        r"(?<![\w/])(\d{1,2})(?:\s*[./-]\s*|\s+tháng\s+)(\d{1,2})"
+        r"(?:(?:\s*[./-]\s*|\s+năm\s+)(\d{4}))?(?![\w/])",
+        text or "", re.I)
+    if not dates:
+        return False, None
+    if len(dates) != 1 or not dates[0][2]:
+        return True, None
+    day, month, year = map(int, dates[0])
+    try:
+        return True, date(year, month, day).isoformat()
+    except ValueError:
+        return True, None
 
 
 def requested_departure(query, today=None):
@@ -102,7 +123,7 @@ def requested_departure(query, today=None):
         m = re.search(r"\b"+relative+r"\s+"+action+r"\b", text, re.I)
     if m:
         return (today + timedelta(days=int(m[1].casefold() != "hôm nay"))).isoformat()
-    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text, re.I)
+    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\b", text, re.I)
     if m:
         try:
             return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
@@ -498,7 +519,7 @@ def source_day_title(text):
 def explicit_source_stop_labels(text):
     """Extract only standalone source headings and unambiguous transfer labels."""
     heading = next((line.strip() for line in (text or "").splitlines() if line.strip()), "")
-    heading = re.sub(r"^\d{1,2}/\d{1,2}(?:/\d{4})?\s*[:–—-]\s*", "", heading)
+    heading = re.sub(r"^(?:ngày\s+)?\d{1,2}\s*[./-]\s*\d{1,2}(?:\s*[./-]\s*\d{4})?\s*[:–—-]\s*", "", heading)
     heading = heading.rstrip(". ").strip()
     label = r"[^\W\d_][\wÀ-ỹ]*(?:[ \t]+[\wÀ-ỹ]+){0,5}"
     transfer = re.fullmatch(rf"(.+?)\s+từ\s+({label})\s+đến\s+({label})", heading, re.I)

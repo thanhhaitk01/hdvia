@@ -108,16 +108,20 @@ def test_concept_question_does_not_retrieve_an_unrelated_destination():
 
 
 def test_direct_weather_question_uses_live_provider_when_no_journey(monkeypatch):
-    import public_apis
+    from datetime import datetime, timedelta, timezone
+    from conversation_engine import OPEN_API_ADAPTER
+
+    today = datetime.now(timezone(timedelta(hours=7))).date()
 
     monkeypatch.setattr(
-        public_apis,
+        OPEN_API_ADAPTER,
         "weather",
         lambda lat, lon, days=7: {
             "ok": True,
+            "freshness": {"state": "LIVE"},
             "data": {
                 "daily": {
-                    "time": ["2026-12-03"] * 7,
+                    "time": [(today + timedelta(days=i)).isoformat() for i in range(7)],
                     "weather_code": [61] * 7,
                     "temperature_2m_max": [28] * 7,
                     "temperature_2m_min": [21] * 7,

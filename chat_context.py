@@ -7,6 +7,7 @@ An independent browser conversation starts without a token.
 import re
 import unicodedata
 from itsdangerous import URLSafeTimedSerializer, BadData
+from journey_operations import ORDINAL_DAY_NUMBER
 
 SALT = "hdvia-chat-context-v1"
 MAX_AGE = 3600
@@ -18,11 +19,11 @@ GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "ch�
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
 FOLLOW = re.compile(r"^(?:còn\s+)?(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh)(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
-DAY = re.compile(r"\bngày\s+([1-9]\d?)\b(?![-/]\d)", re.I)
+DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
 TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này)\b|" + DAY.pattern, re.I)
 HISTORY_REF = re.compile(r"\b(?:hình thành|ra đời|xây dựng)\s+(?:từ|vào)?\s*(?:bao giờ|khi nào|năm nào)\b", re.I)
-DAY_PLACE = re.compile(r"\bngày\s+[1-9]\d?\s+(?:ở|tại)\s+(.+?)(?=\s+(?:có mưa|mưa|thời tiết|gió|bão|nếu|khi|thì|có gì|làm gì)\b|[?!.,]|$)", re.I)
+DAY_PLACE = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER + r"\s+(?:ở|tại)\s+(.+?)(?=\s+(?:và\s+ngày|có mưa|mưa|thời tiết|gió|bão|nếu|khi|thì|có gì|làm gì)\b|[?!.,;/]|$)", re.I)
 
 def norm(value):
     return " ".join(unicodedata.normalize("NFC", str(value or "")).casefold().split())
@@ -126,9 +127,17 @@ def tour_scope_clarification(query, journey, recognition):
              if not day_numbers or row.get("day") in day_numbers
              for name in row.get("places") or [] if isinstance(name, str)}
     mentioned = {norm(entity["name"]) for entity in recognition["entities"]}
-    literal = DAY_PLACE.search(query)
-    if literal and not mentioned:
-        mentioned.add(norm(literal.group(1)))
+    from knowledge_recognition import recognize
+    for day_text, label in DAY_PLACE.findall(query):
+        scoped_names = {norm(name) for row in [*days, *ops_days] if row.get("day") == int(day_text)
+                        for name in row.get("places") or [] if isinstance(name, str)}
+        local = recognize(label)
+        selected = {norm(entity["name"]) for entity in local["entities"]} or {norm(label)}
+        if local["ambiguities"] or not selected <= scoped_names:
+            return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào?"
+        mentioned.update(selected)
+    if len(day_numbers) > 1:
+        return "Bạn muốn kiểm tra ngày nào trước? Hãy hỏi từng ngày để đối chiếu đúng lịch trình."
     if recognition["ambiguities"] or recognition["unresolved_specific"] or mentioned - names:
         return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào hay lập một hành trình mới?"
     return ""
