@@ -211,7 +211,15 @@ class SourceResearchEngine:
             values=raw.get("search") if source=="wikidata" else (raw.get("query") or {}).get("search") if isinstance(raw.get("query"),dict) else None
             if isinstance(values,list):
                 valid=True
-                for row in values[:3]:
+                # Prefer exact title/label matches among the bounded provider
+                # results. Retain provider relevance order within each tier;
+                # an exact label alone is NOT verified identity.
+                def rank(row):
+                    if not isinstance(row,dict):
+                        return 2
+                    label=row.get("label") if source=="wikidata" else row.get("title")
+                    return 0 if isinstance(label,str) and _norm_place(label)==_norm_place(name) else 1
+                for row in sorted(values[:3],key=rank):
                     if not isinstance(row,dict): continue
                     value=row.get("id") if source=="wikidata" else row.get("pageid")
                     if source=="wikidata":
