@@ -135,7 +135,7 @@ jobs:
               response=subprocess.run(["gh","api",path],check=True,capture_output=True,text=True,timeout=20)
               if len(response.stdout)>2000000: raise ValueError("API response cap")
               return json.loads(response.stdout)
-          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=30")
+          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=100")
           selected=None
           for run in sorted(listing["workflow_runs"],key=lambda r:r["id"],reverse=True):
               sha=run.get("head_sha")
@@ -173,8 +173,32 @@ jobs:
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public name review)'
         run: |
           if [ -n "$PR_HEAD" ]; then
-            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/b05_public_name_handoff.py -e .github/workflows/hdvia-search-pilot-qa.yml; then
-              echo "No B05 handoff change in head commit; skip requests."
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/b05_public_name_handoff.py; then
+              # Workflow-only or unrelated changes must not spend research budget.
+              # Carry the validated prior state forward so later runs can find it.
+              python - <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          sys.path.insert(0,"qa")
+          from b05_public_name_handoff import build_queue,registry_transport_inventory,restore_results
+          source=Path("restored-b05/b05-public-name-handoff.json")
+          if not source.is_file() or source.stat().st_size>1048576:
+              raise ValueError("Missing or oversized prior checkpoint")
+          raw=source.read_bytes()
+          prior=json.loads(raw)
+          queue=build_queue(registry_transport_inventory())
+          rows=restore_results(queue,prior)
+          if prior["attempted_tasks"]!=len(rows) or prior["remaining_tasks"]!=len(queue)-len(rows):
+              raise ValueError("Checkpoint counters mismatch")
+          prior.update(new_attempts=0,prior_attempts=len(rows),source_calls=0,
+                       carried_forward=True,prior_checkpoint_sha256=hashlib.sha256(raw).hexdigest())
+          out=Path("qa-results/b05-public-name-handoff.json")
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_text(json.dumps(prior,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps({"policy":"B05_CHECKPOINT_CARRY_FORWARD",
+                            "attempted_tasks":len(rows),"source_calls":0,
+                            "new_attempts":0,"identity_verified":0,"published_claims":0}))
+          PY
               exit 0
             fi
           fi
