@@ -128,7 +128,7 @@ def test_yearless_date_headings_keep_printed_dates_without_forecast_mapping(jour
     ("Bay từ Hà Nội đến Phú Quốc", "AIR"),
     ("Đi tàu hỏa từ Huế đến Đà Nẵng", "RAIL"),
 ])
-def test_nonroad_activity_never_requests_or_estimates_a_road_route(journey_client, activity, mode):
+def test_b05_nonroad_activity_never_requests_or_estimates_a_road_route(journey_client, activity, mode):
     send, routes = journey_client
     result = send("Lập hành trình 1 ngày: Ngày 1: " + activity)
     day = result["days"][0]
@@ -232,3 +232,54 @@ def test_b05_api_day_geometry_guard(journey_client, monkeypatch, geometry, valid
     assert day["distance_km"] == 100.0
     assert day["route_geometry"] == (geometry if valid else None)
     assert day["route_geometry_status"] == ("LIVE_OSRM_GEOJSON" if valid else "GEOMETRY_UNAVAILABLE")
+
+
+@pytest.mark.parametrize(("activity", "mode", "origin", "destination"), [
+    ("Đi tàu cao tốc Rạch Giá – Phú Quốc", "SEA", "Rạch Giá", "Phú Quốc"),
+    ("Đi thuyền Cần Thơ – Mỹ Tho", "INLAND_WATER", "Cần Thơ", "Mỹ Tho"),
+    ("Đi tàu hỏa Huế – Đà Nẵng", "RAIL", "Huế", "Đà Nẵng"),
+    ("Bay từ Hà Nội – Phú Quốc", "AIR", "Hà Nội", "Phú Quốc"),
+])
+def test_b05_explicit_nonroad_leg_does_not_invent_service(activity, mode, origin, destination):
+    from journey_operations import transfer_segments
+    places = [{"name": origin, "lat": 16.0, "lon": 108.0, "route_ready": True},
+              {"name": destination, "lat": 17.0, "lon": 108.0, "route_ready": True}]
+    calls = []
+    rows = [{"text": activity, "start": "08:00", "end": "10:00", "part": None,
+             "choice": False, "extra": False}]
+    legs = transfer_segments(rows, places, route_provider=lambda coords: calls.append(coords))
+    assert len(legs) == 1
+    leg = legs[0]
+    assert leg["modes"] == [mode]
+    assert (leg["origin"], leg["destination"]) == (origin, destination)
+    assert leg["status"] == "MODE_OR_SERVICE_CONFIRM"
+    assert leg["distance_km"] is None and leg["duration_minutes"] is None
+    assert not calls
+
+
+def test_b05_mixed_mode_routes_only_road_and_preserves_shared_window():
+    from journey_operations import transfer_segments, transfer_continuity, transfer_time_review
+    rows = [{"text": "Đi xe Huế – Đà Nẵng, sau đó đi tàu hỏa Đà Nẵng – Quảng Ngãi",
+             "start": "08:00", "end": "15:00", "part": None, "choice": False, "extra": False}]
+    places = [{"name": name, "lat": lat, "lon": lon, "route_ready": True}
+              for name, lat, lon in [("Huế", 16.46, 107.59), ("Đà Nẵng", 16.05, 108.20),
+                                    ("Quảng Ngãi", 15.12, 108.80)]]
+    calls = []
+
+    def route(coords):
+        calls.append(coords)
+        return {"ok": True, "provider": "osrm", "freshness": {"state": "LIVE"},
+                "data": {"routes": [{"distance": 100000, "duration": 7200}]}}
+
+    legs = transfer_segments(rows, places, route_provider=route)
+    assert [leg["modes"] for leg in legs] == [["ROAD"], ["RAIL"]]
+    assert len(calls) == 1
+    assert legs[0]["status"] == "ROAD_ESTIMATE_AVAILABLE"
+    assert legs[1]["status"] == "MODE_OR_SERVICE_CONFIRM"
+    assert legs[1]["duration_minutes"] is None
+    assert all(leg["time_scope"] == "SHARED_EVENT_WINDOW" for leg in legs)
+    assert transfer_continuity(legs)[0]["status"] == "ENDPOINT_LABEL_MATCH"
+    timing = transfer_time_review(legs)[0]
+    assert timing["status"] == "SHARED_OR_UNCLEAR_WINDOW"
+    assert timing["feasibility"] == "UNCONFIRMED"
+    assert timing["check_in_deadline"] is None
