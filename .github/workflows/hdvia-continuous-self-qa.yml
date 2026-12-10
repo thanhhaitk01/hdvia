@@ -82,6 +82,17 @@ jobs:
               result = unittest.TextTestRunner(verbosity=2).run(suite)
               if not result.wasSuccessful() or result.skipped:
                   raise SystemExit(1)
+              # Execute the existing pytest-style ledger regression explicitly;
+              # unittest discovery alone would silently omit it.
+              import runpy
+              import tempfile
+              from pathlib import Path
+              tests = runpy.run_path("tests/test_autonomous_candidate_research.py")
+              with tempfile.TemporaryDirectory() as tmp:
+                  tests["test_mediawiki_reference_compaction_preserves_review_pointers"](Path(tmp))
+              with tempfile.TemporaryDirectory() as tmp:
+                  tests["test_research_evidence_ledger_persists_compact_source_lineage"](Path(tmp))
+              print("RETAINED_REFERENCE_LEDGER_TESTS 2/2 OFFLINE")
           PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
