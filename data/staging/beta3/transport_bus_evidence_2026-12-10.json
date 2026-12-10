@@ -19,7 +19,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.96591,
+          "longitude": 108.02122,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/N4767219522",
+          "locator": "Key Facts; OSM node 4767219522",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 4767219522,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Pleiku bus station / Gia Lai; cần đối chiếu địa giới và địa chỉ 43 Lý Nam Đế. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-mien-tay",
@@ -37,7 +53,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.74008,
+          "longitude": 106.61918,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/W227520322",
+          "locator": "Key Facts; OSM way 227520322",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "way",
+          "osm_object_id": 227520322,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Tên và đường Kinh Dương Vương khớp; địa giới bản đồ cũ. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-mien-dong-cu",
@@ -55,7 +87,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.81494,
+          "longitude": 106.7107,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/N11757386654",
+          "locator": "Key Facts; OSM node 11757386654",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 11757386654,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Eastern Bus Terminus, 292 Đinh Bộ Lĩnh; không gộp bến mới. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-nam-buon-ma-thuot",
@@ -73,7 +121,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.6461,
+          "longitude": 108.01686,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/N2502430088",
+          "locator": "Key Facts; OSM node 2502430088",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 2502430088,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Tên bến phía nam khớp; chưa giải quyết khác biệt số nhà. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-an-suong",
@@ -91,7 +155,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.84365,
+          "longitude": 106.61327,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/W147177662",
+          "locator": "Key Facts; OSM way 147177662",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "way",
+          "osm_object_id": 147177662,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Tên và đường Lê Quang Đạo khớp; chưa xác minh địa giới. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-mien-dong-moi",
@@ -109,7 +189,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.87955,
+          "longitude": 106.81619,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/W1178249798",
+          "locator": "Key Facts; OSM way 1178249798",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "way",
+          "osm_object_id": 1178249798,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Nhiều đối tượng cùng tên; không tự gộp hoặc xác nhận điểm đón. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-phia-nam-hue",
@@ -127,7 +223,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.45071,
+          "longitude": 107.606,
+          "scope": "FACILITY_REFERENCE",
+          "source_url": "https://mapcarta.com/W260244335",
+          "locator": "Key Facts; OSM way 260244335",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "way",
+          "osm_object_id": 260244335,
+          "osm_feature": "amenity=bus_station"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Tên bến phía Nam khớp; địa giới nguồn cũ. Tọa độ tham chiếu cơ sở, không xác nhận cổng, điểm đón hoặc tuyến."
     },
     {
       "candidate_id": "transport-lead:bus:ben-xe-quang-dien",
