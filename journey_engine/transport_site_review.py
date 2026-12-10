@@ -2,7 +2,10 @@
 import json
 import re
 import unicodedata
+from copy import deepcopy
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 FACILITY_PREFIXES = (
@@ -24,6 +27,11 @@ FIELDS = (
 BASE_EVIDENCE = (
     "Nguồn chính thức và vị trí nội dung", "Ngày công bố hoặc kiểm tra",
     "Đúng cơ sở, không thay bằng trung tâm địa phương", "Phạm vi và giới hạn dữ liệu",
+)
+RAIL_COORDINATE_EVIDENCE = (
+    "Phân biệt tọa độ cơ sở ga, cổng hành khách và điểm tập trung hoặc đón đoàn.",
+    "Xác minh hệ quy chiếu gốc, địa giới hiện hành và nguồn độc lập cho từng vị trí.",
+    "Đối chiếu cổng hành khách và điểm đón đoàn với đơn vị vận hành, kèm ngày hiệu lực.",
 )
 WATER_EVIDENCE = {
     "IDENTITY": (
@@ -52,6 +60,8 @@ WATER_EVIDENCE = {
 def required_evidence_for(facility_type, field):
     """Research requirements only; neither a function assignment nor route approval."""
     extra = WATER_EVIDENCE.get(field, ()) if facility_type == "WATER_TERMINAL" else ()
+    if facility_type == "RAIL_STATION" and field == "COORDINATES":
+        extra = RAIL_COORDINATE_EVIDENCE
     return list(BASE_EVIDENCE + extra)
 
 
@@ -113,6 +123,79 @@ STAGED_EVIDENCE_FILES = {
     for mode in ("air", "rail", "water", "bus")
 }
 
+RAIL_COORDINATE_SCOPES = {
+    "RAIL_STATION_MAP_NODE_REFERENCE": "FACILITY",
+    "STATION_BUILDING_MAP_REFERENCE": "FACILITY",
+    "CULTURAL_SITE_REFERENCE": "FACILITY",
+    "HISTORICAL_GAZETTEER_CENTER_REFERENCE": "FACILITY",
+    "OPERATOR_PUBLIC_DIRECTIONS_TARGET": "UNSPECIFIED_DIRECTIONS_TARGET",
+    "PASSENGER_ENTRANCE_REFERENCE": "PASSENGER_ENTRANCE",
+    "GROUP_PICKUP_POINT_REFERENCE": "GROUP_PICKUP",
+}
+RAIL_REVIEW_STATUSES = {
+    "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+    "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+    "FACILITY_LOCATION_CORROBORATED_PUBLIC_PICKUP_UNCONFIRMED",
+}
+COORDINATE_FIELDS = {
+    "latitude", "longitude", "scope", "source_url", "locator", "observed_on",
+    "target_url", "source_year", "original_coordinates_dms", "coordinate_datum",
+    "historical_administrative_label", "source_dependency", "osm_object_type",
+    "osm_object_id", "osm_feature",
+}
+
+
+def _source_url(value):
+    if not isinstance(value, str) or any(char.isspace() for char in value):
+        return False
+    try:
+        url = urlsplit(value)
+        return url.scheme == "https" and bool(url.hostname) and url.username is None
+    except ValueError:
+        return False
+
+
+def _coordinate_review(observations, status, note):
+    if (not isinstance(observations, list) or not observations
+            or not isinstance(status, str) or status not in RAIL_REVIEW_STATUSES
+            or not isinstance(note, str) or not note.strip()):
+        raise ValueError("Invalid rail coordinate review")
+    by_scope = {scope: [] for scope in dict.fromkeys(RAIL_COORDINATE_SCOPES.values())}
+    for index, row in enumerate(observations):
+        if not isinstance(row, dict) or set(row) - COORDINATE_FIELDS:
+            raise ValueError("Invalid rail coordinate observation")
+        scope, observed = row.get("scope"), row.get("observed_on")
+        if (not isinstance(scope, str) or scope not in RAIL_COORDINATE_SCOPES
+                or not _source_url(row.get("source_url"))
+                or not isinstance(row.get("locator"), str) or not row["locator"].strip()
+                or ("target_url" in row and not _source_url(row["target_url"]))
+                or any(type(row.get(key)) not in (int, float) or not -bound <= row[key] <= bound
+                       for key, bound in (("latitude", 90), ("longitude", 180)))):
+            raise ValueError("Invalid rail coordinate source, scope or values")
+        try:
+            if date.fromisoformat(observed).isoformat() != observed:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError("Invalid rail coordinate observation date") from None
+        if scope == "HISTORICAL_GAZETTEER_CENTER_REFERENCE":
+            dms = row.get("original_coordinates_dms")
+            if (row.get("coordinate_datum") != "NOT_VERIFIED_FOR_WGS84_ROUTING"
+                    or not isinstance(dms, dict) or set(dms) != {"latitude", "longitude"}
+                    or not all(isinstance(value, str) and value.strip() for value in dms.values())
+                    or not isinstance(row.get("historical_administrative_label"), str)
+                    or not row["historical_administrative_label"].strip()):
+                raise ValueError("Historical rail coordinates require original datum and locality context")
+        by_scope[RAIL_COORDINATE_SCOPES[scope]].append(index)
+    return {
+        "coordinate_observations": deepcopy(observations),
+        "observation_indexes_by_scope": by_scope,
+        "source_review_status": status,
+        "source_review_note": note,
+        "datum_verification": "UNVERIFIED",
+        "current_admin_scope_verification": "UNVERIFIED",
+        "verification_status": "REVIEW_REQUIRED",
+    }
+
 
 def link_staged_evidence(report, payloads):
     """Join held observations by exact candidate ID; never promote a location."""
@@ -161,6 +244,11 @@ def link_staged_evidence(report, payloads):
                 "has_address_observation": bool(address),
                 "review_status": "REVIEW_REQUIRED",
             }
+            if mode == "rail":
+                linked[cid]["coordinate_review"] = _coordinate_review(
+                    row.get("coordinate_observations"), row.get("coordinate_review_status"),
+                    row.get("coordinate_review_note"),
+                )
             count += 1
             addresses += bool(address)
         summary[mode] = {"observations": count, "with_address_observation": addresses}
@@ -231,11 +319,16 @@ def learning_batch(report, *, offset=0, limit=100):
                 or any(site.get(k) is not None for k in ("entity_id", "lat", "lon"))):
             raise ValueError("Invalid transport site or review boundary")
         evidence = site.get("staged_evidence_ref")
+        if evidence is None and cid.startswith("transport-lead:rail:"):
+            raise ValueError("Missing staged rail coordinate review")
         if evidence is not None:
             mode = cid.split(":")[1] if cid.startswith("transport-lead:") and cid.count(":") == 2 else None
+            evidence_keys = {"candidate_id", "source_file", "identity_source", "observed_on",
+                             "has_address_observation", "review_status"}
+            if mode == "rail":
+                evidence_keys.add("coordinate_review")
             if (not isinstance(evidence, dict)
-                    or set(evidence) != {"candidate_id", "source_file", "identity_source", "observed_on",
-                                         "has_address_observation", "review_status"}
+                    or set(evidence) != evidence_keys
                     or evidence["candidate_id"] != cid
                     or mode not in STAGED_EVIDENCE_FILES
                     or evidence["source_file"] != STAGED_EVIDENCE_FILES[mode]
@@ -248,6 +341,13 @@ def learning_batch(report, *, offset=0, limit=100):
                     or not isinstance(evidence["identity_source"].get("locator"), str)
                     or not evidence["identity_source"]["locator"].strip()):
                 raise ValueError("Invalid staged evidence reference")
+            if mode == "rail":
+                review = evidence["coordinate_review"]
+                if not isinstance(review, dict) or review != _coordinate_review(
+                    review.get("coordinate_observations"), review.get("source_review_status"),
+                    review.get("source_review_note"),
+                ):
+                    raise ValueError("Invalid staged coordinate review")
         by_id[cid] = site
     fields = dict(FIELDS)
     keys = set()
@@ -281,7 +381,7 @@ def learning_batch(report, *, offset=0, limit=100):
             "preferred_sources": ["Đơn vị vận hành cơ sở vận chuyển", "Cơ quan quản lý giao thông"],
             "required_evidence": list(task["required_evidence"]),
             "source_reference": site.get("source_reference"),
-            **({"staged_evidence_ref": site["staged_evidence_ref"]}
+            **({"staged_evidence_ref": deepcopy(site["staged_evidence_ref"])}
                if site.get("staged_evidence_ref") is not None else {}),
         })
     end = offset + len(records)

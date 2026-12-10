@@ -367,3 +367,82 @@ def test_b05_staged_evidence_rejects_invalid_observations(tamper):
         rows[0]["candidate_id"] = payloads["rail"]["records"][0]["candidate_id"]
     with pytest.raises(ValueError):
         link_staged_evidence(report, payloads)
+
+
+def test_b05_coordinates_link_all_rail_records_to_research_without_route_approval():
+    import json
+    from journey_engine.transport_site_review import (
+        ROOT, STAGED_EVIDENCE_FILES, learning_batch, registry_transport_inventory,
+    )
+
+    report = registry_transport_inventory()
+    rows = json.loads((ROOT / STAGED_EVIDENCE_FILES["rail"]).read_text())["records"]
+    expected = {row["candidate_id"]: row for row in rows}
+    tasks = {}
+    offset = 0
+    while offset is not None:
+        batch = learning_batch(report, offset=offset)
+        tasks.update({row["site_key"]: row for row in batch["records"]
+                      if row["research_field"] == "COORDINATES" and row["site_key"] in expected})
+        offset = batch["next_offset"]
+    assert len(tasks) == len(expected) == 38
+    assert sum(len(row["coordinate_observations"]) for row in rows) == 40
+    for key, task in tasks.items():
+        review = task["staged_evidence_ref"]["coordinate_review"]
+        assert review["coordinate_observations"] == expected[key]["coordinate_observations"]
+        assert review["observation_indexes_by_scope"]["PASSENGER_ENTRANCE"] == []
+        assert review["observation_indexes_by_scope"]["GROUP_PICKUP"] == []
+        assert review["datum_verification"] == review["current_admin_scope_verification"] == "UNVERIFIED"
+        assert review["verification_status"] == "REVIEW_REQUIRED"
+        assert task["entity_id"] is None and task["curator_approved_for_publication"] is False
+    hanoi = tasks["transport-lead:rail:ha-noi"]["staged_evidence_ref"]["coordinate_review"]
+    assert hanoi["observation_indexes_by_scope"]["UNSPECIFIED_DIRECTIONS_TARGET"] == [0]
+    assert hanoi["observation_indexes_by_scope"]["FACILITY"] == [1, 2]
+    ninh_binh = tasks["transport-lead:rail:ninh-binh"]["staged_evidence_ref"]["coordinate_review"]
+    assert ninh_binh["coordinate_observations"][0]["coordinate_datum"] == "NOT_VERIFIED_FOR_WGS84_ROUTING"
+    assert ninh_binh["coordinate_observations"][0]["historical_administrative_label"]
+
+
+@pytest.mark.parametrize(("key", "value"), [
+    ("source_url", "https://"),
+    ("target_url", "https://user@example.test/"),
+    ("observed_on", "2026-02-30"),
+    ("latitude", float("nan")),
+    ("longitude", 181),
+    ("scope", "ROUTABLE"),
+    ("coordinate_datum", "WGS84"),
+    ("historical_administrative_label", ""),
+    ("route_ready", True),
+])
+def test_b05_invalid_rail_coordinate_observations_cannot_enter_learning(key, value):
+    from journey_engine.transport_site_review import learning_batch, registry_transport_inventory
+
+    report = registry_transport_inventory()
+    site = next(row for row in report["sites"] if row["candidate_id"] == "transport-lead:rail:ninh-binh")
+    site["staged_evidence_ref"]["coordinate_review"]["coordinate_observations"][0][key] = value
+    with pytest.raises(ValueError, match="rail coordinate"):
+        learning_batch(report)
+
+
+def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations():
+    import json
+    from journey_engine.transport_site_review import (
+        ROOT, STAGED_EVIDENCE_FILES, link_staged_evidence, registry_transport_inventory,
+    )
+
+    payloads = {mode: json.loads((ROOT / path).read_text(encoding="utf-8"))
+                for mode, path in STAGED_EVIDENCE_FILES.items()}
+    row = payloads["rail"]["records"][0]
+    for scope in ("PASSENGER_ENTRANCE_REFERENCE", "GROUP_PICKUP_POINT_REFERENCE"):
+        row["coordinate_observations"].append({
+            "scope": scope, "latitude": 21.024, "longitude": 105.841,
+            "source_url": "https://example.test/station-map", "locator": scope,
+            "observed_on": "2026-12-10",
+        })
+    report = link_staged_evidence(registry_transport_inventory(), payloads)
+    site = next(item for item in report["sites"] if item["candidate_id"] == row["candidate_id"])
+    review = site["staged_evidence_ref"]["coordinate_review"]
+    assert review["observation_indexes_by_scope"]["PASSENGER_ENTRANCE"] == [3]
+    assert review["observation_indexes_by_scope"]["GROUP_PICKUP"] == [4]
+    assert review["verification_status"] == "REVIEW_REQUIRED"
+    assert site["route_ready"] is False and site["lat"] is None and site["lon"] is None
