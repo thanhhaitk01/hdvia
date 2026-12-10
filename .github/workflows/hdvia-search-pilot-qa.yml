@@ -201,6 +201,7 @@ jobs:
                   if leads:
                       break
               rows.append({"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                           "entity": task["entity"], "province": task["province"],
                            "domain": task["domain"], "question": task["question"],
                            "attempts": len(calls) - before, "leads": leads,
                            "status": "LEADS_REQUIRE_IDENTITY_AND_CLAIM_REVIEW" if leads else "UNRESOLVED"})
@@ -217,4 +218,100 @@ jobs:
         with:
           name: hdvia-search-gap-discovery
           path: qa-results/search-gap-discovery.json
+          if-no-files-found: warn
+      - name: Read discovered pages and assess source scope
+        run: |
+          python - <<'PY'
+          import hashlib, json, re, time, unicodedata
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_independence_engine import SourceIndependenceEngine
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          def norm(value):
+              return " ".join(unicodedata.normalize("NFC", value).casefold().split())
+
+          prior = json.loads(Path("qa-results/search-gap-discovery.json").read_text())
+          if prior.get("policy") != "QA_DISCOVERY_ONLY_NO_PUBLICATION" or prior.get("published") != 0:
+              raise ValueError("Invalid discovery handoff")
+          opener = build_opener(NoRedirect())
+          attempts, output = 0, []
+          for row in prior["rows"][:2]:
+              result = {"task_id": row["task_id"], "candidate_id": row["candidate_id"],
+                        "status": "UNRESOLVED", "sources_read": [], "claims_verified": 0}
+              leads = row.get("leads", [])
+              entity = row.get("entity", "")
+              ordered = sorted(leads, key=lambda lead: norm(str(lead.get("title", ""))) != norm(entity))
+              for lead in ordered[:1]:
+                  if attempts >= 2:
+                      break
+                  match = re.fullmatch(r"https://vi\.wikipedia\.org/\?curid=([1-9][0-9]*)", lead.get("source_url", ""))
+                  if not match:
+                      result["status"] = "BLOCKED_UNAPPROVED_REFERENCE"
+                      continue
+                  pid = int(match.group(1))
+                  if pid > 2**53 - 1:
+                      continue
+                  attempts += 1
+                  time.sleep(1.2)
+                  req = Request("https://vi.wikipedia.org/w/api.php?" + urlencode({
+                      "action": "query", "pageids": pid, "prop": "extracts|info|pageprops",
+                      "exintro": 1, "explaintext": 1, "exchars": 1000,
+                      "format": "json", "formatversion": 2}), headers={
+                      "User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded reading pilot)",
+                      "Accept": "application/json"})
+                  try:
+                      with opener.open(req, timeout=12) as response:
+                          raw = response.read(262145)
+                      if len(raw) > 262144:
+                          raise ValueError("Response cap")
+                      data = json.loads(raw)
+                      pages = data.get("query", {}).get("pages", [])
+                      matches = [p for p in pages if p.get("pageid") == pid and p.get("ns") == 0 and not p.get("missing")]
+                      if len(matches) != 1:
+                          result["status"] = "UNRESOLVED_PAGE"
+                          continue
+                      page = matches[0]
+                      extract = page.get("extract")
+                      if not isinstance(extract, str) or not extract.strip():
+                          result["status"] = "UNRESOLVED_EMPTY_CONTENT"
+                          continue
+                      props = page.get("pageprops") or {}
+                      same_title = bool(entity) and norm(str(page.get("title", ""))) == norm(entity)
+                      disambiguation = "disambiguation" in props
+                      result["sources_read"].append({
+                          "source": "wikipedia", "source_url": lead["source_url"],
+                          "locator": "Page ID " + str(pid),
+                          "revision_id": page.get("lastrevid"),
+                          "observed_at": datetime.now(timezone.utc).isoformat(),
+                          "title": page.get("title"), "title_matches_entity": same_title,
+                          "disambiguation": disambiguation,
+                          "excerpt_chars": len(extract),
+                          "excerpt_sha256": hashlib.sha256(extract.encode()).hexdigest(),
+                          "scope": "READ_EXCERPT_ONLY_IDENTITY_UNCONFIRMED"})
+                      result["status"] = ("AMBIGUOUS_REFERENCE" if disambiguation or not same_title
+                                          else "READ_REQUIRES_IDENTITY_AND_CLAIM_REVIEW")
+                  except Exception as exc:
+                      result["status"] = "SOURCE_READ_FAILED"
+                      result["error_type"] = type(exc).__name__
+              families = SourceIndependenceEngine().assess(result["sources_read"])
+              result["independent_source_families"] = families["independent_source_families"]
+              output.append(result)
+          report = {"policy": "QA_READ_ONLY_NO_PUBLICATION", "queued": len(output),
+                    "http_attempts": attempts, "tasks_read": sum(bool(r["sources_read"]) for r in output),
+                    "verified_claims": 0, "published": 0, "rows": output}
+          assert attempts <= 2
+          Path("qa-results/search-source-reading.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("queued","http_attempts","tasks_read","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-source-reading
+          path: qa-results/search-source-reading.json
           if-no-files-found: warn
