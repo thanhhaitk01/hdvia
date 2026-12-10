@@ -51,7 +51,7 @@ jobs:
           python-version: "3.12"
       - name: Cài đặt
         run: pip install -r requirements.txt
-      - name: Kiểm thử hành vi phiên đăng nhập trong môi trường cô lập
+      - name: Kiểm thử hành vi phiên đăng nhập và API công khai trong môi trường cô lập
         if: >-
           github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
           github.repository == 'thanhhaitk01/hdvia' &&
@@ -69,9 +69,15 @@ jobs:
           import unittest
           from selfqa_feedback_loop import offline
           with offline():
-              suite = unittest.TestLoader().discover("tests", pattern="test_unified_session.py")
-              if suite.countTestCases() != 4:
-                  raise RuntimeError("Unexpected session contract inventory")
+              suite = unittest.TestSuite()
+              for pattern, expected in (("test_unified_session.py", 4),
+                                        ("test_api_live_contract_1252.py", 6)):
+                  selected = unittest.TestLoader().discover("tests", pattern=pattern)
+                  if selected.countTestCases() != expected:
+                      raise RuntimeError("Unexpected behavior contract inventory: " + pattern)
+                  suite.addTests(selected)
+              if suite.countTestCases() != 10:
+                  raise RuntimeError("Incomplete behavior contracts")
               result = unittest.TextTestRunner(verbosity=2).run(suite)
               if not result.wasSuccessful() or result.skipped:
                   raise SystemExit(1)
