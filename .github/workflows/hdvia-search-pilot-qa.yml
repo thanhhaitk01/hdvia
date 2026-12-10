@@ -1013,6 +1013,47 @@ jobs:
                   return None
           def norm(value):
               return " ".join(unicodedata.normalize("NFC",value).casefold().split())
+          # Conservative candidate extraction from a single sentence. The
+          # sentence must mention both the entity and the requested topic.
+          # Neither a keyword match nor a source title verifies a claim.
+          import re
+          markers = {"HISTORY": ("thành lập","xây dựng","khởi dựng","hình thành","trùng tu","công nhận"),
+                     "CULTURE": ("lễ hội","phong tục","truyền thống","di sản","nghề"),
+                     "FOOD": ("đặc sản","món ăn","ẩm thực"),
+                     "TOURISM": ("tham quan","du lịch","danh thắng","di tích")}
+          def contains_phrase(text, phrase):
+              text, phrase = norm(text), norm(phrase)
+              return bool(phrase and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text))
+          def candidate_spans(excerpt, task, title, is_disambiguation):
+              if is_disambiguation or norm(title) != norm(task["entity"]):
+                  return []
+              if not contains_phrase(excerpt, task["province"]):
+                  return []
+              out = []
+              for s in re.split(r"(?<=[.!?])\s+|\n+", excerpt):
+                  s = s.strip()
+                  if not 15 <= len(s) <= 300 or not s.endswith((".", "!", "?")):
+                      continue
+                  if not contains_phrase(s,task["entity"]):
+                      continue
+                  if not any(contains_phrase(s,m) for m in markers.get(task["domain"], ())):
+                      continue
+                  # Save a locator and fingerprint, not article prose.
+                  h = hashlib.sha256(s.encode("utf-8")).hexdigest()
+                  if h not in {x["sentence_sha256"] for x in out}:
+                      out.append({"sentence_sha256":h,"sentence_chars":len(s),
+                                  "scope":"TOPIC_MATCHED_SPAN_NOT_VERIFIED_CLAIM"})
+                  if len(out) == 2:
+                      break
+              return out
+          fixture_task = {"entity":"Điểm Mẫu","province":"Tỉnh Mẫu","domain":"HISTORY"}
+          fixture_text = "Điểm Mẫu được xây dựng tại Tỉnh Mẫu."
+          assert len(candidate_spans(fixture_text,fixture_task,"Điểm Mẫu",False)) == 1
+          assert not candidate_spans(fixture_text,fixture_task,"Điểm Khác",False)
+          assert not candidate_spans(fixture_text,fixture_task,"Điểm Mẫu",True)
+          assert not candidate_spans("Điểm Mẫu được xây dựng.",fixture_task,"Điểm Mẫu",False)
+          assert not candidate_spans("Điểm Mẫu ở Tỉnh Mẫu.",fixture_task,"Điểm Mẫu",False)
+          assert not candidate_spans("Điểm Mẫu được xây dựng tại Tỉnh Mẫu",fixture_task,"Điểm Mẫu",False)
           opener = build_opener(NoRedirect())
           memory_root = qa / "handoff-state"
           ledger = ResearchCompletionLedger(memory_root)
@@ -1021,6 +1062,7 @@ jobs:
           for task in chosen:
               provider = "wikivoyage" if task["domain"] in ("FOOD","TOURISM") else "wikipedia"
               row = {"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                     "entity":task["entity"],"province":task["province"],"question":task["question"],
                      "domain":task["domain"],"provider":provider,"attempts":0,
                      "references":[],"status":"BLOCKED_PROVIDER","verified_claims":0}
               if allowed(provider) and calls < 6:
@@ -1055,6 +1097,8 @@ jobs:
                               "title_match":norm(title)==norm(task["entity"]),
                               "locality_mentioned":norm(task["province"]) in norm(excerpt),
                               "disambiguation":"disambiguation" in (page.get("pageprops") or {}),
+                              "candidate_spans":candidate_spans(excerpt,task,title,
+                                  "disambiguation" in (page.get("pageprops") or {})),
                               "scope":"UNVERIFIED_REFERENCE_ONLY"})
                       row["status"]="REFERENCES_PENDING_CLAIM_REVIEW" if row["references"] else "NO_USABLE_REFERENCE"
                   except Exception as exc:
@@ -1082,4 +1126,64 @@ jobs:
           path: |
             qa-results/search-handoff-batch.json
             qa-results/handoff-state/
+          if-no-files-found: warn
+      - name: Assess handoff reference quality and plan evidence gaps
+        run: |
+          python - <<'PY'
+          import json, re, hashlib
+          from collections import Counter
+          from pathlib import Path
+          from source_independence_engine import SourceIndependenceEngine
+          from verification_policy_engine import VerificationPolicyEngine
+
+          qa=Path("qa-results")
+          batch=json.loads((qa/"search-handoff-batch.json").read_text())
+          assert batch["policy"]=="QA_AUTONOMOUS_HANDOFF_READ_ONLY"
+          assert batch["verified_claims"]==batch["published"]==0
+          assert batch["assigned"]==len(batch["rows"])<=6
+          assert len({r["task_id"] for r in batch["rows"]})==len(batch["rows"])
+          outputs=[]
+          for task in batch["rows"]:
+              refs=task["references"]
+              scoped=[r for r in refs if r["title_match"] is True and r["locality_mentioned"] is True
+                      and r["disambiguation"] is False and type(r.get("revision_id")) is int
+                      and r["revision_id"]>0]
+              # Recompute lineage from the selected adapter, not from model advice.
+              family=SourceIndependenceEngine().assess(
+                  [{"source":task["provider"]} for _ in scoped])
+              spans=[{"source_url":r["source_url"],"revision_id":r["revision_id"],**s}
+                     for r in scoped for s in r.get("candidate_spans",[])
+                     if re.fullmatch(r"[0-9a-f]{64}",s.get("sentence_sha256",""))]
+              minimum=VerificationPolicyEngine().policy(task["domain"])["min_families"]
+              reasons=[]
+              if not scoped: reasons.append("IDENTITY_OR_LOCALITY_UNCONFIRMED")
+              if not spans: reasons.append("NO_TOPIC_MATCHED_SPAN")
+              if family["independent_source_families"]<minimum: reasons.append("INSUFFICIENT_INDEPENDENT_SOURCES")
+              # Matching sentences are not semantically verified factual claims.
+              reasons.append("CLAIM_ENTAILMENT_NOT_ESTABLISHED")
+              action="RESOLVE_IDENTITY" if not scoped else ("FIND_TOPIC_EVIDENCE" if not spans else "FIND_INDEPENDENT_CLAIM_EVIDENCE")
+              next_id="quality-next:"+hashlib.sha256((task["task_id"]+"|"+action).encode()).hexdigest()[:24]
+              outputs.append({"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                   "entity":task["entity"],"province":task["province"],"domain":task["domain"],
+                   "question":task["question"],"references":len(refs),"scoped_references":len(scoped),
+                   "candidate_spans":spans,"independent_families":family["independent_source_families"],
+                   "required_families":minimum,"status":"RESEARCH_REQUIRED","reasons":reasons,
+                   "next_task":{"task_id":next_id,"action":action,"publication_authorized":False}})
+          report={"policy":"QA_QUALITY_AUDIT_NO_PUBLICATION",
+                  "tasks_audited":len(outputs),
+                  "tasks_with_scoped_references":sum(r["scoped_references"]>0 for r in outputs),
+                  "tasks_with_candidate_spans":sum(bool(r["candidate_spans"]) for r in outputs),
+                  "tasks_with_required_source_families":sum(r["independent_families"]>=r["required_families"] for r in outputs),
+                  "research_followups":len(outputs),
+                  "reasons":dict(Counter(x for r in outputs for x in r["reasons"])),
+                  "verified_claims":0,"published":0,"rows":outputs}
+          assert all(r["next_task"]["publication_authorized"] is False for r in outputs)
+          (qa/"search-handoff-quality.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-handoff-quality
+          path: qa-results/search-handoff-quality.json
           if-no-files-found: warn
