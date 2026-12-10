@@ -939,9 +939,43 @@ jobs:
                     ("EXACT_SUBJECT_CANDIDATE","TOPIC_TITLE_CANDIDATE",
                      "HOLD_RELATED_ENTITY_OR_UNCONFIRMED_SCOPE")}
           require(len(distinct)==10 and list(counts.values())==[2,1,7], "Unexpected reference triage")
+          # Plan from the exact retained questions, not just the destination.
+          # A plan is not permission to execute; this receipt has no budget left.
+          def scoped_query(plan):
+              subject, domain, question = plan["entity"], plan["domain"], plan["question"]
+              if domain == "HISTORY" and question == f"Những nhân vật hoặc sự kiện lịch sử nào gắn với {subject}?":
+                  return f'"{subject}" lịch sử nhân vật sự kiện'
+              if domain == "TOURISM" and question == f"Du khách nên tham quan {subject} vào thời điểm nào?":
+                  return f'"{subject}" mùa du lịch khí hậu thời điểm tham quan'
+              if domain == "GUIDE" and question == f"Những câu hỏi du khách thường hỏi về {subject} và cách HDV giải thích chính xác là gì?":
+                  return None  # Compound task needs decomposition, not a generic search.
+              return None
+          planned = []
+          for plan in plans.values():
+              query = scoped_query(plan)
+              planned.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                  "subject":plan["entity"],"domain":plan["domain"],"question":plan["question"],
+                  "query_candidate":query,
+                  "status":"HOLD_BUDGET_EXHAUSTED" if query else "HOLD_QUESTION_DECOMPOSITION",
+                  "source_candidates":plan["sources"],"execution_authorized":False,
+                  "evidence_required":["exact_subject_identity","question_scope_match","source_url",
+                     "revision_or_publication_date","accessed_at","bounded_claim_evidence",
+                     "reuse_terms","independent_source_family"],
+                  "verified":False})
+          require(len(planned)==11 and len({row["task_id"] for row in planned})==11,
+                  "Retained plan inventory mismatch")
+          require(sum(row["query_candidate"] is not None for row in planned)==10,
+                  "Unexpected question pattern; review")
+          require(len({row["query_candidate"] for row in planned if row["query_candidate"]})==10,
+                  "Duplicate scoped queries")
+          require(scoped_query({"entity":"Đà Nẵng","domain":"HISTORY","question":"Câu hỏi khác"}) is None,
+                  "Unreviewed query pattern admitted")
+          require(all(row["execution_authorized"] is False and row["verified"] is False for row in planned),
+                  "Unapproved execution or verification")
           result = {"policy":"SELFQA_RETAINED_METADATA_TRIAGE_ONLY","producer_run_id":"48562531198",
                     "reference_run_id":"48567033301","distinct_references":len(distinct),"counts":counts,
-                    "tasks":output,"external_source_calls":0,"remaining_existing_attempts":0,
+                    "tasks":output,"future_query_plans":planned,"planned_queries":10,
+                    "decomposition_required":1,"external_source_calls":0,"remaining_existing_attempts":0,
                     "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
           Path("qa-results").mkdir(exist_ok=True)
           Path("qa-results/selfqa-reference-triage.json").write_text(
