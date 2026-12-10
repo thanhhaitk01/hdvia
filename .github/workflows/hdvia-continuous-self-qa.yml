@@ -17,6 +17,8 @@ jobs:
   self-qa:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      feedback_manifest_sha: ${{ steps.feedback.outputs.manifest_sha }}
     env:
       SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 62 && github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -212,30 +214,36 @@ jobs:
           path: qa-results/selfqa-retained-review.json
           if-no-files-found: error
           retention-days: 14
-      - name: Chạy hai chu kỳ phản hồi trên dữ liệu lưu và fixture
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 && steps.handoff.outcome == 'success' }}
+      - name: Chạy chu kỳ 1 và niêm phong checkpoint
+        id: feedback
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' && steps.handoff.outcome == 'success'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
         run: |
           set -euo pipefail
-          checkout_sha="$(git rev-parse HEAD)"
           root="$RUNNER_TEMP/hdvia-pr62"
           mkdir -p "$root"
-          args=(data/self_qa/latest_report.json qa-results/selfqa-handoff.json
-                --handoff-sha "$HANDOFF_SHA" --event-sha "$GITHUB_SHA"
-                --checkout-sha "$checkout_sha" --target-sha "$SELFQA_TARGET_SHA")
-          cycle="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          python -m selfqa_feedback_loop "$root" "${args[@]}" --cycle-id "$cycle-1" > "$root/cycle-1.json"
-          checkpoint="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["checkpoint_sha256"])' "$root/cycle-1.json")"
-          python -m selfqa_feedback_loop "$root" "${args[@]}" --cycle-id "$cycle-2" \
-            --expected-checkpoint "$checkpoint" > "$root/cycle-2.json"
-          cat "$root"/cycle-*.json
-          python -m unittest discover -s tests -p test_selfqa_feedback_loop.py
+          cp data/self_qa/latest_report.json "$root/report.json"
+          cp qa-results/selfqa-handoff.json "$root/handoff.json"
+          cycle="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
+          checkout_sha="$(git rev-parse HEAD)"
+          python -m selfqa_feedback_loop "$root" "$root/report.json" "$root/handoff.json" \
+            --handoff-sha "$HANDOFF_SHA" --event-sha "$GITHUB_SHA" --checkout-sha "$checkout_sha" \
+            --target-sha "$SELFQA_TARGET_SHA" --cycle-id "$cycle" > "$root/cycle-1.json"
+          manifest_sha="$(python -m qa.selfqa_checkpoint_handoff seal "$root" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$checkout_sha" --target-sha "$SELFQA_TARGET_SHA" \
+            --producer-cycle-id "$cycle")"
+          echo "manifest_sha=$manifest_sha" >> "$GITHUB_OUTPUT"
+          cat "$root/cycle-1.json"
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 && steps.handoff.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
         with:
-          name: hdvia-selfqa-feedback
+          name: hdvia-selfqa-cycle-1-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hdvia-pr62/
           if-no-files-found: error
           retention-days: 14
@@ -275,5 +283,59 @@ jobs:
         with:
           name: hdvia-evolution-control
           path: qa-results/evolution-control.json
+          if-no-files-found: error
+          retention-days: 14
+
+
+  feedback-replay:
+    needs: self-qa
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SELFQA_TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SELFQA_TARGET_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: hdvia-selfqa-cycle-1-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hdvia-pr62-input
+      - name: Xác minh artifact và chạy chu kỳ 2
+        env:
+          MANIFEST_SHA: ${{ needs.self-qa.outputs.feedback_manifest_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m qa.selfqa_checkpoint_handoff resume "$RUNNER_TEMP/hdvia-pr62-input" \
+            --destination "$RUNNER_TEMP/hdvia-pr62-resumed" --manifest-sha "$MANIFEST_SHA" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$SELFQA_TARGET_SHA" \
+            --producer-cycle-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1" | tee evidence/cycle-2.json
+      - name: Kiểm thử khôi phục và hàng đợi offline
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          python -m unittest discover -s tests -p 'test_selfqa_feedback*.py' -v 2>&1 | tee evidence/tests.log
+          python -m qa.learning_queue_replay | tee evidence/learning-queue.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: hdvia-selfqa-feedback
+          path: |
+            evidence/
+            ${{ runner.temp }}/hdvia-pr62-resumed/selfqa-feedback/checkpoint.json
           if-no-files-found: error
           retention-days: 14

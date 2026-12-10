@@ -87,7 +87,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
             if sandbox_root is not None:
-                for key in ("task_id", "question_id", "provenance"):
+                for key in ("task_id", "question_id", "provenance", "topic_id",
+                            "depth_level", "related_entity_id"):
                     if key in rec:
                         task[key] = rec[key]
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):

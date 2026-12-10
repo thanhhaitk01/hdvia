@@ -56,6 +56,14 @@ def checked_json(raw, expected, name):
     return json.loads(raw)
 
 
+def check_checkpoint(raw, expected, revision, ledger_raw):
+    state = checked_json(raw, expected, "Checkpoint")
+    require(state["version"] == 1 and state["revision"] == revision, "Stale checkpoint revision")
+    if all("result" in cycle for cycle in state["cycles"].values()):
+        require(digest(ledger_raw) == state["ledger_sha256"], "Sandbox ledger SHA-256 mismatch")
+    return state
+
+
 def approve_replay(raw, expected, handoff):
     if raw is None:
         require(expected is None, "Missing approved replay input")
@@ -164,11 +172,8 @@ def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycl
     provenance = {**revision, "event_sha": handoff["event_sha"],
                   "report_sha256": handoff["report_sha256"], "handoff_sha256": handoff_sha}
     if path.exists():
-        state = checked_json(path.read_bytes(), expected_checkpoint, "Checkpoint")
-        require(state["version"] == 1 and state["revision"] == revision, "Stale checkpoint revision")
-        if all("result" in cycle for cycle in state["cycles"].values()):
-            ledger_raw = ledger_path.read_bytes() if ledger_path.exists() else b""
-            require(digest(ledger_raw) == state["ledger_sha256"], "Sandbox ledger SHA-256 mismatch")
+        ledger_raw = ledger_path.read_bytes() if ledger_path.exists() else b""
+        state = check_checkpoint(path.read_bytes(), expected_checkpoint, revision, ledger_raw)
     else:
         require(expected_checkpoint is None and not sandbox.exists(), "Missing checkpoint")
         state = {"version": 1, "revision": revision, "tasks": {}, "cycles": {}}
