@@ -448,7 +448,7 @@ def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations():
     assert site["route_ready"] is False and site["lat"] is None and site["lon"] is None
 
 
-def test_b05_unobserved_transport_coordinates_keep_the_full_learning_queue():
+def test_b05_staged_transport_inventory_keeps_the_full_learning_queue():
     from journey_engine.transport_site_review import learning_batch, registry_transport_inventory
 
     report = registry_transport_inventory()
@@ -456,9 +456,39 @@ def test_b05_unobserved_transport_coordinates_keep_the_full_learning_queue():
     tasks = [task for offset in range(0, report["task_count"], 100)
              for task in learning_batch(report, offset=offset)["records"]]
     assert len(tasks) == len({task["candidate_id"] for task in tasks}) == 480
-    missing = [task for task in tasks if task["research_field"] == "COORDINATES"
-               and task["site_key"].startswith(("transport-lead:air:", "transport-lead:water:", "transport-lead:bus:"))]
-    assert len(missing) == 41
+    assert all(site["route_ready"] is False and site["lat"] is None and site["lon"] is None
+               for site in report["sites"])
+    assert all(task["publication_policy"] == "REVIEW_REQUIRED"
+               and task["curator_approved_for_publication"] is False
+               and task["entity_id"] is None for task in tasks)
+
+
+def test_b05_unobserved_transport_coordinates_keep_the_full_learning_queue():
+    from journey_engine.transport_site_review import (
+        STAGED_EVIDENCE_FILES, inventory_from_candidates, learning_batch, link_staged_evidence,
+    )
+
+    payloads = {mode: {"policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION", "records": []}
+                for mode in STAGED_EVIDENCE_FILES}
+    candidates = []
+    for mode, name, coordinates in (
+        ("air", "Sân bay Kiểm Thử", {}),
+        ("water", "Cảng cá Kiểm Thử", {"coordinate_observations": None}),
+        ("bus", "Bến xe Kiểm Thử", {"coordinate_observations": []}),
+    ):
+        key = f"transport-lead:{mode}:fixture"
+        candidates.append({"candidate_id": key, "canonical_name_candidate": name})
+        payloads[mode]["records"].append({
+            "candidate_id": key, "identity_source": {"url": "https://example.test/fixture", "locator": name},
+            "observed_on": "2026-12-10", "review_status": "REVIEW_REQUIRED",
+            "publication_status": "NOT_PUBLISHED", "route_ready": False,
+            "service_status": "UNCONFIRMED", **coordinates,
+        })
+    report = link_staged_evidence(inventory_from_candidates(candidates), payloads)
+    tasks = learning_batch(report)["records"]
+    assert len(tasks) == 18
+    missing = [task for task in tasks if task["research_field"] == "COORDINATES"]
+    assert {task["site_key"] for task in missing} == {row["candidate_id"] for row in candidates}
     for task in missing:
         review = task["staged_evidence_ref"]["coordinate_review"]
         assert review["coordinate_observations"] == []
