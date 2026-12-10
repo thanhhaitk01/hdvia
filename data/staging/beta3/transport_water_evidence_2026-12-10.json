@@ -73,7 +73,47 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.01017,
+          "longitude": 105.07725,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365027",
+          "locator": "Rach Gia, Wharf 1; Key Facts; OSM node 6414365027",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365027,
+          "osm_feature": "amenity=ferry_terminal"
+        },
+        {
+          "latitude": 10.01015,
+          "longitude": 105.07688,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365026",
+          "locator": "Rach Gia, Wharf 2; Key Facts; OSM node 6414365026",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365026,
+          "osm_feature": "amenity=ferry_terminal"
+        },
+        {
+          "latitude": 10.01038,
+          "longitude": 105.07657,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365025",
+          "locator": "Rach Gia, Wharf 3; Key Facts; OSM node 6414365025",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365025,
+          "osm_feature": "amenity=ferry_terminal"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Ba đối tượng cầu cảng cùng họ nguồn OSM, không phải ba cảng độc lập. Hãng https://phuquocexpress.com/ben-cang-rach-gia xác nhận cảng hành khách và phân biệt bến phà, phòng vé; chưa xác minh phân công cầu theo chuyến, không dùng làm điểm đón xe."
     },
     {
       "candidate_id": "transport-lead:water:cang-sa-ky",
@@ -127,7 +167,23 @@
       "service_status": "UNCONFIRMED",
       "route_ready": false,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.37849,
+          "longitude": 104.4886,
+          "scope": "PASSENGER_TERMINAL_REFERENCE",
+          "source_url": "https://mapcarta.com/N11759507966",
+          "locator": "bến tàu hà tiên; Key Facts; OSM node 11759507966",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 11759507966,
+          "osm_feature": "amenity=ferry_terminal"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Nguồn OSM/Mapcarta ghi bến khách; hãng https://phuquocexpress.com/ben-cang-ha-tien xác nhận tên và địa chỉ đường Kim Dự, phân biệt bến phà. Chưa xác minh vị trí so với cổng theo địa chỉ, không dùng làm điểm đón đoàn."
     },
     {
       "candidate_id": "transport-lead:water:ben-cang-nam-du",
