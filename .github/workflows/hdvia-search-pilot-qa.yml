@@ -26,6 +26,9 @@ permissions:
 jobs:
   pilot:
     needs: restore_previous_handoff
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -55,7 +58,7 @@ jobs:
           # Only run automatically when this specific smoke or its workflow
           # changes in the head commit; avoid repeat calls on unrelated edits.
           if [ -n "$PR_HEAD" ]; then
-            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/live_runtime_research_smoke.py -e .github/workflows/hdvia-search-pilot-qa.yml; then
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/live_runtime_research_smoke.py; then
               echo "No live smoke change in head commit; skip network requests."
               exit 0
             fi
@@ -66,6 +69,53 @@ jobs:
           name: hdvia-live-runtime-research
           path: qa-results/live-runtime-research.json
           if-no-files-found: ignore
+      - name: Select prior B05 checkpoint
+        id: b05_previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          repo="thanhhaitk01/hdvia"
+          head=os.environ["PR_HEAD"]
+          current=int(os.environ["GITHUB_RUN_ID"])
+          assert re.fullmatch(r"[0-9a-f]{40}",head)
+          def api(path):
+              response=subprocess.run(["gh","api",path],check=True,capture_output=True,text=True,timeout=20)
+              if len(response.stdout)>2000000: raise ValueError("API response cap")
+              return json.loads(response.stdout)
+          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=30")
+          selected=None
+          for run in sorted(listing["workflow_runs"],key=lambda r:r["id"],reverse=True):
+              sha=run.get("head_sha")
+              if (type(run.get("id")) is not int or run["id"]>=current or
+                  run.get("head_branch")!="qa/issue-59-release-gate" or
+                  run.get("event")!="pull_request" or run.get("conclusion")!="success" or
+                  (run.get("head_repository") or {}).get("full_name")!=repo or
+                  not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)):
+                  continue
+              artifacts=api("repos/"+repo+"/actions/runs/"+str(run["id"])+"/artifacts?per_page=50")
+              matches=[a for a in artifacts["artifacts"] if a.get("name")=="hdvia-b05-public-name-handoff"
+                       and a.get("expired") is False and type(a.get("size_in_bytes")) is int
+                       and 0<a["size_in_bytes"]<=1048576]
+              if len(matches)!=1: continue
+              if api("repos/"+repo+"/compare/"+sha+"..."+head).get("status") not in ("ahead","identical"): continue
+              selected=(run["id"],sha,matches[0]["id"])
+              break
+          if selected is None: raise RuntimeError("No eligible B05 checkpoint; refuse reset")
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+              f.write("run_id="+str(selected[0])+"\n")
+          print(json.dumps({"policy":"B05_CHECKPOINT_SELECTION","prior_run":selected[0],"prior_sha":selected[1],"artifact_id":selected[2]}))
+          PY
+      - name: Restore B05 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-b05-public-name-handoff
+          repository: thanhhaitk01/hdvia
+          run-id: ${{ steps.b05_previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: restored-b05
       - name: Bounded B05 public name handoff
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
