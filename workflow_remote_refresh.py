@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os,sys,json,urllib.request,urllib.parse
+import os,sys,json,urllib.request,urllib.parse,urllib.error
 from workflow_resilience import call_json,save_state
 
 def github_actions_oidc_token(audience="hdvia-weather-watch"):
@@ -38,10 +38,12 @@ elif name=='self-update':
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
+        phase='OIDC_TOKEN'
         try:
             token=github_actions_oidc_token('hdvia-self-update')
             if not token:
                 raise ValueError('missing_oidc_identity')
+            phase='SELF_UPDATE_REQUEST'
             opener=urllib.request.build_opener(NoRedirect())
             req=urllib.request.Request(base_url+path,data=json.dumps({'limit':limit}).encode('utf-8'),method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'HDVIA-Workflow/1.0'})
             with opener.open(req,timeout=40) as response:
@@ -51,7 +53,17 @@ elif name=='self-update':
                 valid=(response.status==200 and payload.get('ok') is True and isinstance(count,int) and not isinstance(count,bool) and 0<=count<=limit and isinstance(processed,list) and len(processed)==count and all(isinstance(row,dict) and row.get('status')=='CANDIDATE' and row.get('candidate_stored') is True for row in processed))
                 result={'ok':valid,'status':'SUCCESS' if valid else 'DEGRADED','http_status':response.status,'count':count if isinstance(count,int) else None,'reason':'NONE' if valid else 'SELF_UPDATE_RESULT_NOT_VERIFIED'}
         except Exception as exc:
-            result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED','error_type':type(exc).__name__}
+            # Keep only non-sensitive diagnostic fields. A failed POST may
+            # have changed remote state; never retry it blindly or use another
+            # credential/host to bypass a failure.
+            code=exc.code if isinstance(exc,urllib.error.HTTPError) else None
+            code=code if type(code) is int and 100<=code<=599 else None
+            action=('HOLD_AUTH_REVIEW' if phase=='OIDC_TOKEN' or code in (401,403)
+                    else 'HOLD_REDIRECT_REVIEW' if code is not None and 300<=code<400
+                    else 'REVIEW_REMOTE_RESULT_BEFORE_RETRY')
+            result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED',
+                    'error_type':type(exc).__name__,'phase':phase,
+                    'http_status':code,'recovery_action':action}
 else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
