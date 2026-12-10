@@ -21,7 +21,7 @@ _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_res
 
 
 def _carry_review_fields(task, record):
-    for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference"):
+    for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref"):
         if key in record:
             task[key] = record[key]
     return task
