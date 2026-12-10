@@ -219,3 +219,30 @@ def test_research_evidence_ledger_persists_compact_source_lineage(tmp_path):
     assert row["source_family"] == "wikimedia"
     assert row["publication_status"] == "NOT_PUBLISHED"
     assert "large_unneeded_payload" not in row["value_excerpt"]
+
+
+def test_mediawiki_reference_compaction_preserves_review_pointers(tmp_path):
+    import json
+    from research_evidence_ledger import ResearchEvidenceLedger
+    ledger = ResearchEvidenceLedger(tmp_path)
+    task = {"entity_id": "poi:fixture", "entity": "Chùa A", "domain": "CULTURE",
+            "question": "Nguồn gốc?"}
+    data = {"query": {"search": [
+        {"pageid": 123, "title": " Chùa A ", "snippet": "<b>Unverified</b>", "token": "private"},
+        {"pageid": True, "title": "invalid"},
+        {"pageid": -1, "title": "invalid"},
+        {"pageid": 124, "title": " "},
+        {"pageid": 125, "title": "x" * 400},
+        {}, None, {"pageid": 126, "title": "Candidate"},
+        {"pageid": 127, "title": "Outside bound"}
+    ]}}
+    obs = [{"source": "wikipedia", "source_family": "wikimedia", "value": data}]
+    assert ledger.record(task, obs, status="UNVERIFIED")["written"] == 1
+    assert ledger.record(task, obs, status="UNVERIFIED")["skipped_existing"] == 1
+    row = json.loads(ledger.path.read_text().splitlines()[0])
+    assert row["value_excerpt"] == {"query": {"search": [
+        {"pageid": 123, "title": "Chùa A"}, {"pageid": 125, "title": "x"*300},
+        {"pageid": 126, "title": "Candidate"}]}}
+    assert row["evidence_status"] == "UNVERIFIED"
+    assert row["publication_status"] == "NOT_PUBLISHED"
+    assert ledger.compact_value({"query": {"search": [{"pageid": False}]}}) == {}
