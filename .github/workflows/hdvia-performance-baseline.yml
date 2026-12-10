@@ -77,6 +77,25 @@ jobs:
               "--junitxml=performance-evidence/fixture-diagnostic.xml"
           ]))
           PY
+      - name: Recheck named subjects and festival routing against existing evidence
+        run: |
+          mkdir -p performance-evidence
+          python - <<'PY'
+          import socket
+          import pytest
+          def deny(*args, **kwargs):
+              raise OSError("Offline knowledge diagnostic")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          socket.getaddrinfo = deny
+          raise SystemExit(pytest.main([
+              "-q",
+              "tests/test_conversation_issue59.py::test_named_non_geographic_subject_is_not_replaced",
+              "tests/test_conversation_intelligence.py::test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming",
+              "--junitxml=performance-evidence/knowledge-routing-diagnostic.xml"
+          ]))
+          PY
       - name: Gate three isolated processes on complete samples and local budgets
         run: |
           status=0
