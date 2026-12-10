@@ -206,8 +206,21 @@ def main():
     # Opt-in observational integration: no new source/provider calls, no
     # change to publication rules or the existing execution budget.
     if __import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1":
-        from research_advisory_bridge import plan_runtime_gaps
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history
         result["research_advisory_shadow"]=plan_runtime_gaps(gap_tasks,result["execution"])
+        history_path=BASE/"data/acquisition/research_method_history.json"
+        if history_path.exists():
+            if history_path.stat().st_size>4000000:
+                raise ValueError("Research history exceeds size limit")
+            previous=json.loads(history_path.read_text(encoding="utf-8"))
+        else:
+            previous={}
+        history=update_runtime_history(previous,result["research_advisory_shadow"])
+        history_path.parent.mkdir(parents=True,exist_ok=True)
+        temp=history_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(history,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        temp.replace(history_path)
+        result["research_method_history"]={k:v for k,v in history.items() if k!="entries"}
     result["entities_scanned"]=len(entities)
     result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
     result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
