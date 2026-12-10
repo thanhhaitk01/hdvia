@@ -11,7 +11,7 @@ on:
       checkpoint_mode:
         description: "Kiểm thử bàn giao checkpoint offline trên nhánh PR #62"
         type: choice
-        options: [normal, seed, resume]
+        options: [normal, seed, resume, read]
         default: normal
       scoped_live:
         description: "Một lượt tìm nguồn công khai giới hạn cho 3 ca QA đã duyệt"
@@ -694,5 +694,143 @@ jobs:
         with:
           name: hdvia-offline-checkpoint-resume
           path: evidence/cross-run.json
+          if-no-files-found: error
+          retention-days: 14
+
+  scoped-reference-read:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'read' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' &&
+      github.sha == inputs.target_sha && inputs.producer_run_id == '48562531198' &&
+      github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: hdvia-pr62-scoped-reference-read-once
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public reference review)"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-live-reference-review
+          repository: thanhhaitk01/hdvia
+          run-id: 48562531198
+          github-token: ${{ github.token }}
+          path: retained-reference
+      - name: Đọc tham chiếu đã thu thập trong ngân sách còn lại
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from selfqa_research_queue import digest, json_bytes, require
+          from public_apis import PublicProvider
+          from provider_budget import provider_budget
+          from source_registry import get_source
+
+          require(os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          def api(path):
+              response = subprocess.run(["gh", "api", "repos/thanhhaitk01/hdvia" + path],
+                          check=True, capture_output=True, timeout=15)
+              require(len(response.stdout) <= 4000000, "Metadata size limit")
+              return json.loads(response.stdout)
+          prior = api("/actions/runs/48562531198")
+          require(prior["head_sha"] == "7112fc6c2098f87c5ff1735711e6b8c20476e7d5"
+                  and prior["head_branch"] == "qa/issue-59-release-gate"
+                  and prior["conclusion"] == "success", "Producer provenance mismatch")
+          current = int(os.environ["GITHUB_RUN_ID"])
+          listing = api("/actions/workflows/hdvia-continuous-self-qa.yml/runs?branch=qa%2Fissue-59-release-gate&event=workflow_dispatch&per_page=100")
+          require(listing["total_count"] <= 100, "Incomplete history")
+          for old in listing["workflow_runs"]:
+              if old["id"] >= current:
+                  continue
+              jobs = api("/actions/runs/" + str(old["id"]) + "/attempts/1/jobs?per_page=100")
+              require(jobs["total_count"] <= 100, "Incomplete prior job history")
+              for job in jobs["jobs"]:
+                  for step in job.get("steps", []):
+                      require(not (step["name"] == "Đọc tham chiếu đã thu thập trong ngân sách còn lại"
+                                  and step.get("started_at") and step.get("conclusion") != "skipped"),
+                              "Prior reference read attempted; hold")
+          raw = Path("retained-reference/selfqa-live-reference-review.json").read_bytes()
+          require(digest(raw) == "5817df341360a47281ad6e6a8430bc2eedda704318cdeef79bb307c94b0c15bd",
+                  "Retained receipt digest mismatch")
+          receipt = json.loads(raw)
+          require(receipt["run_id"] == "48562531198" and receipt["source_calls"] == 3
+                  and receipt["remaining_existing_attempts"] == 2
+                  and receipt["verified"] == receipt["published"] == receipt["retested"] == 0,
+                  "Invalid receipt or exhausted budget")
+          rows = {row["task_id"]: row for row in receipt["outcomes"]}
+          groups = {
+              "Đà Nẵng": ["r:740f1a6a30160facdd43", "r:9cdae2d00bd935d37e24"],
+              "Đà Lạt": ["r:7d80ab85e9fbbdb653aa"],
+          }
+          require(set(rows) == {tid for ids in groups.values() for tid in ids}, "Scope mismatch")
+          meta = get_source("wikipedia")
+          require(meta["policy"] == "ALLOWED_AUTO" and not meta.get("requires_key"), "Source policy")
+          provider = PublicProvider("wikipedia", "https://vi.wikipedia.org", "Wikipedia / Wikimedia Foundation")
+          calls, outcomes = [], []
+          for subject, tasks in groups.items():
+              require(len(calls) < receipt["remaining_existing_attempts"], "Budget exceeded")
+              refs = sorted({pid for tid in tasks for pid in rows[tid]["reference_page_ids"]})
+              require(0 < len(refs) <= 5 and all(type(pid) is int and pid > 0 for pid in refs)
+                      and all(rows[tid]["source"] == "wikipedia" and rows[tid]["http_ok"] is True
+                              for tid in tasks), "Reference scope mismatch")
+              calls.append({"subject": subject, "page_ids": refs})
+              with provider_budget(10):
+                  result = provider.get("/w/api.php", {"action":"query","pageids":"|".join(map(str,refs)),
+                      "prop":"info|revisions|extracts","inprop":"url","rvprop":"ids|timestamp",
+                      "exintro":1,"explaintext":1,"exchars":1200,"exlimit":5,"format":"json"},
+                      timeout=8,max_attempts=1,follow_redirects=False)
+              calls[-1]["ok"] = result.get("ok") is True
+              data = result.get("data") or {}
+              pages = (data.get("query") or {}).get("pages") or {}
+              references = []
+              for page in pages.values():
+                  pid = page.get("pageid")
+                  if pid not in refs or "missing" in page:
+                      continue
+                  rev = (page.get("revisions") or [{}])[0]
+                  extract = page.get("extract") or ""
+                  references.append({"page_id":pid,"title":page.get("title"),
+                      "source_url":"https://vi.wikipedia.org/?curid="+str(pid),
+                      "revision_id":rev.get("revid"),"revision_time":rev.get("timestamp"),
+                      "identity_title_match":page.get("title")==subject,
+                      "extract_sha256":digest(extract.encode()) if extract else None,
+                      "extract_characters":len(extract)})
+              for tid in tasks:
+                  outcomes.append({"task_id":tid,"question_id":rows[tid]["question_id"],
+                      "subject":subject,"references":references,"fetched_at":result.get("fetched_at"),
+                      "status":"REVIEW_REQUIRED" if result.get("ok") else "HOLD_PROVIDER",
+                      "evidence_status":"UNVERIFIED","question_scope_verified":False})
+              if not result.get("ok"):
+                  break
+          report = {"policy":"SELFQA_RETAINED_REFERENCE_READ_ONLY","target_sha":os.environ["GITHUB_SHA"],
+                    "producer_run_id":receipt["run_id"],"receipt_sha256":digest(raw),
+                    "source_calls":len(calls),"total_source_calls":3+len(calls),
+                    "remaining_existing_attempts":2-len(calls),"calls":calls,"outcomes":outcomes,
+                    "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/selfqa-reference-read.json").write_bytes(json_bytes(report))
+          print("SELFQA_REFERENCE_READ " + json.dumps({k:v for k,v in report.items() if k not in {"outcomes","calls"}}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-read
+          path: qa-results/selfqa-reference-read.json
           if-no-files-found: error
           retention-days: 14
