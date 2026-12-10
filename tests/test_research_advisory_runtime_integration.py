@@ -105,5 +105,68 @@ class RuntimeIntegration(unittest.TestCase):
                           "external_ai_calls":0,"live_source_calls":0,
                           "production_writes":0,"publication_authorized":False}))
 
+
+    def test_alternate_replaces_existing_pass(self):
+        from research_completion_ledger import ResearchCompletionLedger
+        from recognition_gap_queue import plan
+        from public_apis import PublicProvider
+        eligible=[r for r in loop.inventory()["gaps"] if r.get("kind")=="destination"
+                  and r.get("province") and "history" in r.get("missing_catalog_fields",[])]
+        self.assertTrue(eligible)
+        sample={"gaps":[{**eligible[0],"missing_catalog_fields":["history"]}]}
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            tasks,_,_=plan(root,sample,ResearchCompletionLedger(root),1)
+            self.assertEqual(len(tasks),1)
+            task=tasks[0]
+            history={"policy":"RUNTIME_RESEARCH_HISTORY_ONLY","entries":{task["task_id"]:{
+                "candidate_id":task["candidate_id"],"attempts":1,"observations":[{
+                    "method_id":"EXISTING_DOMAIN_COLLECTOR","source_ids":["wikipedia"],
+                    "action":"DISCOVER_APPROVED_SOURCE","count":1}]}}}
+            path=root/"data/acquisition/research_method_history.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(history))
+            seen=[]
+            def fake_get(provider,request_path,params,**kwargs):
+                self.assertEqual(provider.name,"wikidata")
+                self.assertEqual(request_path,"/w/api.php")
+                self.assertEqual(params["search"],task["entity"]+" "+task["province"])
+                self.assertEqual(kwargs,{"timeout":8,"max_attempts":1,"follow_redirects":False})
+                seen.append(provider.name)
+                return {"ok":True,"data":{"search":[{"id":"Q12345"},{"id":"Q12345"},{"id":"invalid"}]}}
+            env={"HDVIA_RESEARCH_EXECUTION_CAP":"4","HDVIA_RESEARCH_SOURCE_LIMIT":"2",
+                 "HDVIA_RESEARCH_ADVISORY_SHADOW":"1","HDVIA_RESEARCH_ALTERNATE_ENABLED":"1"}
+            with patch.dict(os.environ,env,clear=True), \
+                 patch.object(loop,"BASE",root), \
+                 patch.object(loop,"discover_entities",return_value=[]), \
+                 patch.object(loop,"inventory",return_value=sample), \
+                 patch.object(PublicProvider,"get",new=fake_get), \
+                 patch("source_research_engine._resolve_coordinates",side_effect=AssertionError("unexpected geocoding")), \
+                 patch("urllib.request.urlopen",side_effect=AssertionError("unexpected live network")), \
+                 patch("urllib.request.OpenerDirector.open",side_effect=AssertionError("unexpected live network")), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                loop.main()
+            self.assertEqual(seen,["wikidata"])
+            report=json.loads((root/"data/acquisition/autonomous_learning_loop.json").read_text())
+            self.assertEqual(report["execution"]["executed_tasks"],1)
+            self.assertEqual(report["execution"]["promoted_claims"],0)
+            rows=report["research_advisory_shadow"]["rows"]
+            self.assertEqual(rows[0]["method_id"],"SCOPED_ALTERNATE_TEXT_SEARCH")
+            self.assertEqual(rows[0]["reference_ids"],["Q12345"])
+            self.assertEqual(rows[0]["action"],"REVIEW_REFERENCE_CANDIDATES")
+            record=json.loads(path.read_text())["entries"][task["task_id"]]
+            self.assertEqual(record["attempts"],2)
+            self.assertEqual(len(record["observations"]),2)
+            self.assertEqual(record["observations"][-1]["reference_ids"],["Q12345"])
+            with patch.dict(os.environ,{},clear=True):
+                with self.assertRaises(ValueError):
+                    SourceResearchEngine().collect({**task,"research_alternate_source":"wikidata"})
+            print(json.dumps({"policy":"ALTERNATE_REFERENCE_RUNTIME_INTEGRATION",
+                              "existing_tasks":1,"simulated_source_calls":1,
+                              "distinct_methods":2,"reference_candidates":1,
+                              "geocoding_calls":0,"published_claims":0,
+                              "external_ai_calls":0,"live_source_calls":0}))
+
+
 if __name__=="__main__":
     unittest.main()
