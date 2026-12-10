@@ -82,6 +82,30 @@ class PostgresQuotaQA:
                 conn.execute("INSERT INTO advisory_qa.stop VALUES(%s,%s) ON CONFLICT DO NOTHING",
                              (provider,status))
 
+    def finish_candidate(self,request_id,provider,candidate):
+        from research_advice_review import quarantine
+        require(provider=="gemini","unsupported candidate sink")
+        review=quarantine(candidate,{"request_id":request_id,"method":"PUBLIC_SOURCE_METHOD"})
+        self._commit_review(request_id,provider,review)
+
+    def _commit_review(self,request_id,provider,review):
+        from psycopg.types.json import Jsonb
+        require(review["request_id"]==request_id and review["provider"]==provider
+                and all(review.get(k) is False for k in
+                        ("advice_is_evidence","publication_authorized","automatic_rollout"))
+                and all(p.get("execution_authorized") is False for p in review["proposals"]),
+                "invalid candidate review")
+        with self.connect() as conn:
+            self.lock(conn)
+            changed=conn.execute("""UPDATE advisory_qa.attempt SET status='CANDIDATE_ADVICE'
+                WHERE request_id=%s AND provider=%s AND status='RESERVED'""",
+                (request_id,provider)).rowcount
+            require(changed==1,"reservation missing or completed")
+            # No ON CONFLICT: a conflicting candidate must roll back completion.
+            conn.execute("INSERT INTO advisory_qa.review_candidate VALUES(%s,%s)",
+                         (request_id,Jsonb(review)))
+
+
 def test_planned_consultation(dsn, now):
     """Exercise the actual plan with a fake response; never call a live provider."""
     import json
@@ -143,18 +167,36 @@ def test_planned_consultation(dsn, now):
         review=quarantine(accepted,request)
         assert review["status"]=="TRIAL_PROPOSED"
         assert all(p["execution_authorized"] is False for p in review["proposals"])
-        with PostgresQuotaQA(dsn).connect() as conn:
-            conn.execute("INSERT INTO advisory_qa.review_candidate VALUES(%s,%s) ON CONFLICT DO NOTHING",
-                         (review["request_id"],Jsonb(review)))
-        with PostgresQuotaQA(dsn).connect() as conn:
+        ledger=PostgresQuotaQA(dsn)
+        with ledger.connect() as conn:
             restored=conn.execute("SELECT payload FROM advisory_qa.review_candidate WHERE request_id=%s",
                                   (review["request_id"],)).fetchone()[0]
             assert restored==review
+            assert conn.execute("SELECT status FROM advisory_qa.attempt WHERE request_id=%s AND provider='gemini'",
+                                (review["request_id"],)).fetchone()==("CANDIDATE_ADVICE",)
+        # A deliberate database collision must roll back the completion update.
+        rollback_id="qa-rollback:"+uuid.uuid4().hex
+        assert ledger.reserve(rollback_id,"gemini",now)=="RESERVED"
+        conflicting={**review,"request_id":rollback_id}
+        with ledger.connect() as conn:
+            conn.execute("INSERT INTO advisory_qa.review_candidate VALUES(%s,%s)",(rollback_id,Jsonb(conflicting)))
+        try:
+            ledger._commit_review(rollback_id,"gemini",conflicting)
+        except ledger.driver.errors.UniqueViolation:
+            pass
+        else:
+            raise AssertionError("conflicting review unexpectedly committed")
+        with ledger.connect() as conn:
+            assert conn.execute("SELECT status FROM advisory_qa.attempt WHERE request_id=%s AND provider='gemini'",
+                                (rollback_id,)).fetchone()==("RESERVED",)
+            assert conn.execute("SELECT payload FROM advisory_qa.review_candidate WHERE request_id=%s",
+                                (rollback_id,)).fetchone()[0]==conflicting
+        assert ledger.reserve(rollback_id,"gemini",now)=="ALREADY_ATTEMPTED"
     return {"planned_requests":len(requests),"simulated_calls":len(calls),
             "duplicate_simulated_calls":0,"simulated_advice_is_evidence":False,
             "retained_review_candidates":1,"proposed_trials":len(review["proposals"]),
             "trial_execution_authorized":False,"advice_reload_verified":True,
-            "atomic_advice_completion_verified":False}
+            "atomic_advice_completion_verified":True,"conflict_rollback_verified":True}
 
 def self_test():
     import json
