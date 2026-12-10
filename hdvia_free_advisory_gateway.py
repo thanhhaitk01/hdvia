@@ -24,8 +24,8 @@ from hdvia_automation_control import digest, require, read_json
 POLICY_VERSION="free-advisory-v1"
 # Limits are conservative HDVIA policy, not advertised provider entitlements.
 PROVIDERS={
- "gemini":{"model":"gemini-2.5-flash-lite","daily":10,"key":"GEMINI_API_KEY",
-    "endpoint":"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent","tier":"FREE"},
+ "gemini":{"model":"gemini-3.8-flash","daily":10,"key":"GEMINI_API_KEY",
+    "endpoint":"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent","tier":"FREE"},
  "openrouter":{"model":"openrouter/free","daily":20,"key":"OPENROUTER_API_KEY",
     "endpoint":"https://openrouter.ai/api/v1/chat/completions","tier":"FREE_ONLY"},
  "groq":{"model":"qwen/qwen3.8-27b","daily":30,"key":"GROQ_API_KEY",
@@ -55,6 +55,8 @@ def authorization(provider,now):
     prefix="HDVIA_"+provider.upper()+"_"
     if os.getenv(prefix+"TIER")!=p["tier"] or os.getenv(prefix+"TERMS_APPROVED")!="1" or os.getenv(prefix+"BILLING_DISABLED")!="1":
         return "ACCOUNT_FREE_TIER_NOT_ATTESTED"
+    if provider=="gemini" and (os.getenv("HDVIA_GEMINI_MODEL","").strip()!=p["model"] or os.getenv("HDVIA_GEMINI_APPROVED_MODEL","").strip()!=p["model"]):
+        return "MODEL_NOT_APPROVED"
     try: until=datetime.fromisoformat(os.getenv(prefix+"REVIEW_UNTIL",""))
     except ValueError:return "REVIEW_EXPIRED"
     if until.tzinfo is None or not now<until<=now+timedelta(days=7):
@@ -119,7 +121,7 @@ def request_body(provider,method):
     if provider=="gemini":
         return {"contents":[{"role":"user","parts":[{"text":PROMPTS[method]}]}],
                 "generationConfig":{"temperature":0.1,"maxOutputTokens":MAX_OUTPUT,
-                                    "thinkingConfig":{"thinkingBudget":0},"candidateCount":1}}
+                                    "thinkingConfig":{"thinkingLevel":"LOW"},"candidateCount":1}}
     body={"model":PROVIDERS[provider]["model"],"messages":[{"role":"user","content":PROMPTS[method]}],
           "temperature":0.1,"max_tokens":MAX_OUTPUT,"stream":False}
     if provider=="openrouter":
@@ -163,7 +165,7 @@ def result_shape(provider,data):
         candidate=candidates[0]
         require(candidate.get("finishReason")=="STOP","incomplete or blocked Gemini advice")
         parts=(candidate.get("content") or {}).get("parts") or []
-        require(isinstance(parts,list) and all(isinstance(p,dict) and set(p)<= {"text","thought"} and isinstance(p.get("text"),str) for p in parts),"invalid Gemini response parts")
+        require(isinstance(parts,list) and all(isinstance(p,dict) and set(p)<= {"text","thought","thoughtSignature"} and isinstance(p.get("text"),str) for p in parts),"invalid Gemini response parts")
         text="\n".join(p["text"] for p in parts if p.get("thought") is not True)
     elif provider=="cloudflare":
         require(data.get("success") is True,"cloudflare error")
