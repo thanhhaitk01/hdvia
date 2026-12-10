@@ -51,6 +51,31 @@ jobs:
           python-version: "3.12"
       - name: Cài đặt
         run: pip install -r requirements.txt
+      - name: Kiểm thử hành vi phiên đăng nhập trong môi trường cô lập
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HDVIA_SECRET_KEY: isolated-session-qa-only
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python - <<'PY'
+          import unittest
+          from selfqa_feedback_loop import offline
+          with offline():
+              suite = unittest.TestLoader().discover("tests", pattern="test_unified_session.py")
+              if suite.countTestCases() != 4:
+                  raise RuntimeError("Unexpected session contract inventory")
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped:
+                  raise SystemExit(1)
+          PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
         env:
