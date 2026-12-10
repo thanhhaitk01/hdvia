@@ -106,6 +106,85 @@ jobs:
           out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
+      - name: Triage actual catalog review candidates using local evidence metadata
+        run: |
+          python - <<'PY'
+          import collections, hashlib, json, socket, unicodedata, os
+          from pathlib import Path
+          def deny(*args,**kwargs):
+              raise RuntimeError("Offline provenance triage only")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.create_connection=deny
+          from destination_catalog import DESTINATIONS
+          from coverage_registry import RECOGNIZED_PLACES
+          ALLOWED={"Măng Đen","Hội An","Huế","Đà Lạt","Sa Pa","Ninh Bình",
+                   "Đà Nẵng","Hạ Long","Mỹ Sơn","Cần Thơ","Phú Quốc",
+                   "Mù Cang Chải","Mai Châu","Tam Đảo","Mộc Châu","Hà Giang",
+                   "Tràng An","Cát Bà","Nha Trang","Hà Tiên","Bắc Hà",
+                   "Đồng Văn","Bảo Lộc","Quy Nhơn"}
+          def norm(v):
+              return " ".join(unicodedata.normalize("NFKC",str(v or "")).casefold().split())
+          allowed={norm(x) for x in ALLOWED}
+          p=Path("qa-results/catalog-review.json")
+          raw=p.read_bytes()
+          assert len(raw)<=524288
+          report=json.loads(raw)
+          assert report["policy"]=="PUBLIC_TOURISM_CATALOG_REVIEW_V1"
+          assert report["sha"]==os.environ["GITHUB_SHA"]
+          assert report["source_calls"]==report["published"]==report["verified_claims"]==0
+          rows=report["rows"]
+          assert len(rows)==report["review_candidates"]<=len(ALLOWED)*13
+          assert len({r["task_id"] for r in rows})==len(rows)
+          profiles=collections.defaultdict(list)
+          for row in DESTINATIONS:
+              if isinstance(row,dict) and norm(row.get("name")) in allowed:
+                  profiles[norm(row["name"])].append(row)
+          outputs=[]
+          for row in rows:
+              name,lane,issue,field=(row[k] for k in ("entity","lane","issue","field"))
+              assert name in allowed and lane in {"A01","A04","A05","A07"}
+              assert field is None or field in {"overview","history","culture","food","highlights"}
+              task_id="catalog-review:"+hashlib.sha256(json.dumps([name,lane,issue,field],ensure_ascii=False,separators=(",",":")).encode()).hexdigest()[:24]
+              assert row["task_id"]==task_id and row["verified"] is False and row["published"] is False
+              matches=profiles[name]
+              reg=RECOGNIZED_PLACES.get(name,{})
+              kind=reg.get("kind","")
+              local_match=bool(reg and norm(reg.get("name"))==name and kind in {"destination","tourism-hub"})
+              # Profile-level source pointers never prove an individual field.
+              metadata=matches[0] if len(matches)==1 else {}
+              profile_pointer=bool(metadata.get("source_urls") or metadata.get("sources") or metadata.get("provenance"))
+              if lane=="A01":
+                  status="IDENTITY_INDEX_REVIEW"
+              elif lane=="A04":
+                  status="DUPLICATE_SCOPE_REVIEW"
+              elif not local_match or len(matches)>1:
+                  status="HOLD_IDENTITY_SCOPE"
+              elif lane=="A05":
+                  status="MISSING_PROFILE_OR_FIELD_RESEARCH"
+              elif profile_pointer:
+                  status="PROFILE_SOURCE_POINTERS_REVIEW"
+              else:
+                  status="MISSING_PROFILE_SOURCE_POINTERS"
+              outputs.append({"task_id":task_id,"lane":lane,"state":status,
+                              "local_identity_match":local_match,"profile_matches":len(matches),
+                              "profile_source_metadata_present":profile_pointer,
+                              "explicit_field_evidence_verified":False,
+                              "live_research_authorized":False,"published":False})
+          counts=dict(sorted(collections.Counter(r["state"] for r in outputs).items()))
+          result={"policy":"CATALOG_REVIEW_METADATA_TRIAGE_V1","sha":report["sha"],
+                  "input_sha256":hashlib.sha256(raw).hexdigest(),"reviewed":len(outputs),
+                  "by_state":counts,"source_calls":0,"external_ai_calls":0,"verified_claims":0,
+                  "production_writes":0,"published":0,"rows":outputs}
+          Path("qa-results/catalog-review-triage.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
+          print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-catalog-review-triage
+          path: qa-results/catalog-review-triage.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-public-tourism-catalog-review
