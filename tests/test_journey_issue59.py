@@ -322,3 +322,48 @@ def test_b05_shared_port_review_rejects_removed_passenger_evidence():
     service["required_evidence"] = [e for e in service["required_evidence"] if "chở khách" not in e]
     with pytest.raises(ValueError):
         learning_batch(report)
+
+
+def test_b05_staged_evidence_inventory_links_exact_ids_without_publication():
+    from journey_engine.transport_site_review import registry_transport_inventory
+
+    report = registry_transport_inventory()
+    summary = report["staged_evidence_summary"]
+    assert summary["linked_observations"] == 79
+    assert summary["unlinked_inventory_sites"] == 1
+    assert summary["policy"] == "REVIEW_ONLY_NOT_VERIFIED"
+    assert {m: x["observations"] for m, x in summary["by_mode"].items()} == {
+        "air": 24, "rail": 38, "water": 9, "bus": 8,
+    }
+    assert all(s["route_ready"] is False and s["lat"] is None and s["lon"] is None
+               for s in report["sites"])
+    for site in report["sites"]:
+        if site["candidate_id"].startswith("transport-lead:"):
+            observation = site["staged_evidence_ref"]
+            assert observation["candidate_id"] == site["candidate_id"]
+            assert observation["review_status"] == "REVIEW_REQUIRED"
+
+
+@pytest.mark.parametrize("tamper", ["duplicate", "missing", "published", "coordinate", "wrong_mode"])
+def test_b05_staged_evidence_rejects_invalid_observations(tamper):
+    import json
+    from journey_engine.transport_site_review import (
+        ROOT, STAGED_EVIDENCE_FILES, link_staged_evidence, registry_transport_inventory,
+    )
+
+    report = registry_transport_inventory()
+    payloads = {m: json.loads((ROOT / p).read_text(encoding="utf-8"))
+                for m, p in STAGED_EVIDENCE_FILES.items()}
+    rows = payloads["air"]["records"]
+    if tamper == "duplicate":
+        rows.append(dict(rows[0]))
+    elif tamper == "missing":
+        rows.pop()
+    elif tamper == "published":
+        rows[0]["publication_status"] = "PUBLISHED"
+    elif tamper == "coordinate":
+        rows[0]["lat"] = 16.0
+    elif tamper == "wrong_mode":
+        rows[0]["candidate_id"] = payloads["rail"]["records"][0]["candidate_id"]
+    with pytest.raises(ValueError):
+        link_staged_evidence(report, payloads)
