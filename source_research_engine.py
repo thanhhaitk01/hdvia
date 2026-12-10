@@ -120,7 +120,12 @@ class SourceResearchEngine:
         from public_apis import PublicProvider
         from source_registry import SOURCES
         from hdvia_automation_control import require
-        source=task["research_alternate_source"]
+        review=task.get("research_reference_review")
+        if review is not None:
+            require(isinstance(review,dict) and set(review)=={"source_id","reference_id"}
+                    and task.get("research_alternate_source") is None,
+                    "invalid reference review plan")
+        source=review["source_id"] if review is not None else task["research_alternate_source"]
         domain=task.get("domain")
         allowed={"wikipedia","wikidata","wikivoyage"}
         require(os.getenv("HDVIA_RESEARCH_ADVISORY_SHADOW")=="1"
@@ -143,6 +148,57 @@ class SourceResearchEngine:
         # redirects, retries, model calls or promotion.
         query=name+" "+locality
         provider=PublicProvider(source,SOURCES[source]["base_url"].removesuffix("/w/api.php"),SOURCES[source]["attribution"])
+        if review is not None:
+            import hashlib
+            import json
+            ref=review["reference_id"]
+            require(isinstance(ref,str) and re.fullmatch(r"Q[1-9][0-9]{0,15}" if source=="wikidata" else r"page:[1-9][0-9]{0,15}",ref),
+                    "invalid source-specific reference ID")
+            if source=="wikidata":
+                params={"action":"wbgetentities","ids":ref,"props":"labels|descriptions|aliases|info",
+                        "languages":"vi","format":"json"}
+            else:
+                params={"action":"query","pageids":ref.split(":")[1],"prop":"info|pageprops|extracts",
+                        "explaintext":1,"exintro":1,"exchars":1500,"format":"json"}
+            fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+            raw=fetched.get("data")
+            record=None
+            if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
+                if source=="wikidata" and isinstance(raw.get("entities"),dict):
+                    record=raw["entities"].get(ref)
+                elif source!="wikidata" and isinstance(raw.get("query"),dict) and isinstance(raw["query"].get("pages"),dict):
+                    record=raw["query"]["pages"].get(ref.split(":")[1])
+            valid=isinstance(record,dict) and "missing" not in record
+            name_match=locality_mention=False
+            revision=None
+            if valid:
+                if source=="wikidata":
+                    valid=record.get("id")==ref
+                    label=record.get("labels",{}).get("vi",{}).get("value","")
+                    aliases=[x.get("value","") for x in record.get("aliases",{}).get("vi",[]) if isinstance(x,dict)]
+                    scope=record.get("descriptions",{}).get("vi",{}).get("value","")
+                    revision=record.get("lastrevid")
+                    names=[label]+aliases
+                else:
+                    valid=record.get("pageid")==int(ref.split(":")[1]) and "disambiguation" not in (record.get("pageprops") or {})
+                    names=[record.get("title","")]
+                    scope=record.get("extract","")
+                    revision=record.get("lastrevid")
+                name_match=valid and any(_norm_place(x)==_norm_place(name) for x in names if isinstance(x,str))
+                locality_mention=valid and bool(_norm_place(locality)) and (" "+_norm_place(locality)+" ") in (" "+_norm_place(scope)+" ")
+                valid=valid and type(revision) is int and revision>0
+            assessment={"reference_id":ref,"reference_only":True,
+                        "review_status":"IDENTITY_CANDIDATE" if valid and name_match and locality_mention else "SCOPE_UNRESOLVED" if valid else "REFERENCE_UNAVAILABLE",
+                        "name_match":bool(name_match),"locality_mention":bool(locality_mention),
+                        "revision":revision if valid else None,
+                        "record_sha256":hashlib.sha256(json.dumps(record,sort_keys=True,ensure_ascii=False).encode()).hexdigest() if valid else None,
+                        "identity_verified":False,"claim_verified":False}
+            result={"ok":valid,"provider":source,"attribution":SOURCES[source]["attribution"],
+                    "data":assessment if valid else None,"fetched_at":fetched.get("fetched_at")}
+            return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
+                    "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
+                    "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
+                    "execution_ok":valid,"reference_only":True}
         if source=="wikidata":
             params={"action":"wbsearchentities","search":query,"language":"vi","format":"json","limit":3}
         else:
@@ -172,7 +228,7 @@ class SourceResearchEngine:
                 "execution_ok":valid,"reference_only":True}
 
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
-        if task.get("research_alternate_source") is not None:
+        if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
             return self._collect_alternate_reference(task)
         domain = str(task.get("domain") or "GENERAL").upper()
         entity = str(task.get("entity") or "").strip()
