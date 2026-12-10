@@ -89,6 +89,81 @@ def plan(checkpoint, *, now=None):
             "requests":requests,"external_ai_calls":0,
             "verified_claims":0,"published":0,"automatic_rollout":False}
 
+def plan_runtime_gaps(tasks, execution, *, limit=24):
+    """Plan next steps from the existing loop's public catalog gap results.
+
+    No provider requests, changes to tasks, claims, or completion decisions.
+    Actual strategy history is not inferred from repeated attempts or missing
+    observations. Gemini remains blocked until a distinct-method history exists.
+    """
+    require(type(limit) is int and 1<=limit<=100,"invalid plan limit")
+    require(isinstance(tasks,list) and isinstance(execution,dict),"invalid runtime input")
+    targets={}
+    for task in tasks[:limit]:
+        if (isinstance(task,dict) and isinstance(task.get("task_id"),str)
+                and isinstance(task.get("recognition_gap_key"),str)
+                and isinstance(task.get("candidate_id"),str)
+                and task["candidate_id"].startswith("gap:")
+                and task.get("curator_approved_for_publication") is False):
+            targets[task["task_id"]]=task
+    seen=set()
+    rows=[]
+    for item in execution.get("collected",[]):
+        if not isinstance(item,dict) or item.get("task_id") not in targets: continue
+        tid=item["task_id"]
+        require(tid not in seen,"duplicate runtime result")
+        seen.add(tid)
+        pipe=item.get("internet_pipeline") or {}
+        evidence=pipe.get("evidence") or {}
+        fetch=pipe.get("fetch") or {}
+        promotion=pipe.get("promotion") or {}
+        require(promotion.get("promoted") is not True,"unexpected candidate publication")
+        status=str(evidence.get("status") or "UNVERIFIED").upper()
+        sources=fetch.get("sources") or []
+        reachable=sum(isinstance(s,dict) and s.get("ok") is True for s in sources)
+        if evidence.get("conflicts") or status=="CONFLICT":
+            action="CHECK_INDEPENDENT_SCOPED_IDENTITY"
+        elif promotion.get("reason")=="HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" or evidence.get("selected"):
+            action="REVIEW_CANDIDATE_EVIDENCE"
+        elif status=="LIVE_UNAVAILABLE" or (sources and not reachable):
+            action="WAIT_PROVIDER_RECOVERY"
+        else:
+            action="DISCOVER_APPROVED_SOURCE"
+        rows.append({"task_id":tid,"candidate_id":targets[tid]["candidate_id"],
+                     "action":action,"reachable_sources":reachable,
+                     "strategy_history_available":False,"advisory_authorized":False,
+                     "claim_verified":False,"publication_authorized":False})
+    return {"policy":"RUNTIME_GAP_ADVISORY_SHADOW_ONLY","scoped_tasks":len(targets),
+            "observed_results":len(rows),"lanes":dict(Counter(r["action"] for r in rows)),
+            "rows":sorted(rows,key=lambda r:r["task_id"]),"external_ai_calls":0,
+            "additional_source_requests":0,"verified_claims":0,"published":0,
+            "gemini_ready":False,"execution_authorized":False}
+
+def test_runtime_gap_plan():
+    tasks=[{"task_id":str(i),"candidate_id":"gap:"+str(i),
+            "recognition_gap_key":"gap:"+str(i)+":history",
+            "curator_approved_for_publication":False} for i in range(4)]
+    data=[
+        {"evidence":{"status":"CONFLICT","conflicts":[{}]}},
+        {"evidence":{"status":"VERIFIED","selected":{"value":"candidate"}},
+         "promotion":{"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}},
+        {"evidence":{"status":"LIVE_UNAVAILABLE"},"fetch":{"sources":[{"ok":False}]}},
+        {"evidence":{"status":"UNVERIFIED"},"fetch":{"sources":[{"ok":True}]}}
+    ]
+    execution={"collected":[{"task_id":str(i),"internet_pipeline":v} for i,v in enumerate(data)]
+                 +[{"task_id":"unrelated","internet_pipeline":{"promotion":{"promoted":True}}}]}
+    out=plan_runtime_gaps(tasks,execution)
+    assert out["observed_results"]==4 and len(out["lanes"])==4
+    assert out["external_ai_calls"]==out["additional_source_requests"]==0
+    assert not out["gemini_ready"] and not out["execution_authorized"]
+    assert all(r["claim_verified"] is False for r in out["rows"])
+    unsafe={"collected":[{"task_id":"0","internet_pipeline":{"promotion":{"promoted":True}}}]}
+    try: plan_runtime_gaps(tasks,unsafe)
+    except ValueError: pass
+    else: raise AssertionError("candidate publication accepted")
+    print("Runtime public-gap shadow routing: PASS")
+
+
 def self_test():
     import os
     from unittest.mock import patch
@@ -121,6 +196,7 @@ def self_test():
             try: plan(invalid)
             except ValueError: pass
             else: raise AssertionError("unsafe state accepted")
+    test_runtime_gap_plan()
     print("Research advisory planning contract: PASS")
 
 def main():
