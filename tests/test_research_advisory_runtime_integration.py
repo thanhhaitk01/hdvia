@@ -158,6 +158,46 @@ class RuntimeIntegration(unittest.TestCase):
             self.assertEqual(record["attempts"],2)
             self.assertEqual(len(record["observations"]),2)
             self.assertEqual(record["observations"][-1]["reference_ids"],["Q12345"])
+            read_calls=[]
+            def fake_read(provider,request_path,params,**kwargs):
+                self.assertEqual(provider.name,"wikidata")
+                self.assertEqual(request_path,"/w/api.php")
+                self.assertEqual(params["action"],"wbgetentities")
+                self.assertEqual(params["ids"],"Q12345")
+                self.assertEqual(kwargs,{"timeout":8,"max_attempts":1,"follow_redirects":False})
+                read_calls.append(params["ids"])
+                return {"ok":True,"data":{"entities":{"Q12345":{"id":"Q12345",
+                    "lastrevid":123,"labels":{"vi":{"value":task["entity"]}},
+                    "descriptions":{"vi":{"value":"Địa danh thuộc "+task["province"]}}}}}}
+            with patch.dict(os.environ,env,clear=True), \
+                 patch.object(loop,"BASE",root), \
+                 patch.object(loop,"discover_entities",return_value=[]), \
+                 patch.object(loop,"inventory",return_value=sample), \
+                 patch.object(PublicProvider,"get",new=fake_read), \
+                 patch("source_research_engine._resolve_coordinates",side_effect=AssertionError("unexpected geocoding")), \
+                 patch("urllib.request.urlopen",side_effect=AssertionError("unexpected live network")), \
+                 patch("urllib.request.OpenerDirector.open",side_effect=AssertionError("unexpected live network")), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                loop.main()
+            self.assertEqual(read_calls,["Q12345"])
+            rereport=json.loads((root/"data/acquisition/autonomous_learning_loop.json").read_text())
+            self.assertEqual(rereport["execution"]["executed_tasks"],1)
+            self.assertEqual(rereport["execution"]["promoted_claims"],0)
+            read_row=rereport["research_advisory_shadow"]["rows"][0]
+            self.assertEqual(read_row["method_id"],"SCOPED_REFERENCE_READ")
+            self.assertEqual(read_row["action"],"REVIEW_IDENTITY_CANDIDATE")
+            self.assertEqual(read_row["reference_assessment"]["revision"],123)
+            self.assertFalse(read_row["claim_verified"])
+            self.assertFalse(read_row["publication_authorized"])
+            stored=json.loads(path.read_text())
+            self.assertEqual(stored["distinct_methods"],3)
+            from research_advisory_bridge import plan_reference_reads
+            self.assertEqual(plan_reference_reads([task],stored)["planned_reads"],0)
+            print(json.dumps({"policy":"REFERENCE_READ_RUNTIME_INTEGRATION",
+                              "simulated_reads":1,"retained_reference_reused":True,
+                              "distinct_methods":3,"identity_candidates":1,
+                              "identity_verified":0,"published_claims":0,
+                              "live_source_calls":0,"external_ai_calls":0}))
             with patch.dict(os.environ,{},clear=True):
                 with self.assertRaises(ValueError):
                     SourceResearchEngine().collect({**task,"research_alternate_source":"wikidata"})
