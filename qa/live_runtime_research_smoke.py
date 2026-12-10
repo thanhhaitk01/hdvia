@@ -73,6 +73,8 @@ def run():
                 history=update_runtime_history(history,read)
                 checkpoint.write_text(json.dumps(history,ensure_ascii=False))
                 history=json.loads(checkpoint.read_text())
+            if read:
+                assert search["rows"][0]["reference_ids"][0]==plan_read["rows"][0]["reference_id"]
             independent=plan_independent_identity_checks([original],history)
             assert len(calls)<=2 and all(c["attempts"] in (None,1) for c in calls)
             report={"policy":"LIVE_PUBLIC_REFERENCE_RUNTIME_SMOKE",
@@ -82,6 +84,11 @@ def run():
                     "independent_plan":independent,
                     "distinct_methods":history["distinct_methods"],
                     "reference_candidates":len(search["rows"][0]["reference_ids"]),
+                    "ranked_reference_ids":search["rows"][0]["reference_ids"],
+                    "selected_reference":plan_read["rows"][0]["reference_id"] if plan_read["rows"] else None,
+                    "name_match":(read["rows"][0].get("reference_assessment") or {}).get("name_match") if read else None,
+                    "locality_mention":(read["rows"][0].get("reference_assessment") or {}).get("locality_mention") if read else None,
+                    "ranking_retest":True,
                     "identity_candidates":sum(r["action"]=="REVIEW_IDENTITY_CANDIDATE" for r in (read or {}).get("rows",[])),
                     "reference_reads":sum(c["operation"]=="READ" for c in calls),
                     "external_ai_calls":0,"verified_claims":0,"published_claims":0,
