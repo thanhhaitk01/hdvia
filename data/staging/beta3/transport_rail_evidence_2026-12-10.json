@@ -222,7 +222,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.68771,
+          "longitude": 105.66441,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W428480369",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "428480369",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:yen-trung",
@@ -326,7 +342,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.46893,
+          "longitude": 106.59973,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5406339121",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5406339121",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:my-duc",
@@ -410,7 +442,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.45646,
+          "longitude": 107.57805,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W175063593",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "175063593",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:da-nang",
@@ -434,7 +482,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.0716,
+          "longitude": 108.2093,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/29659924",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "303615117",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:tam-ky",
@@ -538,7 +602,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.8072,
+          "longitude": 109.14369,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5406339026",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5406339026",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:la-hai",
@@ -642,7 +722,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.24851,
+          "longitude": 109.18429,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W232457135",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "232457135",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:thap-cham",
@@ -746,7 +842,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.95079,
+          "longitude": 106.82633,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N10591979654",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "10591979654",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:di-an",
@@ -790,7 +902,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.78243,
+          "longitude": 106.67718,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W255284647",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "255284647",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
     },
     {
       "candidate_id": "transport-lead:rail:nui-thanh",
