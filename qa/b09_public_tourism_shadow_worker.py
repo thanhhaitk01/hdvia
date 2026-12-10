@@ -39,14 +39,31 @@ STOP={"REVIEW_IDENTITY_CANDIDATE","REVIEW_CANDIDATE_EVIDENCE",
 def choose_tasks(root,inv):
     require(not inv.get("errors"),"invalid public catalog")
     sample=[]
+    extra=[]
     for row in inv["gaps"]:
-        if row.get("kind")!="destination" or row.get("name") not in NAMES or not row.get("province"):
+        if row.get("kind") not in {"destination","tourism-hub"} or row.get("name") not in NAMES or not row.get("province"):
             continue
         fields=[f for f in ("history","culture") if f in row.get("missing_catalog_fields",[])]
         if fields:
-            sample.append({**row,"missing_catalog_fields":fields[:1]})
+            if row["kind"]=="destination":
+                sample.append({**row,"missing_catalog_fields":fields[:1]})
+                if len(fields)>1:
+                    extra.append({**row,"missing_catalog_fields":fields[1:]})
+            else:
+                extra.append({**row,"missing_catalog_fields":fields[:1]})
     sample.sort(key=lambda r:(r["name"],r["province"]))
-    tasks,_,_=plan(root,{"gaps":sample},ResearchCompletionLedger(root),MAX_TASKS)
+    extra.sort(key=lambda r:(r["name"],r["province"]))
+    ledger=ResearchCompletionLedger(root)
+    tasks,_,_=plan(root,{"gaps":sample},ledger,MAX_TASKS)
+    # Preserve the existing batch first, then append distinct public tourism gaps.
+    additional,_,_=plan(root,{"gaps":extra},ledger,MAX_TASKS*2)
+    used={t["task_id"] for t in tasks}
+    for t in additional:
+        if len(tasks)>=MAX_TASKS:
+            break
+        if t["task_id"] not in used:
+            tasks.append(t)
+            used.add(t["task_id"])
     require(0<len(tasks)<=MAX_TASKS,"no approved public tourism gaps")
     require(all(t["entity"] in NAMES and t["domain"] in {"HISTORY","CULTURE"}
                 and t.get("curator_approved_for_publication") is False for t in tasks),
@@ -61,7 +78,15 @@ def identity(tasks):
 def validated_history(tasks,previous):
     if not previous:
         return {}
-    require(previous.get("policy")==POLICY and previous.get("task_set_sha256")==identity(tasks)
+    exact_scope=previous.get("task_set_sha256")==identity(tasks)
+    # One reviewed migration from the previously successful one-task live
+    # checkpoint. The old task must remain unchanged at the head of the batch.
+    extension=(os.getenv("HDVIA_B09_ALLOW_SCOPE_EXTENSION")=="1"
+               and previous.get("mode")=="LIVE" and previous.get("tasks")==1
+               and len(tasks)>1
+               and previous.get("task_set_sha256")=="e69f37d07c704906be4a1699c4e3953060f15ec57fc0ee22a8cfc1ea35ce1409"
+               and identity(tasks[:1])==previous["task_set_sha256"])
+    require(previous.get("policy")==POLICY and (exact_scope or extension)
             and previous.get("external_ai_calls")==previous.get("production_writes")==previous.get("published")==0,
             "checkpoint scope changed; migration required")
     history=update_runtime_history(previous["history"],{"policy":"RUNTIME_GAP_ADVISORY_SHADOW_ONLY",
