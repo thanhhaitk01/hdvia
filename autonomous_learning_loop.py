@@ -203,6 +203,11 @@ def main():
     )
     result["poi_review_queue"]=poi_review_queue.persist(BASE, review_rows, review_prior, review_tasks, result["execution"])
     result["recognition_gap_queue"]=recognition_gap_queue.persist(BASE,gap_rows,gap_prior,gap_tasks,result["execution"])
+    # Opt-in observational integration: no new source/provider calls, no
+    # change to publication rules or the existing execution budget.
+    if __import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1":
+        from research_advisory_bridge import plan_runtime_gaps
+        result["research_advisory_shadow"]=plan_runtime_gaps(gap_tasks,result["execution"])
     result["entities_scanned"]=len(entities)
     result["poi_candidates_loaded"]=sum(1 for entity in entities if entity.get("candidate_id"))
     result["candidate_research_scope"]="ALL_UNRESOLVED_AND_CURATOR_REVIEWED_CANDIDATES; IDENTITY_AND_CURATOR_PUBLICATION_GATE_ACTIVE"
