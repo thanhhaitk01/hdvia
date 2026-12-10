@@ -4,6 +4,7 @@ on:
     paths:
       - 'qa/search_intelligence_pilot.py'
       - 'qa/live_runtime_research_smoke.py'
+      - 'qa/b05_public_name_handoff.py'
       - 'research_advisory_bridge.py'
       - 'autonomous_learning_loop.py'
       - 'tests/test_research_advisory_runtime_integration.py'
@@ -64,6 +65,24 @@ jobs:
         with:
           name: hdvia-live-runtime-research
           path: qa-results/live-runtime-research.json
+          if-no-files-found: ignore
+      - name: Bounded B05 public name handoff
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HDVIA_QA_B05_HANDOFF: '1'
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public name review)'
+        run: |
+          if [ -n "$PR_HEAD" ]; then
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/b05_public_name_handoff.py -e .github/workflows/hdvia-search-pilot-qa.yml; then
+              echo "No B05 handoff change in head commit; skip requests."
+              exit 0
+            fi
+          fi
+          python qa/b05_public_name_handoff.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-b05-public-name-handoff
+          path: qa-results/b05-public-name-handoff.json
           if-no-files-found: ignore
       - name: Report continuation-only execution policy
         if: needs.restore_previous_handoff.outputs.mode == 'history' && !(github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
