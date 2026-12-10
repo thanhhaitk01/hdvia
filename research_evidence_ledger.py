@@ -12,7 +12,7 @@ import fcntl
 
 
 class ResearchEvidenceLedger:
-    VERSION = "1.0.0"
+    VERSION = "1.0.1"
     KEEP_KEYS = {
         "title", "label", "description", "extract", "snippet", "name", "id",
         "type", "lat", "lon", "address", "tags", "query", "search", "results",
@@ -42,6 +42,25 @@ class ResearchEvidenceLedger:
                 if str(key).lower() not in cls.KEEP_KEYS:
                     continue
                 compact = cls.compact_value(item, depth + 1)
+                # MediaWiki query.search rows sit below the ordinary depth
+                # limit. Keep bounded reference pointers, not raw HTML snippets,
+                # credentials or unreviewed claim content. These are candidates.
+                if depth == 0 and key == "query" and isinstance(item, dict) and isinstance(item.get("search"), list):
+                    hits = []
+                    for hit in item["search"][:8]:
+                        if not isinstance(hit, dict):
+                            continue
+                        page_id, title = hit.get("pageid"), hit.get("title")
+                        if type(page_id) is not int or not 0 < page_id < 10**16:
+                            continue
+                        if not isinstance(title, str) or not title.strip():
+                            continue
+                        hits.append({"pageid": page_id, "title": title.strip()[:300]})
+                    compact = dict(compact) if isinstance(compact, dict) else {}
+                    if hits:
+                        compact["search"] = hits
+                    else:
+                        compact.pop("search", None)
                 if compact not in (None, "", [], {}):
                     out[str(key)] = compact
                 if len(out) >= 16:
