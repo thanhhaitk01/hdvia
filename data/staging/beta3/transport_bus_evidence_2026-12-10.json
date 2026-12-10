@@ -1,0 +1,190 @@
+{
+  "schema_version": "1.0",
+  "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
+  "notes": "Phân biệt nguồn trực tiếp và trích đoạn; địa chỉ chưa kiểm chứng tọa độ/cổng. Không suy diễn chuyến xe đang khai thác.",
+  "records": [
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-gia-lai",
+      "canonical_name_candidate": "Bến xe Gia Lai",
+      "observed_address": "43 Lý Nam Đế, phường Hội Phú, Gia Lai",
+      "identity_source": {
+        "url": "https://kdang.gialai.gov.vn/tin-tuc/thong-bao-ve-viec-to-chuc-cac-chuyen-xe-mien-phi-tren-tuyen-pleiku-di-quy-nhon-va-nguoc-lai-phuc-vu-nguoi-dan-tham-du-2.html",
+        "locator": "Thông báo chuyến xe sự kiện 06/12/2026",
+        "scope": "INDEXED_OFFICIAL_EXCERPT_REOPEN_FAILED"
+      },
+      "review_note": "Tên Đức Long trong thông báo; liên kết alias Gia Lai cần đối chiếu đăng ký đơn vị.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-mien-tay",
+      "canonical_name_candidate": "Bến xe Miền Tây",
+      "observed_address": "395 Kinh Dương Vương, phường An Lạc, TP.HCM",
+      "identity_source": {
+        "url": "https://www.bxmt.com.vn/index.php/vi/thong-bao-ve-viec-cap-nhat-thong-tin-dia-chi-theo-dia-danh-hanh-chinh-moi.html",
+        "locator": "Thông báo địa chỉ có hiệu lực 01/07/2025",
+        "scope": "OPERATOR_DIRECT_CONTACT_ADDRESS"
+      },
+      "review_note": "Địa chỉ trụ sở, không phải tọa độ cổng.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-mien-dong-cu",
+      "canonical_name_candidate": "Bến xe Miền Đông cũ",
+      "observed_address": null,
+      "identity_source": {
+        "url": "https://benxemiendong.com.vn/",
+        "locator": "Trang chủ bến xe",
+        "scope": "OPERATOR_PAGE_JS_ONLY"
+      },
+      "review_note": "Chưa trích được địa chỉ trực tiếp; giữ HOLD, không ghép với bến mới.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-nam-buon-ma-thuot",
+      "canonical_name_candidate": "Bến xe Nam Buôn Ma Thuột",
+      "observed_address": "48/9 Phan Huy Chú, phường Thành Nhất, Đắk Lắk",
+      "identity_source": {
+        "url": "https://daklak.gov.vn/pt/-/-on-vi-van-chuyen",
+        "locator": "Danh mục đơn vị vận chuyển 18/08/2026",
+        "scope": "GOVERNMENT_DIRECT_ADDRESS"
+      },
+      "review_note": "Giữ nguyên số nhà theo nguồn chính thức, cần kiểm tra cổng đón.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-an-suong",
+      "canonical_name_candidate": "Bến xe An Sương",
+      "observed_address": "16 Lê Quang Đạo, ấp Đông Lân 9, xã Bà Điểm, TP.HCM",
+      "identity_source": {
+        "url": "https://pccc-congan.hochiminhcity.gov.vn/w/thuc-tap-phuong-an-chua-chay-tai-cong-ty-co-2609181029",
+        "locator": "Bài công bố của cơ quan công an, sự kiện 10/09/2026",
+        "scope": "INDEXED_OFFICIAL_EXCERPT"
+      },
+      "review_note": "Địa chỉ cơ sở, chưa xác nhận điểm đón.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-mien-dong-moi",
+      "canonical_name_candidate": "Bến xe Miền Đông mới",
+      "observed_address": "501 Hoàng Hữu Nam, phường Long Bình, TP.HCM",
+      "identity_source": {
+        "url": "https://benxemiendongmoi.com.vn/",
+        "locator": "Địa chỉ liên hệ trên trang chủ",
+        "scope": "INDEXED_OFFICIAL_EXCERPT_REOPEN_FAILED"
+      },
+      "review_note": "Không gộp bến Miền Đông cũ.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-phia-nam-hue",
+      "canonical_name_candidate": "Bến xe phía Nam Huế",
+      "observed_address": "97 An Dương Vương, Huế",
+      "identity_source": {
+        "url": "https://benxehue.vn/danh-muc/ben-xe-quang-dien",
+        "locator": "Thông tin chi nhánh cuối trang",
+        "scope": "OPERATOR_DIRECT_ADDRESS_ADMIN_CONFLICT"
+      },
+      "review_note": "Bản mở trực tiếp ghi An Đông, chỉ mục ghi An Cựu; chưa chuẩn hóa phường.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:bus:ben-xe-quang-dien",
+      "canonical_name_candidate": "Bến xe Quảng Điền",
+      "observed_address": "03 Hóa Châu, Huế",
+      "identity_source": {
+        "url": "https://benxehue.vn/danh-muc/ben-xe-quang-dien",
+        "locator": "Thông tin chi nhánh cuối trang",
+        "scope": "OPERATOR_DIRECT_ADDRESS_ADMIN_CONFLICT"
+      },
+      "review_note": "Bản mở ghi thị trấn Sịa, chỉ mục ghi xã Quảng Điền; chưa chuẩn hóa.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    }
+  ],
+  "additional_evidence": [
+    {
+      "candidate_id": "transport-lead:rail:tuy-hoa",
+      "url": "https://daklak.gov.vn/pt/-/-on-vi-van-chuyen",
+      "source_date": "2026-08-18",
+      "observed_address": "149 Lê Trung Kiên, phường Tuy Hòa, Đắk Lắk",
+      "scope": "GOVERNMENT_DIRECT_ADDRESS"
+    },
+    {
+      "candidate_id": "transport-lead:air:buon-me-thuot",
+      "url": "https://daklak.gov.vn/pt/-/-on-vi-van-chuyen",
+      "source_date": "2026-08-18",
+      "observed_address": "100 Đam San, phường Tân Lập, Đắk Lắk",
+      "scope": "GOVERNMENT_DIRECT_ADDRESS"
+    }
+  ],
+  "water_review_policy": {
+    "status": "REVIEW_REQUIREMENT_NOT_RUNTIME_IMPLEMENTED",
+    "facility_functions": [
+      "FISHERY",
+      "PASSENGER",
+      "CARGO",
+      "COMMUNITY",
+      "FERRY",
+      "TOURISM"
+    ],
+    "rules": [
+      "Một cảng có thể có nhiều chức năng; không loại trừ do tên cảng cá.",
+      "Không suy ra được phép chở khách chỉ từ chức năng cảng cá hoặc hàng hóa.",
+      "Tách cảng, cầu bến, điểm đón, phòng vé; liên kết nếu có bằng chứng.",
+      "Ghi hiệu lực thời gian và thay đổi điểm đón, không dùng địa điểm cũ làm hiện hành."
+    ],
+    "case_study": {
+      "url": "https://quynhon.gialai.gov.vn/tin-tuc/van-hanh-ben-mui-tan-phuc-vu-tuyen-van-tai-khach-du-lich-quy-nhon-cu-lao-xanh.html",
+      "source_date": "2026-06-15",
+      "observation": "Thông báo chuyển tuyến khách du lịch Quy Nhơn – Cù Lao Xanh từ khu vực cảng cá sang Bến Mũi Tấn.",
+      "scope": "SOURCE_INDEXED_TRANSITION_EVENT_NOT_CURRENT_SERVICE_CONFIRMATION"
+    }
+  }
+}
