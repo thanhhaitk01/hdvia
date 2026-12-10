@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
-  "notes": "ACV danh mục sân bay và địa chỉ liên hệ, không phải điểm đón khách, lịch khai thác hay chứng cứ tọa độ. Long Thành có tên/mã trong danh mục, không suy ra khai thác thương mại. Buôn Ma Thuột có cách ghi đơn vị hành chính cũ, giữ chờ đối chiếu. Ba ứng viên hàng không ngoài danh mục cần nguồn khác. Không tự cập nhật kho công khai.",
+  "notes": "Bằng chứng từ ACV, đơn vị vận hành, hãng hàng không và Cục HKVN; địa chỉ liên hệ không phải điểm đón khách. Long Thành có tên/mã trong danh mục, không suy ra khai thác thương mại. Buôn Ma Thuột cần đối chiếu địa giới. Nà Sản chưa xác nhận IATA; thông tin dừng khai thác tại ngày nguồn công bố phải được kiểm tra lại trước khi sử dụng. Không tự cập nhật kho công khai hoặc lịch khai thác.",
   "records": [
     {
       "candidate_id": "transport-lead:air:da-nang",
@@ -437,18 +437,87 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED"
+    },
+    {
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "candidate_id": "transport-lead:air:phu-quoc",
+      "canonical_name_candidate": "Cảng hàng không quốc tế Phú Quốc",
+      "observed_iata": "PQC",
+      "identity_source": {
+        "url": "https://www.vietnamairlines.com/vi-vn/v%C3%A9-m%C3%A1y-bay-t%E1%BB%AB-v%C3%A2n-%C4%91%E1%BB%93n-%C4%91%E1%BA%BFn-ph%C3%BA-qu%E1%BB%91c",
+        "locator": "Tên - Mã sân bay"
+      },
+      "observed_contact_admin_scope": "Khu phố Dương Tơ, Đặc khu Phú Quốc, tỉnh An Giang",
+      "admin_scope_source": {
+        "url": "https://sunairport.com/vi/phuquoc/lien-he",
+        "locator": "Địa chỉ liên hệ"
+      },
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "candidate_id": "transport-lead:air:van-don",
+      "canonical_name_candidate": "Cảng hàng không quốc tế Vân Đồn",
+      "observed_iata": "VDO",
+      "identity_source": {
+        "url": "https://www.vietnamairlines.com/vi-vn/v%C3%A9-m%C3%A1y-bay-t%E1%BB%AB-v%C3%A2n-%C4%91%E1%BB%93n-%C4%91%E1%BA%BFn-ph%C3%BA-qu%E1%BB%91c",
+        "locator": "Tên - Mã sân bay"
+      },
+      "observed_contact_admin_scope": "Thôn Khe Mai, Đặc khu Vân Đồn, tỉnh Quảng Ninh",
+      "admin_scope_source": {
+        "url": "https://vandonairport.vn/",
+        "locator": "Thông tin liên hệ cuối trang"
+      },
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "candidate_id": "transport-lead:air:cang-hang-khong-na-san",
+      "canonical_name_candidate": "Cảng hàng không Nà Sản",
+      "observed_iata": null,
+      "identity_source": {
+        "url": "https://caa.gov.vn/quy-hoach-phat-trien/trinh-bo-xay-dung-tham-dinh-phe-duyet-quy-hoach-cang-hang-khong-na-san-thoi-ky-2021-2030-tam-nhin-den-nam-2050-20261106083327884.htm",
+        "locator": "Tên cảng trong tiêu đề và nội dung quy hoạch"
+      },
+      "observed_contact_admin_scope": null,
+      "admin_scope_source": null,
+      "service_status": "UNCONFIRMED",
+      "service_status_observation": {
+        "status": "SUSPENDED_AS_REPORTED",
+        "source_date": "2026-11-06",
+        "url": "https://caa.gov.vn/quy-hoach-phat-trien/trinh-bo-xay-dung-tham-dinh-phe-duyet-quy-hoach-cang-hang-khong-na-san-thoi-ky-2021-2030-tam-nhin-den-nam-2050-20261106083327884.htm",
+        "locator": "Đoạn xác nhận cảng vẫn đang dừng khai thác",
+        "scope": "Thông tin tại thời điểm công bố; không suy diễn lịch hiện hành hoặc ngày mở lại."
+      }
     }
   ],
-  "unmatched": [
-    "transport-lead:air:phu-quoc",
-    "transport-lead:air:van-don",
-    "transport-lead:air:cang-hang-khong-na-san"
-  ],
+  "unmatched": [],
   "additional_evidence": [
     {
       "candidate_id": "transport-lead:air:phu-bai",
       "fact": "Nguồn Thành ủy Huế xác nhận nhà ga hành khách T2; chưa xác nhận điểm đón hoặc lịch theo chuyến.",
       "url": "https://thanhuyhue.vn/tintuc-tw/thanh-pho-hue-lam-viec-voi-acv-ve-dinh-huong-phat-trien-cang-hang-khong-quoc-te-phu-bai.html",
+      "observed_on": "2026-12-10"
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-quoc",
+      "fact": "Cục HKVN công bố tiếp nhận và vận hành bởi Công ty Cổ phần Cảng hàng không Mặt Trời thuộc Sun Group; không suy ra tọa độ hoặc lịch hiện hành.",
+      "url": "https://caa.gov.vn/hoat-dong-nganh/le-cong-bo-tiep-nhan-va-van-hanh-cang-hang-khong-quoc-te-phu-quoc-20260101192903471.htm",
       "observed_on": "2026-12-10"
     }
   ]
