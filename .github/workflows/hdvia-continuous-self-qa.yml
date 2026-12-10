@@ -431,7 +431,8 @@ jobs:
                 sha=os.environ["GITHUB_SHA"]))
           PY
           )"
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs" > "$RUNNER_TEMP/producer-job.log"
+          # Logs contain ANSI sequences. Redirect to a file and extract only the pin.
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs" > "$RUNNER_TEMP/producer-job.log"
           pin="$(python -c 'from pathlib import Path; import sys; from qa.selfqa_checkpoint_handoff import pin_from_job_log; print(pin_from_job_log(Path(sys.argv[1]).read_text()))' "$RUNNER_TEMP/producer-job.log")"
           gh run download "$PRODUCER_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "hdvia-offline-checkpoint-$attempt" --dir "$RUNNER_TEMP/hdvia-cross-run-input"
