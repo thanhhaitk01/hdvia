@@ -209,6 +209,81 @@ def update_runtime_history(previous, report):
             "gemini_ready":False,"publication_authorized":False,"external_ai_calls":0}
 
 
+def plan_alternate_sources(tasks, history, *, limit=24):
+    """Candidate-only source selection, not permission to fetch or publish.
+
+    Select an untried registered text source for a public catalog gap after
+    a reachable but unhelpful collector pass. Never interpret same-family
+    sources as independent evidence. Do not retry failed providers here.
+    """
+    from source_registry import SOURCES, source_keys_for
+    from source_independence_engine import SourceIndependenceEngine
+    from universal_connector_manager import UniversalConnectorManager
+    require(type(limit) is int and 1<=limit<=100,"invalid alternate limit")
+    # Reuse the existing history validator without changing the input.
+    checked=update_runtime_history(history,{"policy":"RUNTIME_GAP_ADVISORY_SHADOW_ONLY",
+                                            "external_ai_calls":0,"published":0,"rows":[]})
+    allowed={"wikipedia","wikidata","wikivoyage"}
+    entries=checked["entries"]
+    rows=[]
+    families=SourceIndependenceEngine()
+    for task in tasks[:limit]:
+        if (not isinstance(task,dict) or task.get("curator_approved_for_publication") is not False
+                or not task.get("recognition_gap_key")
+                or task.get("domain") not in {"GENERAL","HISTORY","CULTURE","TOURISM","FOOD"}):
+            continue
+        tid=task.get("task_id")
+        record=entries.get(tid)
+        if not record or record["candidate_id"]!=task.get("candidate_id"):
+            continue
+        observations=record["observations"]
+        if not observations or any(o["action"]!="DISCOVER_APPROVED_SOURCE" for o in observations):
+            continue
+        tried={s for o in observations for s in o["source_ids"]}
+        if not tried:
+            continue
+        domain=task["domain"]
+        registry_domain="HISTORY" if domain=="GENERAL" else domain
+        candidates=[s for s in source_keys_for(registry_domain) if s in allowed
+                    and s in UniversalConnectorManager.CONNECTED
+                    and SOURCES[s].get("policy")=="ALLOWED_AUTO"
+                    and not SOURCES[s].get("requires_key")
+                    and SOURCES[s].get("license") and SOURCES[s].get("attribution")
+                    and s not in tried]
+        prior_families={families.family(s) for s in tried}
+        candidates.sort(key=lambda s:(families.family(s) in prior_families,
+                                     -float(SOURCES[s].get("trust",0)),s))
+        rows.append({"task_id":tid,"candidate_id":record["candidate_id"],
+                     "status":"ALTERNATE_SOURCE_CANDIDATE" if candidates else "NO_UNTRIED_APPROVED_TEXT_SOURCE",
+                     "source_id":candidates[0] if candidates else None,
+                     "same_family_as_prior":families.family(candidates[0]) in prior_families if candidates else None,
+                     "max_source_attempts":1 if candidates else 0,
+                     "execution_authorized":False,"claim_verified":False,
+                     "publication_authorized":False})
+    return {"policy":"ALTERNATE_SOURCE_PLAN_ONLY","rows":rows,
+            "planned_alternates":sum(r["source_id"] is not None for r in rows),
+            "external_ai_calls":0,"source_calls":0,"published":0}
+
+def test_alternate_source_plan():
+    tid="r:"+"1"*20
+    cid="gap:"+"2"*24
+    task={"task_id":tid,"candidate_id":cid,"recognition_gap_key":cid+":history",
+          "domain":"HISTORY","curator_approved_for_publication":False}
+    def history(sources,action="DISCOVER_APPROVED_SOURCE"):
+        return {"policy":"RUNTIME_RESEARCH_HISTORY_ONLY","entries":{tid:{
+            "candidate_id":cid,"attempts":1,"observations":[{"method_id":"EXISTING_DOMAIN_COLLECTOR",
+            "source_ids":sorted(sources),"action":action,"count":1}]}}}
+    out=plan_alternate_sources([task],history(["wikipedia"]))
+    assert out["planned_alternates"]==1
+    row=out["rows"][0]
+    assert row["source_id"]=="wikidata" and row["same_family_as_prior"] is True
+    assert row["execution_authorized"] is False and not row["claim_verified"]
+    assert plan_alternate_sources([task],history(["wikipedia","wikidata","wikivoyage"]))["planned_alternates"]==0
+    assert not plan_alternate_sources([task],history(["wikipedia"],"WAIT_PROVIDER_RECOVERY"))["rows"]
+    assert not plan_alternate_sources([{**task,"curator_approved_for_publication":True}],history(["wikipedia"]))["rows"]
+    print("Governed alternate source planning: PASS")
+
+
 def test_runtime_gap_plan():
     tasks=[{"task_id":str(i),"candidate_id":"gap:"+str(i),
             "recognition_gap_key":"gap:"+str(i)+":history",
@@ -267,6 +342,7 @@ def self_test():
             except ValueError: pass
             else: raise AssertionError("unsafe state accepted")
     test_runtime_gap_plan()
+    test_alternate_source_plan()
     print("Research advisory planning contract: PASS")
 
 def main():
