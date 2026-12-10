@@ -23,7 +23,7 @@ from research_advisory_bridge import (plan_runtime_gaps,update_runtime_history,
 from hdvia_automation_control import require
 
 POLICY="B09_PUBLIC_TOURISM_SHADOW_WORKER_V1"
-NAMES={"Hội An","Huế","Đà Lạt","Sa Pa","Ninh Bình","Đà Nẵng","Hạ Long",
+NAMES={"Măng Đen","Hội An","Huế","Đà Lạt","Sa Pa","Ninh Bình","Đà Nẵng","Hạ Long",
        "Mỹ Sơn","Cần Thơ","Phú Quốc","Mù Cang Chải","Mai Châu","Tam Đảo",
        "Mộc Châu","Hà Giang","Tràng An","Cát Bà","Nha Trang","Hà Tiên",
        "Bắc Hà","Đồng Văn","Bảo Lộc","Quy Nhơn"}
