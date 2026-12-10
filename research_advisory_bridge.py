@@ -129,7 +129,14 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
             action="WAIT_PROVIDER_RECOVERY"
         else:
             action="DISCOVER_APPROVED_SOURCE"
-        rows.append({"task_id":tid,"candidate_id":targets[tid]["candidate_id"],
+        from source_registry import SOURCES
+        # Record only observed, registered source IDs and coarse outcomes.
+        # A different response or timestamp is not a different strategy.
+        observed_sources=sorted({s["source"] for s in sources if isinstance(s,dict)
+                                 and s.get("source") in SOURCES})
+        rows.append({"observed_source_ids":observed_sources,
+                     "method_id":"EXISTING_DOMAIN_COLLECTOR",
+                     "task_id":tid,"candidate_id":targets[tid]["candidate_id"],
                      "action":action,"reachable_sources":reachable,
                      "strategy_history_available":False,"advisory_authorized":False,
                      "claim_verified":False,"publication_authorized":False})
@@ -138,6 +145,69 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
             "rows":sorted(rows,key=lambda r:r["task_id"]),"external_ai_calls":0,
             "additional_source_requests":0,"verified_claims":0,"published":0,
             "gemini_ready":False,"execution_authorized":False}
+
+def update_runtime_history(previous, report):
+    """Bounded observation history, not proof of strategy exhaustion.
+
+    No raw provider output, query text, credentials or external AI response.
+    Identical method/source sets accumulate counts without becoming distinct
+    methods. The caller writes this only to its isolated operational report.
+    """
+    from source_registry import SOURCES
+    require(isinstance(previous,dict) and isinstance(report,dict)
+            and report.get("policy")=="RUNTIME_GAP_ADVISORY_SHADOW_ONLY"
+            and report.get("external_ai_calls")==report.get("published")==0,
+            "invalid observation history input")
+    require(not previous or previous.get("policy")=="RUNTIME_RESEARCH_HISTORY_ONLY",
+            "invalid history policy")
+    old=previous.get("entries",{})
+    require(isinstance(old,dict) and len(old)<=2000,"history bounds")
+    entries={}
+    for tid,record in old.items():
+        require(isinstance(tid,str) and re.fullmatch(r"r:[0-9a-f]{20}",tid)
+                and isinstance(record,dict) and set(record)=={"candidate_id","attempts","observations"}
+                and isinstance(record["candidate_id"],str)
+                and re.fullmatch(r"gap:[0-9a-f]{24}",record["candidate_id"])
+                and type(record["attempts"]) is int and record["attempts"]>=1
+                and isinstance(record["observations"],list) and 1<=len(record["observations"])<=8,
+                "invalid stored history row")
+        for item in record["observations"]:
+            require(isinstance(item,dict) and set(item)=={"method_id","source_ids","action","count"}
+                    and item["method_id"]=="EXISTING_DOMAIN_COLLECTOR"
+                    and isinstance(item["source_ids"],list) and len(item["source_ids"])<=32
+                    and all(isinstance(s,str) and s in SOURCES for s in item["source_ids"])
+                    and item["source_ids"]==sorted(set(item["source_ids"]))
+                    and item["action"] in ("CHECK_INDEPENDENT_SCOPED_IDENTITY","REVIEW_CANDIDATE_EVIDENCE",
+                                           "WAIT_PROVIDER_RECOVERY","DISCOVER_APPROVED_SOURCE")
+                    and type(item["count"]) is int and item["count"]>=1,
+                    "invalid stored observation")
+        entries[tid]={"candidate_id":record["candidate_id"],"attempts":record["attempts"],
+                      "observations":[dict(o) for o in record["observations"]]}
+    for row in report.get("rows",[]):
+        tid=row["task_id"]
+        cid=row["candidate_id"]
+        require(re.fullmatch(r"r:[0-9a-f]{20}",tid) and re.fullmatch(r"gap:[0-9a-f]{24}",cid)
+                and row.get("method_id")=="EXISTING_DOMAIN_COLLECTOR"
+                and row.get("claim_verified") is False and row.get("publication_authorized") is False,
+                "invalid history observation identity")
+        if tid not in entries:
+            require(len(entries)<2000,"history capacity reached")
+            entries[tid]={"candidate_id":cid,"attempts":0,"observations":[]}
+        record=entries[tid]
+        require(record["candidate_id"]==cid,"history identity mismatch")
+        record["attempts"]+=1
+        item={"method_id":row["method_id"],"source_ids":row["observed_source_ids"],"action":row["action"]}
+        prior=next((o for o in record["observations"] if all(o[k]==v for k,v in item.items())),None)
+        if prior:
+            prior["count"]+=1
+        else:
+            record["observations"].append({**item,"count":1})
+            record["observations"]=record["observations"][-8:]
+    return {"policy":"RUNTIME_RESEARCH_HISTORY_ONLY","entries":entries,
+            "tracked_tasks":len(entries),
+            "distinct_methods":sum(len({o["method_id"] for o in r["observations"]}) for r in entries.values()),
+            "gemini_ready":False,"publication_authorized":False,"external_ai_calls":0}
+
 
 def test_runtime_gap_plan():
     tasks=[{"task_id":str(i),"candidate_id":"gap:"+str(i),
