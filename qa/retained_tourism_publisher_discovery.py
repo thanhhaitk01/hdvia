@@ -8,6 +8,7 @@ import json
 import hashlib
 import os
 from pathlib import Path
+from collections import Counter
 import re
 import sys
 from urllib.parse import urlsplit
@@ -42,7 +43,8 @@ def select_reference(report):
             and report.get("selected_reference")==ref,"invalid retained tourism identity candidate")
     return row["task_id"],ref,evidence["revision"]
 
-def leads(urls):
+def leads(urls, diagnostics=None):
+    diagnostics=diagnostics if diagnostics is not None else Counter()
     out=[]
     seen=set()
     for raw in urls[:30]:
@@ -64,13 +66,22 @@ def leads(urls):
         # Preserve only a narrowly scoped public document locator for review.
         # Do not retain credentials, query parameters, fragments or arbitrary
         # executable links. A locator is not an access grant.
-        if parsed.scheme!="https" or parsed.port not in {None,443} or not parsed.path or parsed.path=="/":
+        # Preserve legacy HTTP document references as held metadata only.
+        # Never silently upgrade or follow them; a reviewer must establish
+        # the actual HTTPS document and its access policy separately.
+        if parsed.port not in ({None,443} if parsed.scheme=="https" else {None,80}):
+            diagnostics["PORT_REJECTED"]+=1
+            continue
+        if not parsed.path or parsed.path=="/":
+            diagnostics["NO_DOCUMENT_PATH"]+=1
             continue
         if len(parsed.path)>500 or "\\" in parsed.path or "%" in parsed.path or not re.fullmatch(r"/[A-Za-z0-9._~/-]+",parsed.path):
+            diagnostics["UNSAFE_OR_UNSUPPORTED_PATH"]+=1
             continue
         if any(part in {".",".."} for part in parsed.path.split("/")):
+            diagnostics["PATH_TRAVERSAL_REJECTED"]+=1
             continue
-        locator="https://"+host+parsed.path
+        locator=parsed.scheme+"://"+host+parsed.path
         digest=hashlib.sha256(locator.encode()).hexdigest()
         if digest in seen: continue
         seen.add(digest)
@@ -79,6 +90,8 @@ def leads(urls):
                     "state":"HOLD_DOCUMENT_ACCESS_AND_SCOPE_REVIEW",
                     "access_policy":"UNREVIEWED","reuse_policy":"UNREVIEWED",
                     "redirect_status":"UNREVIEWED","document_scope":"UNREVIEWED",
+                    "transport_review":"HTTPS_UNREVIEWED" if parsed.scheme=="https" else "LEGACY_HTTP_HELD",
+                    "query_removed":bool(parsed.query),
                     "read_authorized":False,"independence_verified":False,"claim_verified":False})
     return out
 
@@ -92,7 +105,8 @@ def main():
                   "https://example.gov.vn/a?tracking=secret#section",
                   "http://example.gov.vn/b","https://example.gov.vn/../admin",
                   "https://example.gov.vn/%2e%2e/admin"])
-    require(len(sample)==2 and not any(x["read_authorized"] for x in sample),"publisher filter failed")
+    require(len(sample)==3 and not any(x["read_authorized"] for x in sample),"publisher filter failed")
+    require(sample[-1]["transport_review"]=="LEGACY_HTTP_HELD" and sample[-1]["document_locator"]=="http://example.gov.vn/b","legacy link must remain held")
     require(sample[0]["document_locator"]=="https://example.gov.vn/a"
             and all(x["access_policy"]==x["reuse_policy"]=="UNREVIEWED" for x in sample),"locator review boundary")
     path=Path("retained-runtime/live-runtime-research.json")
@@ -113,11 +127,14 @@ def main():
     page=pages.get(page_id) if isinstance(pages,dict) else None
     valid=(result.get("ok") is True and isinstance(page,dict)
            and page.get("pageid")==int(page_id) and page.get("lastrevid")==revision)
-    rows=leads([x.get("*") for x in page.get("extlinks",[])[:30] if isinstance(x,dict)]) if valid else []
+    diagnostics=Counter()
+    rows=leads([x.get("*") for x in page.get("extlinks",[])[:30] if isinstance(x,dict)],diagnostics) if valid else []
     report={"policy":"RETAINED_TOURISM_PUBLISHER_DISCOVERY_QA",
             "task_id":task_id,"retained_reference":ref,"checkpoint_sha256":hashlib.sha256(raw).hexdigest(),
             "revision_match":valid,"source_calls":1,"http_attempts":result.get("attempts"),
             "publisher_leads":len(rows),"publisher_hosts":len({x["publisher_host"] for x in rows}),
+            "legacy_http_held":sum(x["transport_review"]=="LEGACY_HTTP_HELD" for x in rows),
+            "filter_diagnostics":dict(diagnostics),
             "publisher_reads":0,"independent_evidence_verified":0,"published":0,"external_ai_calls":0,
             "production_writes":0,"rows":rows,
             "state":"ACCESS_REVIEW_REQUIRED" if rows else "NO_SCOPED_LEADS" if valid else "REFERENCE_CHANGED_OR_UNAVAILABLE"}
