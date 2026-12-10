@@ -7,6 +7,18 @@ on:
     branches: [main]
   merge_group:
   workflow_dispatch:
+    inputs:
+      checkpoint_mode:
+        description: "Kiểm thử bàn giao checkpoint offline trên nhánh PR #62"
+        type: choice
+        options: [normal, seed, resume]
+        default: normal
+      target_sha:
+        description: "SHA đầy đủ của lần kiểm thử offline"
+        type: string
+      producer_run_id:
+        description: "Run ID độc lập đã tạo checkpoint để resume"
+        type: string
   schedule:
     - cron: "*/15 * * * *"
 
@@ -15,6 +27,7 @@ permissions:
 
 jobs:
   self-qa:
+    if: github.event_name != 'workflow_dispatch' || inputs.checkpoint_mode == 'normal'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -337,5 +350,112 @@ jobs:
           path: |
             evidence/
             ${{ runner.temp }}/hdvia-pr62-resumed/selfqa-feedback/checkpoint.json
+          if-no-files-found: error
+          retention-days: 14
+
+
+  offline-checkpoint-source:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'seed' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tạo checkpoint từ fixture offline
+        run: |
+          set -euo pipefail
+          manifest_sha="$(python -m qa.selfqa_checkpoint_handoff seed-fixture "$RUNNER_TEMP/hdvia-cross-run" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$GITHUB_SHA" \
+            --producer-cycle-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1")"
+          echo "HDVIA_CROSS_RUN_MANIFEST_SHA256=$manifest_sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-offline-checkpoint-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hdvia-cross-run/
+          if-no-files-found: error
+          retention-days: 14
+
+  offline-checkpoint-consumer:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'resume' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Xác thực run nguồn, lấy pin từ log và tải artifact
+        id: producer
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCER_RUN_ID"
+          gh api "$api" > "$RUNNER_TEMP/producer-run.json"
+          attempt="$(jq -er '.run_attempt | select(type == "number")' "$RUNNER_TEMP/producer-run.json")"
+          gh api "$api/attempts/$attempt/jobs" > "$RUNNER_TEMP/producer-jobs.json"
+          job_id="$(python - "$RUNNER_TEMP" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          from qa.selfqa_checkpoint_handoff import trusted_producer_job
+          root = Path(sys.argv[1])
+          run = json.loads((root / "producer-run.json").read_bytes())
+          jobs = json.loads((root / "producer-jobs.json").read_bytes())["jobs"]
+          print(trusted_producer_job(run, jobs, repository=os.environ["GITHUB_REPOSITORY"],
+                run_id=os.environ["PRODUCER_RUN_ID"], consumer_run_id=os.environ["GITHUB_RUN_ID"],
+                sha=os.environ["GITHUB_SHA"]))
+          PY
+          )"
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs" > "$RUNNER_TEMP/producer-job.log"
+          pin="$(python -c 'from pathlib import Path; import sys; from qa.selfqa_checkpoint_handoff import pin_from_job_log; print(pin_from_job_log(Path(sys.argv[1]).read_text()))' "$RUNNER_TEMP/producer-job.log")"
+          gh run download "$PRODUCER_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "hdvia-offline-checkpoint-$attempt" --dir "$RUNNER_TEMP/hdvia-cross-run-input"
+          echo "manifest_sha=$pin" >> "$GITHUB_OUTPUT"
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
+      - name: Khôi phục checkpoint fixture từ run độc lập
+        if: ${{ !cancelled() }}
+        env:
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+          PRODUCER_ATTEMPT: ${{ steps.producer.outputs.attempt }}
+          MANIFEST_SHA: ${{ steps.producer.outputs.manifest_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m qa.selfqa_checkpoint_handoff resume "$RUNNER_TEMP/hdvia-cross-run-input" \
+            --destination "$RUNNER_TEMP/hdvia-cross-run-resumed" --manifest-sha "$MANIFEST_SHA" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$PRODUCER_RUN_ID" --run-attempt "$PRODUCER_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$GITHUB_SHA" \
+            --producer-cycle-id "$PRODUCER_RUN_ID-$PRODUCER_ATTEMPT-1" --consumer-run-id "$GITHUB_RUN_ID" \
+            | tee evidence/cross-run.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: hdvia-offline-checkpoint-resume
+          path: evidence/cross-run.json
           if-no-files-found: error
           retention-days: 14

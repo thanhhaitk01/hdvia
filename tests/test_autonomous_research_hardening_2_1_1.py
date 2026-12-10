@@ -1,12 +1,13 @@
 import tempfile
 from pathlib import Path
 from intelligence_orchestrator import IntelligenceOrchestrator
+from memory_brain import MemoryBrain
 
 
 def test_single_source_stays_candidate_and_generates_followup():
     with tempfile.TemporaryDirectory() as td:
         orch=IntelligenceOrchestrator(Path(td))
-        task={"task_id":"r1","entity_id":"e1","entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
+        task={"task_id":"r1","question_id":"q:fixture-parent","topic_id":"topic:09","entity_id":"e1","entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
         cycle={"research":{"tasks":[task]}}
         fake={"ok":True,"observations":[{"claim_key":"e1|history","entity":"Hội An","question":"Lịch sử Hội An","source":"wikipedia","value":"Thông tin lịch sử","confidence":0.92}]}
         orch.collector.collect=lambda *a,**k: fake
@@ -16,6 +17,17 @@ def test_single_source_stays_candidate_and_generates_followup():
         assert result["followup_questions"]>0
         assert result["next_research_tasks"]>0
         assert result["promoted_claims"]==0
+        reloaded = MemoryBrain(Path(td)).data["tasks"]
+        children = result["next_tasks"]
+        assert len({child["question_id"] for child in children}) == len(children)
+        assert {child["reason"] for child in children} == {"VALIDATION_CANDIDATE", "ADAPTIVE_RESEARCH_DEPTH"}
+        for child in children:
+            saved = reloaded[child["task_id"]]
+            assert saved["question_id"] == child["question_id"]
+            assert saved["parent_task_id"] == "r1"
+            assert saved["parent_question_id"] == "q:fixture-parent"
+            assert saved["topic_id"] == "topic:09"
+            assert saved["reason"] == child["reason"]
 
 
 def test_two_independent_agreeing_sources_are_verified_and_promoted():

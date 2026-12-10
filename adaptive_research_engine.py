@@ -1,6 +1,7 @@
 """BETA 2.1.x adaptive research depth and follow-up question generation."""
 from __future__ import annotations
 from typing import Any, Dict, List
+from question_brain import qid
 
 class AdaptiveResearchEngine:
     VERSION="2.4.2.3"
@@ -20,6 +21,19 @@ class AdaptiveResearchEngine:
         base_reason=str(validation.get("status") or "").upper()
         qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
+            parent_id = task.get("task_id")
+            lineage = {}
+            if parent_id:
+                lineage["parent_task_id"] = parent_id
+                if task.get("question_id"):
+                    lineage["parent_question_id"] = task["question_id"]
+            if task.get("topic_id"):
+                lineage["topic_id"] = task["topic_id"]
             for i,q in enumerate(qs[:max_questions]):
-                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+                followup = {"question": q, "domain": domain, "entity": task.get("entity"),
+                            "entity_id": task.get("entity_id"), **lineage,
+                            "reason": "ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"}
+                if parent_id:
+                    followup["question_id"] = qid(parent_id, domain, q)
+                out.append(followup)
         return out

@@ -12,7 +12,7 @@ from continuous_learning_worker import CAND, run_once
 from knowledge_depth_engine import KnowledgeDepthEngine
 from memory_brain import MemoryBrain
 from question_brain import QuestionBrain, qid
-from research_brain import ResearchBrain
+from research_brain import FOLLOWUP_FIELDS, ResearchBrain, task_identity
 from selfqa_feedback_loop import offline
 from selfqa_research_queue import digest, json_bytes, require
 
@@ -33,11 +33,20 @@ GAP_REASONS = {"MISSING", "CONFLICT", "PARTIAL_TRACEABLE", "SOURCE_UNCONFIRMED"}
 
 def approved_followups():
     # Match the historical count with synthetic QA parents, not historical completions.
-    parents = [(eid, name, domain) for eid, name in PUBLIC_ENTITIES.items()
-               for domain in ("HISTORY", "CULTURE", "FOOD")][:23]
-    prompts = [followup for eid, name, domain in parents for followup in AdaptiveResearchEngine().followups(
-        {"entity_id": eid, "entity": name, "domain": domain}, {"status": "UNVERIFIED"})]
-    return ResearchBrain().plan(prompts, max_tasks=len(prompts))
+    questions = [QuestionBrain().generate({"entity_id": eid, "name": name}, domains=[domain])[0]
+                 for eid, name in PUBLIC_ENTITIES.items() for domain in ("HISTORY", "CULTURE", "FOOD")][:23]
+    brain = ResearchBrain()
+    parents = brain.plan(questions)
+    prompts = [followup for parent in parents
+               for followup in AdaptiveResearchEngine().followups(parent, {"status": "UNVERIFIED"})]
+    return brain.plan(prompts, max_tasks=len(prompts))
+
+
+def legacy_scope(plan):
+    # Recompute the old task key for approved scope matching only.
+    fields = ("entity_id", "entity", "domain", "question", "status")
+    legacy = {**{key: plan[key] for key in fields}, "question_id": None}
+    return {**legacy, "task_id": task_identity(legacy)}
 
 
 def followups_from_memory(root, memory):
@@ -45,20 +54,23 @@ def followups_from_memory(root, memory):
     require(memory.path == root / "data/warehouse/autonomous_learning_memory.json",
             "QA replay requires isolated memory")
     saved = json.loads(memory.path.read_bytes())["tasks"]
-    fields = ("task_id", "question_id", "entity_id", "entity", "domain", "question", "status")
-    records = []
+    fields = ("task_id", "question_id", "entity_id", "entity", "domain", "question", "status", *FOLLOWUP_FIELDS)
+    records = {}
     for expected in approved_followups():
-        task = saved.get(expected["task_id"], {})
-        scope = {key: expected[key] for key in fields}
-        if all(task.get(key) == value for key, value in scope.items()):
-            eid, domain, question = scope["entity_id"], scope["domain"], scope["question"]
-            records.append({
-                **scope, "question_id": scope["question_id"] or qid(eid, domain, question),
-                "provenance": {"fixture": "QA_PUBLIC_ADAPTIVE", "memory_task_id": scope["task_id"],
-                               "scope_sha256": digest(json_bytes(scope))},
-                "candidate_status": "REVIEW_REQUIRED",
-            })
-    return records
+        linked = {key: expected.get(key) for key in fields}
+        legacy = legacy_scope(expected)
+        for scope, status in ((linked, "REVIEW_REQUIRED"), (legacy, "HOLD_MISSING_PROVENANCE")):
+            task_id = scope["task_id"]
+            task = saved.get(task_id, {})
+            if status == "HOLD_MISSING_PROVENANCE" and any(task.get(key) for key in FOLLOWUP_FIELDS):
+                continue
+            if all(task.get(key) == value for key, value in scope.items()):
+                records[task_id] = {
+                    **scope, "candidate_status": status,
+                    "provenance": {"fixture": "QA_PUBLIC_ADAPTIVE", "memory_task_id": task_id,
+                                   "scope_sha256": digest(json_bytes(scope))},
+                }
+    return list(records.values())
 
 
 def typed_records(result):
@@ -144,20 +156,25 @@ def exercise(root):
         memory = MemoryBrain(root)
         require(memory.path == root / "data/warehouse/autonomous_learning_memory.json",
                 "QA replay requires isolated memory")
-        memory.remember_tasks([*fixture, fixture[0]])
+        memory.remember_tasks([*fixture, fixture[0], legacy_scope(fixture[0])])
         reloaded = followups_from_memory(root, MemoryBrain(root))
+        linked = [record for record in reloaded if record["candidate_status"] == "REVIEW_REQUIRED"]
+        held = [record for record in reloaded if record["candidate_status"] == "HOLD_MISSING_PROVENANCE"]
         typed = typed_records(typed_fixture())
         typed_admitted = admit(root, typed, cap=cap)
-        followups_admitted = admit(root, reloaded, cap=cap)
+        held_admitted = admit(root, held, cap=cap)
+        followups_admitted = admit(root, linked, cap=cap)
         replayed = admit(root, [*typed, *reloaded], cap=cap)
-    require(len(reloaded) == 69 and len(followups_admitted) + len(typed_admitted) == cap and not replayed,
+    require(len(linked) == 69 and len(held_admitted) == 1
+            and len(followups_admitted) + len(typed_admitted) + len(held_admitted) == cap and not replayed,
             "QA queue budget/replay mismatch")
     require(len(typed_admitted) == 3, "Incomplete typed fixture admission")
     return {
         "policy": "OFFLINE_PUBLIC_QA_CANDIDATE_ONLY",
-        "followups_fixture": len(fixture), "memory_reloaded": len(reloaded),
+        "followups_fixture": len(fixture), "memory_reloaded": len(linked),
+        "legacy_held": len(held_admitted),
         "followups_admitted": len(followups_admitted),
-        "followups_waiting": len(reloaded) - len(followups_admitted),
+        "followups_waiting": len(linked) - len(followups_admitted),
         "typed_admitted": [{k: t[k] for k in ("entity_id", "topic_id", "task_id", "task_key",
                                              "question_id", "depth_level", "candidate_status")}
                            for t in typed_admitted],

@@ -14,6 +14,7 @@ from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
 from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
+from research_brain import FOLLOWUP_FIELDS
 from knowledge_claims import requires_curator_review
 
 _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_resolution_status",
@@ -91,6 +92,9 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                             "depth_level", "related_entity_id"):
                     if key in rec:
                         task[key] = rec[key]
+                for key in FOLLOWUP_FIELDS:
+                    if key in rec:
+                        task["followup_reason" if key == "reason" else key] = rec[key]
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
@@ -156,6 +160,8 @@ def _task_key(task):
         if requires_curator_review(task):
             identity.extend(["REVIEW_REQUIRED", str(task.get("candidate_status") or ""),
                              str(task.get("publication_policy") or ""), str(task.get("publication_status") or "")])
+        if task.get("parent_task_id") and task.get("question_id"):
+            identity.extend([task["parent_task_id"], task["question_id"]])
         return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 

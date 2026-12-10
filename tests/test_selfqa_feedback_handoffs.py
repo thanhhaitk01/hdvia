@@ -7,8 +7,11 @@ from unittest.mock import patch
 
 from continuous_learning_worker import CAND
 from memory_brain import MemoryBrain
-from qa.learning_queue_replay import approved_followups, exercise, followups_from_memory, typed_fixture, typed_records
-from qa.selfqa_checkpoint_handoff import CHECKPOINT, LEDGER, MANIFEST, resume, seal
+from qa.learning_queue_replay import approved_followups, admit, exercise, followups_from_memory, typed_fixture, typed_records
+from qa.selfqa_checkpoint_handoff import (
+    CHECKPOINT, LEDGER, MANIFEST, WORKFLOW_PATH, pin_from_job_log, resume, seal, seed_fixture,
+    trusted_producer_job,
+)
 from selfqa_feedback_loop import ATTEMPT_CAP, run_cycle
 from selfqa_research_queue import digest, json_bytes
 from test_selfqa_feedback_loop import SHAS, failure, inputs
@@ -79,6 +82,43 @@ class CheckpointHandoffTests(unittest.TestCase):
         self.assertEqual(self.restore()["reason"], "Stale checkpoint revision")
         self.assertFalse(self.destination.exists())
 
+    def test_independent_run_requires_fixture_and_trusted_log_pin(self):
+        with self.subTest("same run refused"):
+            self.assertEqual(self.restore(consumer_run_id=IDENTITY["run_id"])["status"], "HOLD")
+        self.assertEqual(self.restore(consumer_run_id="456")["reason"], "Cross-run restoration is fixture-only")
+        source = self.source.parent / "fixture"
+        seed_fixture(source, IDENTITY)
+        pin = seal(source, IDENTITY)
+        log = f"2026-12-10T10:00:00Z HDVIA_CROSS_RUN_MANIFEST_SHA256={pin}\n"
+        options = {"identity": IDENTITY, "manifest_sha": pin_from_job_log(log), "consumer_run_id": "456"}
+        self.assertEqual(resume(source, self.destination, **{**options, "manifest_sha": "0" * 64})["status"], "HOLD")
+        self.assertFalse(self.destination.exists())
+        result = resume(source, self.destination, **options)
+        self.assertTrue(result["checkpoint_restored"])
+        self.assertEqual(result["consumer_run_id"], "456")
+        self.assertEqual(result["producer"], IDENTITY)
+        self.assertEqual((result["executed_this_cycle"], result["attempts_remaining"]), (0, ATTEMPT_CAP - 1))
+        with self.assertRaisesRegex(ValueError, "ambiguous manifest"):
+            pin_from_job_log(log + log)
+
+    def test_producer_metadata_rejects_stale_or_untrusted_runs(self):
+        repo = {"full_name": IDENTITY["repository"]}
+        run = {"id": 123, "path": WORKFLOW_PATH, "repository": repo, "head_repository": repo,
+               "head_branch": "qa/issue-59-release-gate", "head_sha": SHAS["target_sha"],
+               "event": "workflow_dispatch", "status": "completed", "conclusion": "success", "run_attempt": 1}
+        job = {"name": "offline-checkpoint-source", "id": 789, "run_id": 123, "run_attempt": 1,
+               "head_sha": SHAS["target_sha"], "conclusion": "success"}
+        args = {"repository": repo["full_name"], "run_id": "123", "consumer_run_id": "456", "sha": SHAS["target_sha"]}
+        self.assertEqual(trusted_producer_job(run, [job], **args), 789)
+        for mismatch in ({"head_sha": "c" * 40}, {"head_repository": {"full_name": "fork/hdvia"}},
+                         {"event": "pull_request"}, {"path": ".github/workflows/other.yml"}):
+            with self.subTest(mismatch=mismatch), self.assertRaisesRegex(ValueError, "Untrusted producer"):
+                trusted_producer_job({**run, **mismatch}, [job], **args)
+        with self.assertRaisesRegex(ValueError, "different workflow run"):
+            trusted_producer_job(run, [job], **{**args, "consumer_run_id": "123"})
+        with self.assertRaisesRegex(ValueError, "Missing successful"):
+            trusted_producer_job(run, [{**job, "run_attempt": 2}], **args)
+
 
 class CandidateIntakeTests(unittest.TestCase):
     def test_restart_reloads_followup_ids_and_shares_one_cap_with_typed_review(self):
@@ -87,8 +127,9 @@ class CandidateIntakeTests(unittest.TestCase):
             result = exercise(root)
             queue = json.loads((root / "data/acquisition" / CAND.name).read_bytes())["items"]
             self.assertEqual(result["memory_reloaded"], 69)
-            self.assertEqual(result["followups_admitted"], 21)
-            self.assertEqual(result["followups_waiting"], 48)
+            self.assertEqual(result["followups_admitted"], 20)
+            self.assertEqual(result["followups_waiting"], 49)
+            self.assertEqual(result["legacy_held"], 1)
             self.assertEqual(len({t["task_key"] for t in queue}), 24)
             self.assertEqual(len({t["task_id"] for t in queue}), 24)
             self.assertEqual(result["admitted_again"], 0)
@@ -100,6 +141,33 @@ class CandidateIntakeTests(unittest.TestCase):
             self.assertEqual((typed["relation"]["depth_level"], typed["relation"]["related_entity_id"]),
                              (3, "selfqa-hoian"))
             self.assertEqual(typed["relation"]["candidate_status"], "HOLD_CONFLICT")
+            legacy, = [t for t in queue if t["candidate_status"] == "HOLD_MISSING_PROVENANCE"]
+            self.assertIsNone(legacy["question_id"])
+            self.assertNotIn("parent_task_id", legacy)
+            self.assertNotIn("followup_reason", legacy)
+            fixture = {p["task_id"]: p for p in approved_followups()}
+            for linked in (t for t in queue if t["task_id"] in fixture):
+                for key in ("parent_task_id", "parent_question_id", "question_id"):
+                    self.assertEqual(linked[key], fixture[linked["task_id"]][key])
+                self.assertEqual(linked["followup_reason"], fixture[linked["task_id"]]["reason"])
+
+    def test_same_template_for_distinct_parents_keeps_distinct_worker_keys(self):
+        from adaptive_research_engine import AdaptiveResearchEngine
+        from research_brain import ResearchBrain
+
+        brain = ResearchBrain()
+        parent = {"entity": "Huế", "entity_id": "selfqa-hue", "domain": "HISTORY"}
+        parents = brain.plan([{**parent, "question": q} for q in ("Mốc lịch sử nào?", "Tài liệu nào xác nhận?")])
+        engine = AdaptiveResearchEngine()
+        questions = [engine.followups(row, {"status": "UNVERIFIED"}, max_questions=1)[0] for row in parents]
+        plans = brain.plan(questions)
+        with tempfile.TemporaryDirectory() as tmp:
+            records = [{**plan, "candidate_status": "REVIEW_REQUIRED"} for plan in plans]
+            queued = admit(Path(tmp), [*records, records[0]], cap=2)
+            self.assertEqual(len({row["task_key"] for row in queued}), 2)
+            self.assertEqual(len({row["question_id"] for row in queued}), 2)
+            self.assertEqual({row["parent_task_id"] for row in queued}, {row["task_id"] for row in parents})
+            self.assertEqual(admit(Path(tmp), records, cap=2), [])
 
     def test_unapproved_scopes_and_raw_text_never_enter_queue(self):
         sensitive = "private-customer@example.invalid"
