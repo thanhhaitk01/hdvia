@@ -69,9 +69,12 @@ def _refreshable(task):
             or bool(task.get("stale")))
 
 
-def run_once(records=None):
+def run_once(records=None, *, sandbox_root=None, task_cap=None):
     records = list(records or [])
-    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(BASE)
+    root = Path(sandbox_root) if sandbox_root is not None else BASE
+    state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
+    candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
+    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     for rec in records:
         gap_items = gaps.from_record(rec)
@@ -83,10 +86,14 @@ def run_once(records=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
+            if sandbox_root is not None:
+                for key in ("task_id", "question_id", "provenance"):
+                    if key in rec:
+                        task[key] = rec[key]
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
-            if not requires_curator_review(task) and _verified_current_for_task(task):
+            if not requires_curator_review(task) and _verified_current_for_task(task, sandbox_root):
                 skipped_verified += 1
                 continue
             tasks.append(task)
@@ -102,6 +109,8 @@ def run_once(records=None):
                               "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5}, rec))
     ranked = priority.rank(tasks)
     cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
+    if task_cap is not None:
+        cap = min(cap, max(0, task_cap))
     unique = {}
     for task in ranked:
         task["task_key"] = _task_key(task)
@@ -111,15 +120,15 @@ def run_once(records=None):
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY"}
-    save(STATE, payload)
-    if ranked or CAND.exists():
-        c=load(CAND,{"version":"1.0","items":[]})
+    save(state_path, payload)
+    if ranked or candidates_path.exists():
+        c=load(candidates_path,{"version":"1.0","items":[]})
         existing = {}
         for item in c.get("items", []):
             if not isinstance(item, dict):
                 continue
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
-                if ledger.is_completed(item) or _verified_current_for_task(item):
+                if ledger.is_completed(item) or _verified_current_for_task(item, sandbox_root):
                     continue
             key = _task_key(item)
             existing[key] = {**item, "task_key": key}
@@ -127,7 +136,7 @@ def run_once(records=None):
             existing[task["task_key"]] = task
         c["items"] = list(existing.values())[-5000:]
         c["updated_at"]=now()
-        save(CAND,c)
+        save(candidates_path,c)
     return payload
 
 

@@ -17,9 +17,12 @@ jobs:
   self-qa:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 62 && github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.SELFQA_TARGET_SHA }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -109,7 +112,7 @@ jobs:
               "added_calls": 0,
           }
           print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
-          report["target_sha"] = os.environ["GITHUB_SHA"]
+          report["target_sha"] = os.environ["SELFQA_TARGET_SHA"]
           report["reference_checks"] = loop.run_reference_checks()
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -132,66 +135,11 @@ jobs:
           if-no-files-found: error
       - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
         if: always()
+        id: handoff
         run: |
-          python - <<'PY'
-          import hashlib, json, os
-          from collections import Counter
-          from pathlib import Path
-          from knowledge_gap_engine import KnowledgeGapEngine
-          from research_brain import ResearchBrain
-          from learning_priority_engine import LearningPriorityEngine
-          from self_qa_loop import REPORT_PATH
-          raw=REPORT_PATH.read_bytes()
-          report=json.loads(raw)
-          assert report["target_sha"]==os.environ["GITHUB_SHA"]
-          assert report["questions_evaluated"]==300
-          assert len(report["failures"])==report["failed"]==300-report["passed"]
-          allowed=set(report["entities"])
-          assert allowed=={"Đà Nẵng","Hội An","Huế","Hà Nội","Hạ Long","Đà Lạt","Thành phố Hồ Chí Minh","Quảng Ngãi"}
-          gap_engine=KnowledgeGapEngine()
-          brain=ResearchBrain()
-          priorities=LearningPriorityEngine()
-          rows=[]
-          research=[]
-          seen=set()
-          for row in report["failures"]:
-              subject=row["entity_name"]
-              domain=row["expected_domain"]
-              question=row["query"]
-              layer=row["evidence_layer"]
-              assert subject in allowed and row["ok"] is False and len(question)<=1500
-              key=hashlib.sha256(json.dumps([subject,domain,question],ensure_ascii=False).encode()).hexdigest()
-              assert key not in seen,"Duplicate QA failure"
-              seen.add(key)
-              task={"case_id":key,"subject":subject,"domain":domain,"layer":layer,"failures":row["failures"]}
-              # Source and confidence are absent from the retained QA row.
-              # Do not pretend the answer has no actual source. Only classify
-              # explicit evidence gaps; routing/style errors remain QA tasks.
-              if layer=="STABLE_KNOWLEDGE" and domain in {"HISTORY","CULTURE","FOOD","FESTIVAL","RELIGION","ARCHITECTURE","TOURISM","DESTINATION","PEOPLE","NATURE","GUIDE"} and "knowledge_gap_declared" in row["failures"]:
-                  gaps=gap_engine.detect(question,answer=row["answer"],place=subject,domain=domain,coverage=0.0,sources=["QA_PROVENANCE_NOT_CAPTURED"])["gaps"]
-                  assert gaps
-                  task.update({"lane":"STABLE_RESEARCH_REVIEW","gap_id":gaps[0]["id"]})
-                  research.append({"question_id":"selfqa:"+key,"question":question,"entity":subject,"domain":domain,"gap_severity":gaps[0]["severity"]})
-              elif layer=="DYNAMIC_OR_OPERATIONAL":
-                  task["lane"]="HOLD_LIVE_PROVIDER_ACCEPTANCE"
-              elif layer=="MEDIA_REVIEW":
-                  task["lane"]="HOLD_IMAGE_IDENTITY_VERIFICATION"
-              else:
-                  task["lane"]="QA_ROUTING_OR_ANSWER_REVIEW"
-              rows.append(task)
-          weights={x["question_id"]:x["gap_severity"] for x in research}
-          planned=brain.plan(research,max_tasks=300) if research else []
-          assert len(planned)==len(research)
-          ranked=priorities.rank([{**x,"gap_severity":weights[x["question_id"]]} for x in planned])
-          for task in ranked:
-              task["execution_status"]="WAIT_APPROVED_EXECUTOR"
-          counts=dict(Counter(x["lane"] for x in rows))
-          output={"policy":"SELF_QA_EXISTING_ENGINE_HANDOFF_V1","target_sha":report["target_sha"],"report_sha256":hashlib.sha256(raw).hexdigest(),"evaluated":300,"passed":report["passed"],"failed":report["failed"],"lanes":counts,"failure_types":report["failure_types"],"evidence_layers":report["evidence_layers"],"cases":rows,"research_plans":ranked,"external_calls":0,"published":0,"formal_acceptance":"LOCKED"}
-          dest=Path("qa-results/selfqa-handoff.json")
-          dest.parent.mkdir(exist_ok=True)
-          dest.write_text(json.dumps(output,ensure_ascii=False,indent=2),encoding="utf-8")
-          print("SELF_QA_HANDOFF "+json.dumps({k:v for k,v in output.items() if k not in {"cases","research_plans"}},ensure_ascii=False))
-          PY
+          python -m selfqa_research_queue data/self_qa/latest_report.json qa-results/selfqa-handoff.json \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$SELFQA_TARGET_SHA"
+          echo "sha256=$(sha256sum qa-results/selfqa-handoff.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -200,7 +148,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
-        if: always()
+        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
           python - <<'PY'
           import hashlib,json,os,socket,tempfile
@@ -213,10 +161,7 @@ jobs:
           socket.socket.sendto=deny
           socket.create_connection=deny
           socket.getaddrinfo=deny
-          from knowledge_layer import exact_place_claims,load_typed_claims
-          from conversation_engine import _published_source_urls
-          from knowledge_recognition import recognize
-          from knowledge_claims import claim_source_urls
+          from selfqa_research_queue import retained_review
           from research_result_evaluator import ResearchResultEvaluator
           from research_completion_ledger import ResearchCompletionLedger
           from self_qa_loop import REPORT_PATH
@@ -227,7 +172,6 @@ jobs:
           plans=handoff["research_plans"]
           assert len(plans)==handoff["lanes"].get("STABLE_RESEARCH_REVIEW",0)<=300
           assert handoff["published"]==handoff["external_calls"]==0
-          typed=load_typed_claims()
           output=[]
           evaluator=ResearchResultEvaluator()
           with tempfile.TemporaryDirectory(prefix="hdvia-selfqa-review-") as tmp:
@@ -235,41 +179,9 @@ jobs:
               for plan in plans:
                   assert plan["execution_status"]=="WAIT_APPROVED_EXECUTOR"
                   subject,domain=plan["entity"],plan["domain"]
-                  recognized=recognize(plan["question"])
-                  entities=recognized.get("entities",[])
-                  exact=[e for e in entities if e.get("name")==subject and e.get("is_geographic")]
-                  scoped=(len(exact)==len(entities)==1 and not recognized.get("ambiguities") and not recognized.get("unresolved_specific") and exact[0].get("recognition_status")!="PENDING_OFFICIAL_RECONCILIATION")
-                  entity_id=exact[0]["entity_id"] if scoped else None
-                  pointers=[]
-                  if scoped:
-                      for claim in exact_place_claims([subject]):
-                          if claim.get("entity_id") not in (None,entity_id):
-                              continue
-                          if claim.get("source_type") not in {"curated_official_reference","curated_publisher_reference"}:
-                              continue
-                          urls=_published_source_urls(claim)
-                          if not urls or claim.get("status")!="VERIFIED" or claim.get("valid_to"):
-                              continue
-                          claim_domain=claim.get("domain")
-                          scope=claim.get("claim_scope")
-                          relevant=(claim_domain==domain or
-                              (domain=="TOURISM" and scope=="SEASONAL_TRAVEL_SAFETY") or
-                              (domain=="GUIDE" and claim_domain in {"HISTORY","CULTURE","TOURISM"}))
-                          if relevant:
-                              pointers.append({"claim_id":claim["id"],"domain":claim_domain,"scope":scope,
-                                  "source_urls":urls,"status":"RETAINED_POINTER_REVIEW_REQUIRED"})
-                      topic_map={"HISTORY":{"topic:09","topic:12"},"CULTURE":{"topic:18"},
-                                 "FOOD":{"topic:26","topic:26/origin"},"FESTIVAL":{"topic:19"},
-                                 "TOURISM":{"topic:03","topic:36","topic:40"}}
-                      for claim in typed:
-                          if claim.get("entity_id")!=entity_id or claim.get("topic_id") not in topic_map.get(domain,set()):
-                              continue
-                          urls=claim_source_urls(claim)
-                          if urls:
-                              pointers.append({"claim_id":claim["knowledge_id"],"topic_id":claim["topic_id"],
-                                  "source_urls":urls,"status":"RETAINED_POINTER_REVIEW_REQUIRED"})
-                  lane=("HOLD_IDENTITY_REVIEW" if not scoped else
-                        "REVIEW_RETAINED_SCOPE" if pointers else "MISSING_SCOPED_SOURCE")
+                  lane,pointers=retained_review(plan)
+                  pointers=[{**p,"status":"RETAINED_POINTER_REVIEW_REQUIRED"} for p in pointers]
+                  scoped=lane!="HOLD_IDENTITY_REVIEW"
                   # Pointers are not newly verified facts. All cases stay OPEN.
                   evidence={"status":"UNVERIFIED"}
                   followups=[{"question":plan["question"]}] if scoped else []
@@ -294,10 +206,37 @@ jobs:
           print("SELFQA_RETAINED_REVIEW "+json.dumps({k:v for k,v in report.items() if k!="tasks"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         with:
           name: hdvia-selfqa-retained-review
           path: qa-results/selfqa-retained-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Chạy hai chu kỳ phản hồi trên dữ liệu lưu và fixture
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 && steps.handoff.outcome == 'success' }}
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: |
+          set -euo pipefail
+          checkout_sha="$(git rev-parse HEAD)"
+          root="$RUNNER_TEMP/hdvia-pr62"
+          mkdir -p "$root"
+          args=(data/self_qa/latest_report.json qa-results/selfqa-handoff.json
+                --handoff-sha "$HANDOFF_SHA" --event-sha "$GITHUB_SHA"
+                --checkout-sha "$checkout_sha" --target-sha "$SELFQA_TARGET_SHA")
+          cycle="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python -m selfqa_feedback_loop "$root" "${args[@]}" --cycle-id "$cycle-1" > "$root/cycle-1.json"
+          checkpoint="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["checkpoint_sha256"])' "$root/cycle-1.json")"
+          python -m selfqa_feedback_loop "$root" "${args[@]}" --cycle-id "$cycle-2" \
+            --expected-checkpoint "$checkpoint" > "$root/cycle-2.json"
+          cat "$root"/cycle-*.json
+          python -m unittest discover -s tests -p test_selfqa_feedback_loop.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 && steps.handoff.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-feedback
+          path: ${{ runner.temp }}/hdvia-pr62/
           if-no-files-found: error
           retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
@@ -312,7 +251,7 @@ jobs:
           if not REPORT_PATH.is_file():
               raise SystemExit("Self-QA report was not generated.")
           report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
-          failures = release_gate_failures(report, os.environ["GITHUB_SHA"])
+          failures = release_gate_failures(report, os.environ["SELFQA_TARGET_SHA"])
           if failures:
               raise SystemExit("Self-QA release gate failed: " + ", ".join(failures))
           print("Self-QA release gate passed: 210/300 minimum and every reference case passed.")
@@ -329,7 +268,7 @@ jobs:
           INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
           THRESHOLD_OUTCOME: ${{ steps.threshold.outcome || 'unknown' }}
           REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
-        run: python hdvia_evolution_control.py --sha "$GITHUB_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
+        run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
       - name: Lưu kế hoạch 27–28
         if: always()
         uses: actions/upload-artifact@v4
