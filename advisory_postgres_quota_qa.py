@@ -80,6 +80,63 @@ class PostgresQuotaQA:
                 conn.execute("INSERT INTO advisory_qa.stop VALUES(%s,%s) ON CONFLICT DO NOTHING",
                              (provider,status))
 
+def test_planned_consultation(dsn, now):
+    """Exercise the actual plan with a fake response; never call a live provider."""
+    import json
+    from pathlib import Path
+    from unittest.mock import patch
+    from hdvia_free_advisory_gateway import consult, POLICY_VERSION, PROMPTS
+    from hdvia_automation_control import digest
+    path=Path(os.environ["HDVIA_QA_ADVISORY_PLAN"])
+    require(path.stat().st_size<=1048576,"plan size")
+    plan=json.loads(path.read_bytes())
+    require(plan.get("policy")=="RESEARCH_ADVISORY_PLAN_ONLY"
+            and plan.get("external_ai_calls")==plan.get("verified_claims")==plan.get("published")==0
+            and plan.get("automatic_rollout") is False,"unsafe advisory plan")
+    requests=plan.get("requests")
+    require(isinstance(requests,list) and len(requests)<=1,"unexpected request count")
+    routes=plan.get("routes")
+    require(isinstance(routes,list) and len(routes)<=12,"invalid routes")
+    work={r["work_id"] for r in routes if r.get("lane")=="GEMINI_METHOD"}
+    require(bool(requests)==bool(work),"route/request mismatch")
+    if not requests:
+        return {"planned_requests":0,"simulated_calls":0,"duplicate_simulated_calls":0,
+                "simulated_advice_is_evidence":False}
+    request=requests[0]
+    method="PUBLIC_SOURCE_METHOD"
+    require(request.get("provider")=="gemini" and request.get("method")==method
+            and request.get("model")==PROVIDERS["gemini"]["model"]
+            and request.get("request_id")==digest([POLICY_VERSION,"gemini",method])
+            and set(request.get("work_ids",[]))==work
+            and request.get("advice_is_evidence") is False
+            and request.get("publication_authorized") is False,"unapproved advisory request")
+    model=PROVIDERS["gemini"]["model"]
+    fake_env={"HDVIA_FREE_ADVISORY_ENABLED":"1","HDVIA_GEMINI_TIER":"FREE",
+              "HDVIA_GEMINI_TERMS_APPROVED":"1","HDVIA_GEMINI_BILLING_DISABLED":"1",
+              "HDVIA_GEMINI_REVIEW_UNTIL":(now+timedelta(days=1)).isoformat(),
+              "HDVIA_GEMINI_MODEL":model,"HDVIA_GEMINI_APPROVED_MODEL":model,
+              "GEMINI_API_KEY":"qa-placeholder-never-sent",
+              "HDVIA_ISOLATED_ADVISORY_QA":"1"}
+    calls=[]
+    def fake(provider,body):
+        assert provider=="gemini" and body["contents"]==[{"role":"user","parts":[{"text":PROMPTS[method]}]}]
+        assert "tools" not in body
+        calls.append(provider)
+        return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Synthetic QA method only."}]}}]}
+    with patch.dict(os.environ,fake_env,clear=True):
+        # Simultaneous workers consume the same request ID once.
+        def attempt(_):
+            return consult("gemini",method,PostgresQuotaQA(dsn),now=now,transport=fake)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results=list(pool.map(attempt,range(8)))
+        assert sum(r["status"]=="CANDIDATE_ADVICE" for r in results)==1
+        assert sum(r["status"]=="ALREADY_ATTEMPTED" for r in results)==7
+        assert len(calls)==1 and all(r["publication_authorized"] is False and r["advice_is_evidence"] is False for r in results)
+        replay=attempt(0)
+        assert replay["status"]=="ALREADY_ATTEMPTED" and len(calls)==1
+    return {"planned_requests":len(requests),"simulated_calls":len(calls),
+            "duplicate_simulated_calls":0,"simulated_advice_is_evidence":False}
+
 def self_test():
     import json
     dsn=os.environ["HDVIA_QA_ADVISORY_DATABASE_URL"]
@@ -88,6 +145,7 @@ def self_test():
     with ledger.connect() as conn:
         assert conn.execute("SELECT count(*) FROM advisory_qa.attempt").fetchone()[0]==0
     now=datetime(2026,12,10,0,tzinfo=timezone.utc)
+    plan_result=test_planned_consultation(dsn,now-timedelta(days=1))
     prefix=uuid.uuid4().hex
     def reserve(i):
         # Separate connection and instance on each attempt.
@@ -114,7 +172,7 @@ def self_test():
           "concurrent_attempts":24,"gemini_reserved":10,"gemini_denied":14,
           "global_limit":40,"duplicate_blocked":True,"circuit_persisted":True,
           "duplicate_finish_blocked":True,"external_ai_calls":0,
-          "production_database_writes":0,"production_ready":False}))
+          "production_database_writes":0,"production_ready":False,**plan_result}))
 
 if __name__=="__main__":
     self_test()
