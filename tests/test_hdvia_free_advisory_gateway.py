@@ -11,7 +11,7 @@ NOW=datetime(2026,12,7,8,tzinfo=timezone.utc)
 METHOD="PUBLIC_SOURCE_METHOD"
 def env(provider="openrouter"):
     p=PROVIDERS[provider];prefix="HDVIA_"+provider.upper()+"_"
-    return {"HDVIA_FREE_ADVISORY_ENABLED":"1",prefix+"TIER":p["tier"],prefix+"TERMS_APPROVED":"1",prefix+"BILLING_DISABLED":"1",prefix+"REVIEW_UNTIL":(NOW+timedelta(days=2)).isoformat(),p["key"]:"test-not-a-real-key","CLOUDFLARE_ACCOUNT_ID":"a"*32}
+    return {"HDVIA_FREE_ADVISORY_ENABLED":"1",prefix+"TIER":p["tier"],prefix+"TERMS_APPROVED":"1",prefix+"BILLING_DISABLED":"1",prefix+"REVIEW_UNTIL":(NOW+timedelta(days=2)).isoformat(),p["key"]:"test-not-a-real-key","CLOUDFLARE_ACCOUNT_ID":"a"*32,"HDVIA_GEMINI_MODEL":"gemini-3.8-flash","HDVIA_GEMINI_APPROVED_MODEL":"gemini-3.8-flash"}
 def fake(provider,body):
     return {"choices":[{"message":{"content":"Candidate methods only."}}],"usage":{"cost":0}}
 class GatewayTests(unittest.TestCase):
@@ -83,6 +83,8 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(provider,"gemini")
             self.assertEqual(body["generationConfig"]["maxOutputTokens"],MAX_OUTPUT)
             self.assertNotIn("tools",body)
+            self.assertEqual(body["generationConfig"]["thinkingConfig"],{"thinkingLevel":"LOW"})
+            self.assertEqual(PROVIDERS["gemini"]["model"],"gemini-3.8-flash")
             return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Candidate method"}]}}]}
         with patch.dict(os.environ,env("gemini"),clear=True):
             first=consult("gemini",METHOD,self.ledger,now=NOW,transport=response)
@@ -93,6 +95,13 @@ class GatewayTests(unittest.TestCase):
         e=env("gemini");e["HDVIA_GEMINI_BILLING_DISABLED"]="0"
         with patch.dict(os.environ,e,clear=True):
             self.assertEqual(authorization("gemini",NOW),"ACCOUNT_FREE_TIER_NOT_ATTESTED")
+    def test_gemini_model_mismatch_blocks_call(self):
+        for key in ("HDVIA_GEMINI_MODEL","HDVIA_GEMINI_APPROVED_MODEL"):
+            e=env("gemini");e[key]="gemini-2.5-flash-lite"
+            with patch.dict(os.environ,e,clear=True):
+                result=consult("gemini",METHOD,self.ledger,now=NOW,transport=lambda *_:self.fail("Unexpected provider call"))
+                self.assertEqual(result["status"],"MODEL_NOT_APPROVED")
+                self.assertEqual(result["external_ai_calls"],0)
     def test_gemini_incomplete_response_stops_provider(self):
         with patch.dict(os.environ,env("gemini"),clear=True):
             r=consult("gemini",METHOD,self.ledger,now=NOW,transport=lambda p,b:{"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"Incomplete"}]}}]})
