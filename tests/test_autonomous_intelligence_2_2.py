@@ -61,7 +61,8 @@ def test_orchestrator_2_2_sync_loop(tmp_path):
       {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"wikipedia","source_family":"wikimedia","value":"A","confidence":.9},
       {"claim_key":"Test|Q","entity":"Test","question":"Q","source":"openstreetmap","source_family":"osm","value":"A","confidence":.9}],"sources":[],"skipped_sources":[]}
     r=o.execute_research_cycle(cycle,max_tasks=1)
-    assert r["version"]=="2.4.1"
+    # Current orchestrator release; keep all sync and promotion assertions.
+    assert r["version"]=="2.4.2"
     assert r["verified_claims"]==1
     assert r["promoted_claims"]==1
     assert r["knowledge_sync_events"]==2
