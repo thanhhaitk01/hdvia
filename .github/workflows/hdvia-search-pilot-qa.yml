@@ -1441,3 +1441,86 @@ jobs:
           name: hdvia-search-structured-identity
           path: qa-results/search-structured-identity.json
           if-no-files-found: warn
+      - name: Cross-check structured identity against existing administrative reference
+        run: |
+          python - <<'PY'
+          import hashlib,json,re,unicodedata
+          from collections import Counter
+          from pathlib import Path
+          from province_data import PROVINCE_CATALOG_CURRENT
+
+          qa=Path("qa-results")
+          structured=json.loads((qa/"search-structured-identity.json").read_text())
+          assert structured["policy"]=="QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY"
+          assert structured["identity_verified"]==structured["verified_claims"]==structured["published"]==0
+          catalog_path=Path("data/warehouse/commune_catalog_2026.json")
+          raw=catalog_path.read_bytes()
+          catalog=json.loads(raw)
+          units=catalog["units"]
+          assert len(units)==catalog["count"] and len({r["code"] for r in units})==len(units)
+          province_codes={str(x["code"]) for x in PROVINCE_CATALOG_CURRENT["provinces"]}
+          assert all(str(x["province_code"]) in province_codes for x in units)
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def short(s,pattern):
+              return re.sub(pattern,"",norm(s),count=1)
+          def province(s): return short(s,r"^(?:tỉnh|thành phố)\s+")
+          def unit(s): return short(s,r"^(?:xã|phường|đặc khu)\s+")
+          types={"phường của việt nam":"phường","xã của việt nam":"xã","đặc khu của việt nam":"đặc khu"}
+          def match(task,candidate,rows):
+              if candidate["exact_label_or_alias"] is not True or candidate["status"]!="DIRECT_LOCALITY_CANDIDATE":
+                  return []
+              # Type is required, so a mountain, postal building or former province
+              # cannot be silently bound to a same-named commune.
+              declared={types[norm(s["value_label"])] for s in candidate["statements"]
+                        if s["property"]=="P31" and not s["qualifier_properties"]
+                        and norm(s["value_label"]) in types}
+              if len(declared)!=1: return []
+              return [r for r in rows if norm(r["type"]) in declared
+                      and unit(r["name"])==unit(task["entity"])
+                      and province(r["province_name"])==province(task["province"])]
+          fake={"entity":"Mẫu","province":"Tỉnh Mẫu"}
+          fixtures=[{"name":"Phường Mẫu","province_name":"Tỉnh Mẫu","type":"Phường"},
+                    {"name":"Xã Mẫu","province_name":"Tỉnh Mẫu","type":"Xã"},
+                    {"name":"Phường Mẫu","province_name":"Tỉnh Khác","type":"Phường"}]
+          c={"exact_label_or_alias":True,"status":"DIRECT_LOCALITY_CANDIDATE",
+             "statements":[{"property":"P31","value_label":"phường của Việt Nam","qualifier_properties":[]}]}
+          assert match(fake,c,fixtures)==[fixtures[0]]
+          assert not match(fake,{**c,"exact_label_or_alias":False},fixtures)
+          assert not match(fake,{**c,"statements":[]},fixtures)
+          assert not match(fake,{**c,"statements":[{**c["statements"][0],"qualifier_properties":["P582"]}]},fixtures)
+          assert len(match(fake,c,fixtures+[fixtures[0]]))==2
+          rows=[]
+          for task in structured["rows"]:
+              matches=[]
+              for c in task["candidates"]:
+                  for ref in match(task,c,units):
+                      matches.append({"qid":c["qid"],"admin_code":ref["code"],"name":ref["name"],
+                                      "type":ref["type"],"province_code":ref["province_code"],
+                                      "province_name":ref["province_name"]})
+              distinct={(x["qid"],x["admin_code"]) for x in matches}
+              status="CATALOG_CONSISTENT_CANDIDATE" if len(distinct)==1 else "AMBIGUOUS" if distinct else "NO_SCOPED_CATALOG_MATCH"
+              rows.append({"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                  "entity":task["entity"],"province":task["province"],"status":status,
+                  "matches":matches,"identity_verified":False,
+                  "next_action":"CHECK_OFFICIAL_EFFECTIVE_DATE_AND_LINEAGE" if distinct else "RESEARCH_ALTERNATE_SCOPED_SOURCE",
+                  "publication_authorized":False})
+          # The packaged community reference is not an independently verified
+          # legal record. Do not upgrade any identity even when it agrees.
+          report={"policy":"QA_CATALOG_CONSISTENCY_ONLY","tasks":len(rows),
+                  "catalog_data_as_of":catalog.get("data_as_of"),
+                  "catalog_sha256":hashlib.sha256(raw).hexdigest(),
+                  "catalog_source":catalog.get("dataset_source_url"),
+                  "catalog_independence_verified":False,
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "external_requests":0,"identity_verified":0,"verified_claims":0,"published":0,"rows":rows}
+          assert all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-catalog-crosscheck.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-catalog-crosscheck
+          path: qa-results/search-catalog-crosscheck.json
+          if-no-files-found: warn
