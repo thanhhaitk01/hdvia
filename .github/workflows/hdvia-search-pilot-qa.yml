@@ -1709,3 +1709,118 @@ jobs:
             qa-results/search-consolidated-handoff.json
             qa-results/search-handoff-queue.sqlite
           if-no-files-found: warn
+      - name: Execute ready handoff tasks with bounded provider budget
+        run: |
+          python - <<'PY'
+          import json,sqlite3,hashlib,re,time,unicodedata
+          from pathlib import Path
+          from collections import Counter
+          from urllib.parse import urlencode,quote
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          qa=Path("qa-results")
+          handoff=json.loads((qa/"search-consolidated-handoff.json").read_text())
+          assert handoff["policy"]=="QA_CONSOLIDATED_HANDOFF_ONLY"
+          assert handoff["production_handoff_ready"] is False and handoff["published"]==handoff["verified_claims"]==0
+          assert len(handoff["rows"])<=12
+          db=qa/"search-handoff-queue.sqlite"
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def contains(s,p):
+              return bool(norm(p) and re.search(r"(?<!\w)"+re.escape(norm(p))+r"(?!\w)",norm(s)))
+          topics={"HISTORY":"history heritage","CULTURE":"culture heritage","TOURISM":"tourism","FOOD":"food culture"}
+          def allowed(row):
+              return (row["state"]=="READY_BOUNDED_QA" and row["action"]=="RESUME_SCHOLARLY_METADATA_DISCOVERY"
+                    and row["domain"] in topics and row["publication_authorized"] is False
+                    and row["identity_verified"] is False and row["claim_verified"] is False
+                    and all(isinstance(row.get(k),str) and 0<len(row[k])<=150 for k in ("entity","province")))
+          calls=0
+          stopped=False
+          results=[]
+          with sqlite3.connect(db) as conn:
+              conn.execute("CREATE TABLE IF NOT EXISTS executed (work_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+              def run_ready():
+                  global calls,stopped
+                  output=[]
+                  for wid,payload in conn.execute("SELECT work_id,payload FROM pending ORDER BY work_id").fetchall():
+                      row=json.loads(payload)
+                      assert row["work_id"]==wid
+                      if not allowed(row): continue
+                      old=conn.execute("SELECT payload FROM executed WHERE work_id=?",(wid,)).fetchone()
+                      if old:
+                          output.append(json.loads(old[0]))
+                          continue
+                      if calls>=3 or stopped: continue
+                      calls+=1
+                      out={"work_id":wid,"parent_task_id":row["parent_task_id"],"candidate_id":row["candidate_id"],
+                           "provider":"crossref_public_rest","status":"ATTEMPTED","metadata_leads":[],
+                           "claim_verified":False,"publication_authorized":False}
+                      time.sleep(2)
+                      query=row["entity"]+" "+row["province"]+" "+topics[row["domain"]]
+                      req=Request("https://api.crossref.org/v1/works?"+urlencode({
+                          "query.bibliographic":query,"rows":3,"select":"DOI,title,publisher,published,type"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded continuation)","Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=12) as response:
+                              raw=response.read(262145)
+                          if len(raw)>262144: raise ValueError("response cap")
+                          data=json.loads(raw)
+                          if data.get("status")!="ok": raise ValueError("API status")
+                          seen=set()
+                          for item in data.get("message",{}).get("items",[])[:3]:
+                              doi=item.get("DOI")
+                              titles=item.get("title") or []
+                              title=titles[0] if isinstance(titles,list) and titles else ""
+                              if not isinstance(doi,str) or not re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",doi) or doi.casefold() in seen: continue
+                              if not isinstance(title,str) or not title.strip(): continue
+                              seen.add(doi.casefold())
+                              pub=item.get("publisher")
+                              out["metadata_leads"].append({"doi":doi,"url":"https://doi.org/"+quote(doi,safe="/"),
+                                  "title":title[:240],"publisher":pub[:180] if isinstance(pub,str) else None,
+                                  "entity_title_mention":contains(title,row["entity"]),
+                                  "observed_at":datetime.now(timezone.utc).isoformat(),"full_text_read":False,
+                                  "claim_verified":False})
+                          out["status"]="METADATA_LEADS_UNVERIFIED" if out["metadata_leads"] else "NO_RESULTS"
+                      except HTTPError as e:
+                          out["status"]="HTTP_ERROR"
+                          out["http_status"]=e.code
+                          if e.code in (403,429,503): stopped=True
+                      except Exception as e:
+                          out["status"]="RESEARCH_FAILED"
+                          out["error_type"]=type(e).__name__
+                      conn.execute("INSERT INTO executed VALUES (?,?)",(wid,json.dumps(out,ensure_ascii=False,sort_keys=True)))
+                      conn.commit()
+                      output.append(out)
+                  return output
+              results=run_ready()
+              before=calls
+              replay=run_ready() if not stopped and calls==3 else results
+              assert calls==before
+              assert replay==results
+              stored=conn.execute("SELECT count(*) FROM executed").fetchone()[0]
+              assert stored==len(results)<=3
+          report={"policy":"QA_BOUNDED_HANDOFF_EXECUTION_ONLY","queued":len(handoff["rows"]),
+                  "eligible":sum(allowed(r) for r in handoff["rows"]),"executed":len(results),
+                  "http_attempts":calls,"tasks_with_metadata":sum(bool(r["metadata_leads"]) for r in results),
+                  "tasks_with_entity_mention":sum(any(x["entity_title_mention"] for x in r["metadata_leads"]) for r in results),
+                  "statuses":dict(Counter(r["status"] for r in results)),
+                  "replay_extra_http_calls":0,"provider_stop_triggered":stopped,
+                  "blocked_tasks_executed":0,"external_ai_calls":0,"verified_claims":0,"published":0,
+                  "cross_run_restore_tested":False,"production_handoff_ready":False,"rows":results}
+          assert calls<=3 and all(not r["publication_authorized"] for r in results)
+          (qa/"search-handoff-execution.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-handoff-execution
+          path: |
+            qa-results/search-handoff-execution.json
+            qa-results/search-handoff-queue.sqlite
+          if-no-files-found: warn
