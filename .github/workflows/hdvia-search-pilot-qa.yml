@@ -4,6 +4,10 @@ on:
     paths:
       - 'qa/search_intelligence_pilot.py'
       - 'research_advisory_bridge.py'
+      - 'autonomous_learning_loop.py'
+      - 'tests/test_research_advisory_runtime_integration.py'
+      - 'research_advice_review.py'
+      - 'hdvia_advisory_learning.py'
       - 'advisory_postgres_quota_qa.py'
       - 'hdvia_free_advisory_gateway.py'
       - 'tests/test_hdvia_free_advisory_gateway.py'
@@ -35,6 +39,10 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_hdvia_free_advisory_gateway.py -v
           python research_advisory_bridge.py --self-test
+      - name: Test actual learning loop shadow integration
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -p test_research_advisory_runtime_integration.py -v
       - name: Report continuation-only execution policy
         if: needs.restore_previous_handoff.outputs.mode == 'history' && !(github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
