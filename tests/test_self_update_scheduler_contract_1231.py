@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import runpy
 import sys
+from urllib.error import HTTPError
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
@@ -29,7 +30,7 @@ class SelfUpdateSchedulerContract(TestCase):
         self.assertNotIn("HDVIA_SELF_UPDATE_CRON_TOKEN", text)
 
     def run_scheduler(self, *, base="https://www.hdvia.vn", endpoint="/api/v1/self-update/run",
-                      identity=True, payload=None):
+                      identity=True, payload=None, identity_error=None, remote_error=None):
         oidc_response = MagicMock()
         oidc_response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
         remote_response = MagicMock()
@@ -46,12 +47,13 @@ class SelfUpdateSchedulerContract(TestCase):
                        ACTIONS_ID_TOKEN_REQUEST_TOKEN="fixture-request-credential")
         with patch.dict(os.environ, env, clear=True), \
              patch.object(sys, "argv", ["workflow_remote_refresh.py", "self-update", endpoint, "5"]), \
-             patch("urllib.request.urlopen", return_value=oidc_response) as get_identity, \
+             patch("urllib.request.urlopen", return_value=oidc_response, side_effect=identity_error) as get_identity, \
              patch("urllib.request.build_opener") as opener, \
              patch("workflow_resilience.save_state") as save, \
              patch("workflow_resilience.call_json") as legacy, \
              patch("sys.stdout", new_callable=io.StringIO):
             opener.return_value.open.return_value = remote_response
+            opener.return_value.open.side_effect = remote_error
             with self.assertRaises(SystemExit) as result:
                 runpy.run_path(str(ROOT / "workflow_remote_refresh.py"), run_name="__main__")
             legacy.assert_not_called()
@@ -81,6 +83,18 @@ class SelfUpdateSchedulerContract(TestCase):
         opener.assert_not_called()
         self.assertEqual(save.call_args.args, ("self-update", "DEGRADED"))
 
+        self.assertEqual(save.call_args.kwargs["remote"]["recovery_action"], "HOLD_AUTH_REVIEW")
+        error = HTTPError("https://identity.example.invalid", 403, "PRIVATE_DETAIL", {}, None)
+        code, identity, opener, save = self.run_scheduler(identity_error=error)
+        self.assertEqual(code, 1)
+        identity.assert_called_once()
+        opener.assert_not_called()
+        report = save.call_args.kwargs["remote"]
+        self.assertEqual(report["phase"], "OIDC_TOKEN")
+        self.assertEqual(report["http_status"], 403)
+        self.assertEqual(report["recovery_action"], "HOLD_AUTH_REVIEW")
+        self.assertNotIn("PRIVATE_DETAIL", json.dumps(report))
+
     def test_wrong_destination_never_requests_identity_or_remote(self):
         for kwargs in ({"base":"https://example.invalid"}, {"endpoint":"/other"}):
             with self.subTest(kwargs=kwargs):
@@ -104,3 +118,21 @@ class SelfUpdateSchedulerContract(TestCase):
                 self.assertEqual(save.call_args.args, ("self-update", "DEGRADED"))
                 self.assertEqual(save.call_args.kwargs["remote"]["reason"], "SELF_UPDATE_RESULT_NOT_VERIFIED")
                 opener.return_value.open.assert_called_once()
+
+
+        # A failed remote POST is not safe to repeat automatically.
+        for status, action in ((401,"HOLD_AUTH_REVIEW"), (302,"HOLD_REDIRECT_REVIEW"),
+                               (429,"REVIEW_REMOTE_RESULT_BEFORE_RETRY"),
+                               (503,"REVIEW_REMOTE_RESULT_BEFORE_RETRY")):
+            with self.subTest(http_status=status):
+                error=HTTPError("https://example.invalid",status,"PRIVATE_DETAIL",{},None)
+                code, identity, opener, save=self.run_scheduler(remote_error=error)
+                self.assertEqual(code,1)
+                identity.assert_called_once()
+                opener.return_value.open.assert_called_once()
+                report=save.call_args.kwargs["remote"]
+                self.assertEqual(report["phase"],"SELF_UPDATE_REQUEST")
+                self.assertEqual(report["http_status"],status)
+                self.assertEqual(report["recovery_action"],action)
+                self.assertNotIn("PRIVATE_DETAIL",json.dumps(report))
+                self.assertNotIn("example.invalid",json.dumps(report))
