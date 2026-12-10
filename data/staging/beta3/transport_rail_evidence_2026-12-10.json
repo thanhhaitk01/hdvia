@@ -74,7 +74,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.54061,
+          "longitude": 105.91302,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N7153174448",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "7153174448",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:nam-dinh",
@@ -94,7 +109,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.42146,
+          "longitude": 106.16444,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N2028140282",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "2028140282",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:ninh-binh",
@@ -114,7 +144,9 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_review_status": "HOLD_CONFLICTING_ADMIN_SCOPE",
+      "coordinate_review_note": "Nguồn https://mapcarta.com/N936706346 mô tả ga tại Hoa Lư, Ninh Bình nhưng trường địa phương lại ghi Sơn La. Chưa sử dụng tọa độ cho đến khi đối chiếu nguồn khác."
     },
     {
       "candidate_id": "transport-lead:rail:bim-son",
@@ -134,7 +166,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.08116,
+          "longitude": 105.85514,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/29446086",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1533863320",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:thanh-hoa",
@@ -154,7 +201,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 19.81281,
+          "longitude": 105.76776,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195713190",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195713190",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:minh-khoi",
@@ -174,7 +236,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 19.63314,
+          "longitude": 105.70189,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195729191",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195729191",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:cho-sy",
@@ -198,7 +275,22 @@
         "label": "Chợ Si",
         "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
         "scope": "SPELLING_VARIANT_REVIEW"
-      }
+      },
+      "coordinate_observations": [
+        {
+          "latitude": 19.00832,
+          "longitude": 105.57618,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195713389",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195713389",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:vinh",
@@ -278,7 +370,22 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.1705,
+          "longitude": 105.70764,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N3555989422",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "3555989422",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:dong-le",
