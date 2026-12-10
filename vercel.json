@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "git": {
+    "deploymentEnabled": {
+      "qa/issue-59-release-gate": false
+    }
+  },
   "headers": [
     {
       "source": "/static/:file(hdvia-app-shell\\.css|hdvia-app-visual\\.css|hdvia-1-0-approved-shell\\.css|hdvia-workspace-a\\.css|hdvia-workspace-a\\.js|hdvia-journey-chat\\.js|icons\\.js)",
