@@ -1301,3 +1301,143 @@ jobs:
           name: hdvia-search-identity-resolution
           path: qa-results/search-identity-resolution.json
           if-no-files-found: warn
+      - name: Resolve structured identity candidates
+        run: |
+          python - <<'PY'
+          import json,re,time,unicodedata
+          from collections import Counter
+          from datetime import datetime,timezone
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from source_registry import SOURCES,allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          qa=Path("qa-results")
+          previous=json.loads((qa/"search-identity-resolution.json").read_text())
+          assert previous["policy"]=="QA_IDENTITY_RESOLUTION_ONLY_NO_PUBLICATION"
+          assert previous["identity_verified"]==previous["verified_claims"]==previous["published"]==0
+          assert len(previous["rows"])<=6
+          endpoint="https://www.wikidata.org/w/api.php"
+          assert "wikidata" in UniversalConnectorManager.CONNECTED and allowed_for_auto("wikidata")
+          assert SOURCES["wikidata"]["base_url"]==endpoint and not SOURCES["wikidata"].get("requires_key")
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s)).casefold().split())
+          def locality(s):
+              return re.sub(r"^(?:tỉnh|thành phố)\s+","",norm(s),count=1)
+          def qid(x):
+              return isinstance(x,str) and bool(re.fullmatch(r"Q[1-9][0-9]{0,15}",x))
+          def names(e):
+              label=(e.get("labels",{}).get("vi") or {}).get("value","")
+              aliases=[a.get("value","") for a in e.get("aliases",{}).get("vi",[])[:30] if isinstance(a,dict)]
+              return {norm(n) for n in [label,*aliases] if isinstance(n,str) and n.strip()}
+          def item_statements(entity,prop):
+              out=[]
+              for s in entity.get("claims",{}).get(prop,[])[:15]:
+                  if not isinstance(s,dict) or s.get("rank") not in ("normal","preferred"): continue
+                  snak=s.get("mainsnak") or {}
+                  if snak.get("snaktype")!="value": continue
+                  value=(snak.get("datavalue") or {}).get("value")
+                  if not isinstance(value,dict) or not qid(value.get("id")): continue
+                  if not isinstance(s.get("id"),str) or not s["id"].startswith(entity.get("id","")+"$"): continue
+                  # Qualifiers can change time, jurisdiction or scope. Do not
+                  # treat a qualified claim as an unqualified current fact.
+                  out.append({"property":prop,"value_id":value["id"],"statement_id":s["id"],
+                              "rank":s["rank"],"qualifier_properties":sorted((s.get("qualifiers") or {}).keys()),
+                              "reference_count":len(s.get("references") or [])})
+              return out
+          fixture={"id":"Q1","claims":{"P131":[{"id":"Q1$A","rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":{"id":"Q2"}}},"qualifiers":{"P582":[]}},
+                              {"id":"Q1$B","rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":{"id":"Q3"}}}}]}}
+          assert len(item_statements(fixture,"P131"))==1
+          assert item_statements(fixture,"P131")[0]["qualifier_properties"]==["P582"]
+          assert locality("Tỉnh Lào Cai")=="lào cai" and not qid("Q2|Q3")
+          calls=[]
+          def request(params):
+              if len(calls)>=5: raise RuntimeError("request budget")
+              call={"action":params["action"],"status":"ATTEMPTED"}
+              calls.append(call)
+              time.sleep(1.2)
+              req=Request(endpoint+"?"+urlencode({**params,"format":"json"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; structured identity review)","Accept":"application/json"})
+              try:
+                  with opener.open(req,timeout=10) as response:
+                      raw=response.read(1572865)
+                  if len(raw)>1572864: raise ValueError("response cap")
+                  result=json.loads(raw)
+                  if "error" in result: raise ValueError("API error")
+                  call["status"]="HTTP_RESPONSE"
+                  return result
+              except Exception as e:
+                  call["status"]="REQUEST_FAILED"
+                  call["error_type"]=type(e).__name__
+                  return {}
+          candidates={}
+          for task in previous["rows"]:
+              ids=[]
+              for ref in task["references"]:
+                  if ref.get("disambiguation") is False and (ref.get("title_exact") is True or ref.get("explicit_redirect") is True) and qid(ref.get("wikidata_candidate_id")):
+                      ids.append(ref["wikidata_candidate_id"])
+              # Reserve two requests for entity and parent/type labels.
+              if not ids and len(calls)<3:
+                  name=task["entity"]
+                  if isinstance(name,str) and 1<=len(name)<=150:
+                      result=request({"action":"wbsearchentities","search":name,"language":"vi","uselang":"vi","type":"item","limit":3})
+                      ids=[x["id"] for x in result.get("search",[]) if isinstance(x,dict) and qid(x.get("id"))]
+              candidates[task["candidate_id"]]=list(dict.fromkeys(ids))[:3]
+          ids=list(dict.fromkeys(i for v in candidates.values() for i in v))[:12]
+          entities=request({"action":"wbgetentities","ids":"|".join(ids),"props":"labels|aliases|claims|sitelinks","languages":"vi","sitefilter":"viwiki"}) .get("entities",{}) if ids else {}
+          related=[]
+          for e in entities.values():
+              if isinstance(e,dict):
+                  related.extend(s["value_id"] for prop in ("P31","P131","P17") for s in item_statements(e,prop))
+          related=list(dict.fromkeys(related))[:40]
+          labels=request({"action":"wbgetentities","ids":"|".join(related),"props":"labels|aliases","languages":"vi"}).get("entities",{}) if related else {}
+          rows=[]
+          for task in previous["rows"]:
+              cid=task["candidate_id"]
+              observations=[]
+              for i in candidates[cid]:
+                  e=entities.get(i)
+                  if not isinstance(e,dict) or e.get("id")!=i or "missing" in e: continue
+                  exact=norm(task["entity"]) in names(e)
+                  link=(e.get("sitelinks",{}).get("viwiki") or {}).get("title")
+                  bound_title=any(r.get("wikidata_candidate_id")==i and r.get("title")==link and r.get("disambiguation") is False for r in task["references"])
+                  # If the label is not exact, even a linked article is not
+                  # sufficient to resolve an entity automatically.
+                  statements=[]
+                  for prop in ("P31","P131","P17"):
+                      for s in item_statements(e,prop):
+                          target=labels.get(s["value_id"],{})
+                          matched=(prop=="P131" and locality(task["province"]) in {locality(n) for n in names(target)} and not s["qualifier_properties"])
+                          statements.append({**s,"value_label":(target.get("labels",{}).get("vi") or {}).get("value"),
+                                             "direct_locality_name_match":matched})
+                  direct=any(s["direct_locality_name_match"] for s in statements)
+                  status=("NAME_MISMATCH" if not exact else
+                          "DIRECT_LOCALITY_CANDIDATE" if direct else "NAME_CANDIDATE_LOCALITY_UNRESOLVED")
+                  observations.append({"qid":i,"source_url":"https://www.wikidata.org/wiki/"+i,
+                      "source_family":"wikimedia","observed_at":datetime.now(timezone.utc).isoformat(),
+                      "exact_label_or_alias":exact,"linked_article_matches":bound_title,
+                      "status":status,"statements":statements,"identity_verified":False})
+              rows.append({"task_id":task["task_id"],"candidate_id":cid,"entity":task["entity"],"province":task["province"],
+                  "candidates":observations,"status":"DIRECT_LOCALITY_CANDIDATE" if any(o["status"]=="DIRECT_LOCALITY_CANDIDATE" for o in observations)
+                  else "NAME_CANDIDATE_LOCALITY_UNRESOLVED" if any(o["exact_label_or_alias"] for o in observations)
+                  else "UNRESOLVED","identity_verified":False,"publication_authorized":False})
+          report={"policy":"QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY","tasks":len(rows),"http_attempts":len(calls),
+                  "tasks_with_structured_candidates":sum(bool(r["candidates"]) for r in rows),
+                  "tasks_with_exact_name":sum(any(c["exact_label_or_alias"] for c in r["candidates"]) for r in rows),
+                  "tasks_with_direct_locality_candidate":sum(r["status"]=="DIRECT_LOCALITY_CANDIDATE" for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),"identity_verified":0,"verified_claims":0,"published":0,
+                  "http_calls":calls,"rows":rows}
+          assert len(calls)<=5 and all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-structured-identity.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ("rows","http_calls")},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-structured-identity
+          path: qa-results/search-structured-identity.json
+          if-no-files-found: warn
