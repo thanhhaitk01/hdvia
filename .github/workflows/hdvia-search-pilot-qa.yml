@@ -742,3 +742,116 @@ jobs:
           name: hdvia-search-publisher-discovery
           path: qa-results/search-publisher-discovery.json
           if-no-files-found: warn
+      - name: Route unresolved research to existing capabilities
+        run: |
+          python - <<'PY'
+          import hashlib, json, time, re
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+          from hdvia_advisory_learning import route, GEMINI_PROMPT
+
+          qa = Path("qa-results")
+          planned = json.loads((qa / "search-next-research.json").read_text())
+          second = json.loads((qa / "search-second-pass.json").read_text())
+          publishers = json.loads((qa / "search-publisher-discovery.json").read_text())
+          checkpoint = json.loads((qa / "search-research-state/checkpoint.json").read_text())
+          assert planned["policy"] == "QA_FOLLOWUP_ONLY_NO_PUBLICATION"
+          assert second["policy"] == "QA_SECOND_PASS_NO_PUBLICATION"
+          assert publishers["policy"] == "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY"
+          assert checkpoint["policy"] == "QA_CHECKPOINT_ONLY_NO_PUBLICATION"
+          assert all(x["published"] == 0 for x in (planned, second, publishers, checkpoint))
+          tasks = {t["task_id"]: t for t in planned["tasks"]}
+          prior = {t["task_id"]: t for t in checkpoint["records"]}
+          assert len(tasks) == len(planned["tasks"]) and len(prior) == len(checkpoint["records"])
+          assert set(tasks) == set(prior)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = build_opener(NoRedirect())
+          # Existing approved adapter only, no newly added source host.
+          # Wikivoyage is a fallback discovery method, NOT independent of Wikipedia.
+          provider = "wikivoyage"
+          endpoint = SOURCES[provider]["base_url"]
+          enabled = (provider in UniversalConnectorManager.CONNECTED and
+                     allowed_for_auto(provider) and
+                     not SOURCES[provider].get("requires_key") and
+                     endpoint == "https://vi.wikivoyage.org/w/api.php")
+          calls, rows, advisory_ids = 0, [], []
+          for last in second["rows"][:2]:
+              task = tasks[last["task_id"]]
+              state = prior[last["task_id"]]
+              assert last["candidate_id"] == task["candidate_id"] == state["candidate_id"]
+              assert task["curator_approved_for_publication"] is False
+              row = {"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                     "prior_strategy": state["attempted_strategy"], "attempts": 0,
+                     "leads": [], "status": "WAITING_REVIEW"}
+              if state["state"] == "NO_NEW_LEADS":
+                  advisory_ids.append(task["task_id"])
+                  if enabled and calls < 2 and all(isinstance(task.get(k), str) and 0 < len(task[k]) <= 150 for k in ("entity","province")):
+                      row["strategy"] = "WIKIVOYAGE_TOPIC_SEARCH"
+                      query = task["entity"] + " " + task["province"]
+                      calls += 1
+                      row["attempts"] = 1
+                      time.sleep(1.2)
+                      req = Request(endpoint + "?" + urlencode({
+                          "action": "query", "list": "search", "srsearch": query,
+                          "srnamespace": 0, "srlimit": 3, "srprop": "",
+                          "format": "json", "formatversion": 2}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; alternate public discovery)",
+                                   "Accept":"application/json"})
+                      try:
+                          with opener.open(req, timeout=12) as response:
+                              raw = response.read(262145)
+                          if len(raw) > 262144:
+                              raise ValueError("Response cap")
+                          data = json.loads(raw)
+                          if "error" in data:
+                              raise ValueError("API error")
+                          for item in data.get("query", {}).get("search", [])[:3]:
+                              pid = item.get("pageid")
+                              if type(pid) is int and pid > 0 and isinstance(item.get("title"), str):
+                                  row["leads"].append({"url":"https://vi.wikivoyage.org/?curid=" + str(pid),
+                                      "title":item["title"][:150],"source_family":"wikimedia",
+                                      "scope":"UNREAD_LEAD_NOT_INDEPENDENT_EVIDENCE"})
+                          row["status"] = "LEADS_REQUIRE_REVIEW" if row["leads"] else "NO_NEW_LEADS"
+                      except Exception as exc:
+                          row["status"] = "SOURCE_FAILED"
+                          row["error_type"] = type(exc).__name__
+                  else:
+                      row["status"] = "BLOCKED_BY_PROVIDER_OR_BUDGET"
+              rows.append(row)
+          advisory = []
+          if advisory_ids:
+              item = route("NO_PUBLIC_LEAD")
+              assert item["channel"] == "GEMINI" and item["external_ai_calls"] == 0
+              advisory.append({**item, "request_id": hashlib.sha256(b"HDVIA_SEARCH_METHOD_V1").hexdigest(),
+                  "affected_task_ids": sorted(advisory_ids), "prompt": GEMINI_PROMPT,
+                  "max_calls_if_authorized": 1,
+                  "state": "BLOCKED_PENDING_GEMINI_FREE_TIER_AND_DURABLE_GATEWAY",
+                  "google_search_grounding_enabled": False})
+          new = [r for r in publishers["candidates"] if r["status"] == "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED"]
+          publisher_tasks = [{"candidate_id": r["candidate_id"], "host_key": r["host_key"],
+              "action":"REVIEW_PUBLISHER_TERMS_AND_ACCESS", "status":"WAITING_AUTHORIZATION",
+              "source_access_approved":False} for r in new]
+          result = {"policy":"QA_CAPABILITY_ROUTING_NO_PUBLICATION", "research_tasks":rows,
+              "alternate_search_attempts":calls, "alternate_tasks_with_leads":sum(bool(r["leads"]) for r in rows),
+              "publisher_review_tasks":publisher_tasks, "gemini_method_requests":advisory,
+              "broad_web_search_status":"BLOCKED_PENDING_APPROVED_PROVIDER_AND_FREE_QUOTA",
+              "external_ai_calls":0,"verified_claims":0,"published":0}
+          assert calls <= 2 and len(advisory) <= 1
+          (qa / "search-capability-routing.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({"alternate_search_attempts":calls,
+              "alternate_tasks_with_leads":result["alternate_tasks_with_leads"],
+              "publisher_review_tasks":len(publisher_tasks),"gemini_method_requests":len(advisory),
+              "external_ai_calls":0,"verified_claims":0,"published":0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-capability-routing
+          path: qa-results/search-capability-routing.json
+          if-no-files-found: warn
