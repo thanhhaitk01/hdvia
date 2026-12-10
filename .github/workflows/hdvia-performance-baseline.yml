@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   performance:
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/qa/issue-59-release-gate' && github.event.head_commit.message == 'QA: launch one full regression of the approved 1.0 candidate') }}
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -71,7 +71,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   knowledge-ledger-postgres:
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/qa/issue-59-release-gate' && github.event.head_commit.message == 'QA: launch one full regression of the approved 1.0 candidate') }}
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -119,7 +119,8 @@ jobs:
   complete-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/qa/issue-59-release-gate' && github.event.head_commit.message == 'QA: launch one full regression of the approved 1.0 candidate') }}
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/qa/issue-59-release-gate' && github.event.head_commit.message == 'QA launch one full regression of the approved 1.0 candidate')
     env:
       HDVIA_SECRET_KEY: isolated-regression-only
       HDVIA_STRESS_QUESTIONS: '10000'
