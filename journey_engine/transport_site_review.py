@@ -230,6 +230,24 @@ def learning_batch(report, *, offset=0, limit=100):
                 or site.get("route_ready") is not False
                 or any(site.get(k) is not None for k in ("entity_id", "lat", "lon"))):
             raise ValueError("Invalid transport site or review boundary")
+        evidence = site.get("staged_evidence_ref")
+        if evidence is not None:
+            mode = cid.split(":")[1] if cid.startswith("transport-lead:") and cid.count(":") == 2 else None
+            if (not isinstance(evidence, dict)
+                    or set(evidence) != {"candidate_id", "source_file", "identity_source", "observed_on",
+                                         "has_address_observation", "review_status"}
+                    or evidence["candidate_id"] != cid
+                    or mode not in STAGED_EVIDENCE_FILES
+                    or evidence["source_file"] != STAGED_EVIDENCE_FILES[mode]
+                    or evidence["review_status"] != "REVIEW_REQUIRED"
+                    or type(evidence["has_address_observation"]) is not bool
+                    or not isinstance(evidence["observed_on"], str) or not evidence["observed_on"].strip()
+                    or not isinstance(evidence["identity_source"], dict)
+                    or not isinstance(evidence["identity_source"].get("url"), str)
+                    or not evidence["identity_source"]["url"].startswith("https://")
+                    or not isinstance(evidence["identity_source"].get("locator"), str)
+                    or not evidence["identity_source"]["locator"].strip()):
+                raise ValueError("Invalid staged evidence reference")
         by_id[cid] = site
     fields = dict(FIELDS)
     keys = set()
@@ -263,6 +281,8 @@ def learning_batch(report, *, offset=0, limit=100):
             "preferred_sources": ["Đơn vị vận hành cơ sở vận chuyển", "Cơ quan quản lý giao thông"],
             "required_evidence": list(task["required_evidence"]),
             "source_reference": site.get("source_reference"),
+            **({"staged_evidence_ref": site["staged_evidence_ref"]}
+               if site.get("staged_evidence_ref") is not None else {}),
         })
     end = offset + len(records)
     return {"offset": offset, "count": len(records), "total": len(tasks),
