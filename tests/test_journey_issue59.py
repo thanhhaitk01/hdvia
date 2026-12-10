@@ -186,3 +186,49 @@ def test_b05_day_feasibility_preserves_valid_road_estimate(monkeypatch):
              "transport_modes": ["ROAD"], "time_windows": [], "activities": []}]
     engine._validate_time_feasibility(days)
     assert len(calls) == 1
+
+
+def test_b05_api_held_endpoint_never_calls_road_provider(journey_client, monkeypatch):
+    import app as hd
+    send, routes = journey_client
+    original = hd.engine.parse_days
+
+    def held_days(raw):
+        days = original(raw)
+        for day in days:
+            for p in [*day.get("places", []), *day.get("stops", [])]:
+                if p["name"] == "Đà Nẵng":
+                    p.update(lat=16.05, lon=108.20, route_ready=False)
+        return days
+
+    monkeypatch.setattr(hd.engine, "parse_days", held_days)
+    result = send("Huế - Đà Nẵng 1 ngày")
+    day = result["days"][0]
+    assert day["places"] == ["Huế", "Đà Nẵng"]
+    assert not routes
+    assert day["distance_km"] is None
+    assert day["estimated_drive_minutes"] is None
+    assert day["route_geometry"] is None
+
+
+@pytest.mark.parametrize(("geometry", "valid"), [
+    (None, False),
+    ({"type": "LineString", "coordinates": [[107.59, 16.46], [107.59, 16.46]]}, False),
+    ({"type": "LineString", "coordinates": [[107.59, 16.46], [181, 16.05]]}, False),
+    ({"type": "LineString", "coordinates": [[107.59, 16.46], [108.20, 16.05]]}, True),
+])
+def test_b05_api_day_geometry_guard(journey_client, monkeypatch, geometry, valid):
+    from journey_engine.engine import OPEN_API_ADAPTER
+    send, routes = journey_client
+
+    def route(coords):
+        routes.append(coords)
+        return {"ok": True, "provider": "osrm", "freshness": {"state": "LIVE"},
+                "data": {"routes": [{"distance": 100000, "duration": 7200, "geometry": geometry}]}}
+
+    monkeypatch.setattr(OPEN_API_ADAPTER, "route", route)
+    day = send("Huế - Đà Nẵng 1 ngày")["days"][0]
+    assert routes
+    assert day["distance_km"] == 100.0
+    assert day["route_geometry"] == (geometry if valid else None)
+    assert day["route_geometry_status"] == ("LIVE_OSRM_GEOJSON" if valid else "GEOMETRY_UNAVAILABLE")
