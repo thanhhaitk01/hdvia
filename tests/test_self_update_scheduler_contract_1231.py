@@ -6,7 +6,7 @@ from pathlib import Path
 import runpy
 import sys
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,9 +30,9 @@ class SelfUpdateSchedulerContract(TestCase):
 
     def run_scheduler(self, *, base="https://www.hdvia.vn", endpoint="/api/v1/self-update/run",
                       identity=True, payload=None):
-        oidc_response = Mock()
+        oidc_response = MagicMock()
         oidc_response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
-        remote_response = Mock()
+        remote_response = MagicMock()
         remote_response.__enter__.return_value.status = 200
         remote_response.__enter__.return_value.read.return_value = json.dumps(
             payload if payload is not None else {
