@@ -59,21 +59,45 @@ def chat(monkeypatch, tmp_path):
     return hd, user
 
 
-@pytest.mark.parametrize("message, subject, kind, forbidden", [
-    ("Vua Gia Long là ai?", "Gia Long", "PERSON", "Hạ Long"),
-    ("Bún bò Huế có nguồn gốc từ đâu?", "Bún bò Huế", "FOOD", "Cố đô"),
+@pytest.mark.parametrize("message, subject, kind, forbidden, entity_id, topic_id, claim_id, source_url", [
+    ("Vua Gia Long là ai?", "Gia Long", "PERSON", "Hạ Long", "person:gia-long", "topic:15",
+     "typed-v3:person:gia-long:topic:15",
+     "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html"),
+    ("Bún bò Huế có nguồn gốc từ đâu?", "Bún bò Huế", "FOOD", "Cố đô", "food:bun-bo-hue", "topic:26/origin",
+     "typed-v3:food:bun-bo-hue:topic:26/origin",
+     "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"),
 ])
-def test_named_non_geographic_subject_is_not_replaced(chat, message, subject, kind, forbidden):
+@pytest.mark.parametrize("with_evidence", [False, True])
+def test_named_non_geographic_subject_is_not_replaced(chat, monkeypatch, message, subject, kind,
+                                                     forbidden, entity_id, topic_id, claim_id, source_url,
+                                                     with_evidence):
+    import knowledge_cognition
     hd, user = chat
+    if not with_evidence:
+        # Preserve the original missing-evidence contract, even when the
+        # candidate now contains scoped approved claims for both subjects.
+        claims = knowledge_cognition.load_typed_claims()
+        monkeypatch.setattr(knowledge_cognition, "load_typed_claims",
+                            lambda: tuple(c for c in claims if c.get("entity_id") != entity_id))
     uid, post = user("subject")
     response = post(message)
     assert subject in response["answer"]
     assert forbidden not in response["answer"]
-    assert response["result"]["data_status"] == "UNKNOWN"
     assert response["result"]["places"] == []
-    assert response["result"]["knowledge_evidence"] == []
+    evidence = response["result"]["knowledge_evidence"]
+    if with_evidence:
+        assert response["result"]["data_status"] == "VERIFIED"
+        assert evidence
+        assert all(row["entity_id"] == entity_id and row["claim_key"] == topic_id
+                   and row["status"] == "VERIFIED" and row["claim_ids"]
+                   and row["source_urls"] for row in evidence)
+        assert any(claim_id in row["claim_ids"] and source_url in row["source_urls"]
+                   for row in evidence)
+    else:
+        assert response["result"]["data_status"] == "UNKNOWN"
+        assert evidence == []
     token = read_context(hd.app.secret_key, response["context_token"], uid, 1)
-    assert token["subject_refs"][0].get("entity_id")
+    assert token["subject_refs"][0]["entity_id"] == entity_id
     assert token["subject_refs"][0]["entity_type"] == kind
     followup = post("Lịch sử thì sao?", response["context_token"])
     assert subject in followup["answer"] and forbidden not in followup["answer"]
