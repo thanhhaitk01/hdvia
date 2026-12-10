@@ -502,10 +502,17 @@ def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypat
     assert len(stored) == len(expected)
     assert {t["candidate_id"] for t in stored} == expected
     source_by_id = {s["candidate_id"]: s["source_reference"] for s in source_sites}
+    evidence_by_id = {s["candidate_id"]: s["staged_evidence_ref"] for s in source_sites}
+    assert len(evidence_by_id) == 79
+    assert sum("staged_evidence_ref" in t for t in stored) == 79 * len(FIELDS)
     for task in stored:
         assert requires_curator_review(task)
         if task["site_key"] in source_by_id:
             assert task["source_reference"] == source_by_id[task["site_key"]]
+            assert task["staged_evidence_ref"] == evidence_by_id[task["site_key"]]
+            assert task["staged_evidence_ref"]["review_status"] == "REVIEW_REQUIRED"
+        else:
+            assert "staged_evidence_ref" not in task
     assert not (tmp_path / "data" / "warehouse" / "validated_knowledge.jsonl").exists()
     print("HDVIA_TRANSPORT_BATCH_QA", json.dumps({
         "source_leads": len(source_sites), "sites": report["site_count"],
