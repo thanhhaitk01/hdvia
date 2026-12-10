@@ -145,8 +145,26 @@
       "lon": null,
       "service_status": "UNCONFIRMED",
       "alias_observation": null,
-      "coordinate_review_status": "HOLD_CONFLICTING_ADMIN_SCOPE",
-      "coordinate_review_note": "Nguồn https://mapcarta.com/N936706346 mô tả ga tại Hoa Lư, Ninh Bình nhưng trường địa phương lại ghi Sơn La. Chưa sử dụng tọa độ cho đến khi đối chiếu nguồn khác."
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu. Phản hồi thực địa chưa xác minh cho biết cổng ra vào thay đổi trong khu vực ga; không suy diễn di dời hay tạo hồ sơ ga thứ hai.",
+      "coordinate_observations": [
+        {
+          "latitude": 20.243056,
+          "longitude": 105.972222,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/bat-dong-san/Thong-tu-06-2019-TT-BTNMT-ve-Danh-muc-dia-danh-dan-cu-de-lap-ban-do-phan-dat-tinh-Ninh-Binh-418040.aspx",
+          "locator": "TT 06/2019/TT-BTNMT; dòng ga Ninh Bình, KX, P. Nam Bình",
+          "source_year": 2019,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "20° 14′ 35″ N",
+            "longitude": "105° 58′ 20″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "P. Nam Bình, TP. Ninh Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ]
     },
     {
       "candidate_id": "transport-lead:rail:bim-son",
@@ -350,7 +368,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.52328,
+          "longitude": 105.58764,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1068900895",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1068900895",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu công trình từ OSM qua Mapcarta; không phải khảo sát độc lập hoặc điểm đón do đơn vị vận hành xác nhận. Chưa chuẩn hóa địa giới hoặc kiểm tra cổng đón. Giữ lat/lon null, route_ready false; không suy ra giờ tàu."
     },
     {
       "candidate_id": "transport-lead:rail:huong-pho",
@@ -518,8 +552,26 @@
       "lon": null,
       "service_status": "UNCONFIRMED",
       "alias_observation": null,
-      "coordinate_review_status": "HOLD_LOW_PRECISION_GEONAMES_REFERENCE",
-      "coordinate_review_note": "https://mapcarta.com/15494022: điểm GeoNames 1574172 với độ phân giải tọa độ thấp, chưa có đối tượng nhà ga cụ thể. Không nhập tọa độ."
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu.",
+      "coordinate_observations": [
+        {
+          "latitude": 17.239444,
+          "longitude": 106.693611,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/Xay-dung-Do-thi/Thong-tu-04-2014-TT-BTNMT-Danh-muc-dia-danh-dan-cu-son-van-thuy-van-kinh-te-xa-hoi-Quang-Binh-221542.aspx",
+          "locator": "TT 04/2014/TT-BTNMT; dòng ga Mỹ Đức, KX, xã Sơn Thủy",
+          "source_year": 2014,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "17° 14′ 22″ N",
+            "longitude": "106° 41′ 37″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "xã Sơn Thủy, H. Lệ Thủy, Quảng Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ]
     },
     {
       "candidate_id": "transport-lead:rail:my-trach",
@@ -539,7 +591,27 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.187778,
+          "longitude": 106.803333,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/Xay-dung-Do-thi/Thong-tu-04-2014-TT-BTNMT-Danh-muc-dia-danh-dan-cu-son-van-thuy-van-kinh-te-xa-hoi-Quang-Binh-221542.aspx",
+          "locator": "TT 04/2014/TT-BTNMT; dòng ga Mỹ Trạch, KX, xã Mỹ Thủy",
+          "source_year": 2014,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "17° 11′ 16″ N",
+            "longitude": "106° 48′ 12″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "xã Mỹ Thủy, H. Lệ Thủy, Quảng Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ],
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu."
     },
     {
       "candidate_id": "transport-lead:rail:dong-ha",
@@ -895,7 +967,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.08818,
+          "longitude": 109.29729,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W626980140",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "626980140",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu công trình từ OSM qua Mapcarta; không phải khảo sát độc lập hoặc điểm đón do đơn vị vận hành xác nhận. Chưa chuẩn hóa địa giới hoặc kiểm tra cổng đón. Giữ lat/lon null, route_ready false; không suy ra giờ tàu."
     },
     {
       "candidate_id": "transport-lead:rail:gia",
@@ -1135,7 +1223,27 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.934722,
+          "longitude": 107.242778,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://vupc.mae.gov.vn/Data/files/23-2016-tt-btnmt.pdf",
+          "locator": "TT 23/2016/TT-BTNMT; trang in 26, dòng ga Long Khánh, KX",
+          "source_year": 2016,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "10° 56′ 5″ N",
+            "longitude": "107° 14′ 34″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "P. Xuân An, TX. Long Khánh, Đồng Nai (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ],
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu."
     },
     {
       "candidate_id": "transport-lead:rail:bien-hoa",
