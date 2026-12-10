@@ -230,9 +230,12 @@ jobs:
       - name: Chạy chu kỳ 1 và niêm phong checkpoint
         id: feedback
         if: >-
-          !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          !cancelled() && github.repository == 'thanhhaitk01/hdvia' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
           github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' && steps.handoff.outcome == 'success'
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+          (github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'normal' &&
+          github.ref == 'refs/heads/qa/issue-59-release-gate')) && steps.handoff.outcome == 'success'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
@@ -303,13 +306,16 @@ jobs:
   feedback-replay:
     needs: self-qa
     if: >-
-      !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+      !cancelled() && github.repository == 'thanhhaitk01/hdvia' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+      (github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'normal' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SELFQA_TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+      SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
     steps:
       - uses: actions/checkout@v4
