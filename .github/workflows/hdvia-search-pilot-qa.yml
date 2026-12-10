@@ -10,7 +10,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -956,4 +956,130 @@ jobs:
         with:
           name: hdvia-search-source-inventory
           path: qa-results/search-source-inventory.json
+          if-no-files-found: warn
+      - name: Execute autonomous public research handoff batch
+        run: |
+          python - <<'PY'
+          import hashlib, json, time, unicodedata
+          from collections import Counter
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+          from scripts.audit_recognition_knowledge import inventory
+          from research_completion_ledger import ResearchCompletionLedger
+          from autonomous_learning_memory import AutonomousLearningMemory
+          import recognition_gap_queue
+
+          qa = Path("qa-results")
+          assessment = json.loads((qa / "search-source-inventory.json").read_text())
+          prior = json.loads((qa / "search-gap-discovery.json").read_text())
+          assert assessment["policy"] == "QA_SOURCE_INVENTORY_SHADOW_ONLY"
+          assert prior["policy"] == "QA_DISCOVERY_ONLY_NO_PUBLICATION"
+          assert assessment["published"] == assessment["newly_enabled_sources"] == prior["published"] == 0
+          assert len(assessment["synthetic_checks"]) == 8 and all(assessment["synthetic_checks"].values())
+          root = Path.cwd()
+          report = inventory()
+          if report.get("errors"):
+              raise RuntimeError("Invalid public inventory")
+          plan, _, _ = recognition_gap_queue.plan(root, report, ResearchCompletionLedger(root), 100)
+          excluded = {r["candidate_id"] for r in prior["rows"]}
+          topics = {"HISTORY":"lịch sử","CULTURE":"văn hóa","FOOD":"ẩm thực","TOURISM":"du lịch"}
+          chosen = []
+          for task in plan:
+              cid = task.get("candidate_id")
+              if not isinstance(cid,str) or not cid.startswith("gap:") or cid in excluded:
+                  continue
+              if task.get("domain") not in topics or task.get("curator_approved_for_publication") is not False:
+                  continue
+              if not all(isinstance(task.get(k),str) and 0<len(task[k])<=150 for k in ("entity","province")):
+                  continue
+              excluded.add(cid)
+              chosen.append(task)
+              if len(chosen) == 6:
+                  break
+
+          endpoints = {"wikipedia":"https://vi.wikipedia.org/w/api.php",
+                       "wikivoyage":"https://vi.wikivoyage.org/w/api.php"}
+          def allowed(provider):
+              item = SOURCES[provider]
+              return (provider in UniversalConnectorManager.CONNECTED and allowed_for_auto(provider)
+                      and item["policy"] == "ALLOWED_AUTO" and not item.get("requires_key")
+                      and item["base_url"] == endpoints[provider])
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def norm(value):
+              return " ".join(unicodedata.normalize("NFC",value).casefold().split())
+          opener = build_opener(NoRedirect())
+          memory_root = qa / "handoff-state"
+          ledger = ResearchCompletionLedger(memory_root)
+          memory = AutonomousLearningMemory(memory_root)
+          rows, calls = [], 0
+          for task in chosen:
+              provider = "wikivoyage" if task["domain"] in ("FOOD","TOURISM") else "wikipedia"
+              row = {"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                     "domain":task["domain"],"provider":provider,"attempts":0,
+                     "references":[],"status":"BLOCKED_PROVIDER","verified_claims":0}
+              if allowed(provider) and calls < 6:
+                  calls += 1
+                  row["attempts"] = 1
+                  time.sleep(1.2)
+                  q = task["entity"] + " " + task["province"] + " " + topics[task["domain"]]
+                  req = Request(endpoints[provider]+"?"+urlencode({
+                      "action":"query","generator":"search","gsrsearch":q,"gsrnamespace":0,
+                      "gsrlimit":2,"prop":"extracts|info|pageprops","exintro":1,"explaintext":1,
+                      "exchars":1000,"format":"json","formatversion":2}),
+                      headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; research handoff)",
+                               "Accept":"application/json"})
+                  try:
+                      with opener.open(req,timeout=10) as response:
+                          raw=response.read(262145)
+                      if len(raw)>262144:
+                          raise ValueError("Response cap")
+                      data=json.loads(raw)
+                      if "error" in data:
+                          raise ValueError("API error")
+                      for page in data.get("query",{}).get("pages",[])[:2]:
+                          pid,title,excerpt=page.get("pageid"),page.get("title"),page.get("extract")
+                          if type(pid) is not int or pid<=0 or page.get("ns")!=0 or not isinstance(title,str):
+                              continue
+                          if not isinstance(excerpt,str) or not excerpt.strip():
+                              continue
+                          row["references"].append({"source_url":endpoints[provider].split("/w/")[0]+"/?curid="+str(pid),
+                              "title":title[:150],"revision_id":page.get("lastrevid"),
+                              "source_family":"wikimedia","observed_at":datetime.now(timezone.utc).isoformat(),
+                              "excerpt_sha256":hashlib.sha256(excerpt.encode()).hexdigest(),
+                              "title_match":norm(title)==norm(task["entity"]),
+                              "locality_mentioned":norm(task["province"]) in norm(excerpt),
+                              "disambiguation":"disambiguation" in (page.get("pageprops") or {}),
+                              "scope":"UNVERIFIED_REFERENCE_ONLY"})
+                      row["status"]="REFERENCES_PENDING_CLAIM_REVIEW" if row["references"] else "NO_USABLE_REFERENCE"
+                  except Exception as exc:
+                      row["status"]="RESEARCH_FAILED"
+                      row["error_type"]=type(exc).__name__
+              evaluation={"decision":"RESEARCH_AGAIN","reason":row["status"]}
+              record=ledger.mark(task,evaluation,{"status":"UNVERIFIED","source_families":0})
+              memory.remember(task,evaluation,{"provider":provider,"attempts":row["attempts"],
+                  "outcome":row["status"],"reference_count":len(row["references"])})
+              row["ledger_record_id"]=record["record_id"]
+              rows.append(row)
+          result={"policy":"QA_AUTONOMOUS_HANDOFF_READ_ONLY",
+                  "planned_pool":len(plan),"assigned":len(rows),"attempted":sum(r["attempts"] for r in rows),
+                  "with_references":sum(bool(r["references"]) for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "external_ai_calls":0,"verified_claims":0,"published":0,"rows":rows}
+          assert calls<=6 and len(rows)<=6 and len({r["candidate_id"] for r in rows})==len(rows)
+          (qa/"search-handoff-batch.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:result[k] for k in ("planned_pool","assigned","attempted","with_references","statuses","external_ai_calls","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-autonomous-handoff-batch
+          path: |
+            qa-results/search-handoff-batch.json
+            qa-results/handoff-state/
           if-no-files-found: warn
