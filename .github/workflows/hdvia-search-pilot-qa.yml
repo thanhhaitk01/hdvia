@@ -315,3 +315,75 @@ jobs:
           name: hdvia-search-source-reading
           path: qa-results/search-source-reading.json
           if-no-files-found: warn
+      - name: Evaluate evidence and plan next research pass
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from evidence_engine import EvidenceEngine
+          from verification_policy_engine import VerificationPolicyEngine
+          from research_result_evaluator import ResearchResultEvaluator
+
+          engine = EvidenceEngine()
+          # Synthetic contract tests; never mix with live observations.
+          def fixture(source, value):
+              return {"source": source, "claim_key": "synthetic:fact",
+                      "claim_value": value, "value": value, "confidence": 0.95}
+          a = fixture("wikipedia", "fixture A")
+          b = fixture("wikidata", "fixture A")
+          c = fixture("unesco", "fixture A")
+          d = fixture("unesco", "fixture B")
+          checks = {
+              "empty_is_not_verified": engine.assess([], "HISTORY")["status"] == "UNVERIFIED",
+              "one_source_is_candidate": engine.assess([a], "HISTORY")["status"] == "CANDIDATE",
+              "same_family_is_not_independent": engine.assess([a,b], "HISTORY")["status"] == "CANDIDATE",
+              "independent_agreement_policy": engine.assess([a,c], "HISTORY")["status"] == "VERIFIED",
+              "contradiction_blocks_verification": engine.assess([a,d], "HISTORY")["status"] == "CONFLICT",
+              "raw_payload_is_not_fact": engine.assess([fixture("wikipedia", {"raw":"fixture"})], "HISTORY")["status"] == "UNVERIFIED",
+          }
+          assert all(checks.values()), checks
+
+          discovery = json.loads(Path("qa-results/search-gap-discovery.json").read_text())
+          reading = json.loads(Path("qa-results/search-source-reading.json").read_text())
+          assert discovery["published"] == reading["published"] == 0
+          assert discovery["verified_claims"] == reading["verified_claims"] == 0
+          tasks = {r["task_id"]:r for r in discovery["rows"]}
+          assert len(tasks) == len(discovery["rows"])
+          followups = []
+          for row in reading["rows"]:
+              task = tasks[row["task_id"]]
+              assert task["candidate_id"] == row["candidate_id"]
+              policy = VerificationPolicyEngine().policy(task["domain"])
+              # Excerpt hashes and article titles are provenance, not answers.
+              assessment = engine.assess([], task["domain"])
+              if not row["sources_read"]:
+                  action = "RETRY_APPROVED_SOURCE"
+              elif row["status"] == "AMBIGUOUS_REFERENCE":
+                  action = "RESOLVE_ENTITY_WITH_LOCALITY"
+              else:
+                  action = "EXTRACT_SCOPED_CLAIM_AND_FIND_INDEPENDENT_SOURCE"
+              stable = json.dumps([task["task_id"], task["candidate_id"], action], ensure_ascii=False)
+              followup = {"task_id": "search-next:" + hashlib.sha256(stable.encode()).hexdigest()[:24],
+                          "parent_task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                          "entity": task["entity"], "province": task["province"],
+                          "domain": task["domain"], "question": task["question"],
+                          "action": action, "required_source_families": policy["min_families"],
+                          "observed_source_families": row["independent_source_families"],
+                          "status": "QUEUED_REVIEW_ONLY",
+                          "curator_approved_for_publication": False}
+              decision = ResearchResultEvaluator().evaluate(task, assessment, [followup])
+              assert decision["decision"] == "RESEARCH_AGAIN"
+              followups.append({**followup, "decision": decision["decision"],
+                                "evidence_status": assessment["status"]})
+          report = {"policy": "QA_FOLLOWUP_ONLY_NO_PUBLICATION", "synthetic_checks": checks,
+                    "live_tasks_assessed": len(followups), "followup_tasks": len(followups),
+                    "verified_claims": 0, "published": 0, "tasks": followups}
+          Path("qa-results/search-next-research.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("synthetic_checks","live_tasks_assessed","followup_tasks","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-next-research
+          path: qa-results/search-next-research.json
+          if-no-files-found: warn
