@@ -193,6 +193,28 @@ def main():
     gap_tasks,gap_rows,gap_prior=recognition_gap_queue.plan(BASE,inventory(),orch.completion_ledger,gap_budget)
     review_tasks, review_rows, review_prior = poi_review_queue.plan(BASE, entities, orch.completion_ledger, max(1,execution_cap*3//4))
     research=result["research"]
+    shadow_enabled=__import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1"
+    if shadow_enabled:
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources
+        history_path=BASE/"data/acquisition/research_method_history.json"
+        if history_path.exists():
+            if history_path.stat().st_size>4000000:
+                raise ValueError("Research history exceeds size limit")
+            previous=json.loads(history_path.read_text(encoding="utf-8"))
+        else:
+            previous={}
+        alternate_plan=plan_alternate_sources(gap_tasks,previous)
+        result["research_alternate_source_plan"]=alternate_plan
+        if __import__("os").environ.get("HDVIA_RESEARCH_ALTERNATE_ENABLED","0")=="1":
+            # Replace at most two existing gap-task collector passes. No
+            # extra task or provider budget is allocated.
+            selected={r["task_id"]:r["source_id"] for r in alternate_plan["rows"]
+                      if r["source_id"] is not None}
+            for task in gap_tasks:
+                if task["task_id"] in selected:
+                    task["research_alternate_source"]=selected.pop(task["task_id"])
+                    if sum("research_alternate_source" in t for t in gap_tasks)>=2:
+                        break
     priority_tasks=gap_tasks+review_tasks
     priority_ids={t["task_id"] for t in priority_tasks}
     research["tasks"]=priority_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in priority_ids]
@@ -205,19 +227,8 @@ def main():
     result["recognition_gap_queue"]=recognition_gap_queue.persist(BASE,gap_rows,gap_prior,gap_tasks,result["execution"])
     # Opt-in observational integration: no new source/provider calls, no
     # change to publication rules or the existing execution budget.
-    if __import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1":
-        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources
+    if shadow_enabled:
         result["research_advisory_shadow"]=plan_runtime_gaps(gap_tasks,result["execution"])
-        history_path=BASE/"data/acquisition/research_method_history.json"
-        if history_path.exists():
-            if history_path.stat().st_size>4000000:
-                raise ValueError("Research history exceeds size limit")
-            previous=json.loads(history_path.read_text(encoding="utf-8"))
-        else:
-            previous={}
-        # Plan from history that existed before this cycle, not a fabricated
-        # second method. No additional source calls in shadow mode.
-        result["research_alternate_source_plan"]=plan_alternate_sources(gap_tasks,previous)
         history=update_runtime_history(previous,result["research_advisory_shadow"])
         history_path.parent.mkdir(parents=True,exist_ok=True)
         temp=history_path.with_suffix(".tmp")
