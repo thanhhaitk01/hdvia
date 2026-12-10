@@ -56,10 +56,7 @@ jobs:
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
           python -m pytest -q tests/test_journey_post_safety.py
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
-      - name: Diagnose five full-regression failures using injected providers only
-        env:
-          HDVIA_JOURNEY_LIVE_FUSION: 'true'
-          HDVIA_LIVE_WEATHER: 'true'
+      - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence
           python - <<'PY'
@@ -74,6 +71,7 @@ jobs:
               "-q",
               "tests/test_journey_data_fusion_1148.py",
               "tests/test_open_api_adapters_1144.py::test_weather_adapter_normalizes_public_response",
+              "tests/test_public_apis.py::test_route_requests_full_geojson_geometry_in_same_osrm_call",
               "--junitxml=performance-evidence/fixture-diagnostic.xml"
           ]))
           PY
@@ -196,9 +194,92 @@ jobs:
             test -z "$(printenv "$key" || true)" || exit 1
           done
           python -m pytest -q --junitxml=full-regression.xml
+      - name: Map retained regression evidence to the existing 28 capabilities
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          from collections import Counter
+          from hdvia_automation_coordinator import inventory
+          from hdvia_evolution_control import extension_inventory
+          raw=Path("full-regression.xml").read_bytes()
+          cases=list(ET.fromstring(raw).iter("testcase"))
+          assert cases,"No regression evidence"
+          # Related test suites are evidence of diagnostic coverage, not
+          # certification of complete business processes or live deployment.
+          related={
+            "01":["test_hdvia_automation_coordinator","test_recognition_gap_queue"],
+            "02":["test_autonomous_candidate_research","test_autonomous_research_hardening_2_1_1"],
+            "03":["test_knowledge_publication_regressions","test_autonomous_intelligence_2_2"],
+            "04":["test_destination_parent_resolution","test_research_completion_ledger_2_4_8"],
+            "05":["test_verified_image_resolution","test_representative_destination_images"],
+            "06":["test_autonomous_intelligence_2_2","test_hdvia_advisory_learning"],
+            "07":["test_hdvia_research_feedback","test_recognition_gap_queue"],
+            "08":["test_journey_realworld_matrix","test_engine"],
+            "09":["test_journey_data_fusion_1148","test_place_weather_intelligence","test_journey_post_safety"],
+            "10":["test_issue59_independent_audit","test_issue59_release_gates"],
+            "11":["test_auto_verification_policy","test_auth_registration_flow_2_4_1"],
+            "12":["test_auto_verification_policy","test_account_policy"],
+            "13":["test_auto_verification_policy"],
+            "14":["test_admin_full_access","test_identity_authorization_hardening_2_4_1"],
+            "15":["test_championship_rules"],
+            "16":["test_championship_rules"],
+            "17":["test_championship_rules"],
+            "18":["test_hdvia_automation_coordinator","test_hdvia_automation_control"],
+            "19":["test_issue59_release_gates","test_hdvia_evolution_control"],
+            "20":["test_performance_probe","test_hdvia_checkpoint_recovery"],
+            "21":["test_hdvia_automation_control"],
+            "22":["test_hdvia_automation_control","test_knowledge_publication_regressions"],
+            "23":["test_hdvia_automation_control","test_hdvia_free_advisory_gateway"],
+            "24":["test_hdvia_checkpoint_recovery","test_research_completion_ledger_2_4_8"],
+            "25":["test_hdvia_automation_control","test_issue59_release_gates"],
+            "26":["test_hdvia_automation_control","test_auto_verification_policy"],
+            "27":["test_hdvia_evolution_control"],
+            "28":["test_hdvia_evolution_control","test_hdvia_checkpoint_recovery"],
+          }
+          rows=inventory(Path.cwd())+extension_inventory()
+          assert len(rows)==28 and {r["id"] for r in rows}==set(related)
+          def outcome(case):
+              tags={child.tag for child in case}
+              if "error" in tags: return "error"
+              if "failure" in tags: return "failure"
+              if "skipped" in tags: return "skipped"
+              return "pass"
+          for row in rows:
+              suites={}
+              for name in related[row["id"]]:
+                  matched=[c for c in cases if name in c.get("classname","").split(".")]
+                  counts=dict(Counter(outcome(c) for c in matched))
+                  suites[name]={"cases":len(matched),"outcomes":counts}
+              row["related_test_suites"]=suites
+              if row.get("missing_files"):
+                  row["diagnostic_status"]="MISSING_IMPLEMENTATION_REFERENCE"
+              elif any(s["outcomes"].get("failure",0) or s["outcomes"].get("error",0) for s in suites.values()):
+                  row["diagnostic_status"]="RELATED_TEST_FAILURE"
+              elif any(not s["cases"] or s["outcomes"].get("skipped",0) for s in suites.values()):
+                  row["diagnostic_status"]="INCOMPLETE_RELATED_TEST_EVIDENCE"
+              else:
+                  row["diagnostic_status"]="RELATED_TESTS_PASS"
+              row["formal_acceptance"]="NOT_VERIFIED"
+              row["next_action"]=("DIAGNOSE_EXISTING_DEFECT" if row["diagnostic_status"]=="RELATED_TEST_FAILURE"
+                    else "COLLECT_MISSING_EVIDENCE" if row["diagnostic_status"]!="RELATED_TESTS_PASS"
+                    else "VERIFY_REAL_EXECUTION_AND_INTEGRATION")
+          summary={"policy":"HDVIA_28_CAPABILITY_REGRESSION_EVIDENCE_V1",
+                   "target_sha":os.environ["GITHUB_SHA"],"junit_sha256":hashlib.sha256(raw).hexdigest(),
+                   "regression_cases":len(cases),"regression_outcomes":dict(Counter(outcome(c) for c in cases)),
+                   "inventory_total":len(rows),"diagnostic_counts":dict(Counter(r["diagnostic_status"] for r in rows)),
+                   "formal_acceptance":"LOCKED","project_180":"LOCKED_PENDING_1_0_RELEASE_APPROVAL",
+                   "production_write":False,"release_authorized":False,"capabilities":rows}
+          Path("capability-regression-evidence.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("CAPABILITY_REGRESSION_EVIDENCE "+json.dumps({k:v for k,v in summary.items() if k!="capabilities"},ensure_ascii=False))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hdvia-full-regression
-          path: full-regression.xml
+          path: |
+            full-regression.xml
+            capability-regression-evidence.json
           if-no-files-found: error
