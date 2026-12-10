@@ -172,6 +172,25 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
             "additional_source_requests":0,"verified_claims":0,"published":0,
             "gemini_ready":False,"execution_authorized":False}
 
+
+def validate_reference_assessment(assessment, method, refs):
+    if assessment is None:
+        return None
+    require(method=="SCOPED_REFERENCE_READ" and isinstance(assessment,dict)
+            and set(assessment)=={"reference_id","review_status","name_match","locality_mention","revision","record_sha256"}
+            and refs==[assessment["reference_id"]]
+            and assessment["review_status"] in {"IDENTITY_CANDIDATE","SCOPE_UNRESOLVED"}
+            and type(assessment["name_match"]) is bool
+            and type(assessment["locality_mention"]) is bool
+            and type(assessment["revision"]) is int and assessment["revision"]>0
+            and isinstance(assessment["record_sha256"],str)
+            and re.fullmatch(r"[0-9a-f]{64}",assessment["record_sha256"])
+            and (assessment["review_status"]=="IDENTITY_CANDIDATE")==
+                (assessment["name_match"] and assessment["locality_mention"]),
+            "invalid retained reference assessment")
+    return dict(assessment)
+
+
 def update_runtime_history(previous, report):
     """Bounded observation history, not proof of strategy exhaustion.
 
@@ -198,7 +217,8 @@ def update_runtime_history(previous, report):
                 and isinstance(record["observations"],list) and 1<=len(record["observations"])<=8,
                 "invalid stored history row")
         for item in record["observations"]:
-            require(isinstance(item,dict) and set(item) in ({"method_id","source_ids","action","count"},{"method_id","source_ids","action","count","reference_ids"})
+            require(isinstance(item,dict) and {"method_id","source_ids","action","count"}<=set(item)
+                    and set(item)<={"method_id","source_ids","action","count","reference_ids","reference_assessment"}
                     and item["method_id"] in {"EXISTING_DOMAIN_COLLECTOR","SCOPED_ALTERNATE_TEXT_SEARCH","SCOPED_REFERENCE_READ"}
                     and isinstance(item.get("reference_ids",[]),list) and len(item.get("reference_ids",[]))<=3
                     and all(isinstance(x,str) and re.fullmatch(r"(?:Q|page:)[1-9][0-9]{0,15}",x) for x in item.get("reference_ids",[]))
@@ -209,8 +229,9 @@ def update_runtime_history(previous, report):
                                            "WAIT_PROVIDER_RECOVERY","DISCOVER_APPROVED_SOURCE","REVIEW_REFERENCE_CANDIDATES","REVIEW_IDENTITY_CANDIDATE","REFERENCE_SCOPE_UNRESOLVED")
                     and type(item["count"]) is int and item["count"]>=1,
                     "invalid stored observation")
+            validate_reference_assessment(item.get("reference_assessment"),item["method_id"],item.get("reference_ids",[]))
         entries[tid]={"candidate_id":record["candidate_id"],"attempts":record["attempts"],
-                      "observations":[{**o,"reference_ids":o.get("reference_ids",[])} for o in record["observations"]]}
+                      "observations":[{**o,"reference_ids":o.get("reference_ids",[]),"reference_assessment":o.get("reference_assessment")} for o in record["observations"]]}
     for row in report.get("rows",[]):
         tid=row["task_id"]
         cid=row["candidate_id"]
@@ -224,7 +245,8 @@ def update_runtime_history(previous, report):
         record=entries[tid]
         require(record["candidate_id"]==cid,"history identity mismatch")
         record["attempts"]+=1
-        item={"method_id":row["method_id"],"source_ids":row["observed_source_ids"],"action":row["action"],"reference_ids":row.get("reference_ids",[])}
+        item={"method_id":row["method_id"],"source_ids":row["observed_source_ids"],"action":row["action"],"reference_ids":row.get("reference_ids",[]),
+              "reference_assessment":validate_reference_assessment(row.get("reference_assessment"),row["method_id"],row.get("reference_ids",[]))}
         prior=next((o for o in record["observations"] if all(o[k]==v for k,v in item.items())),None)
         if prior:
             prior["count"]+=1
