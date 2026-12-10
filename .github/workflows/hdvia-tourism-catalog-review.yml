@@ -1,0 +1,114 @@
+name: HDVIA Stage 2 Public Tourism Catalog Review
+"on":
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-tourism-catalog-review.yml'
+      - 'destination_catalog.py'
+      - 'coverage_registry.py'
+      - 'province_data.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-public-tourism-catalog-review
+  cancel-in-progress: false
+jobs:
+  catalog-review:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/main' && vars.HDVIA_CATALOG_REVIEW_PAUSED != '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Review ordinary public tourism catalog, offline and read-only
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, socket, unicodedata
+          from collections import defaultdict
+          from pathlib import Path
+          # No network, credentialed service, geocoding, transport collection,
+          # user records, production database or publication in this lane.
+          def deny(*args,**kwargs):
+              raise RuntimeError("Catalog review has no network access")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.create_connection=deny
+          from destination_catalog import DESTINATIONS
+          from coverage_registry import RECOGNIZED_PLACES
+          ALLOWED={"Măng Đen","Hội An","Huế","Đà Lạt","Sa Pa","Ninh Bình",
+                   "Đà Nẵng","Hạ Long","Mỹ Sơn","Cần Thơ","Phú Quốc",
+                   "Mù Cang Chải","Mai Châu","Tam Đảo","Mộc Châu","Hà Giang",
+                   "Tràng An","Cát Bà","Nha Trang","Hà Tiên","Bắc Hà",
+                   "Đồng Văn","Bảo Lộc","Quy Nhơn"}
+          FIELDS=("overview","history","culture","food","highlights")
+          def norm(value):
+              return " ".join(unicodedata.normalize("NFKC",str(value or "")).casefold().split())
+          allowed={norm(n) for n in ALLOWED}
+          def review(catalog,registry):
+              profiles=defaultdict(list)
+              for row in catalog:
+                  if isinstance(row,dict) and norm(row.get("name")) in allowed:
+                      profiles[norm(row["name"])].append(row)
+              recognized=defaultdict(set)
+              kinds=defaultdict(set)
+              for alias,row in registry.items():
+                  if isinstance(row,dict) and norm(row.get("name")) in allowed and row.get("kind") in {"destination","tourism-hub"}:
+                      k=norm(row["name"])
+                      recognized[k].add(norm(alias))
+                      kinds[k].add(row["kind"])
+              keys=sorted(set(profiles)|set(recognized))
+              rows=[]
+              def add(name,lane,issue,field=None):
+                  payload=[name,lane,issue,field]
+                  task_id="catalog-review:"+hashlib.sha256(json.dumps(payload,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()[:24]
+                  rows.append({"task_id":task_id,"entity":name,"lane":lane,"issue":issue,"field":field,
+                               "state":"REVIEW_REQUIRED","verified":False,"published":False})
+              for name in keys:
+                  p=profiles[name]
+                  if not recognized[name]: add(name,"A01","NO_SCOPED_REGISTRY_MATCH")
+                  if len(kinds[name])>1: add(name,"A01","MULTIPLE_KIND_LABELS")
+                  if len(p)>1: add(name,"A04","MULTIPLE_CATALOG_ROWS_SAME_NORMALIZED_NAME")
+                  if not p: add(name,"A05","NO_CATALOG_PROFILE")
+                  elif len(p)==1:
+                      for field in FIELDS:
+                          if not p[0].get(field): add(name,"A05","MISSING_PROFILE_FIELD",field)
+                  if len(p)==1:
+                      for field in FIELDS:
+                          if p[0].get(field):
+                              add(name,"A07","SOURCE_PROVENANCE_REVIEW_REQUIRED",field)
+              assert len(rows)<=len(ALLOWED)*13
+              assert len({r["task_id"] for r in rows})==len(rows)
+              return keys,rows
+          # Validate deterministic IDs and no automatic verification; mock rows
+          # are never retained as live catalog review outcomes.
+          fixture=[{"name":"Hội An","history":"fixture"},{"name":" Hội An ","history":"fixture"}]
+          _,test=review(fixture,{"hội an":{"name":"Hội An","kind":"destination"}})
+          assert any(r["issue"]=="MULTIPLE_CATALOG_ROWS_SAME_NORMALIZED_NAME" for r in test)
+          assert test==review(fixture,{"hội an":{"name":"Hội An","kind":"destination"}})[1]
+          assert all(not r["verified"] and not r["published"] for r in test)
+          keys,rows=review(DESTINATIONS,RECOGNIZED_PLACES)
+          assert keys,"No eligible catalog records"
+          counts={lane:sum(r["lane"]==lane for r in rows) for lane in ("A01","A04","A05","A07")}
+          report={"policy":"PUBLIC_TOURISM_CATALOG_REVIEW_V1","sha":os.environ["GITHUB_SHA"],
+                  "mode":"ACTUAL_REPOSITORY_CATALOG_OFFLINE","entities_reviewed":len(keys),
+                  "review_candidates":len(rows),"by_lane":counts,
+                  "source_calls":0,"verified_claims":0,"published":0,
+                  "external_ai_calls":0,"production_writes":0,
+                  "limitations":"Name and profile coverage audit only; no conclusion of fact accuracy or duplicate identity.",
+                  "rows":rows}
+          out=Path("qa-results/catalog-review.json")
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-public-tourism-catalog-review
+          path: qa-results/catalog-review.json
+          if-no-files-found: error
+          retention-days: 14
